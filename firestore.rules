@@ -262,9 +262,43 @@ service cloud.firestore {
     }
     match /presence/{sid} {
       allow read: if hasMod('cms');
-      allow create, update: if request.resource.data.keys().hasOnly(['at', 'page', 'cc', 'city', 'dev'])
+      allow create, update: if request.resource.data.keys().hasOnly(['at', 'page', 'cc', 'city', 'dev', 'did'])
         && request.resource.data.page is string && request.resource.data.page.size() <= 60;
       allow delete: if hasMod('cms');
+    }
+    // ===== v16.1: بيانات اتصال زائر المحادثة (IP/الدولة/الجهاز) — الدعم بس يقراها، والزائر يكتبها مرة واحدة =====
+    match /chatMeta/{id} {
+      allow read, delete: if hasMod('support');
+      allow create: if exists(/databases/$(database)/documents/chats/$(id))
+        && request.resource.data.keys().hasOnly(['ip', 'cc', 'country', 'city', 'region', 'org', 'iptz', 'type', 'os', 'br', 'model', 'scr', 'lang', 'tz', 'ua', 'vpn', 'did', 'at'])
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 300
+        && request.resource.data.org is string && request.resource.data.org.size() <= 80
+        && stampNew('at');
+    }
+    // ===== v16.2: سجل الأجهزة (كل الزوار، مربوط بالاسم ورقم الجوال لو كتبهم). المالك بس يقرا =====
+    function visKeys() { return ['ip', 'cc', 'country', 'city', 'region', 'org', 'iptz', 'type', 'os', 'br', 'model', 'scr', 'lang', 'tz', 'ua', 'vpn', 'did', 'src', 'last', 'page', 'first', 'visits', 'cust', 'chats', 'tickets', 'name', 'phone']; }
+    function visOK() {
+      return request.resource.data.keys().hasOnly(visKeys())
+        && request.resource.data.get('ua', '') is string && request.resource.data.get('ua', '').size() <= 300
+        && request.resource.data.get('org', '') is string && request.resource.data.get('org', '').size() <= 80
+        && request.resource.data.get('page', '') is string && request.resource.data.get('page', '').size() <= 60
+        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 60
+        && request.resource.data.get('phone', '') is string && request.resource.data.get('phone', '').size() <= 15
+        && request.resource.data.get('chats', []).size() <= 30 && request.resource.data.get('tickets', []).size() <= 30
+        && request.resource.data.get('visits', 1) is int && stampNew('last');
+    }
+    match /visitors/{did} {
+      allow read, delete: if isOwner();
+      allow create: if did.size() >= 10 && did.size() <= 24 && visOK();
+      allow update: if visOK() && stampKept('first')
+        && request.resource.data.get('visits', 0) <= resource.data.get('visits', 0) + 1;
+      match /hits/{h} {
+        allow read, delete: if isOwner();
+        allow create: if request.resource.data.keys().hasOnly(['at', 'page', 'sid'])
+          && request.resource.data.page is string && request.resource.data.page.size() <= 60
+          && request.resource.data.sid is string && request.resource.data.sid.size() <= 20
+          && stampNew('at');
+      }
     }
     match /chats/{id} {
       allow get: if true;

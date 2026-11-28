@@ -56,7 +56,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.1' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.2' : u;
 const vidTag = (u, poster) => `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -732,7 +732,8 @@ async function createTicket(x) {
   const F = await fb();
   const code = 'SH-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => ALPH[b % ALPH.length]).join('');
   await F.setDoc(F.doc(F.db, 'tickets', code), { code, name: x.name, phone: x.phone, dept: x.dept, ptype: x.ptype || '', city: x.city || '', msg: x.msg || '', img: x.img || '', status: 'new', msgs: [], at: F.serverTimestamp(), src: 'web', lang: LANG });
-  if (consentOK()) F.setDoc(F.doc(F.db, 'visitors', DID()), { tickets: F.arrayUnion(code), last: F.serverTimestamp() }, { merge: true }).catch(() => { });
+  if (x.name) storeSet('sh.custName', String(x.name).slice(0, 60)); if (x.phone) storeSet('sh.custPhone', String(x.phone).slice(0, 15));
+  if (consentOK()) F.setDoc(F.doc(F.db, 'visitors', DID()), { tickets: F.arrayUnion(code), ...who(), last: F.serverTimestamp() }, { merge: true }).catch(() => { });
   try { const l = JSON.parse(localStorage.getItem('sh.tickets') || '[]'); l.unshift({ code, phone: x.phone }); localStorage.setItem('sh.tickets', JSON.stringify(l.slice(0, 10))); } catch (e) { }
   return code;
 }
@@ -1139,28 +1140,23 @@ function devInfo(g) {
 }
 const metaOf = (g, d) => ({ ip: g.ip || '', cc: g.cc || '', country: g.country || '', city: g.city || '', region: g.region || '', org: g.org || '', iptz: g.iptz || '', type: d.type, os: d.os, br: d.br, model: d.model, scr: d.scr, lang: d.lang, tz: d.tz, ua: d.ua, vpn: d.vpn });
 // بيانات المحادثة للدعم بس (مستند منفصل محدش يقراه غير فريق الدعم)
-async function chatMeta(F, id) { try { const g = await geo(); await F.setDoc(F.doc(F.db, 'chatMeta', id), { ...metaOf(g, devInfo(g)), did: consentOK() ? DID() : '', at: F.serverTimestamp() }); if (consentOK()) F.setDoc(F.doc(F.db, 'visitors', DID()), { chats: F.arrayUnion(id), last: F.serverTimestamp() }, { merge: true }).catch(() => { }); } catch (e) { } }
+async function chatMeta(F, id) { try { const g = await geo(); await F.setDoc(F.doc(F.db, 'chatMeta', id), { ...metaOf(g, devInfo(g)), did: consentOK() ? DID() : '', at: F.serverTimestamp() }); if (consentOK()) F.setDoc(F.doc(F.db, 'visitors', DID()), { chats: F.arrayUnion(id), ...who(), last: F.serverTimestamp() }, { merge: true }).catch(() => { }); } catch (e) { } }
 /* v16.1: سجل الأجهزة (بعد موافقة الزائر بس — نظام حماية البيانات الشخصية PDPL) */
-const consentOK = () => store('sh.consent') === 'yes';
+// v16.2: من غير رسالة موافقة — كل الزوار بيتسجلوا (ماعدا الموظفين والبوتات)، ومن غير IP
+const consentOK = () => !PREVIEW && statsReady;
+const who = () => { const o = {}, n = (store('sh.custName') || '').trim(), ph = toEnDigits(store('sh.custPhone') || '').replace(/\D/g, ''); if (n.length > 1) o.name = n.slice(0, 60); if (ph.length > 8) o.phone = ph.slice(0, 15); return o; };
 const DID = () => { let x = store('sh.did'); if (!x) { x = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => ALPH[b % ALPH.length]).join(''); storeSet('sh.did', x); } return x; };
 async function visitorHit(first) {
   if (!consentOK() || !statsReady) return;
   try {
     const F = await fb(), g = await geo(), d = devInfo(g), id = DID();
-    const o = { ...metaOf(g, d), did: id, src: srcOf(), last: F.serverTimestamp(), page: (location.hash.replace(/^#\/?/, '') || 'home').slice(0, 60) };
-    if (first) o.visits = F.increment(1);
+    const o = { ...metaOf(g, d), ...who(), did: id, src: srcOf(), last: F.serverTimestamp(), page: (location.hash.replace(/^#\/?/, '') || 'home').slice(0, 60) };
+    delete o.ip; if (first) o.visits = F.increment(1);
     if (!store('sh.didNew')) { o.first = F.serverTimestamp(); o.visits = 1; }
     if (store('sh.cust')) o.cust = String(store('sh.cust')).slice(0, 40);
     await F.setDoc(F.doc(F.db, 'visitors', id), o, { merge: true }); storeSet('sh.didNew', '1');
     await F.setDoc(F.doc(F.collection(F.db, 'visitors', id, 'hits')), { at: F.serverTimestamp(), page: o.page, sid: SID });
   } catch (e) { }
-}
-function consentBar() {
-  if (store('sh.consent') || PREVIEW || $('#pdpl')) return; const en = LANG === 'en';
-  const b = document.createElement('div'); b.id = 'pdpl'; b.className = 'pdpl';
-  b.innerHTML = `<p>${en ? 'We log basic device data (IP, device type, approximate location) to improve our service and support, under the Saudi Personal Data Protection Law (PDPL). It is deleted automatically after 90 days.' : 'بنسجّل بيانات أساسية عن جهازك (الـ IP، نوع الجهاز، الموقع التقريبي) لتحسين الخدمة والدعم، حسب نظام حماية البيانات الشخصية (PDPL). البيانات بتتمسح تلقائياً بعد ٩٠ يوم.'}</p><div><button class="btn btn-red sm" data-c="yes">${en ? 'Accept' : 'موافق'}</button><button class="btn btn-ghost sm" data-c="no">${en ? 'No thanks' : 'لا شكراً'}</button></div>`;
-  b.onclick = e => { const x = e.target.closest('[data-c]'); if (!x) return; storeSet('sh.consent', x.dataset.c); b.remove(); if (x.dataset.c === 'yes') { visitorHit(true); geo().then(presence); } };
-  document.body.appendChild(b);
 }
 const safeKey = k => String(k || '—').replace(/[.~*/\[\]`]/g, ' ').trim().slice(0, 40) || '—';
 let statQ = [], statT = null, statsReady = false;
@@ -1183,7 +1179,7 @@ async function initStats() {
   const first = !store('sh.v', 'session'); storeSet('sh.v', '1', 'session');
   if (first) { const seen = store('sh.seen') === dayKey(); storeSet('sh.seen', dayKey()); const o = { visits: 1, cc: g.cc, src: srcOf(), dev: DEV, lang: LANG }; if (g.city) o.city = g.city; if (!seen) o.uniq = 1; bump(o); }
   pageView(); presence(g); setInterval(() => presence(g), 60000);
-  if (consentOK()) visitorHit(first); else setTimeout(consentBar, 2500);
+  visitorHit(first);
 }
 function pageView() { if (!statsReady) return; const h = location.hash.replace(/^#\/?/, '').split('?')[0]; const [r, a] = h.split('/'); const o = { views: 1, page: r || 'home' }; if (r === 'service' && a) o.svc = a; bump(o); if (pvN++) visitorHit(false); }
 let pvN = 0;
@@ -1203,7 +1199,7 @@ function chatForm() {
       const F = await fb(); const id = 'C' + Date.now().toString(36).toUpperCase() + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ALPH[b % ALPH.length]).join('');
       let log = []; try { log = JSON.parse(sessionStorage.getItem('sh.botlog') || '[]').slice(-8).map(x => x.q); } catch (e) { }
       await F.setDoc(F.doc(F.db, 'chats', id), { id, name: n.slice(0, 60), phone: ph.slice(0, 15), at: F.serverTimestamp(), upd: F.serverTimestamp(), open: true, unread: 1, lang: LANG, page: location.hash.slice(0, 60), botLog: log, msgs: [{ from: 'c', text: LANG === 'en' ? 'Started a chat' : 'بدأ محادثة جديدة', at: Date.now() }] });
-      chatId = id; storeSet('sh.chat', id); f.remove(); track('chat'); chatMeta(F, id); startChat();
+      chatId = id; storeSet('sh.chat', id); storeSet('sh.custName', n.slice(0, 60)); storeSet('sh.custPhone', ph.slice(0, 15)); f.remove(); track('chat'); chatMeta(F, id); startChat();
     } catch (e) { console.warn('chat', e); $('#cErr').innerHTML = `${t('connErr')} <a href="${wa()}" target="_blank" rel="noopener" style="color:var(--red);font-weight:700">${LANG === 'en' ? 'WhatsApp' : 'واتساب'}</a>`; $('#cGo').disabled = false; }
   };
 }
