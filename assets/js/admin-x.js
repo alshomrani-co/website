@@ -201,7 +201,7 @@ function resetStats(c, done) {
 }
 async function vStats(mp, c, days = 30) {
   const F = c.F;
-  mp.innerHTML = `<h2>الإحصائيات والزوار</h2><p class="desc">الزوار مجهولين الهوية: بنعرف الدولة والمدينة والجهاز والمصدر بس. زيارات الموظفين مش بتتحسب.</p>
+  mp.innerHTML = `<h2>الإحصائيات والزوار</h2><p class="desc">الأرقام العامة مجهولة الهوية (دولة، مدينة، جهاز، مصدر). تحت: قائمة الأجهزة بالتفصيل للمالك بس، للي وافقوا على شريط البيانات. زيارات الموظفين مش بتتحسب.</p>
   <div class="seg" id="per" style="margin-bottom:16px">${[[1, 'النهارده'], [7, '٧ أيام'], [30, '٣٠ يوم'], [90, '٣ شهور']].map(([n, l]) => `<button data-n="${n}" class="${n === days ? 'on' : ''}">${l}</button>`).join('')}</div><div id="sv"><p class="empty">جارٍ التحميل…</p></div>`;
   $('#per').onclick = e => { const b = e.target.closest('button'); if (b) vStats(mp, c, +b.dataset.n); };
   // تصفير العدّاد: الأرقام بتبدأ من تاريخ معيّن، والقديمة بتستخبى من غير ما تتمسح
@@ -226,7 +226,58 @@ async function vStats(mp, c, days = 30) {
   <div class="card"><h3>🔗 جايين منين</h3>${bars(sum('src'), k => SRC[k] || k)}</div><div class="card"><h3>📱 الأجهزة</h3>${bars(sum('dev'), k => DEV[k] || k)}</div>
   <div class="card"><h3>📄 أكتر الصفحات</h3>${bars(sum('page'), k => PAGES[k] || k)}</div><div class="card"><h3>🛠 أكتر الخدمات اهتماماً</h3>${bars(sum('svc'), svcName)}</div>
   <div class="card"><h3>👆 التفاعل</h3>${bars(ev, k => EVS[k] || k)}</div><div class="card"><h3>🌐 اللغة</h3>${bars(sum('lang'), k => k === 'en' ? 'English' : 'عربي')}</div></div>`;
+  if (c.isOwner()) vDevices($('#sv'), c);
 }
+
+/* ---------- v16.1: الأجهزة (للمالك بس) — كل جهاز وافق على شريط البيانات ---------- */
+const TYP = { phone: '📱 جوال', tablet: '📲 تابلت', pc: '💻 كمبيوتر' };
+const tsMs = t => t && t.toMillis ? t.toMillis() : t && t.seconds ? t.seconds * 1000 : 0;
+const ago = ms => { if (!ms) return '—'; const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} د` : m < 1440 ? `من ${Math.round(m / 60)} س` : new Date(ms).toLocaleDateString('ar-SA', { day: 'numeric', month: 'short' }); };
+async function vDevices(host, c) {
+  const F = c.F, esc = c.esc;
+  const box = document.createElement('div'); box.className = 'card dev-card'; box.style.marginTop = '16px';
+  box.innerHTML = `<div class="dev-h"><h3>🖥 الأجهزة <small id="dvN"></small></h3><input id="dvQ" class="in" placeholder="بحث: IP، مدينة، مزوّد، جهاز…"><div class="seg" id="dvT"><button data-t="" class="on">الكل</button><button data-t="phone">📱 جوال</button><button data-t="pc">💻 كمبيوتر</button><button data-t="tablet">📲 تابلت</button><button data-t="on">🟢 متصل</button></div></div>
+  <p class="hint" style="margin:6px 0 10px">بيظهر هنا الزوار اللي ضغطوا «موافق» على شريط البيانات بس (نظام حماية البيانات الشخصية PDPL). الأجهزة اللي عدّى عليها ٩٠ يوم بتتمسح تلقائياً من سكربت جوجل. معلومات الموقع من ipapi (مجاني لحد ~١٠٠٠ زائر جديد في اليوم).</p><div id="dvL"><p class="empty">جارٍ التحميل…</p></div>`;
+  host.appendChild(box);
+  let L = [], online = new Set();
+  try { (await F.getDocs(F.query(F.collection(c.db, 'visitors'), F.orderBy('last', 'desc'), F.limit(400)))).forEach(d => L.push({ id: d.id, ...d.data() })); }
+  catch (e) { $('#dvL', box).innerHTML = `<p class="empty">${esc(F.authMsg ? F.authMsg(e) : e.message)} — لو أول مرة: انشر قواعد Firestore الجديدة (v16.1).</p>`; return; }
+  try { (await F.getDocs(F.query(F.collection(c.db, 'presence'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 150000))))).forEach(d => { const x = d.data(); if (x.did) online.add(x.did); }); } catch (e) { }
+  let ty = '';
+  const paint = () => {
+    const q = $('#dvQ', box).value.trim().toLowerCase();
+    const R = L.filter(v => (!ty || (ty === 'on' ? online.has(v.id) : v.type === ty)) && (!q || [v.ip, v.city, v.region, v.country, v.org, v.os, v.br, v.model, v.id].join(' ').toLowerCase().includes(q)));
+    $('#dvN', box).textContent = `(${R.length} من ${L.length} · ${online.size} متصل)`;
+    $('#dvL', box).innerHTML = R.length ? `<div class="dv-tbl"><div class="dv-r dv-hd"><span>الجهاز</span><span>الـ IP</span><span>النظام / المتصفح</span><span>المكان</span><span>مزوّد الإنترنت</span><span>أول زيارة</span><span>آخر زيارة</span><span>زيارات</span></div>${R.map(v => `<button type="button" class="dv-r" data-id="${esc(v.id)}"><span><i class="dv-dot ${online.has(v.id) ? 'on' : ''}"></i>${TYP[v.type] || '❔'}${v.model ? `<small>${esc(v.model)}</small>` : ''}</span><span dir="ltr" class="dv-ip">${esc(v.ip || '—')}${v.vpn ? ' <em title="' + esc(v.vpn) + '">VPN?</em>' : ''}</span><span>${esc(v.os || '—')}<small>${esc(v.br || '')}</small></span><span>${flag(v.cc)} ${esc(v.city || ccName(v.cc))}<small>${esc(v.country || '')}</small></span><span class="dv-org">${esc(v.org || '—')}</span><span>${ago(tsMs(v.first))}</span><span>${online.has(v.id) ? '<b style="color:#1f9d55">🟢 متصل</b>' : ago(tsMs(v.last))}</span><span><b>${+v.visits || 1}</b>${(Array.isArray(v.chats) ? v.chats : []).length ? ' 💬' : ''}${(Array.isArray(v.tickets) ? v.tickets : []).length ? ' 🎫' : ''}</span></button>`).join('')}</div>` : '<p class="empty">لسه مفيش أجهزة (بتظهر بعد ما الزائر يوافق على شريط البيانات).</p>';
+  };
+  $('#dvQ', box).oninput = paint;
+  $('#dvT', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; ty = b.dataset.t; $$('#dvT button', box).forEach(x => x.classList.toggle('on', x === b)); paint(); };
+  $('#dvL', box).onclick = e => { const r = e.target.closest('.dv-r[data-id]'); if (r) devDetail(c, L.find(v => v.id === r.dataset.id), online, () => { L = L.filter(v => v.id !== r.dataset.id); paint(); }); };
+  paint();
+}
+async function devDetail(c, v, online, onDel) {
+  const F = c.F, esc = c.esc; if (!v) return;
+  const ov = document.createElement('div'); ov.className = 'dv-ov';
+  const row = (k, val, raw) => `<div><small>${k}</small><b>${raw ? val : esc(val || '—')}</b></div>`;
+  const dt = t => { const ms = tsMs(t); return ms ? new Date(ms).toLocaleString('ar-SA') : '—'; };
+  ov.innerHTML = `<div class="dv-m"><header><h3>${TYP[v.type] || '❔'} ${esc(v.model || v.os || 'جهاز')} ${online.has(v.id) ? '<span class="chip ok">🟢 متصل دلوقتي</span>' : ''}</h3><button class="x" aria-label="إغلاق">✕</button></header>
+  <div class="dv-sec"><h4>📍 المكان والاتصال</h4><div class="dv-g">${row('الدولة', `${flag(v.cc)} ${esc(v.country || ccName(v.cc))}`, 1)}${row('المدينة / المنطقة', [v.city, v.region].filter(Boolean).join(' — '))}${row('الـ IP', `<span dir="ltr">${esc(v.ip || '—')}</span>`, 1)}${row('مزوّد الإنترنت', v.org)}${row('منطقة الـ IP الزمنية', v.iptz)}${row('منطقة الجهاز الزمنية', v.tz)}</div>${v.vpn ? `<p class="dv-vpn">⚠ احتمال VPN / بروكسي: ${esc(v.vpn)}</p>` : ''}</div>
+  <div class="dv-sec"><h4>📱 الجهاز</h4><div class="dv-g">${row('النوع', TYP[v.type] || '—', 1)}${row('الموديل', v.model)}${row('النظام', v.os)}${row('المتصفح', v.br)}${row('الشاشة', v.scr)}${row('لغة الجهاز', v.lang)}</div><details><summary>User-Agent كامل</summary><code dir="ltr">${esc(v.ua || '')}</code></details></div>
+  <div class="dv-sec"><h4>📊 الزيارات</h4><div class="dv-g">${row('أول زيارة', dt(v.first))}${row('آخر زيارة', dt(v.last))}${row('عدد الزيارات', String(+v.visits || 1))}${row('جاي منين', SRC[v.src] || v.src)}${row('آخر صفحة', PAGES[(v.page || '').split('/')[0]] || v.page)}${row('حساب عميل', v.cust ? 'عميل مسجّل' : 'زائر')}</div></div>
+  <div class="dv-sec"><h4>🔗 المحادثات والطلبات</h4><div class="dv-links">${(Array.isArray(v.chats) ? v.chats : []).map(id => `<a class="btn btn-ghost sm" href="portal.html#chats" data-chat="${esc(id)}">💬 محادثة ${esc(id.slice(-6))}</a>`).join('')}${(Array.isArray(v.tickets) ? v.tickets : []).map(k => `<a class="btn btn-ghost sm" href="portal.html#support">🎫 ${esc(k)}</a>`).join('') || ((Array.isArray(v.chats) ? v.chats : []).length ? '' : '<span class="hint">مفيش محادثات ولا طلبات من الجهاز ده.</span>')}</div></div>
+  <div class="dv-sec"><h4>🧭 رحلة الصفحات</h4><ol class="dv-j" id="dvJ"><li class="hint">جارٍ التحميل…</li></ol></div>
+  <footer><span class="hint">كود الجهاز: <code dir="ltr">${esc(v.id)}</code></span><button class="btn btn-ghost sm" id="dvDel" style="color:var(--red)">🗑 مسح بيانات الجهاز</button></footer></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov || e.target.closest('.x')) close(); };
+  $('#dvDel', ov).onclick = async () => { if (!confirm('تمسح كل بيانات الجهاز ده (الزيارات والرحلة)؟ مفيش رجوع.')) return;
+    try { const hs = await F.getDocs(F.collection(c.db, 'visitors', v.id, 'hits')); await Promise.all(hs.docs.map(d => F.deleteDoc(d.ref))); await F.deleteDoc(F.doc(c.db, 'visitors', v.id)); c.toast('اتمسح ✓'); close(); onDel(); } catch (e) { c.toast(F.authMsg ? F.authMsg(e) : e.message, 1); } };
+  try {
+    const hs = await F.getDocs(F.query(F.collection(c.db, 'visitors', v.id, 'hits'), F.orderBy('at', 'desc'), F.limit(80)));
+    const H = hs.docs.map(d => d.data()); let lastSid = '';
+    $('#dvJ', ov).innerHTML = H.length ? H.map(h => { const sep = h.sid !== lastSid && lastSid; lastSid = h.sid; const p = (h.page || 'home').split('/'); return `${sep ? '<li class="dv-sep">— زيارة تانية —</li>' : ''}<li><span>${esc(PAGES[p[0]] || p[0])}${p[1] ? ' · ' + esc(p[0] === 'service' ? ((c.D().services.find(x => x.id === p[1]) || {}).title || p[1]) : p[1]) : ''}</span><small>${dt(h.at)}</small></li>`; }).join('') : '<li class="hint">مفيش صفحات متسجلة.</li>';
+  } catch (e) { $('#dvJ', ov).innerHTML = `<li class="hint">${esc(e.message)}</li>`; }
+}
+
 
 /* ---------- العملاء المحتملين (طلبات + محادثات) ---------- */
 async function vLeads(mp, c) {

@@ -7,6 +7,10 @@ export function applyZoom(v) {
   d.style.zoom = v === 100 ? '' : (v / 100).toFixed(2); d.style.setProperty('--uiz', (v / 100).toFixed(2)); return v;
 }
 applyZoom(get());
+// v16.1: الوضع الليلي في البوابة ولوحة التحكم والأقسام — نفس اختيار الموقع (sh.theme): فاتح / غامق / تلقائي
+const thGet = () => { try { return localStorage.getItem('sh.theme') || 'auto'; } catch (e) { return 'auto'; } };
+export function applyTheme(m) { const d = document.documentElement, dk = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); if (dk) d.dataset.theme = 'dark'; else delete d.dataset.theme; }
+applyTheme(thGet()); try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => thGet() === 'auto' && applyTheme('auto')); } catch (e) { }
 function css() {
   if (document.getElementById('uizCss')) return; const s = document.createElement('style'); s.id = 'uizCss';
   s.textContent = `.uiz{display:inline-flex;align-items:center;gap:6px;background:var(--card,#fff);border:1px solid var(--line,#e4e0d8);border-radius:12px;padding:4px 8px;font-size:12.5px;font-weight:700}
@@ -29,6 +33,10 @@ export function mountZoom(host) {
   w.querySelector('[data-z="+"]').onclick = () => set(+r.value + 5);
   w.querySelector('.rs').onclick = () => set(100);
   host.prepend(w);
+  const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'theme-tg'; const ic = { light: '☀️', dark: '🌙', auto: '🌓' }, nm = { light: 'نهاري', dark: 'ليلي', auto: 'تلقائي حسب الجهاز' };
+  const paintTg = () => { const m = thGet(); tg.textContent = ic[m]; tg.title = 'الوضع: ' + nm[m]; }; paintTg();
+  tg.onclick = () => { const order = ['light', 'dark', 'auto'], m = order[(order.indexOf(thGet()) + 1) % 3]; try { localStorage.setItem('sh.theme', m); } catch (e) { } applyTheme(m); paintTg(); };
+  w.after(tg);
   // زرار البوابة واضح في كل الأقسام
   if (!/portal\.html/.test(location.pathname) && !host.querySelector('a[href^="portal.html"]')) { const a = document.createElement('a'); a.className = 'btn btn-ghost sm go-out'; a.href = 'portal.html'; a.textContent = '🏠 البوابة'; w.after(a); }
 }

@@ -50,11 +50,11 @@ function vHome() {
 
 /* ---------- التقرير (إنشاء / تعديل) ---------- */
 let R = null, map = null, layer = null, pts = []; // pts = [{lat,lng}]
-const blank = () => ({ owner: '', ownerId: '', ownerKind: '', owners: [], plot: '', plan: '', deedNo: '', deedDate: '', district: '', city: 'الرياض', sector: '', deedArea: '', surveyor: 0, note: '', elev: Array(10).fill(''), dd: {}, dl: {}, nd: {}, st: {}, pts: [] });
+const blank = () => ({ owner: '', ownerId: '', ownerKind: '', owners: [], plot: '', plan: '', deedNo: '', deedDate: '', district: '', city: 'الرياض', sector: '', deedArea: '', surveyor: 0, note: '', elev: Array(10).fill(''), dd: {}, dl: {}, nd: {}, st: {}, pts: [], img: { sk: {}, sat: {} } });
 async function vEdit(id, keep) {
   await loadS(); if (map) { try { map.remove(); } catch (e) { } map = null; }
   if (!keep) { R = blank(); pts = []; }
-  if (id && !keep) { try { const s = await F.getDoc(F.doc(db, 'surveys', id)); if (!s.exists()) return toast('التقرير مش موجود', 1); R = Object.assign(blank(), s.data(), { id }); pts = (R.pts || []).map((p, i) => Object.assign({ lat: p.lat, lng: p.lng }, p.u ? { u: p.u } : {})); } catch (e) { return toast(F.authMsg(e), 1); } }
+  if (id && !keep) { try { const s = await F.getDoc(F.doc(db, 'surveys', id)); if (!s.exists()) return toast('التقرير مش موجود', 1); R = Object.assign(blank(), s.data(), { id }); R.img = Object.assign({ sk: {}, sat: {} }, R.img || {}); pts = (R.pts || []).map((p, i) => Object.assign({ lat: p.lat, lng: p.lng }, p.u ? { u: p.u } : {})); } catch (e) { return toast(F.authMsg(e), 1); } }
   const fld = (k, label, ph = '', wide) => `<div class="fld ${wide ? 'wide' : ''}"><label>${label}</label><input data-k="${k}" class="${R.st[k] ? 'st-' + R.st[k] : ''}" value="${esc(R[k] || '')}" placeholder="${esc(ph)}">${R.st[k] === 'check' ? '<small class="rv">⚠ راجعها</small>' : ''}</div>`;
   const secs = [...new Set([...(S.sectors || []), R.sector].filter(Boolean))];
   frame(`${back('#', 'قسم المساحة')}<h1 class="sv-h">${id ? 'تعديل تقرير ' + esc(noStr(R.no)) : 'تقرير مساحي جديد'}</h1>
@@ -67,10 +67,20 @@ async function vEdit(id, keep) {
   <div class="sv-owners"><b>الملاك ونسبهم</b> <small class="hint">لو الصك فيه أكتر من مالك</small><div id="ownT"></div><button class="btn btn-ghost sm" id="addO">＋ مالك</button></div></section>
   <section class="card"><h3>أركان القطعة على الخريطة</h3><p class="hint">اضغط على الخريطة عند كل ركن بالترتيب (مع عقارب الساعة أو عكسها). تقدر تسحب أي نقطة، أو تكتب الإحداثيات بإيدك في الجدول. UTM منطقة 38N.</p>
     <div class="sv-mapbar"><input id="q" class="in" placeholder="ابحث عن مكان أو الصق إحداثيات (24.6, 46.7)"><button class="btn btn-ghost sm" id="qb">بحث</button><button class="btn btn-ghost sm" id="undo">↶ تراجع</button><button class="btn btn-ghost sm" id="clr" style="color:var(--red)">مسح النقاط</button></div>
-    <div class="sv-mapbar"><label class="btn btn-ink sm" style="cursor:pointer">📥 استيراد من بوابة الأمانة<input type="file" id="gisIn" accept=".zip,.shp,.kml,.kmz,.geojson,.json" hidden></label><a class="btn btn-ghost sm" href="${AMANAH}" target="_blank" rel="noopener">🗺 افتح على بوابة الأمانة</a><small class="hint">من البوابة: حدد القطعة ← تصدير ← Shapefile أو KML، وارفع الملف هنا والأركان بتترسم لوحدها.</small></div>
+    <div class="sv-mapbar"><button type="button" class="btn btn-ink sm" id="amP">🗺 بوابة الأمانة هنا</button><button type="button" class="btn btn-ghost sm" id="amW">↗ البوابة في نافذة جانبية</button><label class="btn btn-ghost sm" style="cursor:pointer">📥 ملف من البوابة (Shapefile/KML)<input type="file" id="gisIn" accept=".zip,.shp,.kml,.kmz,.geojson,.json" hidden></label><button type="button" class="btn btn-ghost sm" id="pasteXY">📋 لصق إحداثيات</button></div>
+    <div class="sv-pc"><button type="button" class="btn btn-red sm" id="addParcel">➕ إضافة القطعة</button>
+      <span class="pc-g" title="تدوير القطعة كلها"><b>تدوير</b><button type="button" data-rot="-5">⟲5°</button><button type="button" data-rot="-1">⟲1°</button><input id="rotV" type="number" step="0.1" dir="ltr" inputmode="decimal"><button type="button" data-rot="1">⟳1°</button><button type="button" data-rot="5">⟳5°</button></span>
+      <span class="pc-g" title="تحريك القطعة كلها"><b>تحريك</b><button type="button" data-mv="0,1">↑</button><button type="button" data-mv="0,-1">↓</button><button type="button" data-mv="1,0">→</button><button type="button" data-mv="-1,0">←</button><select id="mvStep" dir="ltr"><option value="0.1">0.1 م</option><option value="0.5" selected>0.5 م</option><option value="1">1 م</option><option value="5">5 م</option></select></span>
+      <small class="hint">«إضافة القطعة» بتحط مستطيل في نص الخريطة على قد التكبير الحالي، أو بأطوال الصك لو مكتوبة. اسحب ✥ للتحريك، و⟳ للتدوير، والأركان لتعديل الشكل.</small></div>
     <div id="map" class="sv-map"></div>
-    <div class="sv-tw"><table class="sv-t" id="ptT"></table></div><button class="btn btn-ghost sm" id="addP">＋ إضافة ركن بالإحداثيات</button>
     <div class="sv-calc" id="calc"></div>
+    <h4 class="sv-sub">الأضلاع والزوايا <small class="hint">اكتب الطول أو الزاوية والقطعة بتتعدل على الخريطة</small></h4><div class="sv-tw"><table class="sv-t" id="sdT"></table></div>
+    <h4 class="sv-sub">إحداثيات الأركان</h4><div class="sv-tw"><table class="sv-t" id="ptT"></table></div><button class="btn btn-ghost sm" id="addP">＋ إضافة ركن بالإحداثيات</button>
+  </section>
+  <section class="card"><h3>صور التقرير</h3><p class="hint">بتطلع لوحدها من الخريطة. كبّر وصغّر وحرّك لحد ما تظبط، أو حط صورتك انت: «رفع صورة» أو انسخ صورة واضغط <b dir="ltr">Ctrl+V</b> وانت على الكارت.</p>
+    <div class="sv-imgs">${[['sk', 'كروكي القطعة'], ['sat', 'الموقع العام']].map(([k, l]) => `<div class="sv-im" data-slot="${k}" tabindex="0"><div class="sv-im-h"><b>${l}</b><span class="chip" data-src></span></div><div class="sv-im-v"><img alt="" data-pv><i class="sv-spin" hidden>⏳</i></div>
+      <div class="sv-im-c"><button type="button" data-z="0.5" title="تكبير">＋</button><button type="button" data-z="-0.5" title="تصغير">－</button><button type="button" data-p="0,-1" title="فوق">↑</button><button type="button" data-p="0,1" title="تحت">↓</button><button type="button" data-p="1,0" title="يمين">→</button><button type="button" data-p="-1,0" title="شمال">←</button><button type="button" data-rs title="رجوع للأصل">↺</button>
+      <label class="btn btn-ghost sm">📤 رفع صورة<input type="file" accept="image/*" hidden data-up></label><button type="button" class="btn btn-ghost sm" data-paste>📋 لصق</button><button type="button" class="btn btn-ghost sm" data-auto hidden>✕ رجوع للتلقائي</button></div></div>`).join('')}</div>
   </section>
   <section class="card"><h3>الحدود والأطوال</h3><div class="sv-tw"><table class="sv-t" id="bT"></table></div></section>
   ${S.opts.elev ? `<section class="card"><h3>مناسيب الأرض (اختياري)</h3><div class="sv-elev">${R.elev.map((e, i) => `<label>${i + 1}<input data-el="${i}" value="${esc(e)}" inputmode="decimal"></label>`).join('')}</div></section>` : ''}
@@ -85,7 +95,7 @@ async function vEdit(id, keep) {
   const din = $('#docIn'); $('#pick').onclick = () => din.click(); din.onchange = () => din.files[0] && takeDoc(din.files[0]);
   const dz = $('#drop'); ['dragover', 'dragenter'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('ov'); })); ['dragleave', 'drop'].forEach(t => dz.addEventListener(t, () => dz.classList.remove('ov'))); dz.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) takeDoc(f); });
   $('#addP').onclick = () => { const c = map ? map.getCenter() : (pts.length ? fromUTM(U()[pts.length - 1].e + 10, U()[pts.length - 1].n) : { lat: 24.7136, lng: 46.6753 }); pts.push({ lat: c.lat, lng: c.lng }); paintPts(); };
-  initMap(); paintPts(); paintBounds(); autoSector(true);
+  initMap(); paintPts(); paintBounds(); autoSector(true); wireParcel(); wireImgs();
   $('#rev').onclick = vReview; $('#pdfGo').onclick = vReview;
 }
 function paintOwners() {
@@ -131,12 +141,119 @@ function initMap() {
 const U = () => pts.map(p => p.u ? { e: p.u.e, n: p.u.n } : toUTM(p.lat, p.lng)); // الإحداثيات المكتوبة باليد بتتحفظ زي ما هي بالظبط
 function paintPts() {
   if (layer) { layer.clearLayers(); if (pts.length > 2) L.polygon(pts.map(p => [p.lat, p.lng]), { color: '#E1262B', weight: 2, fillOpacity: .18 }).addTo(layer); else if (pts.length === 2) L.polyline(pts.map(p => [p.lat, p.lng]), { color: '#E1262B' }).addTo(layer);
-    pts.forEach((p, i) => { const mk = L.marker([p.lat, p.lng], { draggable: true, icon: L.divIcon({ className: 'sv-pin', html: `<b>${i + 1}</b>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(layer); mk.on('dragend', e => { const l = e.target.getLatLng(); pts[i] = { lat: l.lat, lng: l.lng }; paintPts(); }); }); }
+    pts.forEach((p, i) => { const mk = L.marker([p.lat, p.lng], { draggable: true, icon: L.divIcon({ className: 'sv-pin', html: `<b>${i + 1}</b>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(layer); mk.on('dragend', e => { const l = e.target.getLatLng(); pts[i] = { lat: l.lat, lng: l.lng }; paintPts(); }); }); handles(); }
   const u = U(), t = $('#ptT'); if (t) { t.innerHTML = `<tr><th>P.NO</th><th>X (EASTING)</th><th>Y (NORTHING)</th><th>LATITUDE</th><th>LONGITUDE</th><th></th></tr>` + u.map((p, i) => `<tr><td>${i + 1}</td><td><input data-pe="${i}" value="${p.e.toFixed(4)}" dir="ltr" inputmode="decimal"></td><td><input data-pn="${i}" value="${p.n.toFixed(4)}" dir="ltr" inputmode="decimal"></td><td class="ll" dir="ltr">${pts[i].lat.toFixed(7)}</td><td class="ll" dir="ltr">${pts[i].lng.toFixed(7)}</td><td><button class="x" data-del="${i}" title="مسح">×</button></td></tr>`).join('');
     $$('[data-pe],[data-pn]', t).forEach(el => el.onchange = () => setTimeout(() => { const i = +(el.dataset.pe ?? el.dataset.pn), q = U()[i], e = num($(`[data-pe="${i}"]`, t).value), n = num($(`[data-pn="${i}"]`, t).value); if (!isFinite(e) || !isFinite(n)) return toast('رقم مش صحيح', 1); pts[i] = Object.assign(fromUTM(e, n), { u: { e, n } }); paintPts(); if (map && i === 0) map.setView([pts[0].lat, pts[0].lng], 18); }));
     $$('[data-del]', t).forEach(b => b.onclick = () => { pts.splice(+b.dataset.del, 1); paintPts(); }); }
   const c = $('#calc'); if (c) { const ar = u.length > 2 ? areaUTM(u) : 0, da = num(R.deedArea); c.innerHTML = u.length > 2 ? `<span>المساحة على الطبيعة: <b>${f2(ar)} م²</b></span>${isFinite(da) ? `<span>حسب الصك: <b>${f2(da)} م²</b></span><span class="${Math.abs(ar - da) / da > .01 ? 'bad' : 'ok'}">الفرق: ${f2(ar - da)} م² (${(Math.abs(ar - da) / da * 100).toFixed(2)}%)</span>` : ''}` : '<span>حدد 3 أركان على الأقل</span>'; }
-  paintBounds();
+  paintBounds(); paintSides(); imgSoon();
+}
+
+/* ---------- v16.1: أدوات القطعة (إضافة مستطيل، تحريك، تدوير، أطوال وزوايا، لصق إحداثيات) ---------- */
+const setU = arr => { pts = arr.map(p => Object.assign(fromUTM(p.e, p.n), { u: { e: +p.e.toFixed(4), n: +p.n.toFixed(4) } })); };
+const cen = u => ({ e: u.reduce((a, p) => a + p.e, 0) / u.length, n: u.reduce((a, p) => a + p.n, 0) / u.length });
+const brg = (a, b) => (Math.atan2(b.e - a.e, b.n - a.n) * 180 / Math.PI + 360) % 360; // اتجاه بوصلة
+function rotate(deg, c) { const u = U(); if (u.length < 2) return; c = c || cen(u); const t = deg * Math.PI / 180, co = Math.cos(t), si = Math.sin(t); setU(u.map(p => { const x = p.e - c.e, y = p.n - c.n; return { e: c.e + x * co + y * si, n: c.n - x * si + y * co }; })); paintPts(); }
+function moveBy(de, dn) { const u = U(); if (!u.length) return; setU(u.map(p => ({ e: p.e + de, n: p.n + dn }))); paintPts(); }
+const rotNow = () => { const u = U(); if (u.length < 2) return 0; let r = brg(u[0], u[1]) - 90; while (r > 180) r -= 360; while (r <= -180) r += 360; return r; };
+function addParcel() {
+  if (!map) return toast('الخريطة مش جاهزة', 1);
+  if (pts.length && !confirm('فيه أركان مرسومة — تستبدلها بمستطيل جديد؟')) return;
+  const c = toUTM(map.getCenter().lat, map.getCenter().lng), b = map.getBounds(), sw = toUTM(b.getSouth(), b.getWest()), ne = toUTM(b.getNorth(), b.getEast());
+  const avg = (a, b2) => { const x = num(a), y = num(b2); return isFinite(x) && isFinite(y) ? (x + y) / 2 : isFinite(x) ? x : isFinite(y) ? y : NaN; };
+  let W = avg(R.dl.N, R.dl.S), H = avg(R.dl.E, R.dl.W), src = 'أطوال الصك';
+  if (!isFinite(W) || !isFinite(H)) { W = Math.max(5, Math.round(Math.abs(ne.e - sw.e) * .28)); H = Math.max(5, Math.round(Math.abs(ne.n - sw.n) * .28)); src = 'التكبير الحالي للخريطة'; }
+  setU([{ e: c.e - W / 2, n: c.n + H / 2 }, { e: c.e + W / 2, n: c.n + H / 2 }, { e: c.e + W / 2, n: c.n - H / 2 }, { e: c.e - W / 2, n: c.n - H / 2 }]);
+  paintPts(); toast(`اتحطت القطعة ${f2(W)} × ${f2(H)} م (${src}) — حرّكها ودوّرها على مكانها`);
+}
+// مقبض التحريك ✥ في النص ومقبض التدوير ⟳ فوق القطعة
+function handles() {
+  if (!layer || pts.length < 3) return; const u = U(), c = cen(u), r = Math.max(...u.map(p => Math.hypot(p.e - c.e, p.n - c.n))) * 1.25 + 2;
+  const cl = fromUTM(c.e, c.n), rl = fromUTM(c.e, c.n + r);
+  const mh = L.marker([cl.lat, cl.lng], { draggable: true, zIndexOffset: 900, icon: L.divIcon({ className: 'sv-h-mv', html: '✥', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(layer);
+  const rh = L.marker([rl.lat, rl.lng], { draggable: true, zIndexOffset: 900, icon: L.divIcon({ className: 'sv-h-rt', html: '⟳', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(layer);
+  const ln = L.polyline([[cl.lat, cl.lng], [rl.lat, rl.lng]], { color: '#fff', weight: 1.5, dashArray: '4 4', interactive: false }).addTo(layer);
+  const poly = layer.getLayers().find(l => l instanceof L.Polygon); const base = u.slice();
+  const live = arr => { if (poly) poly.setLatLngs(arr.map(p => { const g = fromUTM(p.e, p.n); return [g.lat, g.lng]; })); };
+  mh.on('drag', e => { const q = toUTM(e.latlng.lat, e.latlng.lng); live(base.map(p => ({ e: p.e + q.e - c.e, n: p.n + q.n - c.n }))); });
+  mh.on('dragend', e => { const q = toUTM(e.target.getLatLng().lat, e.target.getLatLng().lng); setU(base.map(p => ({ e: p.e + q.e - c.e, n: p.n + q.n - c.n }))); paintPts(); });
+  const ang = q => brg(c, q);
+  rh.on('drag', e => { const q = toUTM(e.latlng.lat, e.latlng.lng), t = (ang(q)) * Math.PI / 180, co = Math.cos(t), si = Math.sin(t); live(base.map(p => { const x = p.e - c.e, y = p.n - c.n; return { e: c.e + x * co + y * si, n: c.n - x * si + y * co }; })); ln.setLatLngs([[cl.lat, cl.lng], [e.latlng.lat, e.latlng.lng]]); const rv = $('#rotV'); if (rv) rv.value = (((rotNow() + ang(q)) + 540) % 360 - 180).toFixed(1); });
+  rh.on('dragend', e => { const q = toUTM(e.target.getLatLng().lat, e.target.getLatLng().lng); setU(base); rotate(ang(q), c); });
+}
+const interior = (u, i) => { const n = u.length, a = u[(i - 1 + n) % n], p = u[i], b = u[(i + 1) % n]; const v1 = { e: a.e - p.e, n: a.n - p.n }, v2 = { e: b.e - p.e, n: b.n - p.n }; return Math.acos(Math.max(-1, Math.min(1, (v1.e * v2.e + v1.n * v2.n) / (Math.hypot(v1.e, v1.n) * Math.hypot(v2.e, v2.n) || 1)))) * 180 / Math.PI; };
+function paintSides() {
+  const t = $('#sdT'); if (!t) return; const u = U(), n = u.length; const rv = $('#rotV'); if (rv && document.activeElement !== rv) rv.value = n > 1 ? rotNow().toFixed(1) : '';
+  if (n < 2) { t.innerHTML = '<tr><td class="hint">حط القطعة الأول</td></tr>'; return; }
+  const S2 = sides(u); let sum = 0;
+  t.innerHTML = `<tr><th>الضلع</th><th>الطول (م)</th><th>الاتجاه</th><th>الزاوية عند الركن</th></tr>` + u.slice(0, n > 2 ? n : 1).map((p, i) => { const q = u[(i + 1) % n], L2 = Math.hypot(q.e - p.e, q.n - p.n), an = n > 2 ? interior(u, (i + 1) % n) : 0; sum += an; return `<tr><td dir="ltr">P${i + 1} → P${(i + 1) % n + 1}</td><td><input data-sl="${i}" value="${L2.toFixed(2)}" dir="ltr" inputmode="decimal"></td><td>${DIRS[(S2[i] || {}).dir] || '—'} <small dir="ltr">${brg(p, q).toFixed(1)}°</small></td><td>${n > 2 ? `<input data-sa="${(i + 1) % n}" value="${an.toFixed(2)}" dir="ltr" inputmode="decimal"> <small>عند P${(i + 1) % n + 1}</small>` : '—'}</td></tr>`; }).join('') + (n > 2 ? `<tr><td colspan="3" class="hint">مجموع الزوايا</td><td dir="ltr"><b>${sum.toFixed(2)}°</b> <small>(المفروض ${(n - 2) * 180}°)</small></td></tr>` : '');
+  $$('[data-sl]', t).forEach(el => el.onchange = () => setTimeout(() => { const i = +el.dataset.sl, v = num(el.value), u2 = U(), m = u2.length, p = u2[i], q = u2[(i + 1) % m], L2 = Math.hypot(q.e - p.e, q.n - p.n); if (!(v > 0) || !L2) return toast('طول مش صحيح', 1);
+    const de = (q.e - p.e) / L2 * (v - L2), dn = (q.n - p.n) / L2 * (v - L2), mv = m === 4 ? [(i + 1) % m, (i + 2) % m] : [(i + 1) % m]; mv.forEach(k => { u2[k] = { e: u2[k].e + de, n: u2[k].n + dn }; }); setU(u2); paintPts(); }));
+  $$('[data-sa]', t).forEach(el => el.onchange = () => setTimeout(() => { const i = +el.dataset.sa, v = num(el.value), u0 = U(), m = u0.length; if (!(v > 0 && v < 180)) return toast('الزاوية لازم بين 0 و 180', 1);
+    const p = u0[i], j = (i + 1) % m, mv = m === 4 ? [j, (j + 1) % m] : [j], d0 = (v - interior(u0, i)) * Math.PI / 180;
+    const tryD = d => { const co = Math.cos(d), si = Math.sin(d); return u0.map((q, k) => { if (!mv.includes(k)) return q; const x = q.e - p.e, y = q.n - p.n; return { e: p.e + x * co + y * si, n: p.n - x * si + y * co }; }); };
+    const A = tryD(d0), B = tryD(-d0); setU(Math.abs(interior(A, i) - v) <= Math.abs(interior(B, i) - v) ? A : B); paintPts(); }));
+}
+// لصق إحداثيات (من البوابة أو الإكسل أو الواتساب): كل سطر نقطة — E N أو lat, lng
+function parseXY(txt) {
+  const out = []; F.toEn(String(txt || '')).split(/\n|;|\|/).forEach(line => { const ns = (line.match(/-?\d+(?:\.\d+)?/g) || []).map(Number); if (ns.length < 2) return;
+    let a = ns, big = a.filter(x => Math.abs(x) > 1000); if (big.length >= 2) { const e = big.find(x => x > 100000 && x < 900000), nn = big.find(x => x > 1000000); if (e && nn) out.push({ utm: 1, e, n: nn }); return; }
+    const dec = a.filter(x => Math.abs(x) <= 180 && String(x).includes('.')); if (dec.length >= 2) { let [la, lo] = dec; if (la > 34 && lo < 34) [la, lo] = [lo, la]; out.push({ lat: la, lng: lo }); } });
+  return out;
+}
+function pasteBox() {
+  const ov = document.createElement('div'); ov.className = 'modal-back'; ov.innerHTML = `<div class="rs-card sv-paste"><h2>📋 لصق إحداثيات الأركان</h2><p class="hint">الصق من بوابة الأمانة أو إكسل أو رسالة. كل سطر ركن: <b dir="ltr">X Y</b> (UTM 38N) أو <b dir="ltr">lat, lng</b>. رقم النقطة في أول السطر بيتشال لوحده.</p><textarea id="pxT" dir="ltr" rows="8" placeholder="1  672345.12  2732210.55\n2  672365.10  2732210.40\n…\nأو\n24.71361, 46.67531"></textarea><p class="hint" id="pxN"></p><div class="sv-act"><button class="btn btn-ghost" id="pxX">إلغاء</button><button class="btn btn-red" id="pxOk" disabled>ارسم القطعة</button></div></div>`;
+  document.body.appendChild(ov); const ta = $('#pxT', ov), ok = $('#pxOk', ov); ta.focus();
+  ta.oninput = () => { const r = parseXY(ta.value); $('#pxN', ov).textContent = r.length ? `لقيت ${r.length} أركان (${r[0].utm ? 'UTM' : 'خط طول/عرض'})` : 'لسه مفيش نقاط مفهومة'; ok.disabled = r.length < 3; };
+  $('#pxX', ov).onclick = () => ov.remove();
+  ok.onclick = () => { const r = parseXY(ta.value); pts = r.map(p => p.utm ? Object.assign(fromUTM(p.e, p.n), { u: { e: p.e, n: p.n } }) : { lat: p.lat, lng: p.lng }); ov.remove(); paintPts(); if (map) map.fitBounds(pts.map(p => [p.lat, p.lng]), { padding: [40, 40], maxZoom: 19 }); toast(`اترسمت ${pts.length} أركان ✓`); };
+}
+// بوابة الأمانة جوه الصفحة (لوحة جانبية) أو نافذة جانبية — البوابة مش بتسمح لأي موقع يقرا القطعة المختارة، فالنقل بيبقى بملف التصدير أو بلصق الإحداثيات
+function amanahPanel() {
+  let pn = $('#amPanel'); if (pn) { pn.classList.toggle('on'); document.body.classList.toggle('am-open', pn.classList.contains('on')); setTimeout(() => map && map.invalidateSize(), 350); return; }
+  pn = document.createElement('aside'); pn.id = 'amPanel'; pn.className = 'am-panel on';
+  pn.innerHTML = `<header><b>🗺 بوابة أمانة الرياض</b><button type="button" class="btn btn-ghost sm" id="amPw">↗ نافذة جانبية</button><button type="button" class="btn btn-ghost sm" id="amPr">↻</button><button type="button" class="x" id="amPx" aria-label="إغلاق">✕</button></header>
+  <iframe src="${AMANAH}" title="بوابة الأمانة" referrerpolicy="no-referrer-when-downgrade" allow="geolocation; clipboard-write"></iframe>
+  <footer><b>تنقل القطعة إزاي؟</b> حدد القطعة في البوابة ← <b>تصدير Shapefile/KML</b> وارفعه بزرار «📥 ملف من البوابة»، أو انسخ الإحداثيات واضغط «📋 لصق إحداثيات»، أو قرّب على نفس المكان هنا واضغط «➕ إضافة القطعة». <span class="hint">لو البوابة مظهرتش في اللوحة (بعض المواقع بتمنع العرض جوه مواقع تانية) استخدم «نافذة جانبية».</span></footer>`;
+  document.body.appendChild(pn); document.body.classList.add('am-open'); setTimeout(() => map && map.invalidateSize(), 350);
+  $('#amPx', pn).onclick = () => { pn.classList.remove('on'); document.body.classList.remove('am-open'); setTimeout(() => map && map.invalidateSize(), 350); };
+  $('#amPr', pn).onclick = () => { const f = $('iframe', pn); f.src = AMANAH; };
+  $('#amPw', pn).onclick = amanahWin;
+}
+function amanahWin() { const W = screen.availWidth || 1400, H = screen.availHeight || 900, w = Math.round(W * .5); const win = window.open(AMANAH, 'amanah', `popup=yes,width=${w},height=${H},left=${W - w},top=0`); if (!win) location.assign(AMANAH); else { try { window.moveTo(0, 0); window.resizeTo(W - w, H); } catch (e) { } } }
+function wireParcel() {
+  const g = id => $('#' + id); if (!g('addParcel')) return;
+  g('addParcel').onclick = addParcel; g('pasteXY').onclick = pasteBox; g('amP').onclick = amanahPanel; g('amW').onclick = amanahWin;
+  $$('[data-rot]').forEach(b => b.onclick = () => rotate(+b.dataset.rot));
+  $$('[data-mv]').forEach(b => b.onclick = () => { const [x, y] = b.dataset.mv.split(',').map(Number), st = +g('mvStep').value || .5; moveBy(x * st, y * st); });
+  g('rotV').onchange = () => setTimeout(() => { const v = num(g('rotV').value); if (isFinite(v) && pts.length > 1) rotate(v - rotNow()); });
+}
+/* ---------- v16.1: صور التقرير (كروكي القطعة + الموقع العام): تلقائي مع تكبير/تحريك، أو صورة مرفوعة/ملصوقة ---------- */
+const IMGO = { sk: { kind: 'map', w: 1100, h: 760, fill: 'rgba(255,255,255,0)', stroke: '#1d6b2a', dash: true, zoomOut: 1 }, sat: { kind: 'sat', w: 1100, h: 700, fill: 'rgba(46,160,67,.45)', stroke: '#2ea043' } };
+const imgOpts = (k, o = {}, scale = 1) => Object.assign({}, IMGO[k], { w: Math.round(IMGO[k].w * scale), h: Math.round(IMGO[k].h * scale), zoom: +o.z || 0, dx: +o.dx || 0, dy: +o.dy || 0 });
+let imgT = null, actSlot = 'sk';
+function imgSoon() { clearTimeout(imgT); imgT = setTimeout(paintImgs, 900); }
+async function paintImgs(only) {
+  for (const k of only ? [only] : ['sk', 'sat']) { const box = $(`.sv-im[data-slot="${k}"]`); if (!box) continue; const o = R.img[k] || (R.img[k] = {}), im = $('[data-pv]', box), sp = $('.sv-spin', box);
+    $('[data-auto]', box).hidden = !o.data; $$('[data-z],[data-p],[data-rs]', box).forEach(b => b.disabled = !!o.data);
+    $('[data-src]', box).textContent = o.data ? '📌 صورة انت حاطّها' : `تلقائي${o.z ? ` · تكبير ${o.z > 0 ? '+' : ''}${o.z}` : ''}`;
+    if (o.data) { im.src = o.data; continue; } if (pts.length < 3) { im.removeAttribute('src'); $('[data-src]', box).textContent = 'حط القطعة الأول'; continue; }
+    sp.hidden = false; const d = await mapImage(pts, imgOpts(k, o, .5)); sp.hidden = true; if (d) im.src = d; }
+}
+const shrink = (file, max = 1400) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => { const i = new Image(); i.onload = () => { const s = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * s); c.height = Math.round(i.height * s); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .82)); }; i.onerror = rej; i.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); });
+async function setImg(k, file) { try { R.img[k] = { data: await shrink(file) }; paintImgs(k); toast('اتحطت الصورة ✓'); } catch (e) { toast('الصورة مش مفهومة', 1); } }
+function wireImgs() {
+  $$('.sv-im').forEach(box => { const k = box.dataset.slot, o = () => R.img[k] || (R.img[k] = {});
+    box.addEventListener('pointerdown', () => { actSlot = k; $$('.sv-im').forEach(b => b.classList.toggle('act', b === box)); });
+    $$('[data-z]', box).forEach(b => b.onclick = () => { o().z = Math.max(-4, Math.min(4, (+o().z || 0) + +b.dataset.z)); paintImgs(k); });
+    $$('[data-p]', box).forEach(b => b.onclick = () => { const [x, y] = b.dataset.p.split(',').map(Number); o().dx = (+o().dx || 0) - x * .08; o().dy = (+o().dy || 0) + y * .08; paintImgs(k); });
+    $('[data-rs]', box).onclick = () => { R.img[k] = {}; paintImgs(k); };
+    $('[data-auto]', box).onclick = () => { R.img[k] = {}; paintImgs(k); };
+    $('[data-up]', box).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) setImg(k, f); };
+    $('[data-paste]', box).onclick = async () => { actSlot = k; try { const items = await navigator.clipboard.read(); for (const it of items) { const t = it.types.find(x => x.startsWith('image/')); if (t) return setImg(k, await it.getType(t)); } toast('مفيش صورة في الحافظة — انسخ صورة الأول', 1); } catch (e) { toast('اضغط على الكارت وبعدين Ctrl+V', 1); box.focus(); } };
+  });
+  if (!window._svPaste) { window._svPaste = 1; addEventListener('paste', e => { if (!$('.sv-im') || e.target.closest && e.target.closest('input,textarea')) return; const f = [...(e.clipboardData || {}).files || []].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); setImg(actSlot, f); } }); }
+  paintImgs();
 }
 function natSides() { const s = sides(U()), o = {}; s.forEach(x => { o[x.dir] = (o[x.dir] || 0) + x.len; }); return o; }
 function paintBounds() {
@@ -168,7 +285,7 @@ function vReview() {
   ok.onclick = async () => { ok.disabled = true; ok.textContent = 'جارٍ الحفظ…'; try { const id = await save(); ov.remove(); location.hash = 'p/' + id + '?print=1'; } catch (e) { toast(F.authMsg(e), 1); ok.disabled = false; ok.textContent = 'حفظ وطباعة PDF'; } };
 }
 async function save() {
-  const u = U(), ns = natSides(), data = { owner: R.owner, ownerId: R.ownerId || '', ownerKind: R.ownerKind || ownerKind(R.owner, R.ownerId), owners: (R.owners || []).filter(o => o.name), plot: R.plot, plan: R.plan, deedNo: R.deedNo, deedDate: R.deedDate, district: R.district, city: R.city, sector: R.sector, deedArea: R.deedArea, surveyor: +R.surveyor || 0, surveyorName: ((S.surveyors || [])[R.surveyor] || {}).name || '', note: R.note || '', elev: R.elev, dd: R.dd, dl: R.dl, nd: R.nd, st: {}, pts: pts.map(p => Object.assign({ lat: p.lat, lng: p.lng }, p.u ? { u: p.u } : {})), utm: u.map(p => ({ e: +p.e.toFixed(4), n: +p.n.toFixed(4) })), area: +areaUTM(u).toFixed(2), nl: ns, ack: { by: me.uid, name: isOwner ? 'المالك' : (emp && emp.name) || '', at: new Date().toISOString() }, upd: F.serverTimestamp() };
+  const u = U(), ns = natSides(), data = { owner: R.owner, ownerId: R.ownerId || '', ownerKind: R.ownerKind || ownerKind(R.owner, R.ownerId), owners: (R.owners || []).filter(o => o.name), plot: R.plot, plan: R.plan, deedNo: R.deedNo, deedDate: R.deedDate, district: R.district, city: R.city, sector: R.sector, deedArea: R.deedArea, surveyor: +R.surveyor || 0, surveyorName: ((S.surveyors || [])[R.surveyor] || {}).name || '', note: R.note || '', elev: R.elev, dd: R.dd, dl: R.dl, nd: R.nd, st: {}, img: R.img || {}, pts: pts.map(p => Object.assign({ lat: p.lat, lng: p.lng }, p.u ? { u: p.u } : {})), utm: u.map(p => ({ e: +p.e.toFixed(4), n: +p.n.toFixed(4) })), area: +areaUTM(u).toFixed(2), nl: ns, ack: { by: me.uid, name: isOwner ? 'المالك' : (emp && emp.name) || '', at: new Date().toISOString() }, upd: F.serverTimestamp() };
   // تذكّر الحي ← القطاع
   const dmapNew = R.district && R.sector && (S.dmap || {})[R.district] !== R.sector;
   if (R.id) { await F.updateDoc(F.doc(db, 'surveys', R.id), data); if (dmapNew) await F.setDoc(F.doc(db, 'svSettings', 'main'), { dmap: { [R.district]: R.sector }, sectors: S.sectors }, { merge: true }); return R.id; }
@@ -183,7 +300,8 @@ async function save() {
 async function vPrint(id) {
   await loadS(); let r; try { const s = await F.getDoc(F.doc(db, 'surveys', id)); if (!s.exists()) return toast('مش موجود', 1); r = s.data(); } catch (e) { return toast(F.authMsg(e), 1); }
   root.innerHTML = `<div class="sv-pbar">${back('#list', 'كل التقارير')}<span id="pst">جارٍ تجهيز الخرائط…</span><button class="btn btn-ghost sm" onclick="location.hash='e/${id}'">تعديل</button><button class="btn btn-red" id="prt" disabled>🖨 طباعة / حفظ PDF</button></div><div id="sheet"></div>`;
-  const [sk, sat] = await Promise.all([S.opts.sketch ? mapImage(r.pts, { kind: 'map', w: 1100, h: 760, fill: 'rgba(255,255,255,0)', stroke: '#1d6b2a', dash: true, zoomOut: 1 }) : '', S.opts.sat ? mapImage(r.pts, { kind: 'sat', w: 1100, h: 700, fill: 'rgba(46,160,67,.45)', stroke: '#2ea043' }) : '']);
+  const RI = r.img || {}, pic = k => (RI[k] || {}).data ? RI[k].data : mapImage(r.pts, imgOpts(k, RI[k]));
+  const [sk, sat] = await Promise.all([S.opts.sketch ? pic('sk') : '', S.opts.sat ? pic('sat') : '']);
   const sv = (S.surveyors || [])[r.surveyor] || { name: r.surveyorName }, H = S.hdr, el = r.elev || [];
   const btab = (title, src, lenSrc) => `<table class="ps-t"><tr><th class="hd" style="width:16%">الاتجاه</th><th class="hd" colspan="4">${title}</th></tr>${Object.entries(DIRS).map(([k, l]) => `<tr><td>${l}</td><td class="dsc">${esc(src[k] ?? r.dd[k] ?? '')}</td><td class="bl">بطول</td><td class="ln">${f2(lenSrc[k] != null && lenSrc[k] !== '' ? num(lenSrc[k]) : NaN)}</td><td class="mt">متراً</td></tr>`).join('')}<tr><td>المساحة</td><td colspan="4" class="ar">${f2(title.includes('الصك') ? num(r.deedArea) : r.area)} m<sup>2</sup></td></tr></table>`;
   $('#sheet').innerHTML = `<div class="ps-page"><div class="ps-in">

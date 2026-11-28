@@ -37,9 +37,24 @@ function tick() {
     if (A.sched && A.sched !== 'off') { const next = +A.nextRun || 0; if (Date.now() >= next) { const keep = +A.keep || 6, b = new Date(); b.setMonth(b.getMonth() - keep);
       patch('settingsPriv/archive', { req: { at: Date.now(), by: 'auto', before: Utilities.formatDate(b, 'Asia/Riyadh', 'yyyy-MM-dd'), depts: A.depts || Object.keys(DEPTS), dry: !A.trialDone, done: false, auto: true }, nextRun: addMonths(Date.now(), +A.sched) }); } }
     if (!A.stats || Date.now() - (+A.stats.at || 0) > 864e5) stats();
+    try { privacyClean(); } catch (e) { Logger.log('privacy: ' + e); }
   } finally { lock.releaseLock(); }
 }
 const addMonths = (ms, n) => { const d = new Date(ms); d.setMonth(d.getMonth() + n); return d.getTime(); };
+
+/* ---------- v16.1: مسح بيانات الأجهزة بعد ٩٠ يوم (نظام حماية البيانات الشخصية PDPL) ---------- */
+const KEEP_DAYS = 90;
+function privacyClean() {
+  const st = get('settingsPriv/privacy') || {}; if (Date.now() - (+st.at || 0) < 6 * 3600e3) return; // كل ٦ ساعات
+  const before = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString(); let n = 0;
+  const old = (col, f) => runQuery({ structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: f }, op: 'LESS_THAN', value: { timestampValue: before } } }, limit: 100 } });
+  old('visitors', 'last').forEach(d => { runQuery({ structuredQuery: { from: [{ collectionId: 'hits' }], limit: 500 } }, d.name).forEach(h => del(h.name)); del(d.name); n++; });
+  // رحلة الصفحات القديمة للأجهزة اللي لسه بتزور
+  // (لو جوجل طلب Index للاستعلام ده هيظهر رابط في السجل — اضغطه مرة واحدة)
+  try { runQuery({ structuredQuery: { from: [{ collectionId: 'hits', allDescendants: true }], where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'LESS_THAN', value: { timestampValue: before } } }, limit: 300 } }).forEach(h => { del(h.name); n++; }); } catch (e) { Logger.log('hits index: ' + e); }
+  try { old('chatMeta', 'at').forEach(d => { del(d.name); n++; }); } catch (e) { Logger.log('chatMeta: ' + e); }
+  patch('settingsPriv/privacy', { at: Date.now(), last: n });
+}
 
 /* ---------- الأرشفة ---------- */
 function archiveRun(A, req, t0) {
@@ -128,7 +143,7 @@ function put(path, fields) { return call('patch', FS + '/' + path, { fields }); 
 function patch(path, obj) { const f = toFields(obj), mask = Object.keys(f).map(k => 'updateMask.fieldPaths=' + encodeURIComponent('`' + k + '`')).join('&'); return call('patch', FS + '/' + path + '?' + mask, { fields: f }); }
 function create(col, fields) { return call('post', FS + '/' + col, { fields }); }
 function del(name) { return call('delete', 'https://firestore.googleapis.com/v1/' + name); }
-function runQuery(q) { return (call('post', FS + ':runQuery', q) || []).filter(x => x.document).map(x => x.document); }
+function runQuery(q, parent) { const base = parent ? 'https://firestore.googleapis.com/v1/' + parent : FS; return (call('post', base + ':runQuery', q) || []).filter(x => x.document).map(x => x.document); }
 function plain(f) { const o = {}; for (const k in f) o[k] = val(f[k]); return o; }
 function val(v) { if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return v.doubleValue; if ('booleanValue' in v) return v.booleanValue; if ('timestampValue' in v) return v.timestampValue; if ('nullValue' in v) return null; if ('mapValue' in v) return plain(v.mapValue.fields || {}); if ('arrayValue' in v) return (v.arrayValue.values || []).map(val); if ('referenceValue' in v) return v.referenceValue; return null; }
 function toVal(x) { if (x === null || x === undefined) return { nullValue: null }; if (typeof x === 'boolean') return { booleanValue: x }; if (typeof x === 'number') return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x }; if (typeof x === 'string') return { stringValue: x }; if (Array.isArray(x)) return { arrayValue: { values: x.map(toVal) } }; if (x.timestampValue || x.integerValue || x.stringValue || x.referenceValue) return x; return { mapValue: { fields: toFields(x) } }; }

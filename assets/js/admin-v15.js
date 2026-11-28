@@ -24,10 +24,10 @@ const OCCN = { national: 'اليوم الوطني', founding: 'يوم التأس
 export function vLook(mp, c) {
   const D = c.D(); D.theme = D.theme || { bg: 'plain', auto: false }; D.mourn = D.mourn || { on: false, text: '', until: '' };
   const t = D.theme, m = D.mourn; t.bg = bgKey(t.bg || 'plain'); if (t.str == null) t.str = 60;
-  const pv = () => { const b = $('#bgPv', mp); if (!b) return; b.setAttribute('style', bgCSS(t.bg, t.str) || ''); b.classList.toggle('none', !BGS[t.bg].img); $('#bgPvN', mp).textContent = BGS[t.bg].ar; };
+  const pv = () => { const b = $('#bgPv', mp); if (!b) return; b.setAttribute('style', bgCSS(t.bg, t.str) || ''); b.classList.toggle('none', !BGS[t.bg].img && !BGS[t.bg].pat); $('#bgPvN', mp).textContent = BGS[t.bg].ar; };
   mp.innerHTML = `<h2>الخلفيات والحداد</h2><p class="desc">الخلفية بتظهر ورا صفحات الموقع والبوابة. اختار صورة، وظبط قوتها، واضغط «حفظ ونشر».</p>
   <div class="look-grid"><section class="card" style="display:grid;gap:14px">
-    <div class="bg-grid">${Object.entries(BGS).map(([k, b]) => `<button type="button" class="bg-opt ${t.bg === k ? 'on' : ''}" data-bg="${k}"><span class="pv">${b.img ? `<img src="${bgURL(k, 't')}" alt="" loading="lazy">` : ''}</span><b>${b.ic} ${c.esc(b.ar)}</b></button>`).join('')}</div>
+    ${[['🖼 صور', ([, b]) => b.img], ['✳ نقشات (من غير مباني)', ([, b]) => b.pat || !b.img]].map(([h, fl]) => `<h4 class="bg-h">${h}</h4><div class="bg-grid">${Object.entries(BGS).filter(fl).map(([k, b]) => `<button type="button" class="bg-opt ${t.bg === k ? 'on' : ''}" data-bg="${k}"><span class="pv${b.pat ? ' pt' : ''}"${b.pat ? ` style="${bgCSS(k, 100)};background-image:var(--bgimg);background-size:var(--bgsize);opacity:1"` : ''}>${b.img ? `<img src="${bgURL(k, 't')}" alt="" loading="lazy">` : ''}</span><b>${b.ic} ${c.esc(b.ar)}</b></button>`).join('')}</div>`).join('')}
     <div class="fld"><label>قوة ظهور الصورة: <b id="stV">${t.str}%</b></label><input type="range" id="tStr" min="20" max="100" step="5" value="${t.str}"><small class="hint">قليل = الصفحة أهدى والكلام أوضح · كتير = الصورة أوضح</small></div>
     <label class="switch"><input type="checkbox" id="tAuto" ${t.auto ? 'checked' : ''}><span></span> تلقائي مع المناسبات — الخلفية بتتغير لوحدها في: ${Object.values(OCCN).join('، ')}، وبترجع للي اخترته بعدها</label>
   </section>

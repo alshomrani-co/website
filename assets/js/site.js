@@ -56,7 +56,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.1' : u;
 const vidTag = (u, poster) => `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -359,7 +359,8 @@ function fabLabel() { const f = $('#botFab'); if (!f) return; f.classList.add('l
 function initViewBtn() {
   const b = $('#viewBtn'); if (!b) return; const pc = document.documentElement.classList.contains('m-desk');
   b.innerHTML = pc ? '<span>📱</span>Phone' : '<span>💻</span>PC'; b.title = pc ? 'منظور الجوال' : 'منظور الكمبيوتر';
-  b.onclick = () => { try { localStorage.setItem('sh.view', pc ? 'phone' : 'pc'); } catch (e) { } location.reload(); };
+  // v16.1: رابط جديد بدل reload علشان المتصفح ما يفتكرش التكبير القديم
+  b.onclick = () => { try { localStorage.setItem('sh.view', pc ? 'phone' : 'pc'); } catch (e) { } const u = new URL(location.href); u.searchParams.set('vw', Date.now().toString(36)); u.searchParams.delete('mobile'); location.replace(u.pathname + u.search + u.hash); };
 }
 function initInstBar() {
   const phone = document.documentElement.classList.contains('m-desk') || matchMedia('(pointer:coarse) and (max-width:900px)').matches;
@@ -731,6 +732,7 @@ async function createTicket(x) {
   const F = await fb();
   const code = 'SH-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => ALPH[b % ALPH.length]).join('');
   await F.setDoc(F.doc(F.db, 'tickets', code), { code, name: x.name, phone: x.phone, dept: x.dept, ptype: x.ptype || '', city: x.city || '', msg: x.msg || '', img: x.img || '', status: 'new', msgs: [], at: F.serverTimestamp(), src: 'web', lang: LANG });
+  if (consentOK()) F.setDoc(F.doc(F.db, 'visitors', DID()), { tickets: F.arrayUnion(code), last: F.serverTimestamp() }, { merge: true }).catch(() => { });
   try { const l = JSON.parse(localStorage.getItem('sh.tickets') || '[]'); l.unshift({ code, phone: x.phone }); localStorage.setItem('sh.tickets', JSON.stringify(l.slice(0, 10))); } catch (e) { }
   return code;
 }
@@ -1099,11 +1101,66 @@ function srcOf() {
 }
 const TZ_CC = { 'Asia/Riyadh': 'SA', 'Asia/Dubai': 'AE', 'Africa/Cairo': 'EG', 'Asia/Kuwait': 'KW', 'Asia/Qatar': 'QA', 'Asia/Bahrain': 'BH', 'Asia/Muscat': 'OM', 'Asia/Amman': 'JO', 'Asia/Baghdad': 'IQ', 'Asia/Karachi': 'PK', 'Asia/Kolkata': 'IN', 'Europe/London': 'GB', 'America/New_York': 'US' };
 async function geo() {
-  try { const c = JSON.parse(store('sh.geo') || 'null'); if (c && Date.now() - c.t < 864e5) return c; } catch (e) { }
+  try { const c = JSON.parse(store('sh.geo') || 'null'); if (c && c.v === 2 && Date.now() - c.t < 864e5) return c; } catch (e) { }
   let g = null;
-  try { const r = await fetch('https://ipapi.co/json/', { cache: 'no-store' }); const j = await r.json(); if (j && j.country_code) g = { cc: j.country_code, city: (j.city || '').slice(0, 40), region: (j.region || '').slice(0, 40) }; } catch (e) { }
+  // ipapi.co: مجاني لحد ~١٠٠٠ طلب في اليوم — بنخزّن النتيجة ٢٤ ساعة على الجهاز عشان منستهلكش
+  try { const r = await fetch('https://ipapi.co/json/', { cache: 'no-store' }); const j = await r.json(); if (j && j.country_code) g = { cc: j.country_code, country: (j.country_name || '').slice(0, 40), city: (j.city || '').slice(0, 40), region: (j.region || '').slice(0, 40), ip: (j.ip || '').slice(0, 45), org: (j.org || j.asn || '').slice(0, 80), iptz: (j.timezone || '').slice(0, 40), ipoff: j.utc_offset || '' }; } catch (e) { }
   if (!g) { let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { } g = { cc: TZ_CC[tz] || 'XX', city: '', region: '' }; }
-  g.t = Date.now(); storeSet('sh.geo', JSON.stringify(g)); return g;
+  g.t = Date.now(); g.v = 2; storeSet('sh.geo', JSON.stringify(g)); return g;
+}
+/* v16.1: بيانات الجهاز (للدعم وسجل الأجهزة) — نوع الجهاز، النظام، المتصفح، الشاشة، اللغة، المنطقة الزمنية، واحتمال VPN */
+function devInfo(g) {
+  const ua = navigator.userAgent; let os = 'غير معروف', br = 'غير معروف', model = '';
+  let m;
+  if ((m = ua.match(/iPhone OS (\d+[_\d]*)/))) os = 'iOS ' + m[1].replace(/_/g, '.');
+  else if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) { m = ua.match(/OS (\d+[_\d]*)/); os = 'iPadOS' + (m ? ' ' + m[1].replace(/_/g, '.') : ''); }
+  else if ((m = ua.match(/Android (\d+(\.\d+)?)/))) { os = 'Android ' + m[1]; const mm = ua.match(/Android [^;]+; ([^;)]+?)(?: Build|\))/); if (mm && !/^(K|wv)$/.test(mm[1].trim())) model = mm[1].trim().slice(0, 40); }
+  else if ((m = ua.match(/Windows NT (\d+\.\d+)/))) os = 'Windows ' + ({ '10.0': '10/11', '6.3': '8.1', '6.2': '8', '6.1': '7' }[m[1]] || m[1]);
+  else if ((m = ua.match(/Mac OS X (\d+[_.\d]*)/))) os = 'macOS ' + m[1].replace(/_/g, '.');
+  else if (/CrOS/.test(ua)) os = 'ChromeOS'; else if (/Linux/.test(ua)) os = 'Linux';
+  const apps = [['Instagram', /Instagram/], ['TikTok', /TikTok|musical_ly|Bytedance/], ['Snapchat', /Snapchat/], ['Facebook', /FBAN|FBAV/], ['WhatsApp', /WhatsApp/], ['X', /Twitter/]];
+  const app = apps.find(a => a[1].test(ua));
+  if (app) br = 'داخل ' + app[0];
+  else if ((m = ua.match(/Edg(?:A|iOS)?\/(\d+)/))) br = 'Edge ' + m[1];
+  else if ((m = ua.match(/SamsungBrowser\/(\d+)/))) br = 'Samsung Internet ' + m[1];
+  else if ((m = ua.match(/OPR\/(\d+)/))) br = 'Opera ' + m[1];
+  else if ((m = ua.match(/(?:Firefox|FxiOS)\/(\d+)/))) br = 'Firefox ' + m[1];
+  else if ((m = ua.match(/(?:Chrome|CriOS)\/(\d+)/))) br = 'Chrome ' + m[1];
+  else if ((m = ua.match(/Version\/(\d+(\.\d+)?).*Safari/))) br = 'Safari ' + m[1];
+  const type = /iPad|Tablet/.test(ua) || (/Android/.test(ua) && !/Mobile/.test(ua)) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'tablet' : /Mobi|iPhone|iPod|Android/.test(ua) ? 'phone' : 'pc';
+  if (!model && /iPhone/.test(ua)) model = 'iPhone'; if (!model && type === 'tablet' && /iPad|Macintosh/.test(ua)) model = 'iPad';
+  let tz = '', off = 0; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { } off = -new Date().getTimezoneOffset();
+  // VPN: لو المنطقة الزمنية للجهاز مختلفة عن منطقة الـ IP، أو مزوّد الإنترنت شركة استضافة/VPN
+  let vpn = '';
+  if (g && g.ipoff) { const s = g.ipoff, ipo = (s[0] === '-' ? -1 : 1) * (+s.slice(1, 3) * 60 + +s.slice(3, 5)); if (Math.abs(ipo - off) >= 60) vpn = 'المنطقة الزمنية للجهاز (' + tz + ') مختلفة عن دولة الـ IP'; }
+  if (g && /vpn|proxy|hosting|datacenter|data center|cloud|ovh|hetzner|digitalocean|amazon|aws|google llc|microsoft|m247|datacamp|linode|akamai|leaseweb|choopa|vultr|contabo|nord|express|surfshark|proton|mullvad|cloudflare/i.test(g.org || '')) vpn = (vpn ? vpn + ' + ' : '') + 'مزوّد الإنترنت شركة استضافة/VPN';
+  const lang = (navigator.languages || [navigator.language || '']).slice(0, 3).join(', ').slice(0, 40);
+  return { type, os: os.slice(0, 30), br: br.slice(0, 30), model, scr: screen.width + '×' + screen.height + (devicePixelRatio > 1 ? ' @' + Math.round(devicePixelRatio * 10) / 10 + 'x' : ''), lang, tz: tz.slice(0, 40), ua: ua.slice(0, 300), vpn: vpn.slice(0, 120) };
+}
+const metaOf = (g, d) => ({ ip: g.ip || '', cc: g.cc || '', country: g.country || '', city: g.city || '', region: g.region || '', org: g.org || '', iptz: g.iptz || '', type: d.type, os: d.os, br: d.br, model: d.model, scr: d.scr, lang: d.lang, tz: d.tz, ua: d.ua, vpn: d.vpn });
+// بيانات المحادثة للدعم بس (مستند منفصل محدش يقراه غير فريق الدعم)
+async function chatMeta(F, id) { try { const g = await geo(); await F.setDoc(F.doc(F.db, 'chatMeta', id), { ...metaOf(g, devInfo(g)), did: consentOK() ? DID() : '', at: F.serverTimestamp() }); if (consentOK()) F.setDoc(F.doc(F.db, 'visitors', DID()), { chats: F.arrayUnion(id), last: F.serverTimestamp() }, { merge: true }).catch(() => { }); } catch (e) { } }
+/* v16.1: سجل الأجهزة (بعد موافقة الزائر بس — نظام حماية البيانات الشخصية PDPL) */
+const consentOK = () => store('sh.consent') === 'yes';
+const DID = () => { let x = store('sh.did'); if (!x) { x = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => ALPH[b % ALPH.length]).join(''); storeSet('sh.did', x); } return x; };
+async function visitorHit(first) {
+  if (!consentOK() || !statsReady) return;
+  try {
+    const F = await fb(), g = await geo(), d = devInfo(g), id = DID();
+    const o = { ...metaOf(g, d), did: id, src: srcOf(), last: F.serverTimestamp(), page: (location.hash.replace(/^#\/?/, '') || 'home').slice(0, 60) };
+    if (first) o.visits = F.increment(1);
+    if (!store('sh.didNew')) { o.first = F.serverTimestamp(); o.visits = 1; }
+    if (store('sh.cust')) o.cust = String(store('sh.cust')).slice(0, 40);
+    await F.setDoc(F.doc(F.db, 'visitors', id), o, { merge: true }); storeSet('sh.didNew', '1');
+    await F.setDoc(F.doc(F.collection(F.db, 'visitors', id, 'hits')), { at: F.serverTimestamp(), page: o.page, sid: SID });
+  } catch (e) { }
+}
+function consentBar() {
+  if (store('sh.consent') || PREVIEW || $('#pdpl')) return; const en = LANG === 'en';
+  const b = document.createElement('div'); b.id = 'pdpl'; b.className = 'pdpl';
+  b.innerHTML = `<p>${en ? 'We log basic device data (IP, device type, approximate location) to improve our service and support, under the Saudi Personal Data Protection Law (PDPL). It is deleted automatically after 90 days.' : 'بنسجّل بيانات أساسية عن جهازك (الـ IP، نوع الجهاز، الموقع التقريبي) لتحسين الخدمة والدعم، حسب نظام حماية البيانات الشخصية (PDPL). البيانات بتتمسح تلقائياً بعد ٩٠ يوم.'}</p><div><button class="btn btn-red sm" data-c="yes">${en ? 'Accept' : 'موافق'}</button><button class="btn btn-ghost sm" data-c="no">${en ? 'No thanks' : 'لا شكراً'}</button></div>`;
+  b.onclick = e => { const x = e.target.closest('[data-c]'); if (!x) return; storeSet('sh.consent', x.dataset.c); b.remove(); if (x.dataset.c === 'yes') { visitorHit(true); geo().then(presence); } };
+  document.body.appendChild(b);
 }
 const safeKey = k => String(k || '—').replace(/[.~*/\[\]`]/g, ' ').trim().slice(0, 40) || '—';
 let statQ = [], statT = null, statsReady = false;
@@ -1126,9 +1183,11 @@ async function initStats() {
   const first = !store('sh.v', 'session'); storeSet('sh.v', '1', 'session');
   if (first) { const seen = store('sh.seen') === dayKey(); storeSet('sh.seen', dayKey()); const o = { visits: 1, cc: g.cc, src: srcOf(), dev: DEV, lang: LANG }; if (g.city) o.city = g.city; if (!seen) o.uniq = 1; bump(o); }
   pageView(); presence(g); setInterval(() => presence(g), 60000);
+  if (consentOK()) visitorHit(first); else setTimeout(consentBar, 2500);
 }
-function pageView() { if (!statsReady) return; const h = location.hash.replace(/^#\/?/, '').split('?')[0]; const [r, a] = h.split('/'); const o = { views: 1, page: r || 'home' }; if (r === 'service' && a) o.svc = a; bump(o); }
-async function presence(g) { if (document.hidden || PREVIEW) return; try { const F = await fb(); await F.setDoc(F.doc(F.db, 'presence', SID), { at: F.serverTimestamp(), page: (location.hash.replace(/^#\/?/, '') || 'home').slice(0, 40), cc: g.cc, city: g.city || '', dev: DEV }); } catch (e) { } }
+function pageView() { if (!statsReady) return; const h = location.hash.replace(/^#\/?/, '').split('?')[0]; const [r, a] = h.split('/'); const o = { views: 1, page: r || 'home' }; if (r === 'service' && a) o.svc = a; bump(o); if (pvN++) visitorHit(false); }
+let pvN = 0;
+async function presence(g) { if (document.hidden || PREVIEW) return; try { const F = await fb(); await F.setDoc(F.doc(F.db, 'presence', SID), { at: F.serverTimestamp(), page: (location.hash.replace(/^#\/?/, '') || 'home').slice(0, 40), cc: g.cc, city: g.city || '', dev: DEV, did: consentOK() ? DID() : '' }); } catch (e) { } }
 
 /* ---------- الشات المباشر مع الموظفين ---------- */
 let chatId = store('sh.chat'), chatUnsub = null, chatMode = false;
@@ -1144,7 +1203,7 @@ function chatForm() {
       const F = await fb(); const id = 'C' + Date.now().toString(36).toUpperCase() + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ALPH[b % ALPH.length]).join('');
       let log = []; try { log = JSON.parse(sessionStorage.getItem('sh.botlog') || '[]').slice(-8).map(x => x.q); } catch (e) { }
       await F.setDoc(F.doc(F.db, 'chats', id), { id, name: n.slice(0, 60), phone: ph.slice(0, 15), at: F.serverTimestamp(), upd: F.serverTimestamp(), open: true, unread: 1, lang: LANG, page: location.hash.slice(0, 60), botLog: log, msgs: [{ from: 'c', text: LANG === 'en' ? 'Started a chat' : 'بدأ محادثة جديدة', at: Date.now() }] });
-      chatId = id; storeSet('sh.chat', id); f.remove(); track('chat'); startChat();
+      chatId = id; storeSet('sh.chat', id); f.remove(); track('chat'); chatMeta(F, id); startChat();
     } catch (e) { console.warn('chat', e); $('#cErr').innerHTML = `${t('connErr')} <a href="${wa()}" target="_blank" rel="noopener" style="color:var(--red);font-weight:700">${LANG === 'en' ? 'WhatsApp' : 'واتساب'}</a>`; $('#cGo').disabled = false; }
   };
 }
@@ -1160,6 +1219,7 @@ function paintChat() {
   const add = (cls, html) => { const el = document.createElement('div'); el.className = 'bm ' + cls; el.innerHTML = html; box.appendChild(el); };
   const tk = (c, ttl) => `<i class="tk${c === '✓' ? ' dlv' : ''}" title="${ttl}">${c === '✓' ? '<svg viewBox="0 0 20 16" width="17" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8.5l3 3 7-7"/><path d="M7.5 11.5l7-7"/></svg>' : '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>'}</i>`;
   if (!serverMsgs.some(x => x.from === 's')) add('bt', esc(ENG_HI()));
+  add('bt sys-day pdpl-n', LANG === 'en' ? '🔒 For support and security we log connection data (IP, device, approximate location) — Saudi PDPL.' : '🔒 للدعم والأمان بنسجّل بيانات الاتصال (الـ IP، الجهاز، الموقع التقريبي) — حسب نظام حماية البيانات الشخصية.');
   const en = LANG === 'en', DEL = `<i class="m-del">🚫 ${en ? 'This message was deleted' : 'تم حذف هذه الرسالة'}</i>`, ED = `<small class="m-ed">${en ? 'edited' : 'معدّلة'}</small>`;
   const d0 = new Date(); d0.setHours(0, 0, 0, 0); const lastOpen = +(store('sh.chatOpen') || 0);
   const vis = serverMsgs.filter(x => !x.sys && ((x.at || 0) >= d0.getTime() || (x.from === 's' && (x.at || 0) > lastOpen)));
@@ -1213,7 +1273,7 @@ async function flushChat() {
     if (pend) { const p = JSON.parse(pend); const { at0, ...rest } = p;
       rest.name = (store('sh.custName') || rest.name || '').slice(0, 60); rest.phone = (store('sh.custPhone') || rest.phone || '').slice(0, 15);
       await F.setDoc(F.doc(F.db, 'chats', chatId), { ...rest, at: F.serverTimestamp(), upd: F.serverTimestamp(), open: true, unread: 1, msgs: [{ from: 'c', sys: true, text: LANG === 'en' ? 'Started a chat' : 'بدأ محادثة مع المهندس', at: at0 || Date.now() }] });
-      try { localStorage.removeItem('sh.chatPend'); } catch (e) { } }
+      try { localStorage.removeItem('sh.chatPend'); } catch (e) { } chatMeta(F, chatId); }
     let q = chatQ();
     while (q.length) { const m = q[0]; const msg = { from: 'c', text: m.text || '', at: m.at };
       if (m.file) { if (m.file.data) await F.setDoc(F.doc(F.db, 'chatmedia', m.file.id), { chat: chatId, by: 'c', name: m.file.name, type: m.file.type, data: m.file.data, at: Date.now() }); msg.file = Object.assign({ id: m.file.id, name: m.file.name, type: m.file.type }, m.file.dur ? { dur: Math.round(m.file.dur) } : {}); }
@@ -1255,8 +1315,11 @@ addEventListener('online', () => { if (chatId && (store('sh.chatPend') || chatQ(
 
 /* ---------- boot ---------- */
 function boot() {
-  try { const th = localStorage.getItem('sh.theme'); if (th) document.documentElement.dataset.theme = th; } catch (e) { }
-  $('#themeBtn').onclick = () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = d; try { localStorage.setItem('sh.theme', d); } catch (e) { } };
+  // v16.1: الوضع: نهاري / ليلي / تلقائي حسب الجهاز (الافتراضي تلقائي)
+  const thM = () => { try { return localStorage.getItem('sh.theme') || 'auto'; } catch (e) { return 'auto'; } };
+  const thApply = () => { const m = thM(), dk = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = dk ? 'dark' : 'light'; const b = $('#themeBtn'); if (b) { b.dataset.m = m; b.title = { light: LANG === 'en' ? 'Light' : 'نهاري', dark: LANG === 'en' ? 'Dark' : 'ليلي', auto: LANG === 'en' ? 'Auto (device)' : 'تلقائي حسب الجهاز' }[m]; } };
+  thApply(); try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => thM() === 'auto' && thApply()); } catch (e) { }
+  $('#themeBtn').onclick = () => { const o = ['light', 'dark', 'auto'], m = o[(o.indexOf(thM()) + 1) % 3]; try { localStorage.setItem('sh.theme', m); } catch (e) { } thApply(); toast({ light: LANG === 'en' ? '☀️ Light' : '☀️ نهاري', dark: LANG === 'en' ? '🌙 Dark' : '🌙 ليلي', auto: LANG === 'en' ? '🌓 Auto — follows your device' : '🌓 تلقائي حسب الجهاز' }[m]); };
   $('#langBtn').onclick = switchLang;
   $('#moreX').onclick = () => toggleMore(false); $('#more').onclick = e => { if (e.target.id === 'more' || e.target.closest('a')) toggleMore(false); };
   $('#announceX').onclick = () => { const a = $('#announce'); a.hidden = true; if (a.classList.contains('occ')) storeSet('sh.occBar', a.dataset.occ, 'session'); else storeSet('sh.annX', V().announce.text, 'session'); };

@@ -255,7 +255,7 @@ function renderChatSheet() {
         else { if (!confirm('تحذف الرسالة دي عند الكل؟')) return; await editMsgs(m => m.at === at && m.from === from ? { from: m.from, at: m.at, by: m.by || '', del: true, text: '' } : null); toast('اتحذفت'); }
       } catch (x) { toast(F.authMsg(x), 1); } };
     setTimeout(() => document.addEventListener('click', () => mn.remove(), { once: true }), 0); });
-  const dc = $('#waDelChat', sh); if (dc) dc.onclick = async () => { if (!confirm(`حذف المحادثة كلها مع «${c.name}» نهائياً؟`)) return; try { await F.deleteDoc(F.doc(db, 'chats', c.id)); toast('اتحذفت المحادثة'); closeChat(); } catch (x) { toast(F.authMsg(x), 1); } };
+  const dc = $('#waDelChat', sh); if (dc) dc.onclick = async () => { if (!confirm(`حذف المحادثة كلها مع «${c.name}» نهائياً؟`)) return; try { await F.deleteDoc(F.doc(db, 'chats', c.id)); F.deleteDoc(F.doc(db, 'chatMeta', c.id)).catch(() => { }); toast('اتحذفت المحادثة'); closeChat(); } catch (x) { toast(F.authMsg(x), 1); } };
   $('.wa-who', sh).onclick = () => $('#waInfo', sh).classList.toggle('on');
   const mu = $('#waMute', sh); if (mu) mu.onclick = () => { localStorage.setItem('sh.pmute', localStorage.getItem('sh.pmute') === '1' ? '0' : '1'); renderChatSheet(); };
   if (c.uid) F.getDoc(F.doc(db, 'customers', c.uid)).then(d => { if (!d.exists()) return; const x = d.data(); const w = $('#waCust', sh); if (w) w.innerHTML = [['الإيميل', x.email], ['المدينة', x.city], ['رقم الملف', x.clientNo != null ? `<a href="supervision.html#c/${esc(x.clientNo)}">${esc(x.clientNo)}</a>` : 'مش مربوط', 1]].filter(r => r[1]).map(([k, v, raw]) => `<div><small>${k}</small><b>${raw ? v : esc(v)}</b></div>`).join(''); }).catch(() => { });
@@ -273,6 +273,16 @@ function renderChatSheet() {
       await F.updateDoc(F.doc(db, 'chats', c.id), { msgs: F.arrayUnion({ from: 's', text: '', file: { id: ref.id, name: 'voice', type, dur: Math.round(dur) }, by: isOwner ? 'الإدارة' : ((emp && emp.name) || 'الفريق').split(' ')[0], at: Date.now() }), upd: F.serverTimestamp(), unread: 0 }); snd('send'); } catch (x) { toast(F.authMsg(x), 1); } } });
     $('#waMicH', sh).replaceWith(mb); }
   wireVoices(sh, async id => { try { const d = await F.getDoc(F.doc(db, 'chatmedia', id)); return d.exists() ? d.data().data : null; } catch (e) { return null; } }, id => { const m = (c.msgs || []).find(x => x.file && x.file.id === id); if (m && m.from === 'c' && !(c.heard || {})[id]) F.updateDoc(F.doc(db, 'chats', c.id), { ['heard.' + id]: Date.now() }).catch(() => { }); });
+  // v16.1: بيانات اتصال الزائر (الدولة، المدينة، الـ IP، مزوّد الإنترنت، الجهاز…) — مستند منفصل للدعم بس
+  F.getDoc(F.doc(db, 'chatMeta', c.id)).then(d => { if (!d.exists()) return; const m = d.data(), w = $('#waInfo', sh); if (!w || $('#waMeta', sh)) return;
+    const fl = cc => cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map(ch => 127397 + ch.charCodeAt(0))) : '';
+    const TY = { phone: '📱 جوال', tablet: '📲 تابلت', pc: '💻 كمبيوتر' };
+    const rows = [['الدولة', `${fl(m.cc)} ${m.country || m.cc || '—'}`], ['المدينة', [m.city, m.region].filter(Boolean).join(' — ')], ['الـ IP', m.ip ? `<span dir="ltr">${esc(m.ip)}</span>` : '—', 1], ['مزوّد الإنترنت', m.org], ['نوع الجهاز', (TY[m.type] || '') + (m.model ? ' · ' + m.model : '')], ['النظام', m.os], ['المتصفح', m.br], ['الشاشة', m.scr], ['لغة الجهاز', m.lang], ['المنطقة الزمنية', m.tz]];
+    const bx = document.createElement('div'); bx.id = 'waMeta'; bx.style.display = 'contents';
+    bx.innerHTML = rows.map(([k, v, raw]) => `<div><small>${k}</small><b>${raw ? v : esc(v || '—')}</b></div>`).join('') + (m.vpn ? `<div style="grid-column:1/-1;color:#ffb74d"><small style="color:#ffb74d">⚠ احتمال VPN / بروكسي</small><b>${esc(m.vpn)}</b></div>` : '') + `<div style="grid-column:1/-1"><small>🔒 البيانات دي للدعم والأمان بس، حسب نظام حماية البيانات الشخصية، وبتتمسح بعد ٩٠ يوم.</small></div>`;
+    w.appendChild(bx);
+    const who = $('.wa-who small, .wa-who span', sh); if (who && m.cc && !who.dataset.fl) { who.dataset.fl = 1; who.insertAdjacentText('afterbegin', fl(m.cc) + ' ' + (m.city || m.country || '') + ' · '); }
+  }).catch(() => { });
   // ربط حساب العميل بملف مشروعه من الشات
   if (c.uid) F.getDoc(F.doc(db, 'customers', c.uid)).then(d => { if (!d.exists() || d.data().clientNo != null) return; const w = $('#waInfo', sh); if (!w || $('#waLink', sh)) return;
     const bx = document.createElement('div'); bx.id = 'waLink'; bx.className = 'wa-link'; bx.innerHTML = `<small>🔗 ربط حساب عميل · كود <b dir="ltr">SH-${esc(c.uid.slice(0, 6).toUpperCase())}</b></small><div><input id="waLinkNo" inputmode="numeric" placeholder="رقم ملف العميل في الإشراف"><button type="button" class="btn btn-ink sm" id="waLinkGo">ربط</button></div>`; w.after(bx);
