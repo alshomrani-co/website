@@ -44,7 +44,7 @@ const loadImg = src => new Promise(r => { const i = new Image(); i.crossOrigin =
 export async function mapImage(LL, { kind = 'sat', w = 900, h = 600, fill = 'rgba(46,160,67,.35)', stroke = '#1f7a2e', dash = false, zoomOut = 0, zoom = 0, dx = 0, dy = 0 } = {}) {
   if (!LL || LL.length < 1) return '';
   const T = TILES[kind], lats = LL.map(p => p.lat), lngs = LL.map(p => p.lng), cLat = (Math.min(...lats) + Math.max(...lats)) / 2, cLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
-  let z = T.max; for (; z > 3; z--) { const a1 = px(Math.max(...lats), Math.min(...lngs), z), b1 = px(Math.min(...lats), Math.max(...lngs), z); if (b1.x - a1.x < w * .42 && b1.y - a1.y < h * .42) break; }
+  let z = T.max + 2; for (; z > 3; z--) { const a1 = px(Math.max(...lats), Math.min(...lngs), z), b1 = px(Math.min(...lats), Math.max(...lngs), z); if (b1.x - a1.x < w * .42 && b1.y - a1.y < h * .42) break; }
   const zt = Math.max(3, Math.min(T.max + 3, z - zoomOut + zoom)), tz = Math.max(3, Math.min(T.max, Math.floor(zt))), sc = 2 ** (zt - tz), P = (la, ln) => { const q = px(la, ln, tz); return { x: q.x * sc, y: q.y * sc }; }, TS = 256 * sc;
   const c = P(cLat, cLng), x0 = c.x - w / 2 - dx * w, y0 = c.y - h / 2 - dy * h, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
   g.fillStyle = '#e9e6df'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high';

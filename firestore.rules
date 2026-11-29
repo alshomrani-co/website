@@ -275,8 +275,8 @@ service cloud.firestore {
         && request.resource.data.org is string && request.resource.data.org.size() <= 80
         && stampNew('at');
     }
-    // ===== v16.2: سجل الأجهزة (كل الزوار، مربوط بالاسم ورقم الجوال لو كتبهم). المالك بس يقرا =====
-    function visKeys() { return ['ip', 'cc', 'country', 'city', 'region', 'org', 'iptz', 'type', 'os', 'br', 'model', 'scr', 'lang', 'tz', 'ua', 'vpn', 'did', 'src', 'last', 'page', 'first', 'visits', 'cust', 'chats', 'tickets', 'name', 'phone']; }
+    // ===== v16.4: سجل الأجهزة (كل الزوار، مربوط بالاسم ورقم الجوال لو كتبهم، ورحلة الصفحات والضغطات). المالك بس يقرا =====
+    function visKeys() { return ['ip', 'cc', 'country', 'city', 'region', 'org', 'iptz', 'type', 'os', 'br', 'model', 'scr', 'lang', 'tz', 'ua', 'vpn', 'did', 'src', 'last', 'page', 'first', 'visits', 'cust', 'chats', 'tickets', 'name', 'phone', 'src0']; }
     function visOK() {
       return request.resource.data.keys().hasOnly(visKeys())
         && request.resource.data.get('ua', '') is string && request.resource.data.get('ua', '').size() <= 300
@@ -294,8 +294,9 @@ service cloud.firestore {
         && request.resource.data.get('visits', 0) <= resource.data.get('visits', 0) + 1;
       match /hits/{h} {
         allow read, delete: if isOwner();
-        allow create: if request.resource.data.keys().hasOnly(['at', 'page', 'sid'])
+        allow create: if request.resource.data.keys().hasOnly(['at', 'page', 'sid', 'src'])
           && request.resource.data.page is string && request.resource.data.page.size() <= 60
+          && request.resource.data.get('src', '') is string && request.resource.data.get('src', '').size() <= 30
           && request.resource.data.sid is string && request.resource.data.sid.size() <= 20
           && stampNew('at');
       }

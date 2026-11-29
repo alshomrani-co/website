@@ -111,18 +111,60 @@ function deedOwners(items) {
     const cut = na ? (na.x + (nh ? nh.x : na.x + 120)) / 2 : oh.x + 60;
     const name = r.it.filter(i => i.x > cut && !/^[\d.%()]+$/.test(i.s) && !HD.some(x => eq(i.s, x))).sort((a, b) => b.x - a.x).map(i => i.s).join(' ');
     const nat = na ? r.it.filter(i => Math.abs(i.x - na.x) < 30 && !/^[\d.%]+$/.test(i.s)).map(i => i.s).join(' ') : '';
-    if (name || id) out.push({ name: N(name), id: id ? id.s : '', share: share ? String(+share.s) : '', nat: N(nat) }); });
+    if (id || share) out.push({ name: N(name), id: id ? id.s : '', share: share ? String(+share.s) : '', nat: N(nat) }); });
   return out.filter(o => o.name);
+}
+/* v16.4: «وثيقة تملك عقار» من منصة البورصة العقارية / وزارة العدل (الشكل الجديد بجداول) */
+const NONE = s => /^لا يوجد/.test(s || '');
+function exDeed(items) {
+  const o = {}, lab = L => items.filter(i => eq(i.s, L));
+  // [العنوان | القيمة] في نفس الصف (القيمة على شمال العنوان)
+  const kv = L => { for (const h of lab(L)) { const r = items.filter(i => i.p === h.p && Math.abs(i.y - h.y) < 3 && i.x < h.x - 5).sort((a, b) => b.x - a.x)[0]; if (r && !HD.some(x => eq(r.s, x))) return r.s; } return ''; };
+  // [العنوان] فوق [القيمة] في عمود
+  const col = (L, dy = 34) => { for (const h of lab(L)) { const c = items.filter(i => i.p === h.p && i.y < h.y - 3 && h.y - i.y < dy && Math.abs(i.x - h.x) < 45).sort((a, b) => b.y - a.y)[0]; if (c) return c.s; } return ''; };
+  o.deedNo = kv('رقم الوثيقة'); o.deedDate = kv('تاريخ الوثيقة'); o.deedArea = kv('المساحة') || col('مساحة العقار) م2(');
+  o.prevDeed = kv('رقم الوثيقة السابقة'); o.opType = kv('نوع العملية'); o.status = kv('الحالة'); o.limits = kv('القيود');
+  o.plot = col('رقم القطعة'); o.plan = col('رقم المخطط'); o.district = col('الحي'); o.city = col('المدينة'); o.block = col('البلك');
+  o.realId = col('رقم الهوية العقارية'); o.propType = col('نوع العقار'); o.landUse = col('نوع الاستخدام');
+  Object.keys(o).forEach(k => { if (NONE(o[k])) o[k] = ''; });
+  if (o.deedArea) o.deedArea = String(num(o.deedArea));
+  // الملاك: صفوف تحت [رقم الهوية | الاسم | الجنسية | نسبة التملك] لحد ما الصفوف تخلص
+  const sh = lab('نسبة التملك')[0];
+  if (sh) { const H = L => items.find(i => i.p === sh.p && Math.abs(i.y - sh.y) < 3 && eq(i.s, L)), hn = H('الاسم'), hi = H('رقم الهوية'), hc = H('الجنسية');
+    const owners = []; let y = sh.y;
+    for (;;) { const row = items.filter(i => i.p === sh.p && i.y < y - 6 && y - i.y < 34); if (!row.length) break; const ry = Math.max(...row.map(i => i.y)), R = row.filter(i => Math.abs(i.y - ry) < 3);
+      const at = (h, re) => h ? (R.find(i => Math.abs(i.x - h.x) < 60 && (!re || re.test(i.s))) || {}).s || '' : '';
+      const id = at(hi, /^\d{8,11}$/), name = at(hn), nat = at(hc), share = (at(sh, /\d/).match(/[\d.]+/) || [])[0] || '';
+      if (!id && !share) break; owners.push({ name: N(name), id, share, nat: N(nat) }); y = ry; }
+    o._owners = owners.filter(x => x.name); }
+  // الحدود: [الحد | النوع | وصف الحد | الطول] — الخلية ممكن تبقى سطرين
+  const DIR = { 'شمالا': 'N', 'شماال': 'N', 'جنوبا': 'S', 'شرقا': 'E', 'غربا': 'W' }, hd = lab('الحد')[0];
+  if (hd) { const H = L => items.find(i => i.p === hd.p && Math.abs(i.y - hd.y) < 3 && eq(i.s, L)), ht = H('النوع'), hs = H('وصف الحد');
+    const A = items.filter(i => i.p === hd.p && i.y < hd.y && Math.abs(i.x - hd.x) < 30 && DIR[nk(i.s).replace(/[اً]+$/, 'ا')]).sort((a, b) => b.y - a.y);
+    A.forEach((a, k) => { const top = k ? (A[k - 1].y + a.y) / 2 : hd.y - 6, bot = A[k + 1] ? (A[k + 1].y + a.y) / 2 : a.y - 40, band = items.filter(i => i.p === a.p && i.y < top && i.y > bot);
+      const typ = ht ? (band.find(i => Math.abs(i.x - ht.x) < 30) || {}).s || '' : '';
+      let lines = hs ? band.filter(i => Math.abs(i.x - hs.x) < 70 && i !== a).sort((p, q) => q.y - p.y).map(i => i.s) : [];
+      // تصحيح اتجاه النص لما الخلية بتتقسم سطرين: «/ عرض 20 م + قطعة رقم 5» + «1» = «عرض 20 م + قطعة رقم 5 / 1»
+      if (lines.length > 1 && /^\/\s*/.test(lines[0]) && /^[\d\s\/]+$/.test(lines[lines.length - 1])) lines = [lines[0].replace(/^\/\s*/, ''), '/ ' + lines.slice(1).join(' ')];
+      let desc = lines.join(' ').replace(/\s+/g, ' ').replace(/\s*\/\s*/g, ' / ').trim();
+      if (typ && !desc.startsWith(typ)) desc = (typ === 'قطعة' && /^رقم/.test(desc) ? 'قطعة ' : typ + ' ') + desc;
+      const ln = band.filter(i => /^\d+(\.\d+)?$/.test(i.s) && (!hs || i.x < hs.x - 40)).sort((p, q) => Math.abs(p.y - a.y) - Math.abs(q.y - a.y))[0];
+      const d = DIR[nk(a.s).replace(/[اً]+$/, 'ا')]; if (d && !o['dd_' + d]) { o['dd_' + d] = desc.trim(); o['dl_' + d] = ln ? String(num(ln.s)) : ''; } }); }
+  return o;
 }
 export function parse(items, text, ocr) {
   text = toEn(String(text || '').normalize('NFKC'));
-  const v = {}, st = {}, put = (k, val, sure) => { val = N(val); if (!val || v[k]) return; v[k] = val; st[k] = sure && !ocr ? 'auto' : 'check'; };
-  const isLic = /رخص[هة] بناء/.test(text), isDeed = /صك|السجل العقاري|رقم العقار/.test(text) && !isLic;
+  const v = {}, st = {}, put = (k, val, sure) => { val = N(val); if (!val || v[k] || /^لا يوجد/.test(val)) return; v[k] = val; st[k] = sure && !ocr ? 'auto' : 'check'; };
+  const isLic = /رخص[هة] بناء/.test(text), isEx = !isLic && /وثيق[ةه] تملك عقار|البورص[ةه] العقاري[ةه]/.test(text), isDeed = (isEx || /صك|السجل العقاري|رقم العقار/.test(text)) && !isLic;
+  if (isEx) { const X = exDeed(items); ['deedNo', 'deedDate', 'deedArea', 'plot', 'plan', 'district', 'city', 'block', 'landUse'].forEach(k => put(k, X[k], true));
+    ['prevDeed', 'realId', 'propType', 'opType', 'status'].forEach(k => { if (X[k]) v['_' + k] = X[k]; });
+    if (X._owners && X._owners.length) { v._owners = X._owners; put('owner', X._owners.map(o => o.name).join(' و '), true); if (X._owners[0].id) put('ownerId', X._owners[0].id, true); }
+    ['N', 'S', 'E', 'W'].forEach(d => { if (X['dd_' + d]) { v['dd_' + d] = X['dd_' + d]; st['dd_' + d] = 'auto'; } if (X['dl_' + d]) { v['dl_' + d] = X['dl_' + d]; st['dl_' + d] = 'auto'; } }); }
   // الصك: جداول بعناوين أعمدة
   const U = (k, L, md) => { const x = under(items, L, md); if (x) put(k, x, true); };
   U('plot', ['القطعة', 'رقم القطعة']); U('plan', ['المخطط', 'رقم المخطط']); U('district', ['الحي']); U('city', ['المدينة']); U('block', ['البلك']);
   const ar = under(items, ['المساحة', 'مساحة الأرض']); if (ar && isFinite(num(ar))) put('deedArea', String(num(ar)), true);
-  { const O = deedOwners(items); if (O.length) { v._owners = O; put('owner', O.map(o => o.name).join(' و '), true); if (O[0].id) put('ownerId', O[0].id, true); } }
+  if (!isEx) { const O = deedOwners(items); if (O.length) { v._owners = O; put('owner', O.map(o => o.name).join(' و '), true); if (O[0].id) put('ownerId', O[0].id, true); } }
   U('owner', ['مالك العقار', 'اسم المالك'], 90); U('ownerId', ['رقم الهوية'], 90); U('landUse', ['استعمالاتها']);
   const dn = (text.match(/رقم العقار\s*[:/]?\s*(\d{6,})/) || text.match(/(\d{6,})\s*\/?\s*\n?رقم العقار/) || text.match(/رقم الصك\s*[:/]?\s*(\d{6,})/) || [])[1]; if (dn) put('deedNo', dn, true);
   // الرخصة: مفيش عناوين في طبقة النص — بنقرأ بالأنماط وكله بيبقى «راجعها»
@@ -145,7 +187,7 @@ export function parse(items, text, ocr) {
   mo(/الرقم\s*:?\s*(\d{8,14})/, 'deedNo'); mo(/التاريخ\s*:?\s*(\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*14\d{2})/, 'deedDate');
   mo(/قطع[ةه] الار[ضظ] رقم\s*:?\s*(بدون|[\d\/]+)/, 'plot'); mo(/المخطط رقم\s*:?\s*([\d\/]+)/, 'plan'); mo(/الواقع في حي\s+([^\s،,]+)/, 'district'); mo(/بمدينة\s+([^\s،,.]+)/, 'city');
   mo(/مساحتها\s*:?\s*\(?\s*([\d.,]+)/, 'deedArea'); mo(/انتقلت ملكيتها\s*(?:لـ|ل)?\s*:?\s*(.+?)\s+(?:سعودي|بموجب|الجنسية)/, 'owner'); mo(/سجل مدني رقم\s*:?\s*(\d{10})/, 'ownerId');
-  if (v.deedDate) v.deedDate = v.deedDate.replace(/\s+/g, '').split('/').reverse().join('/');
+  if (v.deedDate && !isEx && st.deedDate === 'check' && /^\d{1,2}\s*\//.test(v.deedDate)) v.deedDate = v.deedDate.replace(/\s+/g, '').split('/').reverse().join('/');
   if (v.deedArea) v.deedArea = String(num(v.deedArea));
   // عام
   if (!v.plot) put('plot', after(text, ['رقم القطعة', 'القطعة رقم', 'قطعة رقم']), false);
@@ -153,8 +195,8 @@ export function parse(items, text, ocr) {
   if (!v.district) put('district', after(text, ['الحي']), false);
   if (!v.deedDate) { const dd = (text.match(/(\d{4}[\/-]\d{1,2}[\/-]\d{1,2})/) || [])[1]; put('deedDate', dd, false); }
   const sec = (text.match(/(قطاع\s+[^\n]{3,30}?مدينة\s+الرياض)/) || [])[1]; put('sector', sec, !!sec);
-  if (!isLic) { const b = boundsText(text); Object.entries(b).forEach(([k, x]) => { v['dd_' + k] = x.desc; v['dl_' + k] = String(x.len); st['dd_' + k] = st['dl_' + k] = 'check'; }); }
-  ['owner', 'district'].forEach(k => { if (v[k] && /\Sال\S/.test(v[k].replace(/(^|\s)(و|ب|ف|ك|ل)?ال/g, ' '))) st[k] = 'check'; });
+  if (!isLic && !isEx) { const b = boundsText(text); Object.entries(b).forEach(([k, x]) => { v['dd_' + k] = x.desc; v['dl_' + k] = String(x.len); st['dd_' + k] = st['dl_' + k] = 'check'; }); }
+  if (!isEx) ['owner', 'district'].forEach(k => { if (v[k] && /\Sال\S/.test(v[k].replace(/(^|\s)(و|ب|ف|ك|ل)?ال/g, ' '))) st[k] = 'check'; });
   v._kind = ownerKind(v.owner, v.ownerId);
   return { v, st, ocr, kind: isLic ? 'license' : isDeed ? 'deed' : 'doc', found: Object.keys(v).filter(k => !k.startsWith('_')).length };
 }

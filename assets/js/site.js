@@ -56,7 +56,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.3.2' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.4' : u;
 const vidTag = (u, poster) => `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -1113,12 +1113,22 @@ function srcOf() {
 }
 const TZ_CC = { 'Asia/Riyadh': 'SA', 'Asia/Dubai': 'AE', 'Africa/Cairo': 'EG', 'Asia/Kuwait': 'KW', 'Asia/Qatar': 'QA', 'Asia/Bahrain': 'BH', 'Asia/Muscat': 'OM', 'Asia/Amman': 'JO', 'Asia/Baghdad': 'IQ', 'Asia/Karachi': 'PK', 'Asia/Kolkata': 'IN', 'Europe/London': 'GB', 'America/New_York': 'US' };
 async function geo() {
-  try { const c = JSON.parse(store('sh.geo') || 'null'); if (c && c.v === 2 && Date.now() - c.t < 864e5) return c; } catch (e) { }
+  try { const c = JSON.parse(store('sh.geo') || 'null'); if (c && c.v === 3 && Date.now() - c.t < 864e5) return c; } catch (e) { }
+  // v16.4: ٣ خدمات مجانية ورا بعض — لو واحدة وقعت أو خلص حدها التانية تشتغل (عشان المدينة متفضلش فاضية)
+  const off = s => { s = String(s || ''); const m = s.match(/([+-])(\d{2}):?(\d{2})/); return m ? m[1] + m[2] + m[3] : ''; };
+  const P = [
+    ['https://get.geojs.io/v1/ip/geo.json', j => j.country_code && { cc: j.country_code, country: j.country, city: j.city, region: j.region, ip: j.ip, org: j.organization_name || j.organization, iptz: j.timezone }],
+    ['https://ipwho.is/', j => j.success !== false && j.country_code && { cc: j.country_code, country: j.country, city: j.city, region: j.region, ip: j.ip, org: (j.connection || {}).isp || (j.connection || {}).org, iptz: (j.timezone || {}).id, ipoff: off((j.timezone || {}).utc) }],
+    ['https://ipapi.co/json/', j => j.country_code && { cc: j.country_code, country: j.country_name, city: j.city, region: j.region, ip: j.ip, org: j.org || j.asn, iptz: j.timezone, ipoff: j.utc_offset }]];
   let g = null;
-  // ipapi.co: مجاني لحد ~١٠٠٠ طلب في اليوم — بنخزّن النتيجة ٢٤ ساعة على الجهاز عشان منستهلكش
-  try { const r = await fetch('https://ipapi.co/json/', { cache: 'no-store' }); const j = await r.json(); if (j && j.country_code) g = { cc: j.country_code, country: (j.country_name || '').slice(0, 40), city: (j.city || '').slice(0, 40), region: (j.region || '').slice(0, 40), ip: (j.ip || '').slice(0, 45), org: (j.org || j.asn || '').slice(0, 80), iptz: (j.timezone || '').slice(0, 40), ipoff: j.utc_offset || '' }; } catch (e) { }
+  for (const [u, f] of P) { try { const c = new AbortController(), tm = setTimeout(() => c.abort(), 4500); const r = await fetch(u, { cache: 'no-store', signal: c.signal }); clearTimeout(tm); if (!r.ok) continue; const x = f(await r.json()); if (x && x.cc) { g = x; if (x.city) break; } } catch (e) { } }
+  if (g) { const cut = (k, n) => { g[k] = String(g[k] || '').slice(0, n); }; cut('country', 40); cut('city', 40); cut('region', 40); cut('ip', 45); cut('org', 80); cut('iptz', 40); g.cc = String(g.cc).toUpperCase().slice(0, 2);
+    if (!g.ipoff && g.iptz) { try { const f = new Intl.DateTimeFormat('en-US', { timeZone: g.iptz, timeZoneName: 'longOffset' }).formatToParts(new Date()).find(x => x.type === 'timeZoneName'); g.ipoff = off(f && f.value) || '+0000'; } catch (e) { } } }
   if (!g) { let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { } g = { cc: TZ_CC[tz] || 'XX', city: '', region: '' }; }
-  g.t = Date.now(); g.v = 2; storeSet('sh.geo', JSON.stringify(g)); return g;
+  // أسماء المدن والمناطق بالعربي
+  const AR = { riyadh: 'الرياض', jeddah: 'جدة', jiddah: 'جدة', mecca: 'مكة المكرمة', makkah: 'مكة المكرمة', medina: 'المدينة المنورة', madinah: 'المدينة المنورة', 'al madinah': 'المدينة المنورة', dammam: 'الدمام', khobar: 'الخبر', 'al khobar': 'الخبر', dhahran: 'الظهران', abha: 'أبها', 'khamis mushait': 'خميس مشيط', bisha: 'بيشة', taif: 'الطائف', 'at taif': 'الطائف', tabuk: 'تبوك', buraydah: 'بريدة', buraidah: 'بريدة', unaizah: 'عنيزة', hail: 'حائل', "ha'il": 'حائل', jazan: 'جازان', jizan: 'جازان', najran: 'نجران', 'al kharj': 'الخرج', yanbu: 'ينبع', hofuf: 'الهفوف', 'al hofuf': 'الهفوف', 'al mubarraz': 'المبرز', 'al ahsa': 'الأحساء', jubail: 'الجبيل', 'al jubail': 'الجبيل', qatif: 'القطيف', 'al qatif': 'القطيف', sakaka: 'سكاكا', arar: 'عرعر', 'al bahah': 'الباحة', 'al baha': 'الباحة', 'hafar al-batin': 'حفر الباطن', 'hafr al batin': 'حفر الباطن', 'al majmaah': 'المجمعة', 'ad dawadimi': 'الدوادمي', 'al qurayyat': 'القريات', 'riyadh region': 'منطقة الرياض', 'makkah region': 'منطقة مكة المكرمة', 'mecca region': 'منطقة مكة المكرمة', 'eastern province': 'المنطقة الشرقية', 'asir region': 'منطقة عسير', 'asir': 'منطقة عسير', 'al madinah region': 'منطقة المدينة المنورة', 'medina region': 'منطقة المدينة المنورة', 'qassim region': 'منطقة القصيم', 'al-qassim': 'منطقة القصيم', 'tabuk region': 'منطقة تبوك', "ha'il region": 'منطقة حائل', 'jazan region': 'منطقة جازان', 'najran region': 'منطقة نجران', 'al bahah region': 'منطقة الباحة', 'northern borders region': 'منطقة الحدود الشمالية', 'al jawf region': 'منطقة الجوف', 'saudi arabia': 'السعودية', egypt: 'مصر', 'united arab emirates': 'الإمارات', kuwait: 'الكويت', qatar: 'قطر', bahrain: 'البحرين', oman: 'عُمان', jordan: 'الأردن', yemen: 'اليمن', sudan: 'السودان' };
+  ['city', 'region', 'country'].forEach(k => { const x = AR[String(g[k] || '').toLowerCase().replace(/ province$/, ' province').trim()]; if (x) g[k] = x; });
+  g.t = Date.now(); g.v = 3; storeSet('sh.geo', JSON.stringify(g)); return g;
 }
 /* v16.1: بيانات الجهاز (للدعم وسجل الأجهزة) — نوع الجهاز، النظام، المتصفح، الشاشة، اللغة، المنطقة الزمنية، واحتمال VPN */
 function devInfo(g) {
@@ -1156,6 +1166,8 @@ async function chatMeta(F, id) { try { const g = await geo(); await F.setDoc(F.d
 // v16.2: من غير رسالة موافقة — كل الزوار بيتسجلوا (ماعدا الموظفين والبوتات)، ومن غير IP
 const consentOK = () => !PREVIEW && statsReady;
 const who = () => { const o = {}, n = (store('sh.custName') || '').trim(), ph = toEnDigits(store('sh.custPhone') || '').replace(/\D/g, ''); if (n.length > 1) o.name = n.slice(0, 60); if (ph.length > 8) o.phone = ph.slice(0, 15); return o; };
+// ضغطة على زرار مهم (واتساب، اتصال، طلب خدمة…) بتتسجل في رحلة الجهاز
+async function evHit(ev) { if (!consentOK()) return; try { const F = await fb(); await F.setDoc(F.doc(F.collection(F.db, 'visitors', DID(), 'hits')), { at: F.serverTimestamp(), page: ('ev:' + ev).slice(0, 60), sid: SID, src: '' }); } catch (e) { } }
 const DID = () => { let x = store('sh.did'); if (!x) { x = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => ALPH[b % ALPH.length]).join(''); storeSet('sh.did', x); } return x; };
 async function visitorHit(first) {
   if (!consentOK() || !statsReady) return;
@@ -1163,10 +1175,10 @@ async function visitorHit(first) {
     const F = await fb(), g = await geo(), d = devInfo(g), id = DID();
     const o = { ...metaOf(g, d), ...who(), did: id, src: srcOf(), last: F.serverTimestamp(), page: (location.hash.replace(/^#\/?/, '') || 'home').slice(0, 60) };
     delete o.ip; if (first) o.visits = F.increment(1);
-    if (!store('sh.didNew')) { o.first = F.serverTimestamp(); o.visits = 1; }
+    if (!store('sh.didNew')) { o.first = F.serverTimestamp(); o.visits = 1; o.src0 = o.src; }
     if (store('sh.cust')) o.cust = String(store('sh.cust')).slice(0, 40);
     await F.setDoc(F.doc(F.db, 'visitors', id), o, { merge: true }); storeSet('sh.didNew', '1');
-    await F.setDoc(F.doc(F.collection(F.db, 'visitors', id, 'hits')), { at: F.serverTimestamp(), page: o.page, sid: SID });
+    await F.setDoc(F.doc(F.collection(F.db, 'visitors', id, 'hits')), { at: F.serverTimestamp(), page: o.page, sid: SID, src: first ? o.src : '' });
   } catch (e) { }
 }
 const safeKey = k => String(k || '—').replace(/[.~*/\[\]`]/g, ' ').trim().slice(0, 40) || '—';
@@ -1181,7 +1193,7 @@ async function flushStats() {
     await F.setDoc(F.doc(F.db, 'stats', dayKey()), data, { merge: true });
   } catch (e) { }
 }
-function track(ev, extra) { if (ev) bump({ ev: ev.slice(0, 30), ...(extra || {}) }); }
+function track(ev, extra) { if (ev) { bump({ ev: ev.slice(0, 30), ...(extra || {}) }); evHit(ev + (extra && extra.svc ? ':' + extra.svc : '')); } }
 async function initStats() {
   // الموظفين والمالك والبرامج الآلية (بوتات جوجل ومعاينات الروابط) مش بيتحسبوا
   const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegram|twitterbot|discord|bingpreview|yandex|baidu|semrush|ahrefs|python|curl|wget|phantom|puppeteer|playwright/i;

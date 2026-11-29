@@ -282,3 +282,4 @@ html[dir=ltr] .am-panel{transform:translateX(105%)}.am-panel.on{transform:none!i
 body.am-open .shell{margin-inline-end:46vw;transition:margin .3s}
 @media (max-width:900px){.am-panel{width:100%;top:auto;height:72vh;border-radius:18px 18px 0 0;transform:translateY(105%)!important}.am-panel.on{transform:none!important}body.am-open .shell{margin-inline-end:0}}
 .ps-t td.ln{display:table-cell;width:14%;border-bottom:1px solid #111}
+.ps-img{position:relative}.ps-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}

@@ -172,7 +172,7 @@ const flag = cc => cc && cc.length === 2 && cc !== 'XX' ? String.fromCodePoint(.
 const SRC = { direct: 'دخول مباشر / رابط', google: 'جوجل', instagram: 'إنستجرام', tiktok: 'تيك توك', snapchat: 'سناب شات', whatsapp: 'واتساب', x: 'إكس', facebook: 'فيسبوك', youtube: 'يوتيوب', search: 'محركات بحث أخرى', other: 'مواقع أخرى' };
 const DEV = { iphone: '📱 آيفون', android: '🤖 أندرويد', ipad: '📲 آيباد', desktop: '💻 كمبيوتر' };
 const PAGES = { home: 'الرئيسية', services: 'الخدمات', service: 'صفحة خدمة', projects: 'أعمالنا', packages: 'الباقات', about: 'من نحن', contact: 'تواصل معنا', support: 'الدعم الفني', request: 'اطلب خدمة', track: 'تتبع طلب', media: 'السوشيال' };
-const EVS = { wa: '💬 ضغط واتساب', call: '📞 ضغط اتصال', bot: '🤖 فتح المساعد', chat: '🧑‍💼 بدأ محادثة مع موظف', 'soc:youtube': 'يوتيوب', 'soc:tiktok': 'تيك توك', 'soc:instagram': 'إنستجرام', 'soc:snapchat': 'سناب شات', 'soc:x': 'إكس' };
+const EVS = { wa: '💬 ضغط واتساب', call: '📞 ضغط اتصال', bot: '🤖 فتح المساعد', chat: '🧑‍💼 بدأ محادثة مع موظف', req: '🎫 طلب خدمة', review: '⭐ كتب تقييم', 'app:bar': '📲 ضغط تثبيت التطبيق', 'app:android': '📲 تحميل التطبيق (أندرويد)', 'app:ios': '📲 تحميل التطبيق (آيفون)', 'soc:youtube': 'يوتيوب', 'soc:tiktok': 'تيك توك', 'soc:instagram': 'إنستجرام', 'soc:snapchat': 'سناب شات', 'soc:x': 'إكس' };
 const dk = d => new Date(d.getTime() + 3 * 3600e3).toISOString().slice(0, 10);
 /* تصفير كل الإحصائيات: بيتطلب باسورد حساب المالك، وبينزّل نسخة احتياطية قبل المسح */
 function resetStats(c, done) {
@@ -201,7 +201,7 @@ function resetStats(c, done) {
 }
 async function vStats(mp, c, days = 30) {
   const F = c.F;
-  mp.innerHTML = `<h2>الإحصائيات والزوار</h2><p class="desc">الأرقام العامة مجهولة الهوية (دولة، مدينة، جهاز، مصدر). تحت: قائمة الأجهزة بالتفصيل للمالك بس، للي وافقوا على شريط البيانات. زيارات الموظفين مش بتتحسب.</p>
+  mp.innerHTML = `<h2>الإحصائيات والزوار</h2><p class="desc">الأرقام العامة للزوار (دولة، مدينة، جهاز، مصدر). تحت: قائمة كل الأجهزة بالتفصيل (للمالك بس) — اضغط على أي جهاز تعرف زياراته وداس فين وكلّم مين وكان عايز إيه. زيارات الموظفين مش بتتحسب.</p>
   <div class="seg" id="per" style="margin-bottom:16px">${[[1, 'النهارده'], [7, '٧ أيام'], [30, '٣٠ يوم'], [90, '٣ شهور']].map(([n, l]) => `<button data-n="${n}" class="${n === days ? 'on' : ''}">${l}</button>`).join('')}</div><div id="sv"><p class="empty">جارٍ التحميل…</p></div>`;
   $('#per').onclick = e => { const b = e.target.closest('button'); if (b) vStats(mp, c, +b.dataset.n); };
   // تصفير العدّاد: الأرقام بتبدأ من تاريخ معيّن، والقديمة بتستخبى من غير ما تتمسح
@@ -245,11 +245,12 @@ async function vDevices(host, c) {
   catch (e) { $('#dvL', box).innerHTML = `<p class="empty">${esc(F.authMsg ? F.authMsg(e) : e.message)} — لو أول مرة: انشر قواعد Firestore الجديدة (v16.1).</p>`; return; }
   try { (await F.getDocs(F.query(F.collection(c.db, 'presence'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 150000))))).forEach(d => { const x = d.data(); if (x.did) online.add(x.did); }); } catch (e) { }
   let ty = '';
+  const byPh = {}; L.forEach(v => { if (v.phone) byPh[v.phone] = (byPh[v.phone] || 0) + 1; });
   const paint = () => {
     const q = $('#dvQ', box).value.trim().toLowerCase();
     const R = L.filter(v => (!ty || (ty === 'on' ? online.has(v.id) : ty === 'known' ? !!v.phone : v.type === ty)) && (!q || [v.name, v.phone, v.ip, v.city, v.region, v.country, v.org, v.os, v.br, v.model, v.id].join(' ').toLowerCase().includes(q)));
     $('#dvN', box).textContent = `(${R.length} من ${L.length} · ${online.size} متصل)`;
-    $('#dvL', box).innerHTML = R.length ? `<div class="dv-tbl"><div class="dv-r dv-hd"><span>الجهاز</span><span>العميل</span><span>النظام / المتصفح</span><span>المكان</span><span>مزوّد الإنترنت</span><span>أول زيارة</span><span>آخر زيارة</span><span>زيارات</span></div>${R.map(v => `<button type="button" class="dv-r" data-id="${esc(v.id)}"><span><i class="dv-dot ${online.has(v.id) ? 'on' : ''}"></i>${TYP[v.type] || '❔'}${v.model ? `<small>${esc(v.model)}</small>` : ''}</span><span class="dv-who">${v.phone ? `<b>${esc(v.name || 'عميل')}</b><small dir="ltr">${esc(v.phone)}</small>` : '<small>زائر</small>'}${v.vpn ? ' <em class="dv-vp" title="' + esc(v.vpn) + '">VPN?</em>' : ''}</span><span>${esc(v.os || '—')}<small>${esc(v.br || '')}</small></span><span>${flag(v.cc)} ${esc(v.city || ccName(v.cc))}<small>${esc(v.country || '')}</small></span><span class="dv-org">${esc(v.org || '—')}</span><span>${ago(tsMs(v.first))}</span><span>${online.has(v.id) ? '<b style="color:#1f9d55">🟢 متصل</b>' : ago(tsMs(v.last))}</span><span><b>${+v.visits || 1}</b>${(Array.isArray(v.chats) ? v.chats : []).length ? ' 💬' : ''}${(Array.isArray(v.tickets) ? v.tickets : []).length ? ' 🎫' : ''}</span></button>`).join('')}</div>` : '<p class="empty">لسه مفيش أجهزة (بتظهر بعد ما الزائر يوافق على شريط البيانات).</p>';
+    $('#dvL', box).innerHTML = R.length ? `<div class="dv-tbl"><div class="dv-r dv-hd"><span>الجهاز</span><span>العميل</span><span>النظام / المتصفح</span><span>المكان</span><span>مزوّد الإنترنت</span><span>أول زيارة</span><span>آخر زيارة</span><span>زيارات</span></div>${R.map(v => `<button type="button" class="dv-r" data-id="${esc(v.id)}"><span><i class="dv-dot ${online.has(v.id) ? 'on' : ''}"></i>${TYP[v.type] || '❔'}${v.model ? `<small>${esc(v.model)}</small>` : ''}</span><span class="dv-who">${v.phone ? `<b>${esc(v.name || 'عميل')}${byPh[v.phone] > 1 ? ` <em class="dv-mul" title="نفس الرقم على ${byPh[v.phone]} أجهزة">📱×${byPh[v.phone]}</em>` : ''}</b><small dir="ltr">${esc(v.phone)}</small>` : '<small>زائر</small>'}${v.vpn ? ' <em class="dv-vp" title="' + esc(v.vpn) + '">VPN?</em>' : ''}</span><span>${esc(v.os || '—')}<small>${esc(v.br || '')}</small></span><span>${flag(v.cc)} ${esc(v.city || ccName(v.cc))}<small>${esc(v.country || '')}</small></span><span class="dv-org">${esc(v.org || '—')}</span><span>${ago(tsMs(v.first))}</span><span>${online.has(v.id) ? '<b style="color:#1f9d55">🟢 متصل</b>' : ago(tsMs(v.last))}</span><span><b>${+v.visits || 1}</b>${(Array.isArray(v.chats) ? v.chats : []).length ? ' 💬' : ''}${(Array.isArray(v.tickets) ? v.tickets : []).length ? ' 🎫' : ''}</span></button>`).join('')}</div>` : '<p class="empty">لسه مفيش أجهزة (بتظهر بعد ما الزائر يوافق على شريط البيانات).</p>';
   };
   $('#dvQ', box).oninput = paint;
   $('#dvClean', box).onclick = async () => {
@@ -273,35 +274,87 @@ async function devDetail(c, v, online, onDel) {
   <div class="dv-sec"><h4>📍 المكان والاتصال</h4><div class="dv-g">${row('الدولة', `${flag(v.cc)} ${esc(v.country || ccName(v.cc))}`, 1)}${row('المدينة / المنطقة', [v.city, v.region].filter(Boolean).join(' — '))}${v.ip ? row('الـ IP', `<span dir="ltr">${esc(v.ip)}</span>`, 1) : ''}${row('مزوّد الإنترنت', v.org)}${row('منطقة الـ IP الزمنية', v.iptz)}${row('منطقة الجهاز الزمنية', v.tz)}</div>${v.vpn ? `<p class="dv-vpn">⚠ احتمال VPN / بروكسي: ${esc(v.vpn)}</p>` : ''}</div>
   <div class="dv-sec"><h4>📱 الجهاز</h4><div class="dv-g">${row('النوع', TYP[v.type] || '—', 1)}${row('الموديل', v.model)}${row('النظام', v.os)}${row('المتصفح', v.br)}${row('الشاشة', v.scr)}${row('لغة الجهاز', v.lang)}</div><details><summary>User-Agent كامل</summary><code dir="ltr">${esc(v.ua || '')}</code></details></div>
   <div class="dv-sec"><h4>📊 الزيارات</h4><div class="dv-g">${row('أول زيارة', dt(v.first))}${row('آخر زيارة', dt(v.last))}${row('عدد الزيارات', String(+v.visits || 1))}${row('جاي منين', SRC[v.src] || v.src)}${row('آخر صفحة', PAGES[(v.page || '').split('/')[0]] || v.page)}${row('حساب عميل', v.cust ? 'عميل مسجّل' : 'زائر')}</div></div>
-  <div class="dv-sec"><h4>🔗 المحادثات والطلبات</h4><div class="dv-links">${(Array.isArray(v.chats) ? v.chats : []).map(id => `<a class="btn btn-ghost sm" href="portal.html#chats" data-chat="${esc(id)}">💬 محادثة ${esc(id.slice(-6))}</a>`).join('')}${(Array.isArray(v.tickets) ? v.tickets : []).map(k => `<a class="btn btn-ghost sm" href="portal.html#support">🎫 ${esc(k)}</a>`).join('') || ((Array.isArray(v.chats) ? v.chats : []).length ? '' : '<span class="hint">مفيش محادثات ولا طلبات من الجهاز ده.</span>')}</div></div>
-  <div class="dv-sec"><h4>🧭 رحلة الصفحات</h4><ol class="dv-j" id="dvJ"><li class="hint">جارٍ التحميل…</li></ol></div>
+  <div class="dv-sec"><h4>💬 كلّم مين وكان عايز إيه</h4><div id="dvCT"><p class="hint" style="margin:0">${(Array.isArray(v.chats) ? v.chats : []).length || (Array.isArray(v.tickets) ? v.tickets : []).length ? 'جارٍ التحميل…' : 'مفيش محادثات ولا طلبات من الجهاز ده.'}</p></div></div>
+  <div class="dv-sec"><h4>🧭 الزيارات ورحلة الصفحات</h4><div id="dvJ"><p class="hint">جارٍ التحميل…</p></div></div>
   <footer><span class="hint">كود الجهاز: <code dir="ltr">${esc(v.id)}</code></span><button class="btn btn-ghost sm" id="dvDel" style="color:var(--red)">🗑 مسح بيانات الجهاز</button></footer></div>`;
   document.body.appendChild(ov);
   const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov || e.target.closest('.x')) close(); };
   $('#dvDel', ov).onclick = async () => { if (!confirm('تمسح كل بيانات الجهاز ده (الزيارات والرحلة)؟ مفيش رجوع.')) return;
     try { const hs = await F.getDocs(F.collection(c.db, 'visitors', v.id, 'hits')); await Promise.all(hs.docs.map(d => F.deleteDoc(d.ref))); await F.deleteDoc(F.doc(c.db, 'visitors', v.id)); c.toast('اتمسح ✓'); close(); onDel(); } catch (e) { c.toast(F.authMsg ? F.authMsg(e) : e.message, 1); } };
   try {
-    const hs = await F.getDocs(F.query(F.collection(c.db, 'visitors', v.id, 'hits'), F.orderBy('at', 'desc'), F.limit(80)));
-    const H = hs.docs.map(d => d.data()); let lastSid = '';
-    $('#dvJ', ov).innerHTML = H.length ? H.map(h => { const sep = h.sid !== lastSid && lastSid; lastSid = h.sid; const p = (h.page || 'home').split('/'); return `${sep ? '<li class="dv-sep">— زيارة تانية —</li>' : ''}<li><span>${esc(PAGES[p[0]] || p[0])}${p[1] ? ' · ' + esc(p[0] === 'service' ? ((c.D().services.find(x => x.id === p[1]) || {}).title || p[1]) : p[1]) : ''}</span><small>${dt(h.at)}</small></li>`; }).join('') : '<li class="hint">مفيش صفحات متسجلة.</li>';
-  } catch (e) { $('#dvJ', ov).innerHTML = `<li class="hint">${esc(e.message)}</li>`; }
+    const hs = await F.getDocs(F.query(F.collection(c.db, 'visitors', v.id, 'hits'), F.orderBy('at', 'desc'), F.limit(300)));
+    const H = hs.docs.map(d => d.data()).reverse(), S = [];
+    H.forEach(h => { let x = S[S.length - 1]; if (!x || x.sid !== h.sid) { x = { sid: h.sid, src: '', hs: [] }; S.push(x); } if (h.src && !x.src) x.src = h.src; x.hs.push(h); });
+    const pg = h => { const p = (h.page || 'home'); if (p.startsWith('ev:')) { const e = p.slice(3), [k, a] = e.split(':'); return `<b class="dv-ev">${esc(EVS[e] || EVS[k] || ('👆 ' + k))}${a && !EVS[e] ? ' · ' + esc(a) : ''}</b>`; } const q = p.split('/'); return esc(PAGES[q[0]] || q[0]) + (q[1] ? ' · ' + esc(q[0] === 'service' ? ((c.D().services.find(x => x.id === q[1]) || {}).title || q[1]) : q[1]) : ''); };
+    const tm = t => { const ms = tsMs(t); return ms ? new Date(ms).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' }) : ''; };
+    $('#dvJ', ov).innerHTML = S.length ? S.reverse().map((x, i) => { const a = tsMs(x.hs[0].at), z = tsMs(x.hs[x.hs.length - 1].at), mins = a && z ? Math.max(1, Math.round((z - a) / 60000)) : 0;
+      return `<details class="dv-ss" ${i ? '' : 'open'}><summary><b>زيارة ${S.length - i}</b><span>${a ? new Date(a).toLocaleDateString('ar-SA', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + tm(x.hs[0].at) : ''}</span><span>⏱ ${mins} د</span><span>${esc(SRC[x.src] || x.src || '')}</span><span>${x.hs.filter(h => !String(h.page).startsWith('ev:')).length} صفحة${x.hs.some(h => String(h.page).startsWith('ev:')) ? ' · 👆 ' + x.hs.filter(h => String(h.page).startsWith('ev:')).length : ''}</span></summary><ol class="dv-j">${x.hs.map(h => `<li><span>${pg(h)}</span><small>${tm(h.at)}</small></li>`).join('')}</ol></details>`; }).join('') : '<p class="hint">مفيش صفحات متسجلة.</p>';
+    // كلّم مين وكان عايز إيه
+    const box = $('#dvCT', ov), out = [];
+    for (const id of (Array.isArray(v.chats) ? v.chats : []).slice(-10)) { try { const d = await F.getDoc(F.doc(c.db, 'chats', id)); if (!d.exists()) continue; const ch = d.data(), M = ch.msgs || [], cm = M.filter(m => m.from === 'c'), by = [...new Set(M.filter(m => m.from === 's').map(m => m.by).filter(Boolean))];
+      out.push(`<div class="dv-ct"><div><b>💬 محادثة</b> <small>${esc(ch.name || '')} · ${M.length} رسالة</small></div><p>${cm.slice(0, 3).map(m => esc((m.text || (m.file ? '📎 ملف' : '')).slice(0, 160))).join('<br>') || '—'}</p><small>${by.length ? 'رد عليه: <b>' + esc(by.join('، ')) + '</b>' : 'لسه محدش رد'}</small> <a class="btn btn-ghost sm" href="portal.html#chats">فتح</a></div>`); } catch (e) { } }
+    for (const code of (Array.isArray(v.tickets) ? v.tickets : []).slice(-10)) { try { const d = await F.getDoc(F.doc(c.db, 'tickets', code)); if (!d.exists()) continue; const t = d.data();
+      out.push(`<div class="dv-ct"><div><b>🎫 طلب ${esc(code)}</b> <small>${esc(t.dept || '')}${t.city ? ' · ' + esc(t.city) : ''} · ${esc(t.status || '')}</small></div><p>${esc((t.msg || '').slice(0, 260)) || '—'}</p><a class="btn btn-ghost sm" href="portal.html#support">فتح</a></div>`); } catch (e) { } }
+    if (out.length) box.innerHTML = out.join('');
+    else if ((v.chats || []).length || (v.tickets || []).length) box.innerHTML = '<p class="hint" style="margin:0">المحادثات أو الطلبات دي اتمسحت.</p>';
+  } catch (e) { $('#dvJ', ov).innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
 }
 
 
 /* ---------- العملاء المحتملين (طلبات + محادثات) ---------- */
+/* ---------- v16.4: 👥 العملاء — كل اللي ساب اسمه ورقمه، مجمّعين بالرقم + تصدير Excel ---------- */
+const phKey = p => { p = String(p || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); return p.length >= 9 ? p.slice(-9) : ''; };
+const phNice = p => { const k = phKey(p); return k ? '0' + k : String(p || ''); };
+const SRCN = { direct: 'مباشر', google: 'جوجل', instagram: 'إنستجرام', tiktok: 'تيك توك', snapchat: 'سناب شات', x: 'X / تويتر', twitter: 'X / تويتر', facebook: 'فيسبوك', whatsapp: 'واتساب', youtube: 'يوتيوب', linkedin: 'لينكدإن', other: 'موقع آخر', qr: 'QR', app: 'التطبيق' };
 async function vLeads(mp, c) {
   const F = c.F, esc = c.esc;
-  mp.innerHTML = `<h2>العملاء المحتملين</h2><p class="desc">كل حد ساب اسمه ورقمه: من «اطلب خدمة» أو من المحادثة المباشرة.</p><div class="toolbar"><input id="lq" placeholder="بحث بالاسم أو الجوال" class="in" style="flex:1"><button class="btn btn-ghost sm" id="lx">⬇ تنزيل Excel (CSV)</button></div><div class="list" id="ll"><p class="empty">جارٍ التحميل…</p></div>`;
-  $$('.in', mp).forEach(i => i.style.cssText += ';padding:10px 12px;border-radius:12px;border:1.5px solid var(--line)');
-  const rows = [];
-  try { (await F.getDocs(F.query(F.collection(c.db, 'tickets'), F.orderBy('at', 'desc'), F.limit(300)))).forEach(d => { const x = d.data(); rows.push({ kind: 'طلب خدمة', id: x.code, name: x.name, phone: x.phone, what: x.dept + (x.msg ? ' — ' + x.msg : ''), at: x.at, href: 'portal.html#support' }); }); } catch (e) { }
-  try { (await F.getDocs(F.query(F.collection(c.db, 'chats'), F.orderBy('upd', 'desc'), F.limit(300)))).forEach(d => { const x = d.data(); const last = (x.msgs || []).filter(m => m.from === 'c').slice(-1)[0]; rows.push({ kind: 'محادثة', id: x.id, name: x.name, phone: x.phone, what: last ? last.text : '', at: x.upd || x.at, href: 'portal.html#chats' }); }); } catch (e) { }
-  rows.sort((a, b) => ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0));
-  const waL = p => 'https://wa.me/966' + String(p || '').replace(/^0/, '').replace(/^966/, '');
-  const paint = () => { const q = $('#lq').value.trim(); const L = rows.filter(r => !q || (r.name + r.phone).includes(q));
-    $('#ll').innerHTML = L.length ? L.map(r => `<div class="li"><div class="main"><b>${esc(r.name)} <span class="chip" style="display:inline-flex">${r.kind}</span></b><span>${esc((r.what || '').slice(0, 90))} — ${r.at && r.at.toDate ? r.at.toDate().toLocaleString('ar-SA') : ''}</span></div><a class="btn btn-ghost sm" href="tel:${esc(r.phone)}" dir="ltr">${esc(r.phone)}</a><a class="btn btn-ok sm" target="_blank" rel="noopener" href="${waL(r.phone)}">واتساب</a><a class="btn btn-ghost sm" href="${r.href}">فتح</a></div>`).join('') : '<p class="empty">لسه مفيش عملاء محتملين</p>'; };
-  $('#lq').oninput = paint; paint();
-  $('#lx').onclick = () => { const csv = '﻿' + [['النوع', 'الاسم', 'الجوال', 'الطلب', 'التاريخ']].concat(rows.map(r => [r.kind, r.name, r.phone, (r.what || '').replace(/\n/g, ' '), r.at && r.at.toDate ? r.at.toDate().toLocaleString('en-GB') : ''])).map(a => a.map(x => '"' + String(x || '').replace(/"/g, '""') + '"').join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'leads-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); };
+  mp.innerHTML = `<h2>👥 العملاء</h2><p class="desc">كل اللي ساب اسمه ورقمه من الشات أو طلب الخدمة أو التقييمات أو حسابه — متجمّعين بالرقم من غير تكرار، ومعاهم أجهزتهم وزياراتهم. صدّرهم Excel للعروض والدعاية.</p>
+  <div class="cu-bar"><input id="lq" class="in" placeholder="بحث: اسم، جوال، مدينة، خدمة…"><select id="lsv" class="in"><option value="">كل الخدمات</option></select><select id="lct" class="in"><option value="">كل المدن</option></select><select id="lpd" class="in"><option value="">كل الفترات</option><option value="7">آخر ٧ أيام</option><option value="30">آخر ٣٠ يوم</option><option value="90">آخر ٣ شهور</option><option value="365">آخر سنة</option></select><button class="btn btn-red sm" id="lx">📥 تصدير Excel</button></div>
+  <div class="cu-sum" id="lsum"></div><div id="ll"><p class="empty">جارٍ التحميل…</p></div>`;
+  const M = new Map(), get = (ph, name) => { const k = phKey(ph); if (!k) return null; let x = M.get(k); if (!x) { x = { k, phone: phNice(ph), names: new Map(), city: '', district: '', country: '', svcs: new Set(), src: new Set(), first: 0, last: 0, visits: 0, devices: new Set(), chats: [], tickets: [], reviews: [], acct: false, email: '', notes: [] }; M.set(k, x); } if (name) { const n = String(name).trim(); if (n) x.names.set(n, (x.names.get(n) || 0) + 1); } return x; };
+  const ms = t => t && t.toMillis ? t.toMillis() : t && t.seconds ? t.seconds * 1000 : typeof t === 'number' ? t : 0;
+  const see = (x, t) => { t = ms(t); if (!t) return; if (!x.first || t < x.first) x.first = t; if (t > x.last) x.last = t; };
+  const svcName = id => { const s = (c.D().services || []).find(z => z.id === id); return s ? s.title : id; };
+  const load = async (col, ord, fn) => { try { (await F.getDocs(ord ? F.query(F.collection(c.db, col), F.orderBy(ord, 'desc'), F.limit(1000)) : F.query(F.collection(c.db, col), F.limit(1000)))).forEach(d => fn({ id: d.id, ...d.data() })); } catch (e) { } };
+  await Promise.all([
+    load('tickets', 'at', t => { const x = get(t.phone, t.name); if (!x) return; x.tickets.push({ code: t.code || t.id, dept: t.dept, msg: t.msg, status: t.status, at: ms(t.at) }); if (t.dept) x.svcs.add(t.dept); if (t.city && !x.city) x.city = t.city; see(x, t.at); x.src.add('طلب خدمة'); }),
+    load('chats', 'upd', ch => { const x = get(ch.phone, ch.name); if (!x) return; const cm = (ch.msgs || []).filter(m => m.from === 'c'), sm = (ch.msgs || []).filter(m => m.from === 's'); x.chats.push({ id: ch.id, first: (cm[0] || {}).text || '', n: (ch.msgs || []).length, by: [...new Set(sm.map(m => m.by).filter(Boolean))].join('، '), at: ms(ch.upd || ch.at) }); see(x, ch.upd || ch.at); (ch.msgs || []).forEach(m => see(x, m.at)); x.src.add('محادثة'); }),
+    load('reviews', 'at', r => { const x = get(r.phone, r.name); if (!x) return; x.reviews.push({ stars: r.stars, text: r.text, svc: r.svc }); if (r.svc) x.svcs.add(r.svc); see(x, r.at); x.src.add('تقييم'); }),
+    load('customers', '', u => { const x = get(u.phone, u.name); if (!x) return; x.acct = true; if (u.email) x.email = u.email; if (u.city && !x.city) x.city = u.city; see(x, u.upd); x.src.add('حساب عميل'); }),
+    load('visitors', 'last', v => { const x = get(v.phone, v.name); if (!x) return; x.devices.add(v.id); x.visits += +v.visits || 1; if (!x.city && v.city) x.city = v.city; if (!x.country && v.country) x.country = v.country; if (v.src0 || v.src) x.src.add(SRCN[v.src0 || v.src] || v.src0 || v.src); see(x, v.first); see(x, v.last); })]);
+  const L = [...M.values()].map(x => { const nm = [...x.names.entries()].sort((a, b) => b[1] - a[1])[0]; x.name = nm ? nm[0] : '—'; x.svcL = [...x.svcs].map(svcName); return x; }).sort((a, b) => b.last - a.last);
+  const fill = (sel, arr) => { [...new Set(arr.filter(Boolean))].sort().forEach(v => { const o = document.createElement('option'); o.value = o.textContent = v; $(sel, mp).appendChild(o); }); };
+  fill('#lsv', L.flatMap(x => x.svcL)); fill('#lct', L.map(x => x.city));
+  const fdate = t => t ? new Date(t).toLocaleDateString('ar-SA', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  let R = [];
+  const paint = () => {
+    const q = $('#lq', mp).value.trim().toLowerCase(), sv = $('#lsv', mp).value, ct = $('#lct', mp).value, pd = +$('#lpd', mp).value || 0, lim = pd ? Date.now() - pd * 864e5 : 0;
+    R = L.filter(x => (!sv || x.svcL.includes(sv)) && (!ct || x.city === ct) && (!lim || x.last >= lim) && (!q || [x.name, x.phone, x.city, x.email, ...x.svcL].join(' ').toLowerCase().includes(q)));
+    $('#lsum', mp).innerHTML = `<span><b>${R.length}</b> عميل</span><span><b>${R.filter(x => x.chats.length).length}</b> كلّموا الشات</span><span><b>${R.filter(x => x.tickets.length).length}</b> طلبوا خدمة</span><span><b>${R.filter(x => x.devices.size).length}</b> متربطين بأجهزة</span>`;
+    $('#ll', mp).innerHTML = R.length ? `<div class="cu-tbl"><div class="cu-r cu-hd"><span>العميل</span><span>المدينة</span><span>مهتم بـ</span><span>جه منين</span><span>أول تواصل</span><span>آخر تواصل</span><span>نشاطه</span><span></span></div>${R.map((x, i) => `<div class="cu-r" data-i="${i}"><span><b>${esc(x.name)}</b><small dir="ltr">${esc(x.phone)}</small></span><span>${esc(x.city || '—')}</span><span class="cu-sv">${x.svcL.slice(0, 3).map(v => `<em>${esc(v)}</em>`).join('') || '—'}</span><span>${esc([...x.src].join('، '))}</span><span>${fdate(x.first)}</span><span>${fdate(x.last)}</span><span class="cu-ac">${x.visits ? `👁 ${x.visits}` : ''}${x.chats.length ? ` 💬 ${x.chats.length}` : ''}${x.tickets.length ? ` 🎫 ${x.tickets.length}` : ''}${x.reviews.length ? ' ⭐' : ''}</span><span class="cu-bt"><a class="btn btn-ghost sm" href="tel:${esc(x.phone)}" title="اتصال">📞</a><a class="btn btn-ghost sm" target="_blank" rel="noopener" href="https://wa.me/966${esc(x.k)}" title="واتساب">🟢</a></span></div>`).join('')}</div>` : '<p class="empty">لسه مفيش عملاء بالفلتر ده.</p>';
+  };
+  $$('#lq,#lsv,#lct,#lpd', mp).forEach(e => e.oninput = e.onchange = paint);
+  $('#ll', mp).onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('.cu-r[data-i]'); if (r) cuDetail(c, R[+r.dataset.i], fdate); };
+  $('#lx', mp).onclick = async () => {
+    const { xlsx, download } = await import('./xlsx.js?v=16.4');
+    const rows = [['الاسم', 'الجوال', 'واتساب', 'المدينة', 'الدولة', 'الإيميل', 'الخدمات اللي مهتم بيها', 'جه منين', 'أول تواصل', 'آخر تواصل', 'عدد الزيارات', 'عدد المحادثات', 'عدد طلبات الخدمة', 'آخر طلب', 'المهندس اللي رد', 'عنده حساب', 'كل الأسماء اللي كتبها']];
+    R.forEach(x => { const tk = x.tickets.sort((a, b) => b.at - a.at)[0], ch = x.chats.sort((a, b) => b.at - a.at)[0]; rows.push([x.name, x.phone, 'https://wa.me/966' + x.k, x.city, x.country, x.email, x.svcL.join('، '), [...x.src].join('، '), x.first ? new Date(x.first).toLocaleDateString('en-GB') : '', x.last ? new Date(x.last).toLocaleDateString('en-GB') : '', x.visits, x.chats.length, x.tickets.length, tk ? [tk.dept, tk.msg].filter(Boolean).join(' — ').slice(0, 300) : (ch ? ch.first.slice(0, 300) : ''), ch ? ch.by : '', x.acct ? 'نعم' : '', [...x.names.keys()].join(' / ')]); });
+    download(xlsx(rows, { sheet: 'العملاء', widths: [22, 14, 26, 14, 14, 24, 34, 22, 13, 13, 11, 11, 13, 50, 18, 10, 30] }), `Alshomrani-Customers-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    c.toast(`اتصدّر ${R.length} عميل ✓`);
+  };
+  paint();
+}
+function cuDetail(c, x, fdate) {
+  const esc = c.esc, ov = document.createElement('div'); ov.className = 'dv-ov';
+  const dt = t => t ? new Date(t).toLocaleString('ar-SA') : '—';
+  ov.innerHTML = `<div class="dv-m"><header><h3>👤 ${esc(x.name)}</h3><a class="btn btn-ghost sm" href="tel:${esc(x.phone)}">📞 اتصال</a><a class="btn btn-ok sm" target="_blank" rel="noopener" href="https://wa.me/966${esc(x.k)}">🟢 واتساب</a><button class="x" aria-label="إغلاق">✕</button></header>
+  <div class="dv-sec"><div class="dv-g"><div><small>الجوال</small><b dir="ltr">${esc(x.phone)}</b></div><div><small>المدينة</small><b>${esc(x.city || '—')}</b></div><div><small>الإيميل</small><b>${esc(x.email || '—')}</b></div><div><small>أول تواصل</small><b>${fdate(x.first)}</b></div><div><small>آخر تواصل</small><b>${fdate(x.last)}</b></div><div><small>الزيارات / الأجهزة</small><b>${x.visits} / ${x.devices.size}</b></div></div>
+  ${x.names.size > 1 ? `<p class="hint" style="margin:10px 0 0">كتب اسمه بأكتر من شكل: ${esc([...x.names.keys()].join(' / '))}</p>` : ''}</div>
+  <div class="dv-sec"><h4>🎯 مهتم بـ</h4><div class="dv-links">${x.svcL.map(v => `<span class="chip">${esc(v)}</span>`).join('') || '<span class="hint">—</span>'}</div></div>
+  ${x.tickets.length ? `<div class="dv-sec"><h4>🎫 طلبات الخدمة</h4><ol class="dv-j">${x.tickets.map(t => `<li><span><b>${esc(t.code)}</b> · ${esc(t.dept || '')}${t.msg ? ' — ' + esc(t.msg.slice(0, 140)) : ''}</span><small>${esc(t.status || '')} · ${dt(t.at)}</small></li>`).join('')}</ol><a class="btn btn-ghost sm" href="portal.html#support" style="margin-top:8px">فتح الطلبات</a></div>` : ''}
+  ${x.chats.length ? `<div class="dv-sec"><h4>💬 المحادثات</h4><ol class="dv-j">${x.chats.map(h => `<li><span>${esc((h.first || '').slice(0, 120) || '—')}${h.by ? ` <small>· رد عليه: ${esc(h.by)}</small>` : ' <small>· لسه محدش رد</small>'}</span><small>${h.n} رسالة · ${dt(h.at)}</small></li>`).join('')}</ol><a class="btn btn-ghost sm" href="portal.html#chats" style="margin-top:8px">فتح المحادثات</a></div>` : ''}
+  ${x.reviews.length ? `<div class="dv-sec"><h4>⭐ تقييماته</h4><ol class="dv-j">${x.reviews.map(r => `<li><span>${'★'.repeat(+r.stars || 0)} ${esc((r.text || '').slice(0, 140))}</span><small>${esc(r.svc || '')}</small></li>`).join('')}</ol></div>` : ''}</div>`;
+  document.body.appendChild(ov); ov.onclick = e => { if (e.target === ov || e.target.closest('.x')) ov.remove(); };
 }
 
 function vSound(mp, c) {
