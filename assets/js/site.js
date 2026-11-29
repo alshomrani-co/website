@@ -56,7 +56,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.2' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.3' : u;
 const vidTag = (u, poster) => `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -969,9 +969,17 @@ function initTease() {
     if (!$('#bot').hidden || store('sh.tease', 'session')) return; storeSet('sh.tease', '1', 'session');
     const d = document.createElement('div'); d.className = 'bot-tease'; d.id = 'botTease';
     d.innerHTML = `<button class="bt-x" aria-label="×">×</button><b>${LANG === 'en' ? 'Hi 👋 How can I help?' : 'هلا 👋 كيف أقدر أخدمك؟'}</b>`;
-    document.body.appendChild(d); $('#botFab').dataset.n = '1'; $('#botFab').classList.add('has-n'); snd('pop');
+    document.body.appendChild(d); teasePlace(); $('#botFab').dataset.n = '1'; $('#botFab').classList.add('has-n'); snd('pop');
     d.onclick = e => { if (e.target.closest('.bt-x')) { hideTease(); return; } openBot(); };
   }, 5000);
+}
+// v16.3: الفقاعة لازقة في زرار الشات (جنبه وبسهم طالع منه) أياً كان مكانه
+function teasePlace() {
+  const d = $('#botTease'), f = $('#botFab'); if (!d || !f) return; const r = f.getBoundingClientRect(); if (!r.width) return;
+  const z = parseFloat(getComputedStyle(d).zoom) || 1, rtl = document.documentElement.dir !== 'ltr';
+  d.classList.add('att'); d.style.bottom = 'auto'; d.style.top = ((r.top + r.height / 2) / z - d.offsetHeight / 2) + 'px';
+  if (rtl) { d.style.left = (r.right / z + 12) + 'px'; d.style.right = 'auto'; } else { d.style.right = ((innerWidth - r.left) / z + 12) + 'px'; d.style.left = 'auto'; }
+  if (!d._t) { d._t = 1; const loop = () => { if (!d.isConnected) return; teasePlace(); setTimeout(() => requestAnimationFrame(loop), 300); }; setTimeout(loop, 300); addEventListener('resize', teasePlace); }
 }
 function hideTease() { const d = $('#botTease'); if (d) d.remove(); if (!unreadC) $('#botFab').classList.remove('has-n'); }
 function initBot() {
@@ -1311,8 +1319,8 @@ addEventListener('online', () => { if (chatId && (store('sh.chatPend') || chatQ(
 
 /* ---------- boot ---------- */
 function boot() {
-  // v16.1: الوضع: نهاري / ليلي / تلقائي حسب الجهاز (الافتراضي تلقائي)
-  const thM = () => { try { return localStorage.getItem('sh.theme') || 'auto'; } catch (e) { return 'auto'; } };
+  // v16.3: الوضع: نهاري / ليلي / تلقائي حسب الجهاز (الافتراضي نهاري)
+  const thM = () => { try { return localStorage.getItem('sh.theme') || 'light'; } catch (e) { return 'light'; } };
   const thApply = () => { const m = thM(), dk = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = dk ? 'dark' : 'light'; const b = $('#themeBtn'); if (b) { b.dataset.m = m; b.title = { light: LANG === 'en' ? 'Light' : 'نهاري', dark: LANG === 'en' ? 'Dark' : 'ليلي', auto: LANG === 'en' ? 'Auto (device)' : 'تلقائي حسب الجهاز' }[m]; } };
   thApply(); try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => thM() === 'auto' && thApply()); } catch (e) { }
   $('#themeBtn').onclick = () => { const o = ['light', 'dark', 'auto'], m = o[(o.indexOf(thM()) + 1) % 3]; try { localStorage.setItem('sh.theme', m); } catch (e) { } thApply(); toast({ light: LANG === 'en' ? '☀️ Light' : '☀️ نهاري', dark: LANG === 'en' ? '🌙 Dark' : '🌙 ليلي', auto: LANG === 'en' ? '🌓 Auto — follows your device' : '🌓 تلقائي حسب الجهاز' }[m]); };

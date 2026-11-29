@@ -64,9 +64,9 @@ function ensureStyle() {
   html.has-bg .sec.alt{background:transparent}
   html.has-bg .bg-orbs{display:none}
   /* v16.1: لوح زجاجي هادي ورا الكلام (بدل الجلو) */
-  html.has-photo #app .phead .wrap,html.has-photo #app .sec:not(.dark):not(.h7-hero) > .wrap{background:color-mix(in srgb,var(--paper,#F4F2EE) 80%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border:1px solid color-mix(in srgb,var(--card,#fff) 60%,transparent);border-radius:26px;padding-top:30px;padding-bottom:30px;box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}
-  html.has-photo #app .phead{padding-bottom:16px}
-  html.has-photo #app .sec{padding:28px 0}
+  html.has-bg #app .phead .wrap,html.has-bg #app .sec:not(.dark):not(.h7-hero) > .wrap{background:color-mix(in srgb,var(--paper,#F4F2EE) 80%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border:1px solid color-mix(in srgb,var(--card,#fff) 60%,transparent);border-radius:26px;padding-top:30px;padding-bottom:30px;box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}
+  html.has-bg #app .phead{padding-bottom:16px}
+  html.has-bg #app .sec{padding:28px 0}
   html.mourn{filter:grayscale(1) contrast(.95)}
   html.mourn .occ-fx,html.mourn .occ-bar{display:none!important}
   .mourn-ribbon{position:fixed;top:0;left:0;width:74px;height:74px;z-index:9998;pointer-events:none}

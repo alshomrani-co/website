@@ -8,7 +8,7 @@ export function applyZoom(v) {
 }
 applyZoom(get());
 // v16.1: الوضع الليلي في البوابة ولوحة التحكم والأقسام — نفس اختيار الموقع (sh.theme): فاتح / غامق / تلقائي
-const thGet = () => { try { return localStorage.getItem('sh.theme') || 'auto'; } catch (e) { return 'auto'; } };
+const thGet = () => { try { return localStorage.getItem('sh.theme') || 'light'; } catch (e) { return 'light'; } };
 export function applyTheme(m) { const d = document.documentElement, dk = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); if (dk) d.dataset.theme = 'dark'; else delete d.dataset.theme; }
 applyTheme(thGet()); try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => thGet() === 'auto' && applyTheme('auto')); } catch (e) { }
 function css() {
