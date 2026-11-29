@@ -56,7 +56,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.3.1' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.3.2' : u;
 const vidTag = (u, poster) => `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -160,12 +160,14 @@ function chrome() {
   $('#waFab').href = wa();
   const an = v.announce; $('#announce').classList.remove('occ'); if (paintOcc(v)) { } else if (an.on && an.text && store('sh.annX','session') !== an.text) { $('#announce').hidden = false; $('#announceText').innerHTML = an.link ? `<a href="${esc(an.link)}">${esc(an.text)}</a>` : esc(an.text); } else $('#announce').hidden = true;
   const s = v.socials, soc = SOC.filter(x => s[x[0]]).map(x => `<a href="${esc(s[x[0]])}" target="_blank" rel="noopener" aria-label="${socName(x)}">${I[x[1]]}</a>`).join('');
+  // v16.3.2: فوتر مرتب ومختصر (على الموبايل: الخدمات والروابط عمودين، والتواصل أزرار)
+  const IC = { ph: '<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>', ml: '<svg viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4 7v.6l8 5 8-5V7z"/></svg>', pin: '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>' };
   $('#ftr').innerHTML = `<div class="wrap"><div class="ftr-grid">
-    <div><div class="brand" style="color:#fff"><span class="mark"><img src="assets/img/mark.png" data-logo alt="" width="40"></span><span class="bname"><b>${esc(v.brand.short)}</b><small>${t('company')}</small></span></div>
-      <p style="margin-top:14px;max-width:360px">${esc(v.hero.lead)}</p><div class="soc">${soc}</div></div>
-    <div><h5>${t('fServices')}</h5>${v.services.map(x => `<a href="#/service/${esc(x.id)}">${esc(x.title)}</a>`).join('')}</div>
-    <div><h5>${t('links')}</h5><a href="#/projects">${t('projects')}</a>${v.packages.on ? `<a href="#/packages">${t('packages')}</a>` : ''}<a href="#/about">${t('aboutLic')}</a><a href="#/support">${t('helpCenter')}</a><a href="#/track">${t('track')}</a><a href="#/contact">${t('contact')}</a></div>
-    <div><h5>${t('fContact')}</h5><a href="${tel()}" dir="ltr" class="num">${esc(v.contact.phone)}</a>${v.contact.phone2 ? `<a href="${tel(v.contact.phone2)}" dir="ltr" class="num">${esc(v.contact.phone2)}</a>` : ''}<a href="mailto:${esc(v.contact.email)}">${esc(v.contact.email)}</a><p style="margin-top:8px">${esc(v.contact.address)}</p></div>
+    <div class="ftr-about"><div class="brand" style="color:#fff"><span class="mark"><img src="assets/img/mark.png" data-logo alt="" width="40"></span><span class="bname"><b>${esc(v.brand.short)}</b><small>${t('company')}</small></span></div>
+      <p class="ftr-lead">${esc(v.hero.lead)}</p><div class="soc">${soc}</div></div>
+    <div class="ftr-col"><h5>${t('fServices')}</h5><div class="ftr-ln">${v.services.map(x => `<a href="#/service/${esc(x.id)}">${esc(x.title)}</a>`).join('')}</div></div>
+    <div class="ftr-col"><h5>${t('links')}</h5><div class="ftr-ln"><a href="#/projects">${t('projects')}</a>${v.packages.on ? `<a href="#/packages">${t('packages')}</a>` : ''}<a href="#/about">${t('aboutLic')}</a><a href="#/support">${t('helpCenter')}</a><a href="#/track">${t('track')}</a><a href="#/contact">${t('contact')}</a></div></div>
+    <div class="ftr-col ftr-ct"><h5>${t('fContact')}</h5><div class="ftr-cb"><a href="${tel()}" class="fc">${IC.ph}<span dir="ltr">${esc(v.contact.phone)}</span></a>${v.contact.phone2 ? `<a href="${tel(v.contact.phone2)}" class="fc">${IC.ph}<span dir="ltr">${esc(v.contact.phone2)}</span></a>` : ''}<a href="mailto:${esc(v.contact.email)}" class="fc">${IC.ml}<span dir="ltr">${esc(v.contact.email)}</span></a>${v.contact.address ? `<span class="fc fa">${IC.pin}<span>${esc(v.contact.address)}</span></span>` : ''}</div></div>
   </div><div class="ftr-bot"><span>© ${new Date().getFullYear()} ${esc(v.brand.name)}. ${t('rights')}</span><span>${store('sh.staff') ? `<a href="portal.html" style="display:inline;opacity:1;color:var(--red)">${t('staff')}</a>` : t('city')}</span></div></div>`;
   $('#botName').textContent = t('botName'); $('#botSubT').textContent = t('botSub'); $('#botIn').placeholder = t('botPh'); $('#botSend').textContent = t('sendB'); { const fl = (v.brand && v.brand.chatLabel) || t('ask'); $('#botFabT').textContent = fl; $('#botFab').setAttribute('aria-label', fl); }
   $('#holdHint').textContent = t('staffHint');

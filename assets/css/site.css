@@ -1551,3 +1551,38 @@ html[dir=ltr] .bot-tease.att{animation-name:teaseOutL}
   .view-btn{height:30px;padding:0 8px;font-size:11px}.view-btn span{display:none}
 }
 @media (max-width:360px){.bname small{display:none}}
+
+/* v16.3.2: الفوتر */
+.ftr-lead{margin-top:14px;max-width:360px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ftr-cb{display:grid;gap:8px}
+.ftr .fc{display:flex;align-items:center;gap:10px;padding:0;opacity:.85;font-size:14px;min-width:0}
+.ftr .fc svg{width:16px;height:16px;fill:currentColor;flex:none;opacity:.8}
+.ftr .fc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ftr .fa span{white-space:normal}
+@media (max-width:860px){
+  .ftr{padding:34px 0 18px}
+  .ftr-grid{grid-template-columns:1fr 1fr!important;gap:22px 14px}
+  .ftr-about{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .ftr-about .brand{justify-content:center}
+  .ftr-lead{font-size:13px!important;margin-top:10px;-webkit-line-clamp:2}
+  .ftr .soc{margin-top:12px;justify-content:center;flex-wrap:wrap}
+  .ftr .soc a{width:38px;height:38px}
+  .ftr-col{min-width:0}
+  .ftr h5{font-size:14px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #26272c}
+  .ftr-ln a{font-size:13px;padding:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ftr-ct{grid-column:1/-1}
+  .ftr-cb{grid-template-columns:1fr 1fr;gap:8px}
+  .ftr .fc{background:#1a1b1f;border:1px solid #26272c;border-radius:12px;padding:10px 12px;font-size:13px;opacity:1}
+  .ftr .fa{grid-column:1/-1}
+  .ftr-bot{margin-top:22px;padding-top:14px;font-size:11.5px;justify-content:center;text-align:center}
+}
+@media (max-width:380px){.ftr-cb{grid-template-columns:1fr}}
+@media (max-width:860px){
+  .ftr-ln a{white-space:normal;line-height:1.45;padding:4px 0}
+  .ftr .fc[href^="mailto"]{grid-column:1/-1}
+}
+/* آيفون: منع سحب الصفحة يمين وشمال (كان بيقص زرار PC من الشريط) */
+html{overflow-x:clip}body{overflow-x:clip}
+@supports not (overflow:clip){html,body{overflow-x:hidden}}
+@media (max-width:860px){.ftr-cb{grid-template-columns:1fr}.ftr .fc{padding:9px 12px}}
+@media (max-width:860px){.ftr .ftr-about .brand{order:0;margin-bottom:2px}.ftr .ftr-about .brand .mark img{width:36px}.ftr .ftr-about .bname b{font-size:15px}.ftr .ftr-about .bname small{font-size:11.5px}}
