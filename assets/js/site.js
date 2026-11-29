@@ -56,7 +56,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.3' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.3.1' : u;
 const vidTag = (u, poster) => `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -763,6 +763,7 @@ P.perms = () => `<section class="phead"><div class="wrap"><h1>${LANG === 'en' ? 
 /* ---------- router ---------- */
 let curPath = null;
 function render(soft) {
+  setTimeout(() => window._brandVis && window._brandVis(), 80);
   const h = location.hash.replace(/^#\/?/, ''); const [path, q] = h.split('?'); const [r, arg, arg2] = path.split('/');
   const fn = P[r] ? P[r] : P[''];
   if (soft && curPath === h && r === 'request') { paintWiz(); return; }
@@ -1330,7 +1331,10 @@ function boot() {
   $('#popX').onclick = () => $('#popup').hidden = true; $('#popup').onclick = e => { if (e.target.id === 'popup') $('#popup').hidden = true; };
   $('#lbX').onclick = () => $('#lb').hidden = true;
   $('#topBtn').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
-  addEventListener('scroll', () => { const y = scrollY, h = document.documentElement.scrollHeight - innerHeight; $('#hdr').classList.toggle('scrolled', y > 30); $('#progress').style.width = (h > 0 ? y / h * 100 : 0) + '%'; $('#topBtn').classList.toggle('on', y > 900); }, { passive: true });
+  // v16.3: اللوجو الصغير في الشريط بيظهر بس لما اللوجو الكبير بتاع الصفحة يختفي تحت الشريط
+  const brandVis = () => { const H = $('#hdr'), lg = $('#app .h7-logo, #app .hero-logo'); if (!H) return; const r = lg && lg.getBoundingClientRect(); H.classList.toggle('brand-on', !r || !r.height || r.bottom < H.offsetHeight + 4); };
+  window._brandVis = brandVis; addEventListener('hashchange', () => setTimeout(brandVis, 60)); setTimeout(brandVis, 300);
+  addEventListener('scroll', () => { const y = scrollY, h = document.documentElement.scrollHeight - innerHeight; $('#hdr').classList.toggle('scrolled', y > 30); brandVis(); $('#progress').style.width = (h > 0 ? y / h * 100 : 0) + '%'; $('#topBtn').classList.toggle('on', y > 900); }, { passive: true });
   addEventListener('hashchange', () => render());
   addEventListener('keydown', e => { if (e.key === 'Escape') { $('#popup').hidden = true; $('#lb').hidden = true; toggleMore(false); } if (!$('#lb').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) lbStep((e.key === 'ArrowLeft') === (LANG === 'en') ? -1 : 1); });
   $('#lb').insertAdjacentHTML('beforeend', `<button class="lb-nav p" aria-label="prev">${I.prev}</button><button class="lb-nav n" aria-label="next">${I.next}</button>`); $('#lb .lb-nav.p').onclick = () => lbStep(LANG === 'en' ? -1 : 1); $('#lb .lb-nav.n').onclick = () => lbStep(LANG === 'en' ? 1 : -1);
