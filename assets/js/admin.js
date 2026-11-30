@@ -54,6 +54,7 @@ const SECTIONS = [
   { id: 'sup', t: 'الإشراف والعملاء', ic: '▤', href: 'supervision.html' },
   { h: 'الشكل' },
   { id: 'design', t: 'اللوجو والألوان والخطوط', ic: '🎨' },
+  { id: 'numbers', t: 'الأرقام (العدّاد)', ic: '🔢' },
   { id: 'video', t: 'فيديو الواجهة', ic: '▶' },
   { id: 'pages', t: 'الصفحات (ترتيب وأحجام)', ic: '☰' },
   { id: 'occasion', t: 'المناسبات والأعياد', ic: '🎉' },
@@ -61,7 +62,7 @@ const SECTIONS = [
   { id: 'look', t: 'الخلفيات والحداد', ic: '🖼' },
   { id: 'identity', t: 'هوية الشركة', ic: '🏷', own: 1 },
   { h: 'المحتوى' },
-  { id: 'hero', t: 'الواجهة والأرقام', keys: ['hero', 'stats'], ic: '◧', d: 'العنوان الكبير والأزرار والأرقام اللي تحت الفيديو.' },
+  { id: 'hero', t: 'الواجهة', keys: ['hero'], ic: '◧', d: 'العنوان الكبير والأزرار. الأرقام اللي تحت الفيديو بقت في «🔢 الأرقام (العدّاد)».' },
   { id: 'offer', t: 'العروض', keys: ['offer', 'announce', 'popup'], ic: '🎁', d: 'عرض يظهر للناس بشكل واضح في الرئيسية بعدّاد تنازلي، وشريط أعلى الموقع، ونافذة منبثقة.' },
   { id: 'brand', t: 'الهوية والتواصل', keys: ['brand', 'contact'], ic: '◆', d: 'اسم الشركة، أرقام التواصل، العنوان، ومواعيد العمل.' },
   { id: 'social', t: 'السوشيال ميديا', keys: ['socials', 'media'], ic: '♥', d: 'روابط الحسابات (الضغط على الأيقونة يفتح الحساب مباشرة)، ولينكات فيديوهات تظهر في صفحة السوشيال.' },
@@ -248,7 +249,7 @@ function go() {
 }
 addEventListener('hashchange', () => { if (me) go(); });
 // v16.5: المعاينة الحية جنب الإعدادات — بتتحدّث لايف مع كل تغيير (نفس قناة المعاينة)
-const PVR = { design: '', video: '', pages: '', occasion: '', sound: '', look: '', identity: '', hero: '', offer: '', brand: '', social: '', cta: '', services: 'services', projects: 'projects', packages: 'packages', about: 'about', branches: 'contact', faq: 'support', en: '' };
+const PVR = { design: '', numbers: '', video: '', pages: '', occasion: '', sound: '', look: '', identity: '', hero: '', offer: '', brand: '', social: '', cta: '', services: 'services', projects: 'projects', packages: 'packages', about: 'about', branches: 'contact', faq: 'support', en: '' };
 let pvDev = 'd', pvHide = false, pvRoute = null, pvBig = false;
 try { const h = localStorage.getItem('sh.pvHide'); pvHide = h == null ? innerWidth < 1150 : h === '1'; pvDev = localStorage.getItem('sh.pvDev') || 'd'; } catch (e) { }
 function pvFit() { const box = $('#pvBox'), f = $('#pvF'); if (!box || !f) return; const W = pvDev === 'm' ? 390 : 1280, sc = box.clientWidth / W; f.style.width = W + 'px'; f.style.height = Math.ceil(box.clientHeight / sc) + 'px'; f.style.transform = `scale(${sc})`; }

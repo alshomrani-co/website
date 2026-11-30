@@ -46,7 +46,7 @@ export async function vOwners(mp, c) {
 }
 
 /* ---------- الصفحات ---------- */
-const EDIT = { hero: 'hero', offer: 'offer', strip: 'services', gallery: 'projects', stats: 'hero', services: 'services', steps: 'about', packages: 'packages', social: 'social', why: 'about', partners: 'about', faq: 'faq', cta: 'cta', head: '', grid: 'services', body: 'services', list: 'projects', story: 'about', licenses: 'about', branches: 'branches', isic: 'about', quote: 'about', cards: 'brand', form: '' };
+const EDIT = { hero: 'hero', offer: 'offer', strip: 'services', gallery: 'projects', stats: 'numbers', services: 'services', steps: 'about', packages: 'packages', social: 'social', why: 'about', partners: 'about', faq: 'faq', cta: 'cta', head: '', grid: 'services', body: 'services', list: 'projects', story: 'about', licenses: 'about', branches: 'branches', isic: 'about', quote: 'about', cards: 'brand', form: '' };
 let curPg = 'home';
 export function vPages(mp, c) {
   const D = c.D(); D.design.pages = D.design.pages || {}; const esc = c.esc;

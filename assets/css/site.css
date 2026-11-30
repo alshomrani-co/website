@@ -1594,3 +1594,25 @@ html.thw .h7-h1,html.thw .h7-h2,html.thw .sec-h h2,html.thw .phead h1,html.thw .
 html.tpw .lead,html.tpw .sec-h p,html.tpw .phead p,html.tpw .h7-sh p,html.tpw .h7-lead,html.tpw .h7-svc p,html.tpw .h7-step p,html.tpw .h7-x-b>p,html.tpw .svc p,html.tpw .step p,html.tpw .why p,html.tpw .rev-hd p{font-weight:var(--tpw)}
 
 .pv-focus{outline:3px solid #E1262B;outline-offset:-3px;position:relative}.pv-focus::before{content:'بتعدّل هنا';position:absolute;top:8px;inset-inline-end:8px;z-index:50;background:#E1262B;color:#fff;font:800 12px system-ui;border-radius:8px;padding:2px 10px}
+
+/* ===== v16.6 ===== */
+/* فقاعة الترحيب جوه زرار الشات — ملزوقة فيه دايماً */
+.bot-fab .bot-tease{position:absolute!important;top:0!important;bottom:0!important;margin:auto 0;height:max-content;width:max-content;max-width:240px;zoom:1!important;text-align:start;white-space:normal;font-weight:500;line-height:1.5;z-index:2}
+html.m-desk .bot-fab .bot-tease{zoom:1!important}
+html[dir=rtl] .bot-fab .bot-tease{left:calc(100% + 14px)!important;right:auto!important}
+html[dir=ltr] .bot-fab .bot-tease{right:calc(100% + 14px)!important;left:auto!important}
+.bot-fab .bot-tease b{font-weight:700}
+.bot-fab .bot-tease .bt-x{display:grid;place-items:center}
+@media (max-width:860px){.bot-fab .bot-tease{max-width:min(220px,calc(100vw - 110px))}}
+/* لون الأرقام (العدّاد) وعلامة + */
+.h7-stats b.h7-num span[data-count],.stat b span[data-count]{color:var(--stn,var(--red))}
+.h7-stats b em,.stat b em{color:var(--stp,var(--gold))!important}
+/* قسم «من أعمالنا» فاتح زي باقي الموقع في النهاري (الليلي يفضل غامق) */
+html:not([data-theme=dark]) #work.h7-dark{background:transparent;color:var(--ink)}
+html:not([data-theme=dark]) #work .h7-sh p{color:var(--mut)}
+html:not([data-theme=dark]) #work .h7-tag.g{color:var(--red)}
+html:not([data-theme=dark]) #work .h7-h2 em{color:var(--red);-webkit-text-fill-color:var(--red);background:none}
+html:not([data-theme=dark]) #work::before{background-image:linear-gradient(rgba(22,23,26,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(22,23,26,.045) 1px,transparent 1px)}
+html:not([data-theme=dark]) #work::after{background:radial-gradient(420px circle at var(--mx,50%) var(--my,30%),rgba(225,38,43,.08),transparent 60%)}
+html:not([data-theme=dark]) #work .h7-wk{box-shadow:0 18px 40px -22px rgba(0,0,0,.45)}
+html:not([data-theme=dark]) #work .h7-wk:hover{box-shadow:0 0 0 2px var(--red),0 18px 40px -22px rgba(0,0,0,.45)}

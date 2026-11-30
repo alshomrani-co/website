@@ -58,7 +58,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.5' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.6' : u;
 const vidTag = (u, poster) => `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -138,6 +138,9 @@ function applyDesign() {
     r.setProperty('--th', ((+tx.h || 100) / 100).toFixed(3)); r.setProperty('--tp', ((+tx.p || 100) / 100).toFixed(3));
     if (tx.hw) { r.setProperty('--thw', tx.hw); H.classList.add('thw'); } else H.classList.remove('thw');
     if (tx.pw) { r.setProperty('--tpw', tx.pw); H.classList.add('tpw'); } else H.classList.remove('tpw'); }
+  // v16.6: لون الأرقام وعلامة + (من كارت «🔢 الأرقام» في لوحة التحكم)
+  { const NC = { red: 'var(--red)', white: '#fff', gold: 'var(--gold)', ink: 'var(--ink)' }, cv = (v, def) => { v = v || def; return NC[v] || (/^#[0-9a-f]{3,8}$/i.test(v) ? v : NC[def]); };
+    r.setProperty('--stn', cv(d.numColor, 'red')); r.setProperty('--stp', cv(d.plusColor, 'gold')); }
   r.setProperty('--logo', ((+d.logoSize || 100) / 100).toFixed(2));
   r.setProperty('--hlogo', ((+d.heroLogoSize || 100) / 100).toFixed(2));
   document.documentElement.classList.toggle('no-glass', d.glass === false);
@@ -817,7 +820,7 @@ function reveal() {
   $$('.rv:not(.in)').forEach(el => io.observe(el));
 }
 // v16.5: العد أبطأ (بطيء/عادي/سريع من لوحة التحكم) + الأرقام بالعربي (٠١٢٣) على الموقع العربي
-const AR_D = '٠١٢٣٤٥٦٧٨٩', arDigits = () => LANG !== 'en' && ((C.design || {}).digits || 'ar') === 'ar';
+const AR_D = '٠١٢٣٤٥٦٧٨٩', arDigits = () => LANG !== 'en' && ((C.design || {}).digits || 'en') === 'ar';
 const fmtN = (v, plain) => { let t = plain ? String(v) : v.toLocaleString('en-US'); if (arDigits()) t = t.replace(/,/g, '٬').replace(/\d/g, d => AR_D[d]); return t; };
 function counters() {
   const dur = { slow: 3600, normal: 2400, fast: 1300 }[(C.design || {}).countSpeed || 'slow'] || 3600;
@@ -984,18 +987,15 @@ function initTease() {
   setTimeout(() => {
     if (!$('#bot').hidden || store('sh.tease', 'session')) return; storeSet('sh.tease', '1', 'session');
     const d = document.createElement('div'); d.className = 'bot-tease'; d.id = 'botTease';
-    d.innerHTML = `<button class="bt-x" aria-label="×">×</button><b>${LANG === 'en' ? 'Hi 👋 How can I help?' : 'هلا 👋 كيف أقدر أخدمك؟'}</b>`;
-    document.body.appendChild(d); teasePlace(); $('#botFab').dataset.n = '1'; $('#botFab').classList.add('has-n'); snd('pop');
-    d.onclick = e => { if (e.target.closest('.bt-x')) { hideTease(); return; } openBot(); };
+    d.innerHTML = `<span class="bt-x" role="button" aria-label="×">×</span><b>${LANG === 'en' ? 'Hi 👋 How can I help?' : 'هلا 👋 كيف أقدر أخدمك؟'}</b>`;
+    $('#botFab').appendChild(d); teasePlace(); $('#botFab').dataset.n = '1'; $('#botFab').classList.add('has-n'); snd('pop');
+    d.onclick = e => { e.stopPropagation(); if (e.target.closest('.bt-x')) { hideTease(); return; } openBot(); };
   }, 5000);
 }
 // v16.3: الفقاعة لازقة في زرار الشات (جنبه وبسهم طالع منه) أياً كان مكانه
 function teasePlace() {
-  const d = $('#botTease'), f = $('#botFab'); if (!d || !f) return; const r = f.getBoundingClientRect(); if (!r.width) return;
-  const z = parseFloat(getComputedStyle(d).zoom) || 1, rtl = document.documentElement.dir !== 'ltr';
-  d.classList.add('att'); d.style.bottom = 'auto'; d.style.top = ((r.top + r.height / 2) / z - d.offsetHeight / 2) + 'px';
-  if (rtl) { d.style.left = (r.right / z + 12) + 'px'; d.style.right = 'auto'; } else { d.style.right = ((innerWidth - r.left) / z + 12) + 'px'; d.style.left = 'auto'; }
-  if (!d._t) { d._t = 1; const loop = () => { if (!d.isConnected) return; teasePlace(); setTimeout(() => requestAnimationFrame(loop), 300); }; setTimeout(loop, 300); addEventListener('resize', teasePlace); }
+  // v16.6: الفقاعة جوه زرار الشات نفسه (مكانها بالـ CSS) — بتتحرك معاه ومش بتتأثر بالتكبير أو الآيفون
+  const d = $('#botTease'), f = $('#botFab'); if (!d || !f) return; if (d.parentNode !== f) f.appendChild(d); d.classList.add('att'); d.style.cssText = '';
 }
 function hideTease() { const d = $('#botTease'); if (d) d.remove(); if (!unreadC) $('#botFab').classList.remove('has-n'); }
 function initBot() {

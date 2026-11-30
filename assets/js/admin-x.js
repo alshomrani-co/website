@@ -55,8 +55,6 @@ function vDesign(mp, c) {
     <p class="hint" style="color:var(--mut);font-size:12.5px">الأول = اللون الأساسي للأزرار والعناوين. التاني = اللون الدهبي للباقة المميزة والعروض.</p></section>
   <section class="card" style="display:grid;gap:14px"><h3 style="font-size:17px">الخط</h3><div class="fld"><label>نوع الخط</label><select id="fontSel">${Object.keys(FONTS).map(k => `<option value="${k}" ${d.font === k ? 'selected' : ''}>${FONTS[k]}</option>`).join('')}</select></div>
     ${rng('fontScale', 'حجم الكلام في الموقع', 85, 125)}
-    <div class="row2"><div class="fld"><label>الأرقام في الموقع العربي</label><select id="dgSel"><option value="ar" ${(d.digits || 'ar') === 'ar' ? 'selected' : ''}>عربي ٠١٢٣</option><option value="en" ${d.digits === 'en' ? 'selected' : ''}>إنجليزي 0123</option></select></div>
-    <div class="fld"><label>سرعة عدّ الأرقام</label><select id="csSel"><option value="slow" ${(d.countSpeed || 'slow') === 'slow' ? 'selected' : ''}>بطيء (٣.٥ ثانية)</option><option value="normal" ${d.countSpeed === 'normal' ? 'selected' : ''}>عادي</option><option value="fast" ${d.countSpeed === 'fast' ? 'selected' : ''}>سريع</option></select></div></div></section>
   <section class="card tx-card" style="display:grid;gap:12px;grid-column:1/-1"><h3 style="font-size:17px">✍️ حجم وسُمك الكلام</h3>
     <div class="seg" id="txDev"><button type="button" data-v="d" class="on">💻 كمبيوتر</button><button type="button" data-v="m">📱 موبايل</button></div>
     <div class="tx-g"><div id="txCtl"></div><div class="tx-pv" id="txPv"><b>شركة هندسية سعودية، من فرع واحد إلى شبكة فروع</b><p>تأسست عام 2016 لتكون إحدى الشركات الرائدة في الاستشارات الهندسية.</p></div></div>
@@ -66,7 +64,6 @@ function vDesign(mp, c) {
     <p class="hint" style="color:var(--mut);font-size:12.5px">100% = الحجم الطبيعي. اسحب واضغط «👁 معاينة» تشوف الشكل قبل «حفظ ونشر».</p></section></div>`;
   c.bindEditor(mp);
   $$('[data-ds]', mp).forEach(b => b.onclick = () => { dsPg = b.dataset.ds; vDesign(mp, c); });
-  $('#dgSel', mp).onchange = e => { d.digits = e.target.value; c.dirty(); }; $('#csSel', mp).onchange = e => { d.countSpeed = e.target.value; c.dirty(); };
   // v16.5: حجم وسُمك الكلام (العناوين + الوصف) — كمبيوتر وموبايل منفصلين
   { d.txt = d.txt || {}; let dev = 'd'; const SZ = [[80, 'صغير'], [100, 'عادي'], [118, 'كبير'], [135, 'ضخم']], WT = [[300, 'رفيع'], [400, 'عادي'], [500, 'متوسط'], [700, 'عريض'], [900, 'تقيل']];
     const cur = () => (d.txt[dev] = Object.assign({ h: 100, hw: 0, p: 100, pw: 0 }, d.txt[dev] || {}));
@@ -217,71 +214,182 @@ function resetStats(c, done) {
     } catch (e) { b.disabled = false; b.textContent = 'تصفير الكل'; er.textContent = F.authMsg(e); }
   };
 }
-async function vStats(mp, c, days = 30) {
-  const F = c.F;
-  mp.innerHTML = `<h2>الإحصائيات والزوار</h2><p class="desc">الأرقام العامة للزوار (دولة، مدينة، جهاز، مصدر). تحت: قائمة كل الأجهزة بالتفصيل (للمالك بس) — اضغط على أي جهاز تعرف زياراته وداس فين وكلّم مين وكان عايز إيه. زيارات الموظفين مش بتتحسب.</p>
-  <div class="seg" id="per" style="margin-bottom:16px">${[[1, 'النهارده'], [7, '٧ أيام'], [30, '٣٠ يوم'], [90, '٣ شهور']].map(([n, l]) => `<button data-n="${n}" class="${n === days ? 'on' : ''}">${l}</button>`).join('')}</div><div id="sv"><p class="empty">جارٍ التحميل…</p></div>`;
-  $('#per').onclick = e => { const b = e.target.closest('button'); if (b) vStats(mp, c, +b.dataset.n); };
-  // تصفير العدّاد: الأرقام بتبدأ من تاريخ معيّن، والقديمة بتستخبى من غير ما تتمسح
-  let from = ''; try { const s = await F.getDoc(F.doc(c.db, 'site', 'stats')); from = s.exists() ? (s.data().from || '') : ''; } catch (e) { }
-  $('#per').insertAdjacentHTML('afterend', `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 14px;align-items:center">${from ? `<span class="chip warn">العدّاد متصفّر من ${c.esc(from)}</span><button class="btn btn-ghost sm" id="stUndo">↩ إظهار الأرقام القديمة</button>` : ''}<button class="btn btn-ghost sm" id="stReset" style="color:var(--red)">🔒 تصفير كل الإحصائيات</button></div>`);
-  $('#stReset').onclick = () => resetStats(c, () => vStats(mp, c, days));
-  const su = $('#stUndo'); if (su) su.onclick = async () => { try { await F.setDoc(F.doc(c.db, 'site', 'stats'), { from: '', at: F.serverTimestamp() }); c.toast('رجعت ✓'); vStats(mp, c, days); } catch (e) { c.toast(F.authMsg(e), 1); } };
-  const now = new Date(), keys = []; for (let i = days - 1; i >= 0; i--) { const k = dk(new Date(now.getTime() - i * 864e5)); if (!from || k >= from) keys.push(k); }
-  let docs;
-  try { docs = await Promise.all(keys.map(k => F.getDoc(F.doc(c.db, 'stats', k)).then(s => s.exists() ? s.data() : {}).catch(() => ({})))); } catch (e) { $('#sv').innerHTML = `<p class="empty">${c.esc(F.authMsg(e))}</p>`; return; }
-  let live = '—'; try { const s = await F.getDocs(F.query(F.collection(c.db, 'presence'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 150000)))); live = s.size; } catch (e) { }
-  const sum = (field) => { const o = {}; docs.forEach(d => { const m = d[field] || {}; for (const k in m) o[k] = (o[k] || 0) + (+m[k] || 0); }); return o; };
-  const tot = f => docs.reduce((a, d) => a + (+d[f] || 0), 0);
-  const today = docs[docs.length - 1] || {};
-  const svcName = id => { const v = c.D().services.find(x => x.id === id); return v ? v.title : id; };
-  const bars = (o, name, max = 12) => { const arr = Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, max); const m = arr.length ? arr[0][1] : 1; return arr.length ? arr.map(([k, v]) => `<div class="bar"><span>${name(k)}</span><i style="width:${Math.max(4, v / m * 100)}%"></i><b>${v}</b></div>`).join('') : '<p class="empty" style="padding:14px">لسه مفيش بيانات</p>'; };
-  const vis = docs.map(d => +d.visits || 0), mx = Math.max(1, ...vis);
-  const ev = sum('ev');
-  $('#sv').innerHTML = `<div class="stats4"><div class="card"><b style="color:#1f9d55">${live}</b><span>🟢 موجودين على الموقع دلوقتي</span></div><div class="card"><b>${+today.visits || 0}</b><span>زيارات النهارده</span></div><div class="card"><b>${+today.uniq || 0}</b><span>زوار جدد النهارده</span></div><div class="card"><b>${tot('visits')}</b><span>زيارات الفترة</span></div><div class="card"><b>${tot('views')}</b><span>صفحات اتشافت</span></div><div class="card"><b>${(ev.wa || 0) + (ev.call || 0)}</b><span>ضغطوا واتساب أو اتصال</span></div></div>
-  <div class="card" style="margin:16px 0"><h3 style="font-size:16px;margin-bottom:12px">الزيارات باليوم</h3><div class="chart">${vis.map((v, i) => `<div class="col" title="${keys[i]}: ${v}"><i style="height:${v / mx * 100}%"></i>${days <= 31 ? `<small>${keys[i].slice(8)}</small>` : ''}</div>`).join('')}</div></div>
-  <div class="grid2"><div class="card"><h3>🌍 الدول</h3>${bars(sum('cc'), k => `${flag(k)} ${ccName(k)}`)}</div><div class="card"><h3>🏙 المدن</h3>${bars(sum('city'), k => k)}</div>
-  <div class="card"><h3>🔗 جايين منين</h3>${bars(sum('src'), k => SRC[k] || k)}</div><div class="card"><h3>📱 الأجهزة</h3>${bars(sum('dev'), k => DEV[k] || k)}</div>
-  <div class="card"><h3>📄 أكتر الصفحات</h3>${bars(sum('page'), k => PAGES[k] || k)}</div><div class="card"><h3>🛠 أكتر الخدمات اهتماماً</h3>${bars(sum('svc'), svcName)}</div>
-  <div class="card"><h3>👆 التفاعل</h3>${bars(ev, k => EVS[k] || k)}</div><div class="card"><h3>🌐 اللغة</h3>${bars(sum('lang'), k => k === 'en' ? 'English' : 'عربي')}</div></div>`;
-  if (c.isOwner()) vDevices($('#sv'), c);
+/* ---------- v16.6: 🔢 الأرقام (العدّاد) — البيانات + الألوان + الشكل + السرعة في مكان واحد ---------- */
+const NUMC = [['red', 'أحمر', 'var(--red,#E1262B)'], ['gold', 'دهبي', 'var(--gold,#C9A24B)'], ['white', 'أبيض', '#fff'], ['ink', 'أسود', '#16171A']];
+function vNumbers(mp0, c) {
+  mp0.innerHTML = ''; const mp = document.createElement('div'); mp0.appendChild(mp); // غلاف خاص علشان الـ handlers متأثرش على باقي الصفحات
+  const D = c.D(), esc = c.esc; D.design = D.design || {}; const d = D.design;
+  if (!Array.isArray(D.stats)) D.stats = []; const S = D.stats, ED = ((c.EN || {}).stats) || [];
+  const curE = () => (D.en && Array.isArray(D.en.stats)) ? D.en.stats : [];
+  const enL = i => ((curE()[i] || {}).l) || (curE().length ? '' : ((ED[i] || {}).l || ''));
+  // الإنجليزي بيتكتب في المحتوى بس لما تعدّل (علشان فتح الصفحة لوحده مايعتبرش تعديل)، وبينتقل مع الترتيب
+  let E = null; const mat = () => { if (E) return E; D.en = D.en || {}; const base = S.map((_, i) => ({ ...(curE()[i] || {}), l: enL(i) })); D.en.stats = base; E = base; return E; };
+  const pf = () => { try { window.__pvFocus && window.__pvFocus('', 'hero'); } catch (e) { } };
+  const sw = (key, def) => { const v = d[key] || def, custom = !NUMC.some(x => x[0] === v); return `<div class="nm-sw" data-k="${key}">${NUMC.map(([k, l, col]) => `<button type="button" data-c="${k}" class="${v === k ? 'on' : ''}"><i style="background:${col}"></i>${l}</button>`).join('')}<label class="${custom ? 'on' : ''}"><input type="color" value="${custom ? esc(v) : '#e1262b'}">🎨 لون تاني</label></div>`; };
+  const fmt = (n, ar) => { const x = (+n || 0).toLocaleString('en-US'); return ar ? x.replace(/,/g, '٬').replace(/\d/g, k => '٠١٢٣٤٥٦٧٨٩'[k]) : x; };
+  const num = (x, ar) => x.plain ? (ar ? String(x.n).replace(/\d/g, k => '٠١٢٣٤٥٦٧٨٩'[k]) : String(x.n)) : fmt(x.n, ar);
+  const col = (v, def) => { v = v || def; const f = NUMC.find(x => x[0] === v); return f ? f[2] : v; };
+  const paint = () => {
+    const ar = (d.digits || 'en') === 'ar';
+    mp.innerHTML = `<h2>🔢 الأرقام (العدّاد)</h2><p class="desc">الأرقام اللي تحت الفيديو في الرئيسية (سنة التأسيس، الفروع، الخدمات، المشاريع). عدّل الرقم والكلام والألوان، والمعاينة بتتغير على طول. اضغط «حفظ ونشر» علشان توصل للناس.</p>
+    <section class="card nm-pv" id="nmPv"><div class="nm-pv-in">${S.map(x => `<div><b><em>${esc(x.pre || '')}</em><span>${num(x, ar)}</span>${esc(x.suf || '')}</b><small>${esc(x.l || '')}</small></div>`).join('')}</div></section>
+    <section class="card" style="display:grid;gap:10px"><h3 style="font-size:17px">✏️ البيانات</h3>
+      <div class="nm-l">${S.map((x, i) => `<div class="nm-r" data-i="${i}">
+        <div class="nm-ops"><button type="button" class="btn btn-ghost sm" data-mv="-1" ${i ? '' : 'disabled'} title="لفوق">↑</button><button type="button" class="btn btn-ghost sm" data-mv="1" ${i < S.length - 1 ? '' : 'disabled'} title="لتحت">↓</button></div>
+        <div class="fld nm-n"><label>الرقم</label><input class="in" type="number" inputmode="numeric" data-f="n" value="${esc(String(x.n ?? ''))}"></div>
+        <div class="fld nm-p"><label>العلامة</label><select data-f="pre">${[['', 'من غير'], ['+', '+'], ['%', '%']].map(([v, l]) => `<option value="${v}" ${(x.pre || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="fld nm-t"><label>الكلام تحته (عربي)</label><input class="in" data-f="l" value="${esc(x.l || '')}" maxlength="40"></div>
+        <div class="fld nm-t"><label>English</label><input class="in" dir="ltr" data-f="le" value="${esc(enL(i))}" maxlength="40" placeholder="(اختياري)"></div>
+        <label class="switch nm-y" title="لو ده سنة (زي 2016) بيتكتب من غير فاصلة وبيعد من رقم قريب منه"><input type="checkbox" data-f="plain" ${x.plain ? 'checked' : ''}><span></span> سنة</label>
+        <button type="button" class="btn btn-ghost sm nm-del" data-del title="حذف">🗑</button></div>`).join('') || '<p class="empty">مفيش أرقام — اضغط «إضافة رقم».</p>'}</div>
+      <div><button type="button" class="btn btn-ghost sm" id="nmAdd" ${S.length >= 6 ? 'disabled' : ''}>➕ إضافة رقم</button> <small class="hint" style="color:var(--mut)">لحد ٦ أرقام، و٤ هو الأنسب للشكل.</small></div></section>
+    <div class="grid2" style="margin-top:14px"><section class="card" style="display:grid;gap:12px"><h3 style="font-size:17px">🎨 الألوان</h3>
+      <div class="fld"><label>لون الأرقام</label>${sw('numColor', 'red')}</div>
+      <div class="fld"><label>لون علامة الـ +</label>${sw('plusColor', 'gold')}</div></section>
+    <section class="card" style="display:grid;gap:12px"><h3 style="font-size:17px">⚙️ الشكل والسرعة</h3>
+      <div class="fld"><label>شكل الأرقام في الموقع العربي</label><div class="seg" id="nmDg"><button type="button" data-v="en" class="${!ar ? 'on' : ''}">إنجليزي 2016</button><button type="button" data-v="ar" class="${ar ? 'on' : ''}">عربي ٢٠١٦</button></div></div>
+      <div class="fld"><label>سرعة العدّ</label><div class="seg" id="nmSp">${[['slow', 'بطيء'], ['normal', 'عادي'], ['fast', 'سريع']].map(([k, l]) => `<button type="button" data-v="${k}" class="${(d.countSpeed || 'slow') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <p class="hint" style="color:var(--mut);font-size:12.5px">الموقع الإنجليزي أرقامه دايماً إنجليزي.</p></section></div>`;
+    const pv = $('#nmPv', mp); pv.style.setProperty('--stn', col(d.numColor, 'red')); pv.style.setProperty('--stp', col(d.plusColor, 'gold'));
+  };
+  const ch = () => { c.dirty(); pf(); };
+  const pvOnly = () => { const ar = (d.digits || 'en') === 'ar'; $$('#nmPv .nm-pv-in > div', mp).forEach((el, i) => { const x = S[i]; if (!x) return; el.querySelector('em').textContent = x.pre || ''; el.querySelector('span').textContent = num(x, ar); el.querySelector('small').textContent = x.l || ''; }); };
+  mp.oninput = e => { const r = e.target.closest('.nm-r'), f = e.target.dataset.f; if (r && f) { const i = +r.dataset.i, x = S[i];
+      if (f === 'n') x.n = e.target.value === '' ? 0 : +e.target.value; else if (f === 'le') { mat(); E[i] = E[i] || {}; E[i].l = e.target.value; } else if (f === 'plain') { if (e.target.checked) x.plain = true; else delete x.plain; } else x[f] = e.target.value;
+      pvOnly(); ch(); return; }
+    const s = e.target.closest('.nm-sw'); if (s && e.target.type === 'color') { d[s.dataset.k] = e.target.value; ch(); paint(); } };
+  mp.onchange = e => { if (e.target.closest('.nm-r') && (e.target.tagName === 'SELECT' || e.target.type === 'checkbox')) mp.oninput(e); };
+  mp.onclick = e => {
+    const sb = e.target.closest('.nm-sw [data-c]'); if (sb) { d[sb.closest('.nm-sw').dataset.k] = sb.dataset.c; ch(); paint(); return; }
+    const mv = e.target.closest('[data-mv]'); if (mv) { const i = +mv.closest('.nm-r').dataset.i, j = i + +mv.dataset.mv; if (j < 0 || j >= S.length) return; mat(); [S[i], S[j]] = [S[j], S[i]]; [E[i], E[j]] = [E[j], E[i]]; ch(); paint(); return; }
+    if (e.target.closest('[data-del]')) { const i = +e.target.closest('.nm-r').dataset.i; if (!confirm(`حذف «${S[i].l || S[i].n}»؟`)) return; mat(); S.splice(i, 1); E.splice(i, 1); ch(); paint(); return; }
+    if (e.target.closest('#nmAdd')) { if (S.length >= 6) return; mat(); S.push({ n: 10, pre: '+', suf: '', l: 'رقم جديد' }); E.push({}); ch(); paint(); { const ins = $$('.nm-r [data-f=l]', mp); const x = ins[ins.length - 1]; if (x) { x.focus(); x.select(); } } return; }
+    const dg = e.target.closest('#nmDg [data-v]'); if (dg) { d.digits = dg.dataset.v; ch(); paint(); return; }
+    const sp = e.target.closest('#nmSp [data-v]'); if (sp) { d.countSpeed = sp.dataset.v; ch(); paint(); return; }
+  };
+  paint(); pf();
 }
 
-/* ---------- v16.1: الأجهزة (للمالك بس) — كل جهاز وافق على شريط البيانات ---------- */
+/* ---------- v16.6: الإحصائيات والزوار — ٣ تبويبات + المتصلين دلوقتي + مقارنة بالفترة اللي فاتت + آخر الزوار + رحلة الزائر ---------- */
 const waNum = p => { p = String(p || '').replace(/\D/g, ''); return p.startsWith('05') ? '966' + p.slice(1) : p.startsWith('5') && p.length === 9 ? '966' + p : p; };
 const TYP = { phone: '📱 جوال', tablet: '📲 تابلت', pc: '💻 كمبيوتر' };
 const tsMs = t => t && t.toMillis ? t.toMillis() : t && t.seconds ? t.seconds * 1000 : 0;
 const ago = ms => { if (!ms) return '—'; const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} د` : m < 1440 ? `من ${Math.round(m / 60)} س` : new Date(ms).toLocaleDateString('ar-SA', { day: 'numeric', month: 'short' }); };
-async function vDevices(host, c) {
+const SRCI = { direct: '🔗', google: '🔍', instagram: '📸', tiktok: '🎵', snapchat: '👻', whatsapp: '💬', x: '✖️', twitter: '✖️', facebook: '📘', youtube: '▶️', search: '🔎', other: '🌐', qr: '▦', app: '📲', linkedin: '💼' };
+const srcL = k => k ? `${SRCI[k] || '🌐'} ${SRC[k] || k}` : '—';
+const devL = v => { const os = String(v.os || '').toLowerCase(); return v.type === 'pc' ? '💻 كمبيوتر' : /ios|iphone/.test(os) || /iphone/i.test(v.model || '') ? (v.type === 'tablet' ? '📲 آيباد' : '📱 آيفون') : /android/.test(os) ? (v.type === 'tablet' ? '📲 تابلت أندرويد' : '🤖 أندرويد') : (TYP[v.type] || '❔ جهاز'); };
+const pageL = k => { k = String(k || ''); if (k.startsWith('ev:')) return EVS[k.slice(3)] || k; const b = k.split('/')[0]; return PAGES[b] || PAGES[k] || k || 'الرئيسية'; };
+let stTab = 'ov';
+async function vStats(mp, c, days = 7) {
+  const F = c.F, esc = c.esc, own = c.isOwner();
+  mp.innerHTML = `<div class="st-top"><div><h2>📈 الإحصائيات والزوار</h2><p class="desc" style="margin:0">مين زار الموقع، جه منين، وعمل إيه. زيارات الموظفين مش بتتحسب.</p></div>
+    <div class="seg" id="per">${[[1, 'النهارده'], [7, '٧ أيام'], [30, '٣٠ يوم'], [90, '٣ شهور']].map(([n, l]) => `<button data-n="${n}" class="${n === days ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="st-tabs" id="stT">${[['ov', '📊 نظرة عامة'], ...(own ? [['dv', '👥 الزوار والأجهزة']] : []), ['src', '🔗 المصادر والصفحات']].map(([k, l]) => `<button data-t="${k}" class="${k === stTab ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div id="stRs"></div><div id="sv"><p class="empty">جارٍ التحميل…</p></div>`;
+  if (!own && stTab === 'dv') stTab = 'ov';
+  $('#per').onclick = e => { const b = e.target.closest('button'); if (b) vStats(mp, c, +b.dataset.n); };
+  let from = ''; try { const s = await F.getDoc(F.doc(c.db, 'site', 'stats')); from = s.exists() ? (s.data().from || '') : ''; } catch (e) { }
+  $('#stRs').innerHTML = `<div class="st-rs">${from ? `<span class="chip warn">العدّاد متصفّر من ${esc(from)}</span><button class="btn btn-ghost sm" id="stUndo">↩ إظهار الأرقام القديمة</button>` : ''}<button class="btn btn-ghost sm" id="stReset" style="color:var(--red)">🔒 تصفير كل الإحصائيات</button></div>`;
+  $('#stReset').onclick = () => resetStats(c, () => vStats(mp, c, days));
+  const su = $('#stUndo'); if (su) su.onclick = async () => { try { await F.setDoc(F.doc(c.db, 'site', 'stats'), { from: '', at: F.serverTimestamp() }); c.toast('رجعت ✓'); vStats(mp, c, days); } catch (e) { c.toast(F.authMsg(e), 1); } };
+  // الفترة الحالية + اللي قبلها (للمقارنة ▲▼)
+  const now = new Date(), keysAll = []; for (let i = days * 2 - 1; i >= 0; i--) keysAll.push(dk(new Date(now.getTime() - i * 864e5)));
+  const okK = k => !from || k >= from;
+  let all; try { all = await Promise.all(keysAll.map(k => okK(k) ? F.getDoc(F.doc(c.db, 'stats', k)).then(s => s.exists() ? s.data() : {}).catch(() => ({})) : Promise.resolve({}))); } catch (e) { $('#sv').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  const keys = keysAll.slice(days), docs = all.slice(days), prev = all.slice(0, days);
+  const sum = (field, D = docs) => { const o = {}; D.forEach(d => { const m = d[field] || {}; for (const k in m) o[k] = (o[k] || 0) + (+m[k] || 0); }); return o; };
+  const tot = (f, D = docs) => D.reduce((a, d) => a + (+d[f] || 0), 0);
+  const evs = (D = docs) => { const e = sum('ev', D); return (e.wa || 0) + (e.call || 0) + (e.chat || 0); };
+  // المتصلين دلوقتي + الأجهزة (المالك بس)
+  let pres = []; try { (await F.getDocs(F.query(F.collection(c.db, 'presence'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 150000))))).forEach(d => pres.push(d.data())); } catch (e) { }
+  let L = null; if (own) { try { L = []; (await F.getDocs(F.query(F.collection(c.db, 'visitors'), F.orderBy('last', 'desc'), F.limit(500)))).forEach(d => L.push({ id: d.id, ...d.data() })); } catch (e) { L = null; } }
+  const online = new Set(pres.map(p => p.did).filter(Boolean)), byId = {}; (L || []).forEach(v => byId[v.id] = v);
+  const t0 = Date.now() - days * 864e5, t1 = t0 - days * 864e5;
+  const inP = (v, a, b) => { const m = tsMs(v.last); return m >= a && m < b; };
+  const LP = (L || []).filter(v => inP(v, t0, Infinity)), LQ = (L || []).filter(v => inP(v, t1, t0));
+  const retP = LP.length ? Math.round(LP.filter(v => (+v.visits || 1) > 1).length / LP.length * 100) : 0;
+  const known = LP.filter(v => v.phone).length, knownQ = LQ.filter(v => v.phone).length;
+  const tr = (a, b) => { if (!b) return a ? '<span class="tr up">جديد</span>' : ''; const p = Math.round((a - b) / b * 100); return p === 0 ? '<span class="tr">=</span>' : `<span class="tr ${p > 0 ? 'up' : 'dn'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%</span>`; };
+  const bars = (o, name, max = 8) => { const arr = Object.entries(o).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, max); const m = arr.length ? arr[0][1] : 1; return arr.length ? arr.map(([k, v]) => `<div class="sb"><p style="--w:${Math.max(6, v / m * 100)}%">${name(k)}</p><b>${v.toLocaleString('en-US')}</b></div>`).join('') : '<p class="empty" style="padding:14px">لسه مفيش بيانات في الفترة دي</p>'; };
+  const svcName = id => { const v = c.D().services.find(x => x.id === id); return v ? v.title : id; };
+  const perL = { 1: 'النهارده', 7: '٧ أيام', 30: '٣٠ يوم', 90: '٣ شهور' }[days];
+  const DAYN = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const vis = docs.map(d => +d.visits || 0), mx = Math.max(1, ...vis);
+  const dayLbl = (k, i) => i === keys.length - 1 ? 'النهارده' : days <= 7 ? DAYN[new Date(k + 'T12:00:00').getDay()] : k.slice(8);
+  const vRow = v => `<button type="button" class="fd-r" data-id="${esc(v.id)}"><span class="av ${v.phone ? 'k' : ''}">${v.phone ? '👤' : devL(v).split(' ')[0]}</span><span class="fd-t"><b>${v.phone ? esc(v.name || 'عميل') + ` <em dir="ltr">${esc(v.phone)}</em>` : (+v.visits || 1) > 1 ? 'زائر رجع تاني' : 'زائر جديد'}</b><small>${devL(v)} · ${flag(v.cc)} ${esc(v.city || ccName(v.cc))} · ${srcL(v.src0 || v.src)} · ${+v.visits || 1} ${(+v.visits || 1) > 1 ? 'زيارات' : 'زيارة'}${v.page ? ' · آخر صفحة: ' + esc(pageL(v.page)) : ''}${(Array.isArray(v.chats) && v.chats.length) ? ' · 💬' : ''}</small></span><em class="fd-a">${online.has(v.id) ? '<b class="on">🟢 دلوقتي</b>' : ago(tsMs(v.last))}</em></button>`;
+  const pg = sum('page'), ev = sum('ev'), visT = tot('visits');
+  const svcV = (pg.services || 0) + Object.keys(pg).filter(k => k.startsWith('service')).reduce((a, k) => a + (k === 'services' ? 0 : pg[k]), 0);
+  const fun = [['دخلوا الموقع', visT], ['شافوا الخدمات', svcV], ['شافوا الباقات', pg.packages || 0], ['واتساب / اتصال / شات', evs()], ...(L ? [['سابوا رقمهم', known]] : [])];
+  const fmx = Math.max(1, fun[0][1]);
+  const live = `<div class="st-live ${pres.length ? '' : 'off'}"><i class="pulse"></i><b>${pres.length ? `${pres.length} موجودين دلوقتي` : 'مفيش حد على الموقع دلوقتي'}</b>${pres.slice(0, 8).map(p => { const v = byId[p.did]; return `<span class="chip" ${v ? `data-id="${esc(v.id)}"` : ''}>${v && v.phone ? '👤 ' + esc(v.name || 'عميل') : (DEV[p.dev] || '👤').split(' ')[0] + ' ' + esc(p.city || ccName(p.cc))} · ${esc(pageL(p.page))}</span>`; }).join('')}</div>`;
+  const ov = () => `${live}
+    <div class="st-kpi"><div class="card"><b>${visT.toLocaleString('en-US')}${tr(visT, tot('visits', prev))}</b><span>زيارة · ${perL}</span></div>
+      <div class="card"><b>${tot('uniq').toLocaleString('en-US')}${tr(tot('uniq'), tot('uniq', prev))}</b><span>زائر جديد</span></div>
+      <div class="card"><b>${L ? retP + '%' : '—'}</b><span>رجعوا تاني</span></div>
+      <div class="card"><b>${evs()}${tr(evs(), evs(prev))}</b><span>ضغطوا واتساب / اتصال / شات</span></div>
+      <div class="card"><b>${L ? known : '—'}${L ? tr(known, knownQ) : ''}</b><span>👤 عملاء سابوا رقمهم</span></div></div>
+    <div class="st-g2"><div class="card"><h3>الزيارات باليوم <small>${days > 1 ? 'وقّف على العمود تشوف الرقم' : ''}</small></h3>${days === 1 ? `<div class="st-one"><b>${visT}</b><span>زيارة النهارده · ${tot('views')} صفحة اتشافت</span></div>` : `<div class="st-ch">${vis.map((v, i) => `<div class="col ${i === vis.length - 1 ? 't' : ''}" title="${keys[i]}: ${v}"><i style="height:${Math.max(2, v / mx * 100)}%" data-v="${v}"></i>${days <= 31 && (days <= 7 || i % 3 === 0 || i === vis.length - 1) ? `<small>${dayLbl(keys[i], i)}</small>` : '<small></small>'}</div>`).join('')}</div>`}</div>
+      ${L ? `<div class="card fd"><h3>🕒 آخر الزوار <button type="button" class="lnk" data-go="dv">كل الأجهزة ←</button></h3>${L.slice(0, 6).map(vRow).join('') || '<p class="empty">لسه مفيش زوار</p>'}</div>` : `<div class="card"><h3>🔗 جايين منين</h3>${bars(sum('src'), srcL, 6)}</div>`}</div>
+    <div class="st-g2"><div class="card"><h3>🎯 رحلة الزائر <small>من دخل لحد ما تواصل</small></h3><div class="st-fun">${fun.map(([l, n]) => `<div class="fs"><span>${l}</span><div><i style="width:${Math.max(2, n / fmx * 100)}%"></i></div><b>${n.toLocaleString('en-US')}</b></div>`).join('')}</div></div>
+      ${L ? `<div class="card"><h3>🔗 جايين منين</h3>${bars(sum('src'), srcL, 6)}</div>` : `<div class="card"><h3>📱 الأجهزة</h3>${bars(sum('dev'), k => DEV[k] || k)}</div>`}</div>`;
+  const srcT = () => `<div class="st-g3"><div class="card"><h3>🔗 جايين منين</h3>${bars(sum('src'), srcL, 10)}</div><div class="card"><h3>📄 أكتر الصفحات</h3>${bars(pg, pageL, 10)}</div><div class="card"><h3>🛠 الخدمات اللي اتشافت</h3>${bars(sum('svc'), svcName, 10)}</div>
+    <div class="card"><h3>🏙 المدن</h3>${bars(sum('city'), k => k, 10)}</div><div class="card"><h3>🌍 الدول</h3>${bars(sum('cc'), k => `${flag(k)} ${ccName(k)}`)}</div><div class="card"><h3>📱 الأجهزة</h3>${bars(sum('dev'), k => DEV[k] || k)}</div>
+    <div class="card"><h3>👆 التفاعل</h3>${bars(ev, k => EVS[k] || k, 12)}</div><div class="card"><h3>🌐 اللغة</h3>${bars(sum('lang'), k => k === 'en' ? 'English' : 'عربي')}</div></div>`;
+  const show = () => {
+    $$('#stT button').forEach(b => b.classList.toggle('on', b.dataset.t === stTab)); const sv = $('#sv');
+    if (stTab === 'dv' && L) { sv.innerHTML = ''; sv.insertAdjacentHTML('beforeend', live); vDevices(sv, c, L, online, days); }
+    else sv.innerHTML = stTab === 'src' ? srcT() : ov();
+  };
+  $('#stT').onclick = e => { const b = e.target.closest('button'); if (b) { stTab = b.dataset.t; show(); } };
+  $('#sv').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { stTab = g.dataset.go; show(); return; } const r = e.target.closest('.fd-r[data-id],.st-live .chip[data-id]'); if (r && L) devDetail(c, byId[r.dataset.id], online, () => { L.splice(L.indexOf(byId[r.dataset.id]), 1); show(); }); });
+  show();
+}
+
+/* ---------- الأجهزة (للمالك بس): جدول + فلاتر + Excel ---------- */
+async function vDevices(host, c, L, online, days) {
   const F = c.F, esc = c.esc;
-  const box = document.createElement('div'); box.className = 'card dev-card'; box.style.marginTop = '16px';
-  box.innerHTML = `<div class="dev-h"><h3>🖥 الأجهزة <small id="dvN"></small></h3><input id="dvQ" class="in" placeholder="بحث: اسم، رقم جوال، مدينة، مزوّد، جهاز…"><div class="seg" id="dvT"><button data-t="" class="on">الكل</button><button data-t="phone">📱 جوال</button><button data-t="pc">💻 كمبيوتر</button><button data-t="tablet">📲 تابلت</button><button data-t="on">🟢 متصل</button><button data-t="known">👤 عملاء معروفين</button></div><button class="btn btn-ghost sm" id="dvClean" title="يمسح الأجهزة اللي آخر زيارة ليها من أكتر من ٩٠ يوم">🧹 مسح الأقدم من ٩٠ يوم</button></div>
-  <p class="hint" style="margin:6px 0 10px">كل زائر بيتسجل أوتوماتيك (ماعدا الموظفين). أول ما يكتب اسمه ورقمه في الشات أو طلب خدمة أو حسابه، الجهاز بيتربط بيه. معلومات المكان من ipapi (مجاني لحد ~١٠٠٠ زائر جديد في اليوم).</p><div id="dvL"><p class="empty">جارٍ التحميل…</p></div>`;
+  const box = document.createElement('div'); box.className = 'card dev-card';
+  box.innerHTML = `<div class="dev-h"><h3>👥 الأجهزة <small id="dvN"></small></h3><input id="dvQ" class="in" placeholder="بحث: اسم، رقم جوال، مدينة، مزوّد، جهاز…"></div>
+  <div class="dv-f" id="dvT"><button data-t="" class="on">الكل</button><button data-t="known">👤 عملاء معروفين</button><button data-t="new">🆕 جداد</button><button data-t="ret">🔁 رجعوا</button><button data-t="on">🟢 متصل</button><button data-t="phone">📱 جوال</button><button data-t="pc">💻 كمبيوتر</button>
+  <span class="dv-sp"></span><button class="btn btn-ghost sm" id="dvX">📥 Excel</button><button class="btn btn-ghost sm" id="dvClean" title="يمسح الأجهزة اللي آخر زيارة ليها من أكتر من ٩٠ يوم">🧹 مسح الأقدم من ٩٠ يوم</button></div>
+  <p class="hint dv-hint">كل زائر بيتسجل أوتوماتيك (ماعدا الموظفين). أول ما يكتب اسمه ورقمه في الشات أو طلب خدمة أو حسابه، الجهاز بيتربط بيه. اضغط على أي جهاز تشوف زياراته وداس فين وكلّم مين.</p><div id="dvL"></div>`;
   host.appendChild(box);
-  let L = [], online = new Set();
-  try { (await F.getDocs(F.query(F.collection(c.db, 'visitors'), F.orderBy('last', 'desc'), F.limit(400)))).forEach(d => L.push({ id: d.id, ...d.data() })); }
-  catch (e) { $('#dvL', box).innerHTML = `<p class="empty">${esc(F.authMsg ? F.authMsg(e) : e.message)} — لو أول مرة: انشر قواعد Firestore الجديدة (v16.1).</p>`; return; }
-  try { (await F.getDocs(F.query(F.collection(c.db, 'presence'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 150000))))).forEach(d => { const x = d.data(); if (x.did) online.add(x.did); }); } catch (e) { }
   let ty = '';
   const byPh = {}; L.forEach(v => { if (v.phone) byPh[v.phone] = (byPh[v.phone] || 0) + 1; });
+  const isNew = v => (+v.visits || 1) <= 1;
+  const filt = () => { const q = $('#dvQ', box).value.trim().toLowerCase(); return L.filter(v => (!ty || (ty === 'on' ? online.has(v.id) : ty === 'known' ? !!v.phone : ty === 'new' ? isNew(v) : ty === 'ret' ? !isNew(v) : v.type === ty)) && (!q || [v.name, v.phone, v.city, v.region, v.country, v.org, v.os, v.br, v.model, v.id, SRC[v.src0] || v.src0].join(' ').toLowerCase().includes(q))); };
   const paint = () => {
-    const q = $('#dvQ', box).value.trim().toLowerCase();
-    const R = L.filter(v => (!ty || (ty === 'on' ? online.has(v.id) : ty === 'known' ? !!v.phone : v.type === ty)) && (!q || [v.name, v.phone, v.ip, v.city, v.region, v.country, v.org, v.os, v.br, v.model, v.id].join(' ').toLowerCase().includes(q)));
-    $('#dvN', box).textContent = `(${R.length} من ${L.length} · ${online.size} متصل)`;
-    $('#dvL', box).innerHTML = R.length ? `<div class="dv-tbl"><div class="dv-r dv-hd"><span>الجهاز</span><span>العميل</span><span>النظام / المتصفح</span><span>المكان</span><span>مزوّد الإنترنت</span><span>أول زيارة</span><span>آخر زيارة</span><span>زيارات</span></div>${R.map(v => `<button type="button" class="dv-r" data-id="${esc(v.id)}"><span><i class="dv-dot ${online.has(v.id) ? 'on' : ''}"></i>${TYP[v.type] || '❔'}${v.model ? `<small>${esc(v.model)}</small>` : ''}</span><span class="dv-who">${v.phone ? `<b>${esc(v.name || 'عميل')}${byPh[v.phone] > 1 ? ` <em class="dv-mul" title="نفس الرقم على ${byPh[v.phone]} أجهزة">📱×${byPh[v.phone]}</em>` : ''}</b><small dir="ltr">${esc(v.phone)}</small>` : '<small>زائر</small>'}${v.vpn ? ' <em class="dv-vp" title="' + esc(v.vpn) + '">VPN?</em>' : ''}</span><span>${esc(v.os || '—')}<small>${esc(v.br || '')}</small></span><span>${flag(v.cc)} ${esc(v.city || ccName(v.cc))}<small>${esc(v.country || '')}</small></span><span class="dv-org">${esc(v.org || '—')}</span><span>${ago(tsMs(v.first))}</span><span>${online.has(v.id) ? '<b style="color:#1f9d55">🟢 متصل</b>' : ago(tsMs(v.last))}</span><span><b>${+v.visits || 1}</b>${(Array.isArray(v.chats) ? v.chats : []).length ? ' 💬' : ''}${(Array.isArray(v.tickets) ? v.tickets : []).length ? ' 🎫' : ''}</span></button>`).join('')}</div>` : '<p class="empty">لسه مفيش أجهزة (بتظهر بعد ما الزائر يوافق على شريط البيانات).</p>';
+    const R = filt();
+    $('#dvN', box).textContent = `${R.length} من ${L.length} · ${Object.keys(byPh).length} عميل معروف · ${online.size} متصل`;
+    $('#dvL', box).innerHTML = R.length ? `<div class="dv-tbl"><div class="dv-r dv-hd"><span>الزائر</span><span>الجهاز</span><span>المكان</span><span>جه منين</span><span>أول زيارة</span><span>آخر زيارة</span><span>زيارات</span></div>${R.map(v => `<button type="button" class="dv-r" data-id="${esc(v.id)}">
+      <span class="dv-who"><b>${v.phone ? esc(v.name || 'عميل') : 'زائر'} ${isNew(v) ? '<em class="tg n">🆕 جديد</em>' : '<em class="tg r">🔁 رجع</em>'}${v.phone && byPh[v.phone] > 1 ? ` <em class="dv-mul" title="نفس الرقم على ${byPh[v.phone]} أجهزة">📱×${byPh[v.phone]}</em>` : ''}</b>${v.phone ? `<small dir="ltr">${esc(v.phone)}</small>` : v.page ? `<small>آخر صفحة: ${esc(pageL(v.page))}</small>` : ''}</span>
+      <span><i class="dv-dot ${online.has(v.id) ? 'on' : ''}"></i>${devL(v)}<small>${esc([v.os, v.br].filter(Boolean).join(' · ') || '—')}</small></span>
+      <span>${flag(v.cc)} ${esc(v.city || ccName(v.cc))}<small class="dv-org">${esc(v.org || v.country || '')}</small></span>
+      <span>${srcL(v.src0 || v.src)}${v.src && v.src0 && v.src !== v.src0 ? `<small>آخر مرة: ${srcL(v.src)}</small>` : ''}</span>
+      <span>${ago(tsMs(v.first))}</span><span>${online.has(v.id) ? '<b style="color:#1f9d55">🟢 دلوقتي</b>' : ago(tsMs(v.last))}</span>
+      <span><b>${+v.visits || 1}</b>${(Array.isArray(v.chats) ? v.chats : []).length ? ' 💬' : ''}${(Array.isArray(v.tickets) ? v.tickets : []).length ? ' 🎫' : ''}</span></button>`).join('')}</div>` : '<p class="empty">مفيش أجهزة بالفلتر ده.</p>';
   };
   $('#dvQ', box).oninput = paint;
+  $('#dvX', box).onclick = async () => {
+    const R = filt(); if (!R.length) return c.toast('مفيش حاجة تتصدّر', 1);
+    const d8 = ms => ms ? new Date(ms).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) : '';
+    const rows = [['الاسم', 'رقم الجوال', 'واتساب', 'جديد / رجع', 'الجهاز', 'النظام', 'المتصفح', 'الدولة', 'المدينة', 'المنطقة', 'مزوّد الإنترنت', 'جه منين (أول مرة)', 'جه منين (آخر مرة)', 'آخر صفحة', 'عدد الزيارات', 'محادثات', 'أول زيارة', 'آخر زيارة']];
+    R.forEach(v => rows.push([v.name || '', v.phone || '', v.phone ? 'https://wa.me/' + waNum(v.phone) : '', isNew(v) ? 'جديد' : 'رجع', devL(v).replace(/^\S+\s/, ''), v.os || '', v.br || '', v.country || ccName(v.cc), v.city || '', v.region || '', v.org || '', SRC[v.src0] || v.src0 || '', SRC[v.src] || v.src || '', pageL(v.page), +v.visits || 1, (Array.isArray(v.chats) ? v.chats : []).length, d8(tsMs(v.first)), d8(tsMs(v.last))]));
+    const { xlsx, download } = await import('./xlsx.js?v=16.6');
+    download(xlsx(rows, { sheet: 'الزوار', widths: [20, 14, 26, 10, 14, 14, 12, 12, 14, 16, 24, 16, 16, 16, 10, 9, 19, 19] }), `Alshomrani-Visitors-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
   $('#dvClean', box).onclick = async () => {
     const lim = Date.now() - 90 * 864e5, old = L.filter(v => tsMs(v.last) && tsMs(v.last) < lim);
     if (!old.length) return c.toast('مفيش أجهزة أقدم من ٩٠ يوم ✓');
     if (!confirm(`هيتمسح ${old.length} جهاز (آخر زيارة ليهم من أكتر من ٩٠ يوم) مع رحلة صفحاتهم. مفيش رجوع. تكمّل؟`)) return;
     let n = 0; for (const v of old) { try { const hs = await F.getDocs(F.collection(c.db, 'visitors', v.id, 'hits')); await Promise.all(hs.docs.map(d => F.deleteDoc(d.ref))); await F.deleteDoc(F.doc(c.db, 'visitors', v.id)); n++; } catch (e) { } }
-    const gone = new Set(old.map(v => v.id)); L = L.filter(v => !gone.has(v.id)); paint(); c.toast(`اتمسح ${n} جهاز ✓`);
+    const gone = new Set(old.map(v => v.id)); for (let i = L.length - 1; i >= 0; i--) if (gone.has(L[i].id)) L.splice(i, 1); paint(); c.toast(`اتمسح ${n} جهاز ✓`);
   };
-  $('#dvT', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; ty = b.dataset.t; $$('#dvT button', box).forEach(x => x.classList.toggle('on', x === b)); paint(); };
-  $('#dvL', box).onclick = e => { const r = e.target.closest('.dv-r[data-id]'); if (r) devDetail(c, L.find(v => v.id === r.dataset.id), online, () => { L = L.filter(v => v.id !== r.dataset.id); paint(); }); };
+  $('#dvT', box).onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; ty = b.dataset.t; $$('#dvT button[data-t]', box).forEach(x => x.classList.toggle('on', x === b)); paint(); };
+  $('#dvL', box).onclick = e => { const r = e.target.closest('.dv-r[data-id]'); if (r) devDetail(c, L.find(v => v.id === r.dataset.id), online, () => { const i = L.findIndex(v => v.id === r.dataset.id); if (i >= 0) L.splice(i, 1); paint(); }); };
   paint();
 }
+
 function ovAuto(ov) { const k = e => { if (e.type === 'hashchange' || e.key === 'Escape') { ov.remove(); off(); } }, off = () => { removeEventListener('hashchange', k); removeEventListener('keydown', k); }; addEventListener('hashchange', k); addEventListener('keydown', k); }
 async function devDetail(c, v, online, onDel) {
   const F = c.F, esc = c.esc; if (!v) return;
@@ -355,7 +463,7 @@ async function vLeads(mp, c) {
   $$('#lq,#lsv,#lct,#lpd', mp).forEach(e => e.oninput = e.onchange = paint);
   $('#ll', mp).onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('.cu-r[data-i]'); if (r) cuDetail(c, R[+r.dataset.i], fdate); };
   $('#lx', mp).onclick = async () => {
-    const { xlsx, download } = await import('./xlsx.js?v=16.5');
+    const { xlsx, download } = await import('./xlsx.js?v=16.6');
     const rows = [['الاسم', 'الجوال', 'واتساب', 'المدينة', 'الدولة', 'الإيميل', 'الخدمات اللي مهتم بيها', 'جه منين', 'أول تواصل', 'آخر تواصل', 'عدد الزيارات', 'عدد المحادثات', 'عدد طلبات الخدمة', 'آخر طلب', 'المهندس اللي رد', 'عنده حساب', 'كل الأسماء اللي كتبها']];
     R.forEach(x => { const tk = x.tickets.sort((a, b) => b.at - a.at)[0], ch = x.chats.sort((a, b) => b.at - a.at)[0]; rows.push([x.name, x.phone, 'https://wa.me/966' + x.k, x.city, x.country, x.email, x.svcL.join('، '), [...x.src].join('، '), x.first ? new Date(x.first).toLocaleDateString('en-GB') : '', x.last ? new Date(x.last).toLocaleDateString('en-GB') : '', x.visits, x.chats.length, x.tickets.length, tk ? [tk.dept, tk.msg].filter(Boolean).join(' — ').slice(0, 300) : (ch ? ch.first.slice(0, 300) : ''), ch ? ch.by : '', x.acct ? 'نعم' : '', [...x.names.keys()].join(' / ')]); });
     download(xlsx(rows, { sheet: 'العملاء', widths: [22, 14, 26, 14, 14, 24, 34, 22, 13, 13, 11, 11, 13, 50, 18, 10, 30] }), `Alshomrani-Customers-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -393,4 +501,4 @@ function vSound(mp, c) {
   $('#sdV').oninput = e => { o.v = +e.target.value; $('#sdVv').textContent = Math.round(o.v * 100) + '%'; };
   $('#sdV').onchange = () => { upd(); play(o.s, o.v); };
 }
-export const VIEWS = { sound: vSound, design: vDesign, video: vVideo, layout: vLayout, en: vEn, stats: (mp, c) => vStats(mp, c), leads: vLeads };
+export const VIEWS = { sound: vSound, design: vDesign, video: vVideo, layout: vLayout, en: vEn, stats: (mp, c) => vStats(mp, c), leads: vLeads, numbers: vNumbers };
