@@ -23,12 +23,15 @@ export function reauth(c, title = 'تأكيد هوية المالك', note = '')
 const OCCN = { national: 'اليوم الوطني', founding: 'يوم التأسيس', flag: 'يوم العلم', ramadan: 'رمضان', fitr: 'عيد الفطر', hajj: 'الحج ويوم عرفة', adha: 'عيد الأضحى', hijri: 'رأس السنة الهجرية' };
 export function vLook(mp, c) {
   const D = c.D(); D.theme = D.theme || { bg: 'plain', auto: false }; D.mourn = D.mourn || { on: false, text: '', until: '' };
-  const t = D.theme, m = D.mourn; t.bg = bgKey(t.bg || 'plain'); if (t.str == null) t.str = 60;
-  const pv = () => { const b = $('#bgPv', mp); if (!b) return; b.setAttribute('style', bgCSS(t.bg, t.str) || ''); b.classList.toggle('none', !BGS[t.bg].img && !BGS[t.bg].pat); $('#bgPvN', mp).textContent = BGS[t.bg].ar; };
+  const t = D.theme, m = D.mourn; t.bg = bgKey(t.bg || 'plain'); if (t.str == null) t.str = 60; if (t.panel == null) t.panel = 80;
+  const pv = () => { const b = $('#bgPv', mp); if (!b) return; b.setAttribute('style', (bgCSS(t.bg, t.str) || '') + `;--gpa:${t.panel}%;--gbl:${{ 0: 0, s: 12, l: 22 }[t.blur || 's']}px;--grd:${t.round === false ? 8 : 26}px`); b.classList.toggle('none', !BGS[t.bg].img && !BGS[t.bg].pat); $('#bgPvN', mp).textContent = BGS[t.bg].ar; };
   mp.innerHTML = `<h2>الخلفيات والحداد</h2><p class="desc">الخلفية بتظهر ورا صفحات الموقع والبوابة. اختار صورة، وظبط قوتها، واضغط «حفظ ونشر».</p>
   <div class="look-grid"><section class="card" style="display:grid;gap:14px">
     ${[['🖼 صور', ([, b]) => b.img], ['✳ نقشات (من غير مباني)', ([, b]) => b.pat || !b.img]].map(([h, fl]) => `<h4 class="bg-h">${h}</h4><div class="bg-grid">${Object.entries(BGS).filter(fl).map(([k, b]) => `<button type="button" class="bg-opt ${t.bg === k ? 'on' : ''}" data-bg="${k}"><span class="pv${b.pat ? ' pt' : ''}"${b.pat ? ` style="${bgCSS(k, 100)};background-image:var(--bgimg);background-size:var(--bgsize);opacity:1"` : ''}>${b.img ? `<img src="${bgURL(k, 't')}" alt="" loading="lazy">` : ''}</span><b>${b.ic} ${c.esc(b.ar)}</b></button>`).join('')}</div>`).join('')}
-    <div class="fld"><label>قوة ظهور الصورة: <b id="stV">${t.str}%</b></label><input type="range" id="tStr" min="20" max="100" step="5" value="${t.str}"><small class="hint">قليل = الصفحة أهدى والكلام أوضح · كتير = الصورة أوضح</small></div>
+    <div class="fld"><label>قوة ظهور الصورة: <b id="stV">${t.str}%</b></label><input type="range" id="tStr" min="0" max="100" step="5" value="${t.str}"><div class="qk" data-q="tStr">${[[0, 'مخفية'], [10, 'خفيفة جداً'], [35, 'هادية'], [60, 'متوسطة'], [100, 'واضحة']].map(([v, l]) => `<button type="button" data-v="${v}">${v}% ${l}</button>`).join('')}</div><small class="hint">0% = من غير خلفية · 100% = الصورة بأوضح شكل</small></div>
+    <div class="fld"><label>🪟 اللوح اللي ورا الكلام: <b id="gpV">${t.panel}%</b></label><input type="range" id="tPan" min="0" max="100" step="5" value="${t.panel}"><div class="qk" data-q="tPan">${[[0, 'مخفي'], [30, 'شفاف'], [60, 'زجاج'], [100, 'سادة']].map(([v, l]) => `<button type="button" data-v="${v}">${v}% ${l}</button>`).join('')}</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="hint">التغبيش:</span><div class="seg" id="tBl">${[['0', 'بدون'], ['s', 'خفيف'], ['l', 'قوي']].map(([v, l]) => `<button type="button" data-v="${v}" class="${(t.blur || 's') === v ? 'on' : ''}">${l}</button>`).join('')}</div><span class="hint">الحواف:</span><div class="seg" id="tRd">${[['1', 'دايرية'], ['0', 'حادة']].map(([v, l]) => `<button type="button" data-v="${v}" class="${(t.round === false ? '0' : '1') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <small class="hint">0% = الكلام على الصورة مباشرة · 100% = لوح سادة. ونفس الإعداد بيتطبق على الكروت الخفيفة تحت القوايم (زي قايمة الخدمات).</small></div>
     <label class="switch"><input type="checkbox" id="tAuto" ${t.auto ? 'checked' : ''}><span></span> تلقائي مع المناسبات — الخلفية بتتغير لوحدها في: ${Object.values(OCCN).join('، ')}، وبترجع للي اخترته بعدها</label>
   </section>
   <section class="card look-pv"><h3 style="font-size:16px;margin-bottom:10px">معاينة</h3><div class="bg-pv" id="bgPv"><div class="bg-pv-in"><span class="nav"><i></i><i></i><i></i><i></i></span><b>شركة هندسية سعودية، من فرع واحد إلى شبكة فروع</b><small>تأسست عام 2016 لتكون إحدى الشركات الرائدة في الاستشارات الهندسية.</small><span class="cards"><i></i><i></i><i></i></span></div></div><p class="desc" style="margin-top:8px">المختار: <b id="bgPvN"></b></p></section></div>
@@ -41,6 +44,10 @@ export function vLook(mp, c) {
   $$('[data-bg]', mp).forEach(b => b.onclick = () => { t.bg = b.dataset.bg; c.dirty(); $$('[data-bg]', mp).forEach(x => x.classList.toggle('on', x === b)); pv(); });
   $('#tAuto').onchange = e => { t.auto = e.target.checked; c.dirty(); };
   $('#tStr').oninput = e => { t.str = +e.target.value; $('#stV').textContent = t.str + '%'; c.dirty(); pv(); };
+  $('#tPan').oninput = e => { t.panel = +e.target.value; $('#gpV').textContent = t.panel + '%'; c.dirty(); pv(); };
+  $$('.qk', mp).forEach(q => q.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const r = $('#' + q.dataset.q, mp); r.value = b.dataset.v; r.dispatchEvent(new Event('input')); });
+  $('#tBl').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; t.blur = b.dataset.v; $$('#tBl button', mp).forEach(x => x.classList.toggle('on', x === b)); c.dirty(); pv(); };
+  $('#tRd').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; t.round = b.dataset.v === '1'; $$('#tRd button', mp).forEach(x => x.classList.toggle('on', x === b)); c.dirty(); pv(); };
   $('#mOn').onchange = e => { m.on = e.target.checked; c.dirty(); vLook(mp, c); };
   $('#mTx').oninput = e => { m.text = e.target.value.slice(0, 300); c.dirty(); };
   $('#mUn').onchange = e => { m.until = e.target.value; c.dirty(); };

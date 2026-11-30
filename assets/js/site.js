@@ -44,7 +44,9 @@ const t = (k, rep) => { let s = (UI[LANG] && UI[LANG][k] !== undefined) ? UI[LAN
 const em = s => String(s).replace(/<em>/g, '<span class="hl">').replace(/<\/em>/g, '</span>');
 const setC = next => { C = migrate(next, EN); VV = null; try { sndCfg(C.sound); } catch (e) { } };
 
-if (PREVIEW) { try { const bc = new BroadcastChannel('sh-preview'); bc.onmessage = e => { setC(deepMerge(DEFAULT, e.data)); chrome(); render(true); initGlow(); }; } catch (e) { } addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'preview-flag'; b.textContent = t('preview'); document.body.appendChild(b); }); }
+if (PREVIEW) { try { const bc = new BroadcastChannel('sh-preview'); bc.onmessage = e => { setC(deepMerge(DEFAULT, e.data)); chrome(); render(true); initGlow(); }; } catch (e) { } addEventListener('message', e => { const m = e.data; if (!m || !m.shpv || e.origin !== location.origin) return; // v16.5: المعاينة جوه لوحة التحكم
+    const go = () => { document.querySelectorAll('.pv-focus').forEach(x => x.classList.remove('pv-focus')); if (!m.blk) return; const el = document.querySelector(`[data-blk="${m.blk}"]`); if (el) { el.classList.add('pv-focus'); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+    const want = '#/' + (m.route || ''); if (m.route != null && location.hash.replace(/\/$/, '') !== want.replace(/\/$/, '')) { location.hash = want; setTimeout(go, 500); } else go(); }); addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'preview-flag'; b.textContent = t('preview'); document.body.appendChild(b); }); }
 
 let FB = null;
 const fb = () => FB || (FB = import('./fb.js'));
@@ -56,7 +58,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.4' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=16.5' : u;
 const vidTag = (u, poster) => `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -129,6 +131,13 @@ function applyDesign() {
   if (gold) r.setProperty('--gold', gold); else r.removeProperty('--gold');
   if (ok) document.documentElement.dataset.occ = ok; else delete document.documentElement.dataset.occ;
   r.setProperty('--fs', ((+d.fontScale || 100) / 100).toFixed(2));
+  // v16.5: الوضع الافتراضي للكل من لوحة التحكم (لو الزائر ماختارش بنفسه)
+  { let own = null; try { own = localStorage.getItem('sh.theme'); } catch (e) { } if (!own) { const m = (C.design || {}).theme || 'light', dk = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = dk ? 'dark' : 'light'; const b = document.getElementById('themeBtn'); if (b) b.dataset.m = m; } }
+  // v16.5: حجم وسُمك العناوين والوصف (كمبيوتر/موبايل)
+  { const ph = document.documentElement.classList.contains('is-phone'), tx = ((C.design || {}).txt || {})[ph ? 'm' : 'd'] || {}, H = document.documentElement;
+    r.setProperty('--th', ((+tx.h || 100) / 100).toFixed(3)); r.setProperty('--tp', ((+tx.p || 100) / 100).toFixed(3));
+    if (tx.hw) { r.setProperty('--thw', tx.hw); H.classList.add('thw'); } else H.classList.remove('thw');
+    if (tx.pw) { r.setProperty('--tpw', tx.pw); H.classList.add('tpw'); } else H.classList.remove('tpw'); }
   r.setProperty('--logo', ((+d.logoSize || 100) / 100).toFixed(2));
   r.setProperty('--hlogo', ((+d.heroLogoSize || 100) / 100).toFixed(2));
   document.documentElement.classList.toggle('no-glass', d.glass === false);
@@ -807,9 +816,13 @@ function reveal() {
   if (!io) io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12, rootMargin: '0px 0px -40px 0px' });
   $$('.rv:not(.in)').forEach(el => io.observe(el));
 }
+// v16.5: العد أبطأ (بطيء/عادي/سريع من لوحة التحكم) + الأرقام بالعربي (٠١٢٣) على الموقع العربي
+const AR_D = '٠١٢٣٤٥٦٧٨٩', arDigits = () => LANG !== 'en' && ((C.design || {}).digits || 'ar') === 'ar';
+const fmtN = (v, plain) => { let t = plain ? String(v) : v.toLocaleString('en-US'); if (arDigits()) t = t.replace(/,/g, '٬').replace(/\d/g, d => AR_D[d]); return t; };
 function counters() {
-  const ob = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; ob.unobserve(e.target); const el = e.target, n = +el.dataset.count, from = +el.dataset.from || 0; const t0 = performance.now(); const step = x => { const p = Math.min(1, (x - t0) / 1800); const val = Math.round(from + (n - from) * (1 - Math.pow(1 - p, 3))); el.textContent = from ? String(val) : val.toLocaleString('en-US'); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }), { threshold: .4 });
-  $$('[data-count]').forEach(e => ob.observe(e));
+  const dur = { slow: 3600, normal: 2400, fast: 1300 }[(C.design || {}).countSpeed || 'slow'] || 3600;
+  const ob = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; ob.unobserve(e.target); const el = e.target, n = +el.dataset.count, from = +el.dataset.from || 0; const t0 = performance.now(); const step = x => { const p = Math.min(1, (x - t0) / dur); const val = Math.round(from + (n - from) * (1 - Math.pow(1 - p, 4))); el.textContent = fmtN(val, !!from); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }), { threshold: .5 });
+  $$('[data-count]').forEach(e => { if (arDigits()) e.textContent = fmtN(+e.textContent || 0, true); ob.observe(e); });
 }
 let cdTimer = null;
 function countdown() {
@@ -1335,7 +1348,7 @@ addEventListener('online', () => { if (chatId && (store('sh.chatPend') || chatQ(
 /* ---------- boot ---------- */
 function boot() {
   // v16.3: الوضع: نهاري / ليلي / تلقائي حسب الجهاز (الافتراضي نهاري)
-  const thM = () => { try { return localStorage.getItem('sh.theme') || 'light'; } catch (e) { return 'light'; } };
+  const thM = () => { const g = (C.design || {}).theme || 'light'; try { return localStorage.getItem('sh.theme') || g; } catch (e) { return g; } }; // v16.5: الافتراضي من لوحة التحكم
   const thApply = () => { const m = thM(), dk = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = dk ? 'dark' : 'light'; const b = $('#themeBtn'); if (b) { b.dataset.m = m; b.title = { light: LANG === 'en' ? 'Light' : 'نهاري', dark: LANG === 'en' ? 'Dark' : 'ليلي', auto: LANG === 'en' ? 'Auto (device)' : 'تلقائي حسب الجهاز' }[m]; } };
   thApply(); try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => thM() === 'auto' && thApply()); } catch (e) { }
   $('#themeBtn').onclick = () => { const o = ['light', 'dark', 'auto'], m = o[(o.indexOf(thM()) + 1) % 3]; try { localStorage.setItem('sh.theme', m); } catch (e) { } thApply(); toast({ light: LANG === 'en' ? '☀️ Light' : '☀️ نهاري', dark: LANG === 'en' ? '🌙 Dark' : '🌙 ليلي', auto: LANG === 'en' ? '🌓 Auto — follows your device' : '🌓 تلقائي حسب الجهاز' }[m]); };

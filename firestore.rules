@@ -84,6 +84,7 @@ service cloud.firestore {
     match /days/{id} {
       allow read: if canSee() || isWatcher() || isMgrOf(resource.data.get('dept', '')) || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if isOwner() || (isActiveEmp()
+        && ('basma' in empDoc().data.get('mods', ['basma']))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.day == today()
         && id == request.auth.uid + '_' + string(today())

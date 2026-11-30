@@ -219,7 +219,7 @@ async function paintImg(f) {
 function shell() {
   const links = `<div class="side-go"><a href="portal.html" class="go-out">🏠 البوابة</a><a href="index.html" class="go-out">🌐 الموقع</a></div>` + SECTIONS.map(s => s.h ? `<h6>${s.h}</h6>` : (s.own && !isOwner ? '' : `<a href="${s.href || '#' + s.id}" data-s="${s.id}" ${s.href ? '' : ''}><span style="width:20px;text-align:center">${s.ic}</span>${esc(s.t)}${s.id === 'team' ? '<span class="bdg" id="reqB" hidden></span>' : ''}</a>`)).join('');
   root.innerHTML = `<header class="top"><div class="top-in"><button class="burger2" id="bg" aria-label="القائمة">☰</button><a class="brand" href="portal.html"><img src="assets/img/mark.png" alt="">لوحة التحكم</a><div class="who"><a class="btn btn-ghost sm" href="index.html?preview=1" target="_blank" rel="noopener" title="معاينة مباشرة للتعديلات قبل النشر">👁 معاينة</a><a class="btn btn-ghost sm" href="portal.html">البوابة</a><button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>
-  <div class="adm"><nav class="side" id="side">${links}</nav><main class="main-p"><div class="adm-back" id="admBack"></div><div id="mp"></div></main></div>
+  <div class="adm"><nav class="side" id="side">${links}</nav><main class="main-p"><div class="adm-back" id="admBack"></div><div id="mp"></div></main><aside class="pv-pane" id="pvPane" hidden><div class="pv-bar"><b id="pvT">👁 معاينة حية</b><div class="pv-seg"><button type="button" data-pvd="d" class="on" title="كمبيوتر">💻</button><button type="button" data-pvd="m" title="موبايل">📱</button></div><button type="button" class="pv-b" id="pvBig" title="تكبير">⤢</button><button type="button" class="pv-b" id="pvX" title="إخفاء">✕</button></div><div class="pv-box" id="pvBox"><iframe id="pvF" title="معاينة"></iframe></div></aside></div><button type="button" class="pv-open" id="pvOpen" hidden>👁 معاينة</button>
   <div class="savebar" id="savebar"><span>عندك تعديلات لسه متنشرتش</span><button class="btn btn-ghost sm" id="undoBtn" style="background:transparent;color:#fff;border-color:#555">تراجع عن الكل</button><button class="btn btn-red" id="saveBtn">حفظ ونشر</button></div>`;
   $('#lo').onclick = async () => { if (JSON.stringify(D) !== saved && !confirm('في تعديلات متنشرتش. تخرج؟')) return; await F.signOut(auth); location.href = 'portal.html'; };
   $('#bg').onclick = () => $('#side').classList.toggle('on');
@@ -247,8 +247,27 @@ function go() {
   rerender(); scrollTo(0, 0);
 }
 addEventListener('hashchange', () => { if (me) go(); });
+// v16.5: المعاينة الحية جنب الإعدادات — بتتحدّث لايف مع كل تغيير (نفس قناة المعاينة)
+const PVR = { design: '', video: '', pages: '', occasion: '', sound: '', look: '', identity: '', hero: '', offer: '', brand: '', social: '', cta: '', services: 'services', projects: 'projects', packages: 'packages', about: 'about', branches: 'contact', faq: 'support', en: '' };
+let pvDev = 'd', pvHide = false, pvRoute = null, pvBig = false;
+try { const h = localStorage.getItem('sh.pvHide'); pvHide = h == null ? innerWidth < 1150 : h === '1'; pvDev = localStorage.getItem('sh.pvDev') || 'd'; } catch (e) { }
+function pvFit() { const box = $('#pvBox'), f = $('#pvF'); if (!box || !f) return; const W = pvDev === 'm' ? 390 : 1280, sc = box.clientWidth / W; f.style.width = W + 'px'; f.style.height = Math.ceil(box.clientHeight / sc) + 'px'; f.style.transform = `scale(${sc})`; }
+window.__pvFocus = (route, blk) => { const f = $('#pvF'); if (!f || !f.contentWindow) return; if (route != null) pvRoute = route; try { f.contentWindow.postMessage({ shpv: 1, route, blk }, location.origin); } catch (e) { } };
+function pvUpdate() {
+  const pane = $('#pvPane'), op = $('#pvOpen'); if (!pane) return; const has = Object.prototype.hasOwnProperty.call(PVR, cur), route = has ? PVR[cur] : null;
+  const show = has && !pvHide; pane.hidden = !show; op.hidden = !(has && pvHide); document.querySelector('.adm').classList.toggle('with-pv', show); document.querySelector('.adm').classList.toggle('pv-big', show && pvBig);
+  if (!show) return; const f = $('#pvF');
+  if (!f.src) { f.src = 'index.html?preview=1#/' + route; pvRoute = route; f.onload = () => { try { f.contentWindow.postMessage({ shpv: 1, route: pvRoute }, location.origin); } catch (e) { } }; }
+  else if (route !== pvRoute) window.__pvFocus(route, null);
+  $$('[data-pvd]').forEach(b => b.classList.toggle('on', b.dataset.pvd === pvDev)); requestAnimationFrame(pvFit);
+}
+addEventListener('resize', () => requestAnimationFrame(pvFit));
+document.addEventListener('click', e => { const d = e.target.closest('[data-pvd]'); if (d) { pvDev = d.dataset.pvd; try { localStorage.setItem('sh.pvDev', pvDev); } catch (x) { } pvUpdate(); return; }
+  if (e.target.closest('#pvX')) { pvHide = true; try { localStorage.setItem('sh.pvHide', '1'); } catch (x) { } pvUpdate(); return; }
+  if (e.target.closest('#pvOpen')) { pvHide = false; try { localStorage.setItem('sh.pvHide', '0'); } catch (x) { } pvUpdate(); return; }
+  if (e.target.closest('#pvBig')) { pvBig = !pvBig; pvUpdate(); } });
 function rerender() {
-  const mp = $('#mp'); if (!mp) return; uid = 0; const s = SECTIONS.find(x => x.id === cur);
+  const mp = $('#mp'); if (!mp) return; uid = 0; const s = SECTIONS.find(x => x.id === cur); pvUpdate();
   if (cur === 'dash') return viewDash(mp);
   if (cur === 'team') return viewTeam(mp);
   if (cur === 'json') return viewJson(mp);
@@ -329,7 +348,10 @@ function viewJson(mp) {
 const DEPTS = ['المساحة', 'المعماري', 'الإنشائي', 'الإشراف', 'السلامة / الدفاع المدني', 'الإلكتروميكانيك', 'المحاسبة', 'الإدارة'];
 const pad = n => String(n).padStart(2, '0');
 const todayKey = () => { const d = new Date(Date.now() + 10800000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
-const modsBox = (sel, name) => `<div class="mods">${Object.keys(MODULES).map(k => `<label><input type="checkbox" name="${name}" value="${k}" ${sel.includes(k) ? 'checked' : ''}>${esc(MODULES[k].t)}</label>`).join('')}</div>`;
+// v16.5: نوع الحساب (موظف بصمة / موقع وبوابة بس) + الأقسام
+const modsBox = (sel, name) => { const b = sel.includes('basma'); return `<div class="acct"><b>نوع الحساب</b><label class="${b ? 'on' : ''}"><input type="radio" name="${name}_t" value="1" data-acct="${name}" ${b ? 'checked' : ''}><span><b>👷 موظف بصمة</b><small>بيبصم حضور وانصراف + يدخل الأقسام اللي تختارها</small></span></label><label class="${b ? '' : 'on'}"><input type="radio" name="${name}_t" value="0" data-acct="${name}" ${b ? '' : 'checked'}><span><b>💻 موقع وبوابة بس — من غير بصمة</b><small>يدخل البوابة والأقسام بس · ملوش بصمة · مش بيتحسب في الحضور والغياب</small></span></label></div>
+  <div class="hint" style="font-size:12.5px;color:var(--mut)">الأقسام اللي يدخلها:</div><div class="mods">${Object.keys(MODULES).map(k => `<label${k === 'basma' ? ' hidden' : ''}><input type="checkbox" name="${name}" value="${k}" ${sel.includes(k) ? 'checked' : ''}>${esc(MODULES[k].t)}</label>`).join('')}</div>`; };
+document.addEventListener('change', e => { const r = e.target.closest && e.target.closest('input[data-acct]'); if (!r) return; const sc = r.closest('form, details, .card') || document, cb = sc.querySelector(`input[name="${r.dataset.acct}"][value="basma"]`); if (cb) cb.checked = r.value === '1'; sc.querySelectorAll(`input[data-acct="${r.dataset.acct}"]`).forEach(x => x.closest('label').classList.toggle('on', x.checked)); });
 const pickMods = (scope, name) => $$(`input[name="${name}"]:checked`, scope).map(i => i.value);
 async function viewTeam(mp) {
   if (!isOwner) { mp.innerHTML = '<p class="empty">الصفحة دي للمالك بس.</p>'; return; }
@@ -378,7 +400,7 @@ function paintReqs() {
 function paintEmps() {
   const el = $('#em'); if (!el) return; const q = $('#eq').value.trim(); $('#emC').textContent = emps.length;
   const list = emps.filter(e => !q || ((e.name || '') + (e.num || '') + (e.dept || '')).includes(q));
-  el.innerHTML = list.map(e => { const m = Array.isArray(e.mods) ? e.mods : ['basma']; return `<details class="item" data-id="${e.id}"><summary><span class="n">${esc((e.name || '?').slice(0, 1))}</span><span class="t">${esc(e.name)} <small style="color:var(--mut);font-weight:600">· ${esc(e.num)} · ${esc(e.dept || '')}</small></span>${e.active === false ? '<span class="chip red">موقوف</span>' : '<span class="chip ok">نشط</span>'}</summary><div class="body"><div class="fld"><label>الصلاحيات</label>${modsBox(m, 'em' + e.id)}</div><div class="row2"><div class="fld"><label>القسم</label><select data-dept>${[...new Set([...DEPTS, e.dept || ''])].filter(Boolean).map(d => `<option ${d === e.dept ? 'selected' : ''}>${d}</option>`).join('')}</select></div><label class="switch" style="align-self:end"><input type="checkbox" data-act ${e.active !== false ? 'checked' : ''}><span></span> الحساب نشط</label></div><button class="btn btn-ink sm" data-sv style="justify-self:start">حفظ</button><p class="hint" style="color:var(--mut);font-size:12.5px">تغيير كلمة السر والمواقع وورديات الحضور من داخل تطبيق البصمة نفسه.</p></div></details>`; }).join('') || '<p class="empty">مفيش موظفين</p>';
+  el.innerHTML = list.map(e => { const m = Array.isArray(e.mods) ? e.mods : ['basma']; return `<details class="item" data-id="${e.id}"><summary><span class="n">${esc((e.name || '?').slice(0, 1))}</span><span class="t">${esc(e.name)} <small style="color:var(--mut);font-weight:600">· ${esc(e.num)} · ${esc(e.dept || '')}</small></span>${m.includes('basma') ? '<span class="chip">👷 بصمة</span>' : '<span class="chip" style="background:#eef3ff;color:#1559a8">💻 موقع وبوابة بس</span>'} ${e.active === false ? '<span class="chip red">موقوف</span>' : '<span class="chip ok">نشط</span>'}</summary><div class="body"><div class="fld"><label>الصلاحيات</label>${modsBox(m, 'em' + e.id)}</div><div class="row2"><div class="fld"><label>القسم</label><select data-dept>${[...new Set([...DEPTS, e.dept || ''])].filter(Boolean).map(d => `<option ${d === e.dept ? 'selected' : ''}>${d}</option>`).join('')}</select></div><label class="switch" style="align-self:end"><input type="checkbox" data-act ${e.active !== false ? 'checked' : ''}><span></span> الحساب نشط</label></div><button class="btn btn-ink sm" data-sv style="justify-self:start">حفظ</button><p class="hint" style="color:var(--mut);font-size:12.5px">تغيير كلمة السر والمواقع وورديات الحضور من داخل تطبيق البصمة نفسه.</p></div></details>`; }).join('') || '<p class="empty">مفيش موظفين</p>';
   $$('details[data-id]', el).forEach(d => $('[data-sv]', d).onclick = async () => {
     try { await F.updateDoc(F.doc(db, 'employees', d.dataset.id), { mods: pickMods(d, 'em' + d.dataset.id), dept: $('[data-dept]', d).value, active: $('[data-act]', d).checked }); toast('اتحفظ ✓'); loadTeam(); } catch (e) { toast(F.authMsg(e), 1); }
   });
@@ -394,5 +416,11 @@ F.onAuthStateChanged(auth, async u => {
     if (!emp || emp.active === false || !(emp.mods || []).includes('cms')) { root.innerHTML = `<div style="min-height:100svh;display:grid;place-items:center;text-align:center;padding:20px"><div><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin:8px 0 16px">لوحة التحكم محتاجة صلاحية «لوحة التحكم» من المالك.</p><a class="btn btn-red" href="portal.html">رجوع للبوابة</a></div></div>`; return; }
   }
   await loadContent(); shell(); go();
+  // v16.5: شريط الحجم وزرار الوضع في لوحة التحكم (للمالك) بيغيّروا الإعداد العام للكل — وبعدها «حفظ ونشر»
+  if (isOwner || (emp && (emp.mods || []).includes('cms'))) { let told = false;
+    window.__shGlobal = (k, dev, v) => { D.design = D.design || {}; if (k === 'scale') D.design[dev === 'm' ? 'scaleM' : 'scaleD'] = v; else if (k === 'theme') D.design.theme = v; dirty();
+      if (!told) { told = true; toast('🌐 ده إعداد للموقع كله — اضغط «حفظ ونشر» عشان يوصل لكل الناس'); } };
+    const ds = D.design || {}; try { localStorage.setItem('sh.uiG', JSON.stringify({ d: +ds.scaleD || 100, m: +ds.scaleM || 100, theme: ds.theme || 'light' })); } catch (e) { }
+    dispatchEvent(new Event('sh-global')); }
   if (isOwner) { try { const n = (await F.getDocs(F.collection(db, 'requests'))).size; const rb = $('#reqB'); if (rb && n) { rb.hidden = false; rb.textContent = n; } } catch (e) { } }
 });

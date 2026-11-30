@@ -54,12 +54,30 @@ function vDesign(mp, c) {
     <div class="row2">${c.field('red', d.red, ['design', 'red'])}${c.field('gold', d.gold, ['design', 'gold'])}</div>
     <p class="hint" style="color:var(--mut);font-size:12.5px">الأول = اللون الأساسي للأزرار والعناوين. التاني = اللون الدهبي للباقة المميزة والعروض.</p></section>
   <section class="card" style="display:grid;gap:14px"><h3 style="font-size:17px">الخط</h3><div class="fld"><label>نوع الخط</label><select id="fontSel">${Object.keys(FONTS).map(k => `<option value="${k}" ${d.font === k ? 'selected' : ''}>${FONTS[k]}</option>`).join('')}</select></div>
-    ${rng('fontScale', 'حجم الكلام في الموقع', 85, 125)}</section>
+    ${rng('fontScale', 'حجم الكلام في الموقع', 85, 125)}
+    <div class="row2"><div class="fld"><label>الأرقام في الموقع العربي</label><select id="dgSel"><option value="ar" ${(d.digits || 'ar') === 'ar' ? 'selected' : ''}>عربي ٠١٢٣</option><option value="en" ${d.digits === 'en' ? 'selected' : ''}>إنجليزي 0123</option></select></div>
+    <div class="fld"><label>سرعة عدّ الأرقام</label><select id="csSel"><option value="slow" ${(d.countSpeed || 'slow') === 'slow' ? 'selected' : ''}>بطيء (٣.٥ ثانية)</option><option value="normal" ${d.countSpeed === 'normal' ? 'selected' : ''}>عادي</option><option value="fast" ${d.countSpeed === 'fast' ? 'selected' : ''}>سريع</option></select></div></div></section>
+  <section class="card tx-card" style="display:grid;gap:12px;grid-column:1/-1"><h3 style="font-size:17px">✍️ حجم وسُمك الكلام</h3>
+    <div class="seg" id="txDev"><button type="button" data-v="d" class="on">💻 كمبيوتر</button><button type="button" data-v="m">📱 موبايل</button></div>
+    <div class="tx-g"><div id="txCtl"></div><div class="tx-pv" id="txPv"><b>شركة هندسية سعودية، من فرع واحد إلى شبكة فروع</b><p>تأسست عام 2016 لتكون إحدى الشركات الرائدة في الاستشارات الهندسية.</p></div></div>
+    <div><button type="button" class="btn btn-ghost sm" id="txRs">↺ رجوع للافتراضي</button></div></section>
   <section class="card" style="display:grid;gap:14px"><h3 style="font-size:17px">حجم الموقع للزوار</h3>${sw('glass', 'الكروت الزجاجية')}
     ${rng('scaleD', '🖥 حجم الموقع على الكمبيوتر', 70, 130)}${rng('scaleM', '📱 حجم الموقع على الفون', 80, 120)}
     <p class="hint" style="color:var(--mut);font-size:12.5px">100% = الحجم الطبيعي. اسحب واضغط «👁 معاينة» تشوف الشكل قبل «حفظ ونشر».</p></section></div>`;
   c.bindEditor(mp);
   $$('[data-ds]', mp).forEach(b => b.onclick = () => { dsPg = b.dataset.ds; vDesign(mp, c); });
+  $('#dgSel', mp).onchange = e => { d.digits = e.target.value; c.dirty(); }; $('#csSel', mp).onchange = e => { d.countSpeed = e.target.value; c.dirty(); };
+  // v16.5: حجم وسُمك الكلام (العناوين + الوصف) — كمبيوتر وموبايل منفصلين
+  { d.txt = d.txt || {}; let dev = 'd'; const SZ = [[80, 'صغير'], [100, 'عادي'], [118, 'كبير'], [135, 'ضخم']], WT = [[300, 'رفيع'], [400, 'عادي'], [500, 'متوسط'], [700, 'عريض'], [900, 'تقيل']];
+    const cur = () => (d.txt[dev] = Object.assign({ h: 100, hw: 0, p: 100, pw: 0 }, d.txt[dev] || {}));
+    const paint = () => { const t = cur(), row = (k, w, l) => `<div class="tx-r"><b>${l}</b><div class="fld"><label>الحجم: <b>${t[k]}%</b></label><input type="range" min="70" max="150" step="2" value="${t[k]}" data-tx="${k}"><div class="qk">${SZ.map(([v, n]) => `<button type="button" data-txs="${k}:${v}" class="${t[k] === v ? 'on' : ''}">${n}</button>`).join('')}</div></div><div class="fld"><label>السُمك</label><div class="seg">${WT.map(([v, n]) => `<button type="button" data-txw="${w}:${v}" class="${t[w] === v ? 'on' : ''}">${n}</button>`).join('')}</div></div></div>`;
+      $('#txCtl', mp).innerHTML = row('h', 'hw', 'العناوين') + row('p', 'pw', 'كلام الوصف (اللي تحت العناوين)');
+      const pv = $('#txPv', mp); pv.style.setProperty('--th', t.h / 100); pv.style.setProperty('--tp', t.p / 100); pv.style.setProperty('--thw', t.hw || 800); pv.style.setProperty('--tpw', t.pw || 500); pv.classList.toggle('mob', dev === 'm'); };
+    paint();
+    $('#txDev', mp).onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; dev = b.dataset.v; $$('#txDev button', mp).forEach(x => x.classList.toggle('on', x === b)); paint(); };
+    $('#txCtl', mp).oninput = e => { const r = e.target.closest('[data-tx]'); if (!r) return; cur()[r.dataset.tx] = +r.value; c.dirty(); paint(); };
+    $('#txCtl', mp).onclick = e => { const s2 = e.target.closest('[data-txs]'), w = e.target.closest('[data-txw]'); if (s2) { const [k, v] = s2.dataset.txs.split(':'); cur()[k] = +v; } else if (w) { const [k, v] = w.dataset.txw.split(':'); cur()[k] = +v; } else return; c.dirty(); paint(); };
+    $('#txRs', mp).onclick = () => { d.txt[dev] = { h: 100, hw: 0, p: 100, pw: 0 }; c.dirty(); paint(); }; }
   $$('[data-rng]', mp).forEach(r => r.oninput = () => { d[r.dataset.rng] = +r.value; $('#rv-' + r.dataset.rng).textContent = r.value + '%'; c.dirty(); });
   $$('[data-sw]', mp).forEach(r => r.onchange = () => { d[r.dataset.sw] = r.checked; c.dirty(); });
   $('#fontSel').onchange = e => { d.font = e.target.value; c.dirty(); };
@@ -264,6 +282,7 @@ async function vDevices(host, c) {
   $('#dvL', box).onclick = e => { const r = e.target.closest('.dv-r[data-id]'); if (r) devDetail(c, L.find(v => v.id === r.dataset.id), online, () => { L = L.filter(v => v.id !== r.dataset.id); paint(); }); };
   paint();
 }
+function ovAuto(ov) { const k = e => { if (e.type === 'hashchange' || e.key === 'Escape') { ov.remove(); off(); } }, off = () => { removeEventListener('hashchange', k); removeEventListener('keydown', k); }; addEventListener('hashchange', k); addEventListener('keydown', k); }
 async function devDetail(c, v, online, onDel) {
   const F = c.F, esc = c.esc; if (!v) return;
   const ov = document.createElement('div'); ov.className = 'dv-ov';
@@ -278,7 +297,7 @@ async function devDetail(c, v, online, onDel) {
   <div class="dv-sec"><h4>🧭 الزيارات ورحلة الصفحات</h4><div id="dvJ"><p class="hint">جارٍ التحميل…</p></div></div>
   <footer><span class="hint">كود الجهاز: <code dir="ltr">${esc(v.id)}</code></span><button class="btn btn-ghost sm" id="dvDel" style="color:var(--red)">🗑 مسح بيانات الجهاز</button></footer></div>`;
   document.body.appendChild(ov);
-  const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov || e.target.closest('.x')) close(); };
+  const close = () => ov.remove(); ovAuto(ov); ov.onclick = e => { if (e.target === ov || e.target.closest('.x')) close(); };
   $('#dvDel', ov).onclick = async () => { if (!confirm('تمسح كل بيانات الجهاز ده (الزيارات والرحلة)؟ مفيش رجوع.')) return;
     try { const hs = await F.getDocs(F.collection(c.db, 'visitors', v.id, 'hits')); await Promise.all(hs.docs.map(d => F.deleteDoc(d.ref))); await F.deleteDoc(F.doc(c.db, 'visitors', v.id)); c.toast('اتمسح ✓'); close(); onDel(); } catch (e) { c.toast(F.authMsg ? F.authMsg(e) : e.message, 1); } };
   try {
@@ -336,7 +355,7 @@ async function vLeads(mp, c) {
   $$('#lq,#lsv,#lct,#lpd', mp).forEach(e => e.oninput = e.onchange = paint);
   $('#ll', mp).onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('.cu-r[data-i]'); if (r) cuDetail(c, R[+r.dataset.i], fdate); };
   $('#lx', mp).onclick = async () => {
-    const { xlsx, download } = await import('./xlsx.js?v=16.4');
+    const { xlsx, download } = await import('./xlsx.js?v=16.5');
     const rows = [['الاسم', 'الجوال', 'واتساب', 'المدينة', 'الدولة', 'الإيميل', 'الخدمات اللي مهتم بيها', 'جه منين', 'أول تواصل', 'آخر تواصل', 'عدد الزيارات', 'عدد المحادثات', 'عدد طلبات الخدمة', 'آخر طلب', 'المهندس اللي رد', 'عنده حساب', 'كل الأسماء اللي كتبها']];
     R.forEach(x => { const tk = x.tickets.sort((a, b) => b.at - a.at)[0], ch = x.chats.sort((a, b) => b.at - a.at)[0]; rows.push([x.name, x.phone, 'https://wa.me/966' + x.k, x.city, x.country, x.email, x.svcL.join('، '), [...x.src].join('، '), x.first ? new Date(x.first).toLocaleDateString('en-GB') : '', x.last ? new Date(x.last).toLocaleDateString('en-GB') : '', x.visits, x.chats.length, x.tickets.length, tk ? [tk.dept, tk.msg].filter(Boolean).join(' — ').slice(0, 300) : (ch ? ch.first.slice(0, 300) : ''), ch ? ch.by : '', x.acct ? 'نعم' : '', [...x.names.keys()].join(' / ')]); });
     download(xlsx(rows, { sheet: 'العملاء', widths: [22, 14, 26, 14, 14, 24, 34, 22, 13, 13, 11, 11, 13, 50, 18, 10, 30] }), `Alshomrani-Customers-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -354,7 +373,7 @@ function cuDetail(c, x, fdate) {
   ${x.tickets.length ? `<div class="dv-sec"><h4>🎫 طلبات الخدمة</h4><ol class="dv-j">${x.tickets.map(t => `<li><span><b>${esc(t.code)}</b> · ${esc(t.dept || '')}${t.msg ? ' — ' + esc(t.msg.slice(0, 140)) : ''}</span><small>${esc(t.status || '')} · ${dt(t.at)}</small></li>`).join('')}</ol><a class="btn btn-ghost sm" href="portal.html#support" style="margin-top:8px">فتح الطلبات</a></div>` : ''}
   ${x.chats.length ? `<div class="dv-sec"><h4>💬 المحادثات</h4><ol class="dv-j">${x.chats.map(h => `<li><span>${esc((h.first || '').slice(0, 120) || '—')}${h.by ? ` <small>· رد عليه: ${esc(h.by)}</small>` : ' <small>· لسه محدش رد</small>'}</span><small>${h.n} رسالة · ${dt(h.at)}</small></li>`).join('')}</ol><a class="btn btn-ghost sm" href="portal.html#chats" style="margin-top:8px">فتح المحادثات</a></div>` : ''}
   ${x.reviews.length ? `<div class="dv-sec"><h4>⭐ تقييماته</h4><ol class="dv-j">${x.reviews.map(r => `<li><span>${'★'.repeat(+r.stars || 0)} ${esc((r.text || '').slice(0, 140))}</span><small>${esc(r.svc || '')}</small></li>`).join('')}</ol></div>` : ''}</div>`;
-  document.body.appendChild(ov); ov.onclick = e => { if (e.target === ov || e.target.closest('.x')) ov.remove(); };
+  document.body.appendChild(ov); ovAuto(ov); ov.onclick = e => { if (e.target === ov || e.target.closest('.x')) ov.remove(); };
 }
 
 function vSound(mp, c) {

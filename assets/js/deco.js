@@ -38,11 +38,11 @@ const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage
 const dark = () => document.documentElement.dataset.theme === 'dark';
 export function bgCSS(key, strength) {
   const b = BGS[key]; if (!b || (!b.img && !b.pat)) return '';
-  const k = Math.max(.2, Math.min(1, (strength == null ? 60 : strength) / 100));
+  const k = Math.max(0, Math.min(1, (strength == null ? 60 : strength) / 100)); if (k <= 0) return ''; // v16.5: 0% = من غير خلفية
   if (b.pat) { const col = b.color ? null : (dark() ? '#ffffff' : '#8a2a1e'); const sz = (b.svg(col).match(/width="(\d+)" height="(\d+)"/) || [0, 96, 96]);
-    return `--bgimg:${enc(b.svg(col))};--bgsize:${sz[1]}px ${sz[2]}px;--bgrep:repeat;--bgpos:0 0;--pato:${(.04 + k * .14).toFixed(3)};--o1:0%;--o2:0%;--o3:0%;--o4:0%`; }
+    return `--bgimg:${enc(b.svg(col))};--bgsize:${sz[1]}px ${sz[2]}px;--bgrep:repeat;--bgpos:0 0;--pato:${(k * .18).toFixed(3)};--o1:0%;--o2:0%;--o3:0%;--o4:0%`; }
   const d = b.dark ? 1.25 : 1, o = v => Math.round(Math.min(96, v * d * (1.35 - k * .75))) + '%';
-  return `--bgimg:url('${bgURL(key, innerWidth < 900 ? 'm' : '')}');--bgsize:cover;--bgrep:no-repeat;--bgpos:center bottom;--pato:1;--o1:${o(62)};--o2:${o(34)};--o3:${o(24)};--o4:${o(52)}`;
+  return `--bgimg:url('${bgURL(key, innerWidth < 900 ? 'm' : '')}');--bgsize:cover;--bgrep:no-repeat;--bgpos:center bottom;--pato:${Math.min(1, k / .5).toFixed(2)};--o1:${o(62)};--o2:${o(34)};--o3:${o(24)};--o4:${o(52)}`;
 }
 // v16.1: الخلفية بتتحرك أبطأ من الصفحة وانت بتنزل وتطلع (Parallax)
 let pxOn = false;
@@ -64,7 +64,13 @@ function ensureStyle() {
   html.has-bg .sec.alt{background:transparent}
   html.has-bg .bg-orbs{display:none}
   /* v16.1: لوح زجاجي هادي ورا الكلام (بدل الجلو) */
-  html.has-bg #app .phead .wrap,html.has-bg #app .sec:not(.dark):not(.h7-hero) > .wrap{background:color-mix(in srgb,var(--paper,#F4F2EE) 80%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border:1px solid color-mix(in srgb,var(--card,#fff) 60%,transparent);border-radius:26px;padding-top:30px;padding-bottom:30px;box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}
+  html.has-bg #app .phead .wrap,html.has-bg #app .sec:not(.dark):not(.h7-hero) > .wrap{background:color-mix(in srgb,var(--paper,#F4F2EE) var(--gpa,80%),transparent);-webkit-backdrop-filter:blur(var(--gbl,12px)) saturate(1.1);backdrop-filter:blur(var(--gbl,12px)) saturate(1.1);border:1px solid color-mix(in srgb,var(--card,#fff) calc(var(--gpa,80%) * .7),transparent);border-radius:var(--grd,26px);padding-top:30px;padding-bottom:30px;box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}
+  html.has-bg.gp-off #app .phead .wrap,html.has-bg.gp-off #app .sec:not(.dark):not(.h7-hero) > .wrap{background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.has-bg.gp-off #app .sec h2,html.has-bg.gp-off #app .sec p,html.has-bg.gp-off #app .phead *{text-shadow:0 1px 10px color-mix(in srgb,var(--paper,#F4F2EE) 95%,transparent),0 0 2px color-mix(in srgb,var(--paper,#F4F2EE) 90%,transparent)}
+  /* كروت خفيفة تحت عناصر القوايم فوق الخلفية */
+  html.has-bg #app .h7-svc,html.has-bg #app .faq-i,html.has-bg #app .h7-step{background:color-mix(in srgb,var(--card,#fff) var(--gpl,62%),transparent);-webkit-backdrop-filter:blur(var(--gbl,12px));backdrop-filter:blur(var(--gbl,12px));border:1px solid color-mix(in srgb,var(--card,#fff) 55%,transparent)!important;border-radius:calc(var(--grd,26px) * .65);margin-bottom:8px;padding-inline:16px}
+  html.has-bg.gp-off #app .h7-svc,html.has-bg.gp-off #app .faq-i,html.has-bg.gp-off #app .h7-step{background:none;border-color:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.has-bg #app .h7-svc:hover{padding-inline-start:22px}
   html.has-bg #app .phead{padding-bottom:16px}
   html.has-bg #app .sec{padding:28px 0}
   html.mourn{filter:grayscale(1) contrast(.95)}
@@ -91,6 +97,9 @@ export function apply(cfg, occKey) {
   const t = cfg.theme || {}; let key = bgKey(t.bg || 'plain');
   if (t.auto && occKey && OCC_BG[occKey]) key = OCC_BG[occKey];
   // الحداد: نفس الخلفية بالرمادي (الفلتر على الصفحة كلها)
+  // v16.5: اللوح اللي ورا الكلام (0 = مخفي … 100 = سادة) + التغبيش + الحواف — ونفسه لكروت القوايم
+  { const pa = t.panel != null ? +t.panel : 80, bl = { 0: 0, s: 12, l: 22 }[t.blur || 's'], rd = t.round === false ? 8 : 26;
+    html.style.setProperty('--gpa', pa + '%'); html.style.setProperty('--gpl', Math.round(pa * .78) + '%'); html.style.setProperty('--gbl', bl + 'px'); html.style.setProperty('--grd', rd + 'px'); html.classList.toggle('gp-off', pa <= 0); }
   let el = document.querySelector('.deco-bg'); const css = bgCSS(key, t.str != null ? t.str : 60); html.classList.toggle('has-bg', !!css); html.classList.toggle('has-photo', !!(css && BGS[key] && BGS[key].img)); if (css) parallax();
   if (!css) { if (el) el.remove(); }
   else { if (!el) { el = document.createElement('div'); el.className = 'deco-bg'; document.body.prepend(el); } el.setAttribute('style', css); el.dataset.k = key; el.classList.toggle('pat', !!BGS[key].pat); }

@@ -70,6 +70,9 @@ export function vPages(mp, c) {
         <span class="ops">${canMove ? `<button class="btn btn-ghost sm" data-mv="-1" data-i="${i}" ${i > (curPg === 'home' ? 1 : 0) ? '' : 'disabled'}>↑</button><button class="btn btn-ghost sm" data-mv="1" data-i="${i}" ${i < order.length - 1 ? '' : 'disabled'}>↓</button>` : ''}${EDIT[k] ? `<a class="btn btn-ghost sm" href="#${EDIT[k]}">✎ تعديل</a>` : ''}</span></div>
         <div class="pg-sl"><label>حجم الخط <b>${fs}%</b><input type="range" min="70" max="160" step="5" value="${fs}" data-fs="${k}"></label><label>حجم الأيقونات <b>${ic}%</b><input type="range" min="50" max="200" step="10" value="${ic}" data-ic="${k}"></label></div></div>`; }).join('')}</div>`;
     $$('[data-pg]', mp).forEach(b => b.onclick = () => { curPg = b.dataset.pg; paint(); });
+    // v16.5: المعاينة الحية تروح للصفحة دي، وتنزل على الجزء اللي بتعدّله
+    if (window.__pvFocus) window.__pvFocus(pg.hash || '', null);
+    $$('.pg-row', mp).forEach(r => { const f = () => window.__pvFocus && window.__pvFocus(pg.hash || '', r.dataset.k); r.addEventListener('click', e => { if (!e.target.closest('a')) f(); }); r.addEventListener('input', f); });
     const hs = $('#hsNew'); if (hs) hs.onchange = () => { D.design.homeStyle = hs.checked ? 'v7' : 'classic'; c.dirty(); };
     $('#pgReset').onclick = () => { if (!confirm('ترجّع ترتيب وأحجام الصفحة دي للأصل؟')) return; delete D.design.pages[curPg]; if (curPg === 'home') { D.design.sections = c.clone(c.DEFAULT.design.sections); D.design.hidden = []; } c.dirty(); paint(); };
     $$('[data-eye]', mp).forEach(b => b.onclick = () => {

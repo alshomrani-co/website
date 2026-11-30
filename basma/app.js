@@ -247,7 +247,7 @@ function docToRec(d) {
 function empFromDoc(s) {
   const d = s.data();
   const created = d.createdAt && d.createdAt.toMillis ? keyOfIdx(dayIdx(d.createdAt.toMillis())) : todayKey();
-  return { id: s.id, name: d.name || '', num: d.num || '', dept: d.dept || '', active: d.active !== false, cred: d.cred || null, mustChange: !!d.mustChange, start: d.start || created, geo: d.geo || { mode: 'sites' }, photo: d.photo || '', photoSm: d.photoSm || '', phone: d.phone || '', email: d.email || '', jobTitle: d.jobTitle || '', city: d.city || '', birth: d.birth || '', watch: !!d.watch, mgr: d.mgr || '', profileDone: !!d.profileDone, leaves: Array.isArray(d.leaves) ? d.leaves : [], methods: d.methods || 'both', punchSite: d.punchSite || 'auto', liveSite: d.liveSite || 'auto', sched: d.sched || null, emergency: d.emergency || '', about: d.about || '' };
+  return { id: s.id, noAtt: Array.isArray(d.mods) && !d.mods.includes('basma'), name: d.name || '', num: d.num || '', dept: d.dept || '', active: d.active !== false, cred: d.cred || null, mustChange: !!d.mustChange, start: d.start || created, geo: d.geo || { mode: 'sites' }, photo: d.photo || '', photoSm: d.photoSm || '', phone: d.phone || '', email: d.email || '', jobTitle: d.jobTitle || '', city: d.city || '', birth: d.birth || '', watch: !!d.watch, mgr: d.mgr || '', profileDone: !!d.profileDone, leaves: Array.isArray(d.leaves) ? d.leaves : [], methods: d.methods || 'both', punchSite: d.punchSite || 'auto', liveSite: d.liveSite || 'auto', sched: d.sched || null, emergency: d.emergency || '', about: d.about || '' };
 }
 
 /* ========== day logic ========== */
@@ -258,7 +258,7 @@ const LEAVE_T = { annual: 'سنوية', sick: 'مرضية', urgent: 'اضطرا�
 const onLeave = (emp, key) => (emp && Array.isArray(emp.leaves) ? emp.leaves.find(l => l.from <= key && key < l.back) : null) || null;
 function status(emp, key) {
   const d = fromKey(key), t = today0();
-  if (key < emp.start) return 'none';
+  if (emp.noAtt || key < emp.start) return 'none';
   if (d > t) return onLeave(emp, key) ? 'leave' : 'future';
   if (onLeave(emp, key) && !getRec(emp, key)) return 'leave';
   const P = planKey(key, emp);
@@ -270,7 +270,7 @@ function status(emp, key) {
   return isLate(r, P) ? 'late' : 'present';
 }
 function liveStatus(emp) {
-  if (!emp.active) return 'inactive';
+  if (!emp.active || emp.noAtt) return 'inactive';
   const key = todayKey(), st = status(emp, key);
   if (['off', 'missing', 'pending', 'none', 'leave', 'future'].includes(st)) return st === 'none' || st === 'future' ? 'pending' : st;
   const r = getRec(emp, key), P = todayPlan(emp);
@@ -804,7 +804,13 @@ function geoRuleText(emp) {
 }
 function renderEmp() {
   show('vEmp');
-  const emp = meEmp; const v = $('vEmp'); const P = todayPlan();
+  const emp = meEmp; const v = $('vEmp');
+  if (emp.noAtt) { // v16.5: حساب «موقع وبوابة بس» — مفيش بصمة
+    v.innerHTML = `<section class="card reveal" style="max-width:520px;margin:20px auto;text-align:center;padding:34px 22px"><div style="font-size:56px;line-height:1">💻</div><h2 style="margin:12px 0 6px">حسابك للموقع والبوابة بس</h2><p class="muted" style="line-height:1.9;margin:0 0 18px">مفيش بصمة حضور وانصراف على الحساب ده.<br>تقدر تستخدم الرسايل والشات مع زمايلك عادي.</p>
+      <div style="display:grid;gap:10px;max-width:300px;margin:auto"><button class="btn primary" id="naChat">${ic('chat', 18)} الرسايل</button><a class="btn ghost" href="../portal.html">🏠 البوابة</a></div></section>`;
+    const b = $('naChat'); if (b) b.onclick = () => { try { renderChat(); } catch (e) { } }; return;
+  }
+  const P = todayPlan();
   v.innerHTML = `<div class="grid two">
    <section class="card reveal">
     <div class="greet" id="greet"></div>
@@ -854,7 +860,7 @@ function notifCta() {
 }
 function bindNotifCta() { const nb = $('notifBtn'); if (!nb) return; if (NATIVE) notifState().then(st => { nb.hidden = st === 'granted'; }); nb.onclick = async () => { await enableNotifs(); nb.remove(); }; }
 const myRec = () => getRec(meEmp, todayKey());
-function updateEmpLive(full) {
+function updateEmpLive(full) { if (meEmp && meEmp.noAtt) return;
   if (view !== 'vEmp' || !meEmp) return;
   const emp = meEmp, r = myRec(), n = nowMin(), key = todayKey(), P = todayPlan();
   const hr = Math.floor(n / 60);
@@ -1048,7 +1054,7 @@ function nativeSchedule() {
           PRAYERS.forEach(([pk]) => { const nm = prayName(pk, dow); add(k, Math.round(t[pk]) - 5, (nm === 'الجمعة' ? 'صلاة الجمعة' : 'صلاة ' + nm) + ' بعد ٥ دقائق', T('prayMsg') + ' · الأذان الساعة ' + tm(Math.round(t[pk]))); });
         }
         if (P.salawat !== false) for (let h = 7; h <= 23; h++) add(k, h * 60, SALAWAT_T, SALAWAT_B);
-        if (P.att !== false && meEmp && !canSee() && meEmp.active && k >= meEmp.start) {
+        if (P.att !== false && meEmp && !meEmp.noAtt && !canSee() && meEmp.active && k >= meEmp.start) {
           const PL = planKey(k), r = getRec(meEmp, k);
           if (onLeave(meEmp, k)) continue;
           if (!PL.off && !(r && r.in != null)) { add(k, PL.start + 1, 'لازم تسجّل حضورك', 'الدوام بدأ الساعة ' + tm(PL.start), 'vEmp'); add(k, PL.start + 5, 'سجّل حضورك الآن', 'فترة السماح قربت تخلص', 'vEmp'); for (let m = PL.start + grace() + 15; m < (PL.two ? PL.b1 : PL.end) && m <= PL.start + 180; m += 15) add(k, m, 'إنت متأخر · سجّل حضورك', 'الدوام بدأ الساعة ' + tm(PL.start) + ' · سجّل أول ما توصل', 'vEmp'); }
@@ -1149,7 +1155,7 @@ function setWatch(on, dept = null) {
 const allEmps = () => canSee() ? emps : isWatch ? wEmps : [];
 function dayStatus(e, k) {
   const P = planKey(k, e), r = getRec(e, k);
-  if (k < e.start) return { s: 'na' };
+  if (e.noAtt || k < e.start) return { s: 'na' };
   if (r && (r.in != null || r.in2 != null)) {
     const lv = r.in != null ? lvlOf('in', r.in, P) : lvlOf('in2', r.in2, P);
     return { s: P.off ? 'extra' : r.in != null && r.in < P.start ? 'early' : lv === 'r' ? 'vlate' : lv === 'y' ? 'late' : 'ok', r, P };
@@ -1261,7 +1267,7 @@ async function buildReport(fromK, toK) {
   const sum = [['الموظف', 'القسم', 'أيام العمل', 'حضور', 'غياب', 'في الموعد', 'بدري', 'متأخر', 'تأخير كبير', 'مجموع التأخير (دقيقة)', 'ساعات العمل', 'أيام الإجازة', 'نسبة الحضور']];
   const det = [['التاريخ', 'اليوم', 'الموظف', 'القسم', 'الحالة', 'الحضور', 'خروج البريك', 'العودة', 'الانصراف', 'التأخير (دقيقة)', 'ساعات العمل', 'سبب التأخير', 'سبب الانصراف', 'حي الإشراف']];
   const dayName = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' });
-  allEmps().filter(e => e.active || R[e.id]).forEach(e => {
+  allEmps().filter(e => !e.noAtt && (e.active || R[e.id])).forEach(e => {
     let wd = 0, pr = 0, ab = 0, ok = 0, ea = 0, la = 0, vl = 0, lm = 0, mins = 0, lvn = 0;
     for (let i = a; i <= b; i++) {
       const k = keyOfIdx(i); if (k < e.start) continue;
@@ -1812,7 +1818,7 @@ async function bioVerify() {
 /* ----- employee reminders: حضور، بريك، عودة، انصراف ----- */
 function checkEmpReminders() {
   if (meEmp && onLeave(meEmp, todayKey())) return;
-  if (!meEmp || isOwner || !meEmp.active) return;
+  if (!meEmp || isOwner || !meEmp.active || meEmp.noAtt) return;
   const key = todayKey(), P = todayPlan(); if (P.off || key < meEmp.start) return;
   const n = nowMin(), r = myRec(), G = grace();
   const rule = (id, cond, fn) => { const k = key + id; if (cond && !notified.has(k)) { notified.add(k); fn(); } };
@@ -1946,7 +1952,7 @@ document.addEventListener('visibilitychange', () => {
     checkEmpReminders(); checkOwnerAlerts(); checkPrayer();
   }
 });
-function resumeLive() { let want = false; try { want = localStorage.getItem('sh-live') === '1'; } catch (e) { } if (want && !liveOn && meEmp && meEmp.active) startLive(true); }
+function resumeLive() { let want = false; try { want = localStorage.getItem('sh-live') === '1'; } catch (e) { } if (want && !liveOn && meEmp && meEmp.active && !meEmp.noAtt) startLive(true); }
 
 /* ----- Leaflet (الخريطة) ----- */
 let leafletP = null;
@@ -2519,7 +2525,7 @@ function stopRec(send) { if (!rec) return; rec.send = send; vibrate(send ? 30 : 
 /* ========== owner ========== */
 function ownerEvents() {
   const key = todayKey(), n = nowMin(), list = [], G = grace();
-  emps.filter(e => e.active && inDept(e)).forEach(e => {
+  emps.filter(e => e.active && !e.noAtt && inDept(e)).forEach(e => {
     const r = getRec(e, key), P = todayPlan(e);
     if (r) ALL.forEach(f => { if (r[f] != null) { const late = (f === 'in' && !P.off && r.in > P.start + G) || (f === 'in2' && P.two && r.in2 > P.b2 + G); list.push({ emp: e.id, f, t: r[f], method: r.m[f], late }); } });
     if (!P.off && !r && n > P.start + G && key >= e.start) list.push({ emp: e.id, miss: 'in', t: P.start + G });
@@ -2578,7 +2584,7 @@ function renderOwnerInner() {
   show('vOwn');
   const v = $('vOwn'); const key = todayKey(); const P = todayPlan();
   const list = emps.filter(inDept).filter(e => stFilter === 'all' || (e.active && SF[stFilter](e))).sort((a, b) => (b.active - a.active) || String(a.dept).localeCompare(String(b.dept), 'ar') || String(a.name).localeCompare(String(b.name), 'ar'));
-  const act = list.filter(e => e.active); const ls = act.map(liveStatus);
+  const act = list.filter(e => e.active && !e.noAtt); const ls = act.map(liveStatus);
   const cnt = s => ls.filter(x => s.includes(x)).length;
   const [ma, mb] = periodRange('month');
   const notif = ('Notification' in window) ? Notification.permission : 'unsupported';
@@ -2609,7 +2615,7 @@ function renderOwnerInner() {
     <div id="empList">${list.length ? list.map(e => {
       const s = liveStatus(e), r = getRec(e, key), o = stats(e, ma, mb), P = todayPlan(e);
       const eb = earlyBy(r, P), lb = r && r.in != null && !P.off && r.in > P.start + grace() ? r.in - P.start : 0;
-      const line = (!e.active ? 'الحساب موقوف' : r ? ALL.filter(f => r[f] != null).map(f => tv(f, r, P, true)).join(' ') : (s === 'off' ? 'إجازة' : 'لا توجد بصمة اليوم')) + (eb ? ` · <em class="early">بدري ${dur(eb)}</em>` : lb ? ` · <em class="lateby">متأخر ${dur(lb)}</em>` : '') + (r && (r.note || r.note2) ? ` · <em class="lnote">السبب: ${esc(r.note || r.note2)}</em>` : '') + (r && r.outNote ? ` · <em class="lnote">سبب الانصراف: ${esc(r.outNote)}</em>` : '');
+      const line = (!e.active ? 'الحساب موقوف' : e.noAtt ? '💻 موقع وبوابة بس — من غير بصمة' : r ? ALL.filter(f => r[f] != null).map(f => tv(f, r, P, true)).join(' ') : (s === 'off' ? 'إجازة' : 'لا توجد بصمة اليوم')) + (eb ? ` · <em class="early">بدري ${dur(eb)}</em>` : lb ? ` · <em class="lateby">متأخر ${dur(lb)}</em>` : '') + (r && (r.note || r.note2) ? ` · <em class="lnote">السبب: ${esc(r.note || r.note2)}</em>` : '') + (r && r.outNote ? ` · <em class="lnote">سبب الانصراف: ${esc(r.outNote)}</em>` : '');
       const av = e.photoSm || e.photo || (r && ALL.map(f => r.ph[f]).filter(Boolean).pop()); const lv = fresh(lives[e.id]);
       return `<button class="emp" data-emp="${e.id}" data-q="${esc(empHay(e))}"><div class="av ${lv ? 'liveav' : ''}">${av ? `<img src="${av}" alt="">` : esc(initials(e.name))}</div><div class="info"><b>${esc(e.name)} <span class="muted small">${esc(e.dept || 'بدون قسم')}</span></b><span>${line}</span>${e.active ? `<small class="sexp">${esc(shiftExplain(e, key))}</small>` : ''}</div><span class="chip c-${s}">${STL[s]}</span><div class="mini"><small class="num">${o.days ? ar(o.pct) + '٪' : '—'}</small><div class="t"><div data-w="${o.pct}" style="background:${o.pct >= 90 ? 'var(--ok)' : o.pct >= 75 ? 'var(--warn)' : 'var(--bad)'}"></div></div></div></button>`;
     }).join('') : `<div class="empty">${ic('userplus', 28, 1.4)}<b>${emps.length ? 'لا يوجد موظفون في هذا القسم' : isViewer ? 'لا يوجد موظفون بعد' : 'أضف أول موظف'}</b><span>اكتب الاسم واسم المستخدم والقسم وكلمة سر مؤقتة، وابعتها للموظف مع رابط التطبيق.</span></div>`}</div>
@@ -2670,7 +2676,7 @@ function checkOwnerAlerts() {
   if (!canSee()) return;
   const key = todayKey(), P = todayPlan(null);
   const n = nowMin(), G = grace();
-  emps.filter(e => e.active && e.start <= key && !onLeave(e, key)).forEach(e => {
+  emps.filter(e => e.active && !e.noAtt && e.start <= key && !onLeave(e, key)).forEach(e => {
     const P = todayPlan(e); if (P.off) return;
     const r = getRec(e, key);
     if (e.sched && e.sched.mode === 'custom') {
@@ -2687,7 +2693,7 @@ function checkOwnerAlerts() {
   emps.filter(e => e.active).forEach(e => (e.leaves || []).forEach(l => { const id = key + 'lvb' + e.id + l.id; if (l.back === tmr && n >= 600 && !notified.has(id)) { notified.add(id); alertBoth('info', 'رجوع من الإجازة بكرة', e.name + ' · ' + dFmt.format(fromKey(l.back)), 'إشعار للمالك', 'lvb-' + e.id, 'vOwn'); } if (l.from === key && n >= 540 && !notified.has(id + 's')) { notified.add(id + 's'); alertBoth('info', e.name + ' بدأ إجازته', (LEAVE_T[l.type] || '') + ' · العودة ' + dFmt.format(fromKey(l.back)), 'إشعار للمالك', 'lvs-' + e.id, 'vOwn'); } }));
   // ملخص الخروج التلقائي للبريك والانصراف
   if (P.off) return;
-  const act = emps.filter(e => e.active && e.start <= key && !(e.sched && e.sched.mode === 'custom'));
+  const act = emps.filter(e => e.active && !e.noAtt && e.start <= key && !(e.sched && e.sched.mode === 'custom'));
   const nB = act.filter(e => { const r = getRec(e, key); return r && r.m.out1 === 'auto'; }).length;
   const nO = act.filter(e => { const r = getRec(e, key); return r && r.m.out === 'auto'; }).length;
   if (P.two && nB && n >= P.b1 && n < P.b1 + 30 && !notified.has(key + 'auto-b')) { notified.add(key + 'auto-b'); alertBoth('info', 'خروج البريك', `تم تسجيل خروج ${ar(nB)} موظف للبريك تلقائياً الساعة ${tm(P.b1)}`, 'إشعار للمالك', 'auto-b', 'vOwn'); }
@@ -3437,7 +3443,7 @@ function startSession(u) {
       if (!meEmp.photo && !meEmp.profileDone) { if (view !== 'vSetup') renderSetup(); first = true; return; }
       if (NATIVE && !permAuto) { permAuto = true; setTimeout(() => permFlow(false), 2500); }
       if (first || !['vEmp', 'vLive', 'vChat', 'vMe', 'vWatch'].includes(view)) { first = false; renderEmp(); if (justLoggedIn) { justLoggedIn = false; welcome(name2(meEmp.name)); } resumeLive(); if (pendingGo) { const g = pendingGo; pendingGo = null; history.replaceState(null, '', location.pathname); setTimeout(() => goTo(g), 400); } }
-      else if (view === 'vEmp') updateEmpLive(true);
+      else if (view === 'vEmp' && !meEmp.noAtt) updateEmpLive(true);
     }, () => renderMsg('تعذّر تحميل حسابك', 'تأكد من الاتصال بالإنترنت ثم أعد فتح التطبيق.')));
     unsubs.push(onSnapshot(query(collection(db, 'days'), where('uid', '==', u.uid)), onDays, () => { }));
     unsubs.push(onSnapshot(query(collection(db, 'visits'), where('uid', '==', u.uid)), onMyVisits, () => { }));
