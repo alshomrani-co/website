@@ -1,0 +1,87 @@
+// v16.9: حجز الإشراف — رابط خاص لكل عميل + قايمة الحجوزات في الإشراف + حجز من المكتب
+import * as CD from './sup-codes.js';
+
+export const STAGES = ['طلب إشراف / زيارة أولى', 'أعمال تجهيز الموقع', 'بدء المشروع', 'قبل صب الأساسات', 'قبل صب الميدات', 'قبل صب سقف الدور الأرضي', 'قبل صب سقف الدور الأول', 'قبل صب سقف الملحق', 'نهاية أعمال العظم', 'نهاية الواجهات والعزل', 'نهاية التمديدات الإلكتروميكانيكية', 'البلاط والنوافذ والأبواب', 'التسليم النهائي', 'شهادة الإشغال', 'أخرى'];
+export const SLOTS = { am: 'صباحي (8 ص – 12 م)', pm: 'مسائي (12 م – 5 م)' };
+const STS = { new: ['🆕 جديد', 'red'], ok: ['✓ متأكد', 'ok'], done: ['✔ تم', ''], cancel: ['✕ ملغي', 'warn'] };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ms = x => x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : 0;
+const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+const dayL = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return d; } };
+const waNo = p => { const d = String(p || '').replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g, ''); return d ? '966' + d.replace(/^966/, '').replace(/^0/, '') : ''; };
+const firstPhone = c => (String((c && c.phones) || '').split(/\s*\/\s*|\s+/).find(x => x.replace(/\D/g, '').length >= 9) || '');
+const tok = () => { const a = new Uint8Array(15); crypto.getRandomValues(a); return Array.from(a, b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); };
+export const linkUrl = t => new URL('book.html?t=' + t, location.href).href;
+
+function modal(html) { const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card bk-box">${html}</div>`; document.body.appendChild(ov); const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov || e.target.closest('[data-close]')) close(); }; return { ov, close, $: s => ov.querySelector(s) }; }
+
+/* ---------- رابط الحجز للعميل (من صفحة العميل) ---------- */
+export async function linkModal(c, ctx) {
+  const { F, db, toast, me, byName } = ctx;
+  const M = modal(`<h3>📅 رابط حجز إشراف — ${esc(c.name)}</h3><div id="bkL"><p class="empty">جارٍ التجهيز…</p></div>`);
+  const make = async () => { const t = tok(); await F.setDoc(F.doc(db, 'bookLinks', t), { clientNo: c.no, code: CD.label(c), name: c.name || '', desc: [c.type, c.district].filter(Boolean).join(' · '), active: true, at: F.serverTimestamp(), by: me.uid, byName }); return t; };
+  let t;
+  try { const s = await F.getDocs(F.query(F.collection(db, 'bookLinks'), F.where('clientNo', '==', c.no))); const L = s.docs.filter(d => d.data().active).sort((a, b) => ms(b.data().at) - ms(a.data().at)); t = L.length ? L[0].id : await make(); }
+  catch (e) { M.$('#bkL').innerHTML = `<p class="err">${esc(F.authMsg(e))}</p>`; return; }
+  const paint = () => { const url = linkUrl(t), ph = firstPhone(c), msg = `أهلاً ${c.name || ''} 👋\nتقدر تحجز موعد زيارة الإشراف لمشروعك من الرابط ده:\n${url}\n\nشركة سعد الشمراني للاستشارات الهندسية`;
+    M.$('#bkL').innerHTML = `<p class="hint">ابعت الرابط ده للعميل — بيفتحله صفحة الحجز على طول باسمه ومشروعه. الرابط خاص بالعميل ده بس.</p>
+      <div class="bk-url"><input class="in" dir="ltr" readonly value="${esc(url)}"><button class="btn btn-ghost sm" id="bkCp">📋 نسخ</button></div>
+      <div class="xl-acts"><a class="btn btn-ok" target="_blank" rel="noopener" href="https://wa.me/${waNo(ph)}?text=${encodeURIComponent(msg)}">💬 إرسال واتساب${ph ? ' لـ ' + esc(ph) : ''}</a><a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(url)}">👁 افتح الصفحة</a><button class="btn btn-ghost sm" id="bkNew" title="الرابط القديم يقف ويتعمل واحد جديد">🔄 رابط جديد</button><button class="btn btn-ghost sm" data-close>قفل</button></div>`;
+    M.$('#bkCp').onclick = async () => { try { await navigator.clipboard.writeText(url); } catch (e) { const i = M.$('.bk-url input'); i.select(); document.execCommand('copy'); } toast('اتنسخ الرابط ✓'); };
+    M.$('#bkNew').onclick = async () => { if (!confirm('الرابط القديم هيقف ومش هيشتغل. تعمل رابط جديد؟')) return; try { await F.updateDoc(F.doc(db, 'bookLinks', t), { active: false }); t = await make(); paint(); toast('اتعمل رابط جديد ✓'); } catch (e) { toast(F.authMsg(e), 1); } }; };
+  paint();
+}
+
+/* ---------- عدد الحجوزات الجديدة (للزرار) ---------- */
+export async function newCount(F, db) { try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new'))); return s.size; } catch (e) { return 0; } }
+
+/* ---------- قايمة الحجوزات ---------- */
+export async function vBookings(host, ctx) {
+  const { F, db, toast, loadClients, me, byName } = ctx;
+  host.innerHTML = `<div class="hello"><div><h1>📅 حجوزات الإشراف</h1><p>الحجوزات اللي جات من رابط العميل أو اتعملت من المكتب.</p></div><button class="btn btn-red" id="bkAdd">➕ حجز لعميل</button></div>
+    <div class="dv-f" id="bkF">${[['new', 'الجديدة'], ['ok', 'المتأكدة'], ['done', 'اللي خلصت'], ['cancel', 'الملغية'], ['', 'الكل']].map(([k, l], i) => `<button data-t="${k}" class="${i === 0 ? 'on' : ''}">${l}</button>`).join('')}</div><div class="list" id="bkList"><p class="empty">جارٍ التحميل…</p></div>`;
+  let ty = 'new', B = [], C = [];
+  try { C = await loadClients(); } catch (e) { }
+  const byNo = {}; C.forEach(c => byNo[c.no] = c);
+  const load = async () => { try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.orderBy('at', 'desc'), F.limit(300))); B = s.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { host.querySelector('#bkList').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; } paint(); };
+  const paint = () => {
+    const L = B.filter(b => !ty || (b.status || 'new') === ty).sort((a, b) => ty === 'new' || ty === 'ok' ? String(a.date).localeCompare(String(b.date)) : 0);
+    host.querySelectorAll('#bkF button').forEach(x => { const k = x.dataset.t, n = B.filter(b => !k || (b.status || 'new') === k).length; x.innerHTML = x.textContent.replace(/ \(\d+\)$/, '') + ` (${n})`; });
+    host.querySelector('#bkList').innerHTML = L.length ? L.map(b => { const c = byNo[b.clientNo], st = STS[b.status || 'new'] || STS.new, ph = b.phone || firstPhone(c), past = b.date && b.date < today() && (b.status === 'new' || b.status === 'ok');
+      const wa = `أهلاً ${b.name || ''}، معاك شركة سعد الشمراني للاستشارات الهندسية بخصوص حجز زيارة الإشراف (${b.stage}) يوم ${dayL(b.date)} — ${SLOTS[b.slot] || ''}.`;
+      return `<div class="li bk-i" data-id="${esc(b.id)}"><div class="bk-d"><b>${esc(dayL(b.date))}</b><small>${esc(SLOTS[b.slot] || '')}</small></div><div class="main"><b><a href="#c/${b.clientNo}" class="cno yc sm">${esc(b.code || (c ? CD.label(c) : '#' + b.clientNo))}</a> ${esc(b.name || (c && c.name) || '')} <span class="chip ${st[1]}">${st[0]}</span>${past ? ' <span class="chip warn">⏰ الميعاد عدّى</span>' : ''}</b><span>🏗 ${esc(b.stage || '')}${b.notes ? ' · 📝 ' + esc(b.notes) : ''}</span><span class="bk-m">${b.src === 'staff' ? '🏢 اتحجز من المكتب' + (b.byName ? ' — ' + esc(b.byName) : '') : '🔗 من رابط العميل'} · ${ms(b.at) ? new Date(ms(b.at)).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' }) : ''}${ph ? ` · <span dir="ltr">${esc(ph)}</span>` : ''}</span></div>
+        <div class="bk-a">${b.status !== 'ok' && b.status !== 'done' ? '<button class="btn btn-ok sm" data-s="ok">✓ تأكيد</button>' : ''}<button class="btn btn-ghost sm" data-mv>🗓 تغيير الموعد</button>${b.status !== 'done' ? '<button class="btn btn-ghost sm" data-s="done">✔ تم</button>' : ''}${b.status !== 'cancel' ? '<button class="btn btn-ghost sm" data-s="cancel">✕ إلغاء</button>' : ''}${ph ? `<a class="btn btn-ghost sm" target="_blank" rel="noopener" href="https://wa.me/${waNo(ph)}?text=${encodeURIComponent(wa)}">💬 واتساب</a>` : ''}</div></div>`; }).join('') : '<p class="empty">مفيش حجوزات هنا.</p>';
+  };
+  host.querySelector('#bkF').onclick = e => { const b = e.target.closest('button'); if (!b) return; ty = b.dataset.t; host.querySelectorAll('#bkF button').forEach(x => x.classList.toggle('on', x === b)); paint(); };
+  host.querySelector('#bkList').onclick = async e => {
+    const it = e.target.closest('.bk-i'); if (!it) return; const b = B.find(x => x.id === it.dataset.id); const s = e.target.closest('[data-s]'), mv = e.target.closest('[data-mv]');
+    let upd = null;
+    if (s) upd = { status: s.dataset.s };
+    if (mv) { const d = prompt('اليوم الجديد (مثلاً ' + today() + ')', b.date || today()); if (!d) return; if (!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) return toast('اكتب التاريخ كده: 2026-12-20', 1); const sl = confirm('صباحي؟ (إلغاء = مسائي)') ? 'am' : 'pm'; upd = { date: d.trim(), slot: sl, status: 'ok' }; }
+    if (!upd) return;
+    try { await F.updateDoc(F.doc(db, 'bookings', b.id), { ...upd, upd: F.serverTimestamp(), updBy: byName }); Object.assign(b, upd); paint(); toast('اتحدّث الحجز ✓'); } catch (x) { toast(F.authMsg(x), 1); }
+  };
+  host.querySelector('#bkAdd').onclick = () => staffBook({ ...ctx, C, done: load });
+  load();
+}
+
+/* ---------- حجز من المكتب ---------- */
+function staffBook({ F, db, toast, C, me, byName, done }) {
+  const M = modal(`<h3>➕ حجز إشراف لعميل</h3>
+    <div class="fld"><label>العميل (الرقم أو الاسم)</label><input class="in" id="sbQ" placeholder="مثلاً 2026/55 أو الصانع" autocomplete="off"></div><div class="list sb-res" id="sbR"></div>
+    <div id="sbF" hidden><p class="hint" id="sbC"></p>
+      <div class="row2"><div class="fld"><label>المرحلة</label><select class="in" id="sbS">${STAGES.map(s => `<option>${s}</option>`).join('')}</select></div><div class="fld"><label>اليوم</label><input class="in" type="date" id="sbD" min="${today()}" value="${today()}"></div></div>
+      <div class="fld"><label>الوقت</label><div class="seg" id="sbT">${Object.entries(SLOTS).map(([k, l], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div></div>
+      <div class="fld"><label>ملاحظة (اختياري)</label><input class="in" id="sbN" maxlength="300"></div></div>
+    <div class="xl-acts"><button class="btn btn-red" id="sbGo" disabled>حجز</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
+  let pick = null, slot = 'am';
+  const norm = s => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+  M.$('#sbQ').oninput = () => { const v = M.$('#sbQ').value.trim(); const q = CD.parseNo(v); const L = !v ? [] : C.filter(c => (q && (q.y || q.internal != null) ? CD.matchNo(c, q) : norm(c.name).includes(norm(v)) || CD.matchNo(c, q))).slice(0, 8);
+    M.$('#sbR').innerHTML = L.map(c => `<button type="button" class="li" data-no="${c.no}"><span class="cno yc">${esc(CD.label(c))}</span><div class="main"><b>${esc(c.name)}</b><span>${esc([c.type, c.district].filter(Boolean).join(' · '))}</span></div></button>`).join(''); };
+  M.$('#sbR').onclick = e => { const b = e.target.closest('[data-no]'); if (!b) return; pick = C.find(c => c.no === +b.dataset.no); M.$('#sbR').innerHTML = ''; M.$('#sbQ').value = CD.label(pick) + ' — ' + pick.name; M.$('#sbF').hidden = false; M.$('#sbGo').disabled = false; };
+  M.$('#sbT').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; slot = b.dataset.v; M.$('#sbT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  M.$('#sbGo').onclick = async () => { if (!pick) return; const d = M.$('#sbD').value; if (!d) return toast('اختار اليوم', 1); M.$('#sbGo').disabled = true;
+    try { await F.addDoc(F.collection(db, 'bookings'), { clientNo: pick.no, code: CD.label(pick), name: pick.name || '', stage: M.$('#sbS').value, date: d, slot, notes: M.$('#sbN').value.trim(), phone: firstPhone(pick), status: 'ok', src: 'staff', by: me.uid, byName, at: F.serverTimestamp() });
+      toast('اتحجز ✓'); M.close(); done && done(); } catch (e) { toast(F.authMsg(e), 1); M.$('#sbGo').disabled = false; } };
+  M.$('#sbQ').focus();
+}

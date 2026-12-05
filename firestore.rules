@@ -339,6 +339,32 @@ service cloud.firestore {
       allow read: if hasMod('report') || hasMod('reports');
       allow write: if hasMod('report') || hasMod('reports');
     }
+    // ===== v16.9: حجز الإشراف — رابط خاص لكل عميل (العميل بيقرا رابطه بس بالكود)، والحجز من الرابط أو من المكتب =====
+    match /bookLinks/{t} {
+      allow get: if true;
+      allow list, create, update: if hasMod('report') || hasMod('reports');
+      allow delete: if isOwner();
+    }
+    match /bookings/{id} {
+      allow read, update: if hasMod('report') || hasMod('reports');
+      allow delete: if isOwner() || hasMod('reports');
+      allow create: if hasMod('report') || hasMod('reports')
+        || (request.resource.data.src == 'link'
+            && request.resource.data.status == 'new'
+            && request.resource.data.keys().hasOnly(['token', 'clientNo', 'code', 'name', 'stage', 'date', 'slot', 'notes', 'phone', 'status', 'src', 'at'])
+            && request.resource.data.token is string && request.resource.data.token.size() <= 40
+            && exists(/databases/$(database)/documents/bookLinks/$(request.resource.data.token))
+            && get(/databases/$(database)/documents/bookLinks/$(request.resource.data.token)).data.active == true
+            && get(/databases/$(database)/documents/bookLinks/$(request.resource.data.token)).data.clientNo == request.resource.data.clientNo
+            && request.resource.data.stage is string && request.resource.data.stage.size() <= 80
+            && request.resource.data.date is string && request.resource.data.date.size() == 10
+            && request.resource.data.slot in ['am', 'pm']
+            && request.resource.data.notes is string && request.resource.data.notes.size() <= 300
+            && request.resource.data.phone is string && request.resource.data.phone.size() <= 15
+            && request.resource.data.name is string && request.resource.data.name.size() <= 160
+            && request.resource.data.code is string && request.resource.data.code.size() <= 20
+            && stampNew('at'));
+    }
   
     match /chatmedia/{id} {
       allow get: if true;

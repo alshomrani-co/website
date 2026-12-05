@@ -6,6 +6,8 @@ const { auth, db } = F;
 import * as SX from './sup-x.js';
 import * as CD from './sup-codes.js';
 import * as SXL from './sup-xl.js';
+import * as SHT from './sup-sheet.js';
+import * as BK from './sup-book.js';
 import * as DECO from './deco.js';
 import './uizoom.js';
 try { DECO.applyLite(); } catch (e) { }
@@ -74,11 +76,12 @@ const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno yc">${esc
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
-  <div class="row-acts"><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner || seeAll() ? '<label class="btn btn-ghost" id="xlIn">➕ إضافة عملاء (إكسل)<input type="file" accept=".xlsx" hidden></label>' : ''}${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
+  <div class="row-acts"><a class="btn btn-red" href="#bookings">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost" href="#sheet">➕ إضافة عملاء (إكسل)</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner || seeAll() ? '<label class="btn btn-ghost" id="xlIn" hidden>⬆ رفع ملف إكسل<input type="file" accept=".xlsx" hidden></label>' : ''}${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
   <h3 class="sec-t">آخر التقارير</h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
   const xl = $('#xl'); if (xl) xl.onclick = exportExcel;
   const xi = $('#xlIn input'); if (xi) xi.onchange = () => { const f = xi.files[0]; xi.value = ''; if (f) importExcel(f); };
   SX.homeExtras($('main.shell'), toast);
+  BK.newCount(F, db).then(n => { const b = $('#bkN'); if (b && n) { b.hidden = false; b.textContent = n + ' جديد'; } });
   try {
     const cl = setDup(await loadClients());
     if (cl.length && await ensureCodes(cl)) { setDup(clients = await fetchClients()); }
@@ -120,7 +123,7 @@ async function vClient(no) {
   const nextStage = allStages.find(k => !(c.stages || {})[k]) || allStages[0];
   st.sort((x, y) => { const i = allStages.indexOf(x[0]), j = allStages.indexOf(y[0]); return (i < 0 ? 999 : i) - (j < 0 ? 999 : j); });
   frame(`${back('#search', 'رجوع للبحث')}
-  <div class="client-hero card"><span class="cno big yc">${esc(CD.label(c))}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p></div><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${esc(CD.repLabel(c, (c.reportsCount || 0) + 1))}</small></a></div>
+  <div class="client-hero card"><span class="cno big yc">${esc(CD.label(c))}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p></div><button class="btn btn-ghost" id="bkLink">📅 رابط حجز إشراف</button><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${esc(CD.repLabel(c, (c.reportsCount || 0) + 1))}</small></a></div>
   <div class="grid2"><div class="card"><h3>📋 البيانات</h3><dl class="kv">
     <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}
     ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.superYear ? `<dt>طلب الإشراف</dt><dd>${esc(c.superYear)}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
@@ -141,6 +144,7 @@ async function vClient(no) {
     const st = { ...(c.stages || {}), [k]: n }; const b = $('#stAdd button'); b.disabled = true;
     try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stages: st, stagesBy: isOwner ? 'المالك' : (emp && emp.name) || '', stagesAt: F.serverTimestamp() }); dropCache(); toast('اتضاف رقم الطلب ✓'); vClient(c.no); }
     catch (x) { toast(F.authMsg(x), 1); b.disabled = false; } };
+  $('#bkLink').onclick = () => BK.linkModal(c, { F, db, toast, me, byName: isOwner ? 'المالك' : (emp && emp.name) || '' });
   const ec = $('#edCode'); if (ec) ec.onclick = async () => {
     const v = prompt('الرقم الجديد (السنة/الرقم) — مثلاً 2026/55', CD.primary(c) || `${CD.nowYear()}/`); if (v == null) return; const q = CD.parseNo(v);
     if (!q || !q.y || q.n == null) return toast('اكتبه كده: 2026/55', 1); const k = `${q.y}/${q.n}`;
@@ -210,6 +214,8 @@ function route() {
   if (h === 'search') return vSearch(false);
   if (h === 'new') return vSearch(true);
   if (h === 'add') return vAdd();
+  if (h === 'sheet') { frame(`${back('#')}<div id="shV"></div>`); return SHT.vSheet($('#shV'), { F, db, toast, loadClients, dropCache, me, byName: isOwner ? 'المالك' : (emp && emp.name) || '', canUpload: isOwner || seeAll(), onUpload: f => importExcel(f) }); }
+  if (h === 'bookings') { frame(`${back('#')}<div id="bkV"></div>`); return BK.vBookings($('#bkV'), { F, db, toast, loadClients, me, byName: isOwner ? 'المالك' : (emp && emp.name) || '' }); }
   if (h.startsWith('c/')) return vClient(+h.slice(2));
   vHome();
 }
