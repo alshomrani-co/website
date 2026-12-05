@@ -711,9 +711,9 @@ main.shell.xs-full{max-width:none;padding-inline:14px}
 .xs-w{height:calc(100svh - 270px);min-height:360px;overflow:auto;background:#fff;border:1px solid var(--line);border-top:0;position:relative;color:#000}
 .xs-w .xv-t{border-collapse:collapse;table-layout:fixed;font-family:Calibri,"IBM Plex Sans Arabic",Arial,sans-serif;color:#000;background:#fff}
 .xs-w .xv-t td{border:1px solid #e2e2e2;padding:1px 4px;overflow:hidden;text-overflow:clip;font-size:13.75px;background-clip:padding-box;cursor:cell}
-.xs-w .xv-t td.frz{position:sticky;z-index:3}
+.xs-w .xv-t .stk{position:sticky;z-index:4;background-color:#fff;box-shadow:0 4px 0 0 #fff}.xs-w .xv-t tr:last-child>.stk{box-shadow:0 4px 0 0 #fff,0 5px 0 0 #9aa3ad}.xs-w .xv-t th.stk{z-index:6;background-color:#f3f3f3}.xs-w .xv-t th.xv-rn.stk{z-index:7}
 .xs-w .xv-t th{background:#f3f3f3;color:#666;font-weight:500;font-size:11.5px;border:1px solid #d9d9d9}
-.xs-w .xv-hd th{position:sticky;top:0;z-index:6;height:22px}.xs-w .xv-rn{position:sticky;right:0;z-index:5;min-width:40px}.xs-w .xv-rn.frz{z-index:7}
+.xs-w .xv-hd th{height:22px}.xs-w .xv-rn{position:sticky;right:0;z-index:5;min-width:40px}.xs-w thead .xv-rn{z-index:7}
 .xs-w td.xs-sel{outline:2px solid #217346;outline-offset:-2px}.xs-w td.xs-editing{box-shadow:inset 0 0 0 2px #217346;background:#fff!important;white-space:pre-wrap!important;outline:0;cursor:text}
 .xs-w td.xs-ed{box-shadow:inset 0 -3px 0 #E1262B}.xs-w td.xs-hit{box-shadow:inset 0 0 0 2px #f5a623}.xs-w td.fx{cursor:not-allowed}
 .xs-tabs{display:flex;gap:2px;padding:0 12px;background:#f3f3f3;border:1px solid var(--line);border-top:1px solid #d9d9d9;border-radius:0 0 16px 16px;overflow-x:auto}.xs-tabs button{padding:9px 16px;font-size:13px;color:#555;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}.xs-tabs button.on{background:#fff;color:#217346;border-bottom-color:#217346}
@@ -741,3 +741,14 @@ html[data-theme=dark] .nt-box a.new{background:#3a1f20}html[data-theme=dark] .st
 .xs-px{position:fixed;top:0;left:-200px;width:1px;height:1px;opacity:0;pointer-events:none}
 .xs-w .xv-t{zoom:var(--xz,1)}
 .xs-zm{display:inline-flex;align-items:center;gap:2px;background:var(--paper,#f3f1ec);border-radius:10px;padding:2px}.xs-zm button{width:28px;height:28px;border-radius:8px;font-weight:800;font-size:16px}.xs-zm button:hover{background:var(--card,#fff)}.xs-zm b{font:700 12px Inter,sans-serif;min-width:40px;text-align:center}
+/* v17.1: الإحصائيات — كل الأيام / فترة مخصوصة */
+.st-per{display:grid;gap:8px;justify-items:end}.st-rg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.st-rg label{display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px}.st-rg input{border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;font-size:13px;background:var(--card,#fff);color:inherit}
+@media (max-width:700px){.st-per{justify-items:stretch}}
+.xs-up{max-width:620px;margin:20px auto;text-align:center;display:grid;gap:12px;justify-items:center;padding:34px 22px}.xs-up-ic{font-size:46px}.xs-up h2{margin:0}
+
+/* v17.1: شريط أدوات الشيت ثابت + زرار حفظ عايم */
+.xs-bar{position:sticky;top:0;z-index:20}
+.xs-fab{position:fixed;inset-inline-start:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:60;border:0;border-radius:999px;padding:14px 22px;font:inherit;font-weight:800;font-size:15px;background:var(--red,#E1262B);color:#fff;box-shadow:0 16px 34px -12px rgba(225,38,43,.7);cursor:pointer;display:flex;gap:8px;align-items:center}
+.xs-fab[disabled]{background:#9aa0aa;box-shadow:none;cursor:default}.xs-fab b{background:#fff;color:var(--red,#E1262B);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:12.5px;padding:0 6px}
+
+@media (max-width:700px){.xs-bar{flex-wrap:nowrap;overflow-x:auto;padding:8px;gap:6px}.xs-bar h2,.xs-at,.xs-sp,#xsSave{display:none}.xs-bar .btn,.xs-zm{flex:none;white-space:nowrap}.xs-q{order:-1;flex:none;width:190px!important}.xs-w{height:calc(100svh - 215px)}.xs-help{display:none}}

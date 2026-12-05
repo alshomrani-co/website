@@ -9,6 +9,7 @@ try { DECO.applyLite(); } catch (e) { }
 const AMANAH = 'https://maps.alriyadh.gov.sa/geoportal/geomap';
 import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js';
 import './uizoom.js';
+import * as PS from './pdfshare.js';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -80,7 +81,7 @@ async function vEdit(id, keep) {
   <section class="card"><h3>صور التقرير</h3><p class="hint">بتطلع لوحدها من الخريطة. كبّر وصغّر وحرّك لحد ما تظبط، أو حط صورتك انت: «رفع صورة» أو انسخ صورة واضغط <b dir="ltr">Ctrl+V</b> وانت على الكارت.</p>
     <div class="sv-imgs">${[['sk', 'كروكي القطعة'], ['sat', 'الموقع العام']].map(([k, l]) => `<div class="sv-im" data-slot="${k}" tabindex="0"><div class="sv-im-h"><b>${l}</b><span class="chip" data-src></span></div><div class="sv-im-v"><img alt="" data-pv><i class="sv-spin" hidden>⏳</i></div>
       <div class="sv-im-c"><button type="button" data-z="0.5" title="تكبير">＋</button><button type="button" data-z="-0.5" title="تصغير">－</button><button type="button" data-p="0,-1" title="فوق">↑</button><button type="button" data-p="0,1" title="تحت">↓</button><button type="button" data-p="1,0" title="يمين">→</button><button type="button" data-p="-1,0" title="شمال">←</button><button type="button" data-rs title="رجوع للأصل">↺</button>
-      <label class="btn btn-ghost sm">📤 رفع صورة<input type="file" accept="image/*" hidden data-up></label><button type="button" class="btn btn-ghost sm" data-paste>📋 لصق</button><button type="button" class="btn btn-ghost sm" data-auto hidden>✕ رجوع للتلقائي</button></div></div>`).join('')}</div>
+      <label class="btn btn-ghost sm">📤 رفع صورة<input type="file" accept="image/*" hidden data-up></label><button type="button" class="btn btn-ghost sm" data-paste title="خد سكرين شوت من البوابة المكانية والصقها هنا">${k === 'sk' ? '📋 لصق من البوابة المكانية' : '📋 لصق'}</button><button type="button" class="btn btn-ghost sm" data-auto hidden>✕ رجوع للتلقائي</button></div></div>`).join('')}</div>
   </section>
   <section class="card"><h3>الحدود والأطوال</h3><div class="sv-tw"><table class="sv-t" id="bT"></table></div></section>
   ${S.opts.elev ? `<section class="card"><h3>مناسيب الأرض (اختياري)</h3><div class="sv-elev">${R.elev.map((e, i) => `<label>${i + 1}<input data-el="${i}" value="${esc(e)}" inputmode="decimal"></label>`).join('')}</div></section>` : ''}
@@ -117,6 +118,7 @@ async function takeDoc(file) {
   const m = $('#dzMsg'); m.textContent = 'جارٍ القراءة…';
   try { const r = await readDoc(file, toast); Object.entries(r.v).forEach(([k, val]) => { if (k === '_owners') { R.owners = val.length > 1 ? val.map(o => ({ name: o.name, id: o.id, share: o.share })) : []; return; } if (k === '_kind') { R.ownerKind = val; return; } if (k.startsWith('_') || k.startsWith('ds_')) return; if (k.startsWith('dd_')) R.dd[k.slice(3)] = val; else if (k.startsWith('dl_')) R.dl[k.slice(3)] = val; else R[k] = val; }); Object.assign(R.st, r.st);
     if (r.v._utm && r.v._utm.length > 2 && !pts.length) setU(r.v._utm); // v17: أركان القطعة من خريطة الصك
+    if (r.v._sketch && !(R.img.sk || {}).data) { R.img.sk = { data: r.v._sketch, src: 'deed' }; try { paintImgs('sk'); } catch (e) { } } // v17.1: الكروكي من خريطة الصك
     if (r.v._lat && !pts.length) R._center = [r.v._lat, r.v._lng];
     if (r.v.sector && !(S.sectors || []).includes(r.v.sector)) S.sectors = [...(S.sectors || []), r.v.sector];
     m.textContent = r.found ? `اتقرا ${r.found} خانة${r.ocr ? ' (بالـ OCR — راجعها كلها)' : ''}. راجع الصفرا قبل ما تكمّل.` : 'مقدرتش أقرا بيانات من الملف — اكتبها بإيدك.';
@@ -237,7 +239,7 @@ function imgSoon() { clearTimeout(imgT); imgT = setTimeout(paintImgs, 900); }
 async function paintImgs(only) {
   for (const k of only ? [only] : ['sk', 'sat']) { const box = $(`.sv-im[data-slot="${k}"]`); if (!box) continue; const o = R.img[k] || (R.img[k] = {}), im = $('[data-pv]', box), sp = $('.sv-spin', box);
     $('[data-auto]', box).hidden = !o.data; $$('[data-z],[data-p],[data-rs]', box).forEach(b => b.disabled = !!o.data);
-    $('[data-src]', box).textContent = o.data ? '📌 صورة انت حاطّها' : `تلقائي${o.z ? ` · تكبير ${o.z > 0 ? '+' : ''}${o.z}` : ''}`;
+    $('[data-src]', box).textContent = o.data ? (o.src === 'deed' ? '📄 من خريطة الصك' : '📌 صورة انت حاطّها') : `تلقائي${o.z ? ` · تكبير ${o.z > 0 ? '+' : ''}${o.z}` : ''}`;
     if (o.data) { im.src = o.data; continue; } if (pts.length < 3) { im.removeAttribute('src'); $('[data-src]', box).textContent = 'حط القطعة الأول'; continue; }
     sp.hidden = false; const d = await mapImage(pts, imgOpts(k, o, .5)); sp.hidden = true; if (d) im.src = d; }
 }
@@ -259,8 +261,8 @@ function wireImgs() {
 function natSides() { const s = sides(U()), o = {}; s.forEach(x => { o[x.dir] = (o[x.dir] || 0) + x.len; }); return o; }
 function paintBounds() {
   const t = $('#bT'); if (!t) return; const ns = natSides();
-  t.innerHTML = `<tr><th>الاتجاه</th><th>حسب الصك</th><th>الطول (م)</th><th>حسب الطبيعة</th><th>الطول (م)</th></tr>` + Object.entries(DIRS).map(([k, l]) => `<tr><td><b>${l}</b></td><td><input data-dd="${k}" value="${esc(R.dd[k] || '')}" class="${R.st['dd_' + k] ? 'st-check' : ''}" placeholder="شارع عرض 20 م"></td><td><input data-dl="${k}" value="${esc(R.dl[k] || '')}" class="${R.st['dl_' + k] ? 'st-check' : ''}" dir="ltr" inputmode="decimal"></td><td><input data-nd="${k}" value="${esc(R.nd[k] ?? R.dd[k] ?? '')}" placeholder="نفس الصك لو مفيش اختلاف"></td><td class="nl" dir="ltr">${ns[k] ? f2(ns[k]) : '—'}</td></tr>`).join('');
-  $$('[data-dd],[data-dl],[data-nd]', t).forEach(el => el.oninput = () => { const k = el.dataset.dd || el.dataset.dl || el.dataset.nd, w = el.dataset.dd ? 'dd' : el.dataset.dl ? 'dl' : 'nd'; R[w][k] = el.value; delete R.st[w + '_' + k]; el.classList.remove('st-check'); });
+  t.innerHTML = `<tr><th>الاتجاه</th><th>حسب الصك</th><th>الطول (م)</th><th>حسب الطبيعة</th><th>الطول (م)</th></tr>` + Object.entries(DIRS).map(([k, l]) => `<tr><td><b>${l}</b></td><td><textarea data-dd="${k}" rows="${String(R.dd[k] || '').length > 12 ? 2 : 1}" class="bd-ta ${R.st['dd_' + k] ? 'st-' + R.st['dd_' + k] : ''}" placeholder="شارع عرض 20 م">${esc(R.dd[k] || '')}</textarea></td><td><input data-dl="${k}" value="${esc(R.dl[k] || '')}" class="${R.st['dl_' + k] ? 'st-' + R.st['dl_' + k] : ''}" dir="ltr" inputmode="decimal"></td><td><textarea data-nd="${k}" rows="${String(R.nd[k] ?? R.dd[k] ?? '').length > 12 ? 2 : 1}" class="bd-ta" placeholder="نفس الصك لو مفيش اختلاف">${esc(R.nd[k] ?? R.dd[k] ?? '')}</textarea></td><td class="nl" dir="ltr">${ns[k] ? f2(ns[k]) : '—'}</td></tr>`).join('');
+  $$('[data-dd],[data-dl],[data-nd]', t).forEach(el => el.oninput = () => { const k = el.dataset.dd || el.dataset.dl || el.dataset.nd, w = el.dataset.dd ? 'dd' : el.dataset.dl ? 'dl' : 'nd'; R[w][k] = el.value; delete R.st[w + '_' + k]; el.classList.remove('st-check', 'st-auto'); if (el.tagName === 'TEXTAREA') el.rows = el.value.length > 12 ? 2 : 1; });
 }
 
 /* ---------- المراجعة الإجبارية ---------- */
@@ -300,7 +302,7 @@ async function save() {
 /* ---------- الطباعة (A4 بالعرض) ---------- */
 async function vPrint(id) {
   await loadS(); let r; try { const s = await F.getDoc(F.doc(db, 'surveys', id)); if (!s.exists()) return toast('مش موجود', 1); r = s.data(); } catch (e) { return toast(F.authMsg(e), 1); }
-  root.innerHTML = `<div class="sv-pbar">${back('#list', 'كل التقارير')}<span id="pst">جارٍ تجهيز الخرائط…</span><button class="btn btn-ghost sm" onclick="location.hash='e/${id}'">تعديل</button><button class="btn btn-red" id="prt" disabled>🖨 طباعة / حفظ PDF</button></div><div id="sheet"></div>`;
+  root.innerHTML = `<div class="sv-pbar">${back('#list', 'كل التقارير')}<span id="pst">جارٍ تجهيز الخرائط…</span><button class="btn btn-ghost sm" onclick="location.hash='e/${id}'">تعديل</button><button class="btn btn-red" id="prt" disabled>🖨 طباعة / حفظ PDF</button><button class="btn btn-ok" id="waB" disabled>💬 واتساب</button><button class="btn btn-ghost" id="pdfB" disabled>📎 إرسال الملف PDF</button></div><div id="sheet"></div>`;
   const RI = r.img || {}, pic = k => (RI[k] || {}).data ? RI[k].data : mapImage(r.pts, imgOpts(k, RI[k]));
   const [sk, sat] = await Promise.all([S.opts.sketch ? pic('sk') : '', S.opts.sat ? pic('sat') : '']);
   const sv = (S.surveyors || [])[r.surveyor] || { name: r.surveyorName }, H = S.hdr, el = r.elev || [];
@@ -327,8 +329,30 @@ async function vPrint(id) {
    </div></div></div>`;
   document.title = `تقرير مساحي ${noStr(r.no)} — ${r.owner || ''}`;
   await Promise.all($$('#sheet img').map(i => i.decode ? i.decode().catch(() => { }) : 0));
-  $('#pst').textContent = sk || sat ? 'جاهز ✓' : 'جاهز (الخرائط محتاجة إنترنت)'; const b = $('#prt'); b.disabled = false; b.onclick = () => window.print(); autoPrint();
+  $('#pst').textContent = sk || sat ? 'جاهز ✓' : 'جاهز (الخرائط محتاجة إنترنت)'; fitSheet(); addEventListener('resize', fitSheet);
+  const pg = () => $('#sheet .ps-page'), fname = () => `تقرير-مساحي-${String(r.no || '').padStart(S.pad || 7, '0')}${r.owner ? '-' + String(r.owner).split(' ')[0] : ''}.pdf`;
+  const busy = (b, t) => { b.disabled = !!t; if (t) { b.dataset.t = b.dataset.t || b.textContent; b.textContent = t; } else if (b.dataset.t) b.textContent = b.dataset.t; };
+  const msg = url => `السلام عليكم ${r.owner || ''}\nتقرير الرفع المساحي رقم ${noStr(r.no)}\nقطعة ${r.plot || ''} — مخطط ${r.plan || ''} — حي ${r.district || ''}${url ? `\nتقدر تشوف التقرير وتنزّله PDF من هنا:\n${url}` : ''}\n\n${S.hdr.ar}`;
+  const b = $('#prt'); b.disabled = false;
+  // الكمبيوتر: طباعة عادية · الموبايل والتطبيق: ملف PDF جاهز بمقاس A4 (نفس الشكل بالظبط)
+  b.onclick = async () => { if (!PS.isTouch()) return window.print(); busy(b, '⏳ بيتعمل PDF…'); try { PS.openPdf(await PS.makePdf(pg()), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } busy(b); };
+  const askPhone = async () => { let ph = r.phone || ''; if (ph) return ph; ph = prompt('رقم واتساب العميل (هيتحفظ في التقرير)', '05'); ph = F.toEn(ph || '').replace(/\D/g, ''); if (ph.length < 9) { if (ph) toast('الرقم ناقص', 1); return ''; } r.phone = ph; try { await F.updateDoc(F.doc(db, 'surveys', id), { phone: ph }); } catch (e) { } return ph; };
+  const wa = $('#waB'); wa.disabled = false;
+  wa.onclick = async () => { const ph = await askPhone(); if (!ph) return; const w = window.open('', '_blank'); busy(wa, '⏳ بيتجهّز اللينك…');
+    try { const k = r.pubKey || PS.tok(); const img = await PS.smallImage(pg());
+      await F.setDoc(F.doc(db, 'pubDocs', k), { kind: 'survey', title: `تقرير الرفع المساحي ${noStr(r.no)}`, sub: [r.owner, r.plot ? 'قطعة ' + r.plot : '', r.district ? 'حي ' + r.district : ''].filter(Boolean).join(' · '), file: fname(), img, land: true, active: true, at: F.serverTimestamp(), by: me.uid });
+      if (!r.pubKey) { r.pubKey = k; try { await F.updateDoc(F.doc(db, 'surveys', id), { pubKey: k }); } catch (e) { } }
+      const url = new URL('view.html?k=' + k, location.href).href, u = `https://wa.me/${PS.waNo(ph)}?text=${encodeURIComponent(msg(url))}`; if (w) w.location.href = u; else location.href = u;
+    } catch (e) { if (w) w.close(); toast(F.authMsg(e), 1); } busy(wa); };
+  const pb = $('#pdfB'); pb.disabled = false;
+  pb.onclick = async () => { busy(pb, '⏳ بيتعمل PDF…'); try { const blob = await PS.makePdf(pg()); const res = await PS.shareFile(blob, fname(), msg('')); if (res === 'downloaded') { toast('اتنزّل الملف — اسحبه جوه شات واتساب'); const ph = r.phone; if (ph) PS.waOpen(ph, msg('')); } } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } busy(pb); };
+  autoPrint();
 }
+
+// v17.1: الصفحة بتصغر على قد عرض الشاشة (الموبايل) وتفضل بنفس شكل الورقة
+function fitSheet() { const sh = $('#sheet'), p = sh && sh.querySelector('.ps-page'); if (!p) return; p.style.transform = ''; let fw = sh.querySelector('.ps-fit'); if (!fw) { fw = document.createElement('div'); fw.className = 'ps-fit'; p.parentNode.insertBefore(fw, p); fw.appendChild(p); }
+  const W = p.offsetWidth, H = p.offsetHeight, avail = sh.clientWidth - 12, k = Math.min(1, avail / W);
+  p.style.transform = k < 1 ? `scale(${k})` : ''; fw.style.width = W * k + 'px'; fw.style.height = H * k + 'px'; }
 
 /* ---------- كل التقارير ---------- */
 async function vList() {

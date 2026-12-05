@@ -121,7 +121,9 @@ async function vSearch(forNew) {
 /* ---------- صفحة العميل ---------- */
 async function vClient(no) {
   frame(`${back('#search', 'رجوع للبحث')}${LOADING('جارٍ تحميل بيانات العميل…')}`);
-  let c; try { const s = await F.getDoc(F.doc(db, 'clients', String(no))); if (!s.exists()) { frame(`${back('#search')}<p class="empty">العميل ده مش موجود.</p>`); return; } c = s.data(); } catch (e) { frame(`${back('#search')}<p class="empty">${esc(F.authMsg(e))}</p>`); return; }
+  // v17.1: لو قاعدة البيانات اتأخرت أو وقعت، الملف بيفتح من نسخة البحث المحفوظة على الجهاز
+  let c; try { const s = await F.getDoc(F.doc(db, 'clients', String(no))); if (!s.exists()) { frame(`${back('#search')}<p class="empty">العميل ده مش موجود.</p>`); return; } c = s.data(); }
+  catch (e) { let L = []; try { L = await loadClients(); } catch (x) { } c = (L || []).find(x => +x.no === +no); if (!c) { frame(`${back('#search')}<p class="empty">${esc(F.authMsg(e))}</p>`); return; } setTimeout(() => toast('اتفتح من النسخة المحفوظة على الجهاز', 1), 50); F.authMsg(e); }
   const phones = String(c.phones || '').split(/\s*\/\s*|\s+/).filter(x => x.replace(/\D/g, '').length >= 9);
   const st = Object.entries(c.stages || {});
   const allStages = SXL.STAGE_COLS.flatMap(([, k]) => { const Ls = (c.licenses || []).length ? c.licenses : [{ no: '' }]; return Ls.map((l, i) => i === 0 ? k : `${k} (رخصة ${l.no})`); });

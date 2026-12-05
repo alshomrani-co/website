@@ -6,6 +6,7 @@ const ms = x => x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 10
 export const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
 export const waNo = p => { const d = toEn(p).replace(/\D/g, ''); return d ? '966' + d.replace(/^966/, '').replace(/^0/, '') : ''; };
 export const STRUCT = 'الإنشائي';
+export const SUP = 'الإشراف';
 export const REMIND_DAYS = 3;
 export const TST = { work: ['⏳', 'جاري العمل'], up: ['📤', 'اترفع على بلدي'], fix: ['🔁', 'محتاج تعديل'], docs: ['📄', 'ناقص مستندات'], done: ['✅', 'تم / اعتمد'], rej: ['❌', 'مرفوض'], hold: ['⏸', 'متوقف'] };
 const OPEN = s => !['done', 'rej'].includes(s || 'work');
@@ -63,9 +64,13 @@ export function mountBell(slot, ctx) {
   const seenKey = 'sh.ntSeen.' + me.uid, seen = () => +ls(seenKey) || 0;
   const load = async () => {
     const L = [];
-    try { const tos = ['u:' + me.uid]; if (dept) tos.push('d:' + dept); if (isOwner) tos.push('d:' + STRUCT);
-      const s = await F.getDocs(F.query(F.collection(db, 'notifs'), F.where('to', 'in', [...new Set(tos)]), F.limit(60)));
+    // كل قسم بيوصله إشعارات قسمه بس — والمالك بيشوف كله
+    try { const tos = ['u:' + me.uid]; if (dept) tos.push('d:' + dept);
+      const s = await F.getDocs(isOwner ? F.query(F.collection(db, 'notifs'), F.orderBy('at', 'desc'), F.limit(80)) : F.query(F.collection(db, 'notifs'), F.where('to', 'in', [...new Set(tos)])));
       s.docs.forEach(d => { const x = d.data(); L.push({ id: d.id, ...x, t: ms(x.at) || Date.now() }); }); } catch (e) { console.warn('notifs', e); }
+    // 📅 طلبات إشراف جديدة من العملاء ← قسم الإشراف (والمالك)
+    if (isOwner || dept === SUP) { try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new')));
+      s.docs.forEach(d => { const b = d.data(); if (b.src === 'staff') return; L.push({ id: 'b' + d.id, kind: 'booking', title: `📅 طلب إشراف جديد — ${b.code || 'عميل جديد'} ${b.name || ''}`, body: `${b.stage || ''} · ${b.date || ''} ${b.slot === 'pm' ? 'مسائي' : 'صباحي'}${b.src === 'new' ? ' · 👤 عميل جديد' : ''}`, url: 'supervision.html#bookings', t: ms(b.at) || Date.now() }); }); } catch (e) { } }
     // ⏰ تذكير: طلب ماتحدّثش من ٣ أيام أو جه ميعاد المتابعة
     try { const q = struct ? F.query(F.collection(db, 'tasks'), F.limit(300)) : F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(100));
       const s = await F.getDocs(q); const now = Date.now(), td = today();

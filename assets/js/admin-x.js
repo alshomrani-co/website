@@ -280,22 +280,31 @@ const srcL = k => k ? `${SRCI[k] || '🌐'} ${SRC[k] || k}` : '—';
 const devL = v => { const os = String(v.os || '').toLowerCase(); return v.type === 'pc' ? '💻 كمبيوتر' : /ios|iphone/.test(os) || /iphone/i.test(v.model || '') ? (v.type === 'tablet' ? '📲 آيباد' : '📱 آيفون') : /android/.test(os) ? (v.type === 'tablet' ? '📲 تابلت أندرويد' : '🤖 أندرويد') : (TYP[v.type] || '❔ جهاز'); };
 const pageL = k => { k = String(k || ''); if (k.startsWith('ev:')) return EVS[k.slice(3)] || k; const b = k.split('/')[0]; return PAGES[b] || PAGES[k] || k || 'الرئيسية'; };
 let stTab = 'ov';
-async function vStats(mp, c, days = 7) {
+async function vStats(mp, c, days = 7, rg = null) {
   const F = c.F, esc = c.esc, own = c.isOwner();
   mp.innerHTML = `<div class="st-top"><div><h2>📈 الإحصائيات والزوار</h2><p class="desc" style="margin:0">مين زار الموقع، جه منين، وعمل إيه. زيارات الموظفين مش بتتحسب.</p></div>
-    <div class="seg" id="per">${[[1, 'النهارده'], [7, '٧ أيام'], [30, '٣٠ يوم'], [90, '٣ شهور']].map(([n, l]) => `<button data-n="${n}" class="${n === days ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="st-per"><div class="seg" id="per">${[[1, 'النهارده'], [7, '٧ أيام'], [30, '٣٠ يوم'], [90, '٣ شهور']].map(([n, l]) => `<button data-n="${n}" class="${!rg && n === days ? 'on' : ''}">${l}</button>`).join('')}<button data-all="1" class="${rg && rg.all ? 'on' : ''}">كل الأيام</button><button data-rg="1" class="${rg && !rg.all ? 'on' : ''}">📅 من … لـ …</button></div>
+    <div class="st-rg" id="stRg" ${rg && !rg.all ? '' : 'hidden'}><label>من <input type="date" id="rgA" value="${rg && rg.a ? rg.a : ''}"></label><label>لـ <input type="date" id="rgB" value="${rg && rg.b ? rg.b : ''}"></label><button class="btn btn-red sm" id="rgGo">عرض</button></div></div></div>
     <div class="st-tabs" id="stT">${[['ov', '📊 نظرة عامة'], ...(own ? [['dv', '👥 الزوار والأجهزة']] : []), ['src', '🔗 المصادر والصفحات']].map(([k, l]) => `<button data-t="${k}" class="${k === stTab ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div id="stRs"></div><div id="sv"><p class="empty">جارٍ التحميل…</p></div>`;
   if (!own && stTab === 'dv') stTab = 'ov';
-  $('#per').onclick = e => { const b = e.target.closest('button'); if (b) vStats(mp, c, +b.dataset.n); };
+  $('#per').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) return vStats(mp, c, days, { all: true }); if (b.dataset.rg) { $('#stRg').hidden = false; $$('#per button').forEach(x => x.classList.toggle('on', x === b)); const t = dk(new Date()); if (!$('#rgB').value) $('#rgB').value = t; if (!$('#rgA').value) $('#rgA').value = dk(new Date(Date.now() - 29 * 864e5)); return; } vStats(mp, c, +b.dataset.n); };
+  $('#rgGo').onclick = () => { const a = $('#rgA').value, b = $('#rgB').value; if (!a || !b) return c.toast('اختار اليومين', 1); vStats(mp, c, days, a <= b ? { a, b } : { a: b, b: a }); };
   let from = ''; try { const s = await F.getDoc(F.doc(c.db, 'site', 'stats')); from = s.exists() ? (s.data().from || '') : ''; } catch (e) { }
   $('#stRs').innerHTML = `<div class="st-rs">${from ? `<span class="chip warn">العدّاد متصفّر من ${esc(from)}</span><button class="btn btn-ghost sm" id="stUndo">↩ إظهار الأرقام القديمة</button>` : ''}<button class="btn btn-ghost sm" id="stReset" style="color:var(--red)">🔒 تصفير كل الإحصائيات</button></div>`;
-  $('#stReset').onclick = () => resetStats(c, () => vStats(mp, c, days));
-  const su = $('#stUndo'); if (su) su.onclick = async () => { try { await F.setDoc(F.doc(c.db, 'site', 'stats'), { from: '', at: F.serverTimestamp() }); c.toast('رجعت ✓'); vStats(mp, c, days); } catch (e) { c.toast(F.authMsg(e), 1); } };
+  $('#stReset').onclick = () => resetStats(c, () => vStats(mp, c, days, rg));
+  const su = $('#stUndo'); if (su) su.onclick = async () => { try { await F.setDoc(F.doc(c.db, 'site', 'stats'), { from: '', at: F.serverTimestamp() }); c.toast('رجعت ✓'); vStats(mp, c, days, rg); } catch (e) { c.toast(F.authMsg(e), 1); } };
   // الفترة الحالية + اللي قبلها (للمقارنة ▲▼)
-  const now = new Date(), keysAll = []; for (let i = days * 2 - 1; i >= 0; i--) keysAll.push(dk(new Date(now.getTime() - i * 864e5)));
-  const okK = k => !from || k >= from;
-  let all; try { all = await Promise.all(keysAll.map(k => okK(k) ? F.getDoc(F.doc(c.db, 'stats', k)).then(s => s.exists() ? s.data() : {}).catch(() => ({})) : Promise.resolve({}))); } catch (e) { $('#sv').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  const now = new Date(), okK = k => !from || k >= from; let keysAll = [], all, rA = '', rB = '';
+  if (rg) { // v17.1: كل الأيام أو فترة بتختارها
+    const M = {}; try { (await F.getDocs(F.collection(c.db, 'stats'))).forEach(d => { if (/^\d{4}-\d{2}-\d{2}$/.test(d.id)) M[d.id] = d.data(); }); } catch (e) { $('#sv').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+    rB = rg.all ? dk(now) : rg.b; rA = rg.all ? (Object.keys(M).filter(okK).sort()[0] || rB) : rg.a; if (from && rA < from) rA = from;
+    const d0 = Date.parse(rA + 'T12:00:00Z'), n = Math.max(1, Math.round((Date.parse(rB + 'T12:00:00Z') - d0) / 864e5) + 1); days = n;
+    for (let i = n * 2 - 1; i >= 0; i--) keysAll.push(new Date(d0 + (n - 1 - i) * 864e5).toISOString().slice(0, 10));
+    all = keysAll.map(k => okK(k) ? (M[k] || {}) : {});
+  } else {
+    for (let i = days * 2 - 1; i >= 0; i--) keysAll.push(dk(new Date(now.getTime() - i * 864e5)));
+    try { all = await Promise.all(keysAll.map(k => okK(k) ? F.getDoc(F.doc(c.db, 'stats', k)).then(s => s.exists() ? s.data() : {}).catch(() => ({})) : Promise.resolve({}))); } catch (e) { $('#sv').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; } }
   const keys = keysAll.slice(days), docs = all.slice(days), prev = all.slice(0, days);
   const sum = (field, D = docs) => { const o = {}; D.forEach(d => { const m = d[field] || {}; for (const k in m) o[k] = (o[k] || 0) + (+m[k] || 0); }); return o; };
   const tot = (f, D = docs) => D.reduce((a, d) => a + (+d[f] || 0), 0);
@@ -304,18 +313,18 @@ async function vStats(mp, c, days = 7) {
   let pres = []; try { (await F.getDocs(F.query(F.collection(c.db, 'presence'), F.where('at', '>', F.Timestamp.fromMillis(Date.now() - 150000))))).forEach(d => pres.push(d.data())); } catch (e) { }
   let L = null; if (own) { try { L = []; (await F.getDocs(F.query(F.collection(c.db, 'visitors'), F.orderBy('last', 'desc'), F.limit(500)))).forEach(d => L.push({ id: d.id, ...d.data() })); } catch (e) { L = null; } }
   const online = new Set(pres.map(p => p.did).filter(Boolean)), byId = {}; (L || []).forEach(v => byId[v.id] = v);
-  const t0 = Date.now() - days * 864e5, t1 = t0 - days * 864e5;
+  const t0 = rg ? Date.parse(rA + 'T00:00:00+03:00') : Date.now() - days * 864e5, tE = rg ? Date.parse(rB + 'T23:59:59+03:00') : Infinity, t1 = t0 - days * 864e5;
   const inP = (v, a, b) => { const m = tsMs(v.last); return m >= a && m < b; };
-  const LP = (L || []).filter(v => inP(v, t0, Infinity)), LQ = (L || []).filter(v => inP(v, t1, t0));
+  const LP = (L || []).filter(v => inP(v, t0, tE)), LQ = (L || []).filter(v => inP(v, t1, t0));
   const retP = LP.length ? Math.round(LP.filter(v => (+v.visits || 1) > 1).length / LP.length * 100) : 0;
   const known = LP.filter(v => v.phone).length, knownQ = LQ.filter(v => v.phone).length;
   const tr = (a, b) => { if (!b) return a ? '<span class="tr up">جديد</span>' : ''; const p = Math.round((a - b) / b * 100); return p === 0 ? '<span class="tr">=</span>' : `<span class="tr ${p > 0 ? 'up' : 'dn'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%</span>`; };
   const bars = (o, name, max = 8) => { const arr = Object.entries(o).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, max); const m = arr.length ? arr[0][1] : 1; return arr.length ? arr.map(([k, v]) => `<div class="sb"><p style="--w:${Math.max(6, v / m * 100)}%">${name(k)}</p><b>${v.toLocaleString('en-US')}</b></div>`).join('') : '<p class="empty" style="padding:14px">لسه مفيش بيانات في الفترة دي</p>'; };
   const svcName = id => { const v = c.D().services.find(x => x.id === id); return v ? v.title : id; };
-  const perL = { 1: 'النهارده', 7: '٧ أيام', 30: '٣٠ يوم', 90: '٣ شهور' }[days];
+  const perL = rg ? (rg.all ? 'كل الأيام' : `${rA} ← ${rB}`) : { 1: 'النهارده', 7: '٧ أيام', 30: '٣٠ يوم', 90: '٣ شهور' }[days];
   const DAYN = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const vis = docs.map(d => +d.visits || 0), mx = Math.max(1, ...vis);
-  const dayLbl = (k, i) => i === keys.length - 1 ? 'النهارده' : days <= 7 ? DAYN[new Date(k + 'T12:00:00').getDay()] : k.slice(8);
+  const dayLbl = (k, i) => i === keys.length - 1 && k === dk(new Date()) ? 'النهارده' : days > 120 ? k.slice(2, 7) : days <= 7 ? DAYN[new Date(k + 'T12:00:00').getDay()] : k.slice(8);
   const vRow = v => `<button type="button" class="fd-r" data-id="${esc(v.id)}"><span class="av ${v.phone ? 'k' : ''}">${v.phone ? '👤' : devL(v).split(' ')[0]}</span><span class="fd-t"><b>${v.phone ? esc(v.name || 'عميل') + ` <em dir="ltr">${esc(v.phone)}</em>` : (+v.visits || 1) > 1 ? 'زائر رجع تاني' : 'زائر جديد'}</b><small>${devL(v)} · ${flag(v.cc)} ${esc(v.city || ccName(v.cc))} · ${srcL(v.src0 || v.src)} · ${+v.visits || 1} ${(+v.visits || 1) > 1 ? 'زيارات' : 'زيارة'}${v.page ? ' · آخر صفحة: ' + esc(pageL(v.page)) : ''}${(Array.isArray(v.chats) && v.chats.length) ? ' · 💬' : ''}</small></span><em class="fd-a">${online.has(v.id) ? '<b class="on">🟢 دلوقتي</b>' : ago(tsMs(v.last))}</em></button>`;
   const pg = sum('page'), ev = sum('ev'), visT = tot('visits');
   const svcV = (pg.services || 0) + Object.keys(pg).filter(k => k.startsWith('service')).reduce((a, k) => a + (k === 'services' ? 0 : pg[k]), 0);
@@ -328,7 +337,9 @@ async function vStats(mp, c, days = 7) {
       <div class="card"><b>${L ? retP + '%' : '—'}</b><span>رجعوا تاني</span></div>
       <div class="card"><b>${evs()}${tr(evs(), evs(prev))}</b><span>ضغطوا واتساب / اتصال / شات</span></div>
       <div class="card"><b>${L ? known : '—'}${L ? tr(known, knownQ) : ''}</b><span>👤 عملاء سابوا رقمهم</span></div></div>
-    <div class="st-g2"><div class="card"><h3>الزيارات باليوم <small>${days > 1 ? 'وقّف على العمود تشوف الرقم' : ''}</small></h3>${days === 1 ? `<div class="st-one"><b>${visT}</b><span>زيارة النهارده · ${tot('views')} صفحة اتشافت</span></div>` : `<div class="st-ch">${vis.map((v, i) => `<div class="col ${i === vis.length - 1 ? 't' : ''}" title="${keys[i]}: ${v}"><i style="height:${Math.max(2, v / mx * 100)}%" data-v="${v}"></i>${days <= 31 && (days <= 7 || i % 3 === 0 || i === vis.length - 1) ? `<small>${dayLbl(keys[i], i)}</small>` : '<small></small>'}</div>`).join('')}</div>`}</div>
+    <div class="st-g2"><div class="card"><h3>الزيارات ${days > 45 ? (days > 400 ? 'بالشهر' : days > 120 ? 'كل أسبوعين' : 'بالأسبوع') : 'باليوم'} <small>${days > 1 ? 'وقّف على العمود تشوف الرقم' : ''}</small></h3>${days === 1 ? `<div class="st-one"><b>${visT}</b><span>زيارة النهارده · ${tot('views')} صفحة اتشافت</span></div>` : `<div class="st-ch">${(() => { if (days <= 45) return vis.map((v, i) => `<div class="col ${i === vis.length - 1 ? 't' : ''}" title="${keys[i]}: ${v}"><i style="height:${Math.max(2, v / mx * 100)}%" data-v="${v}"></i>${days <= 31 && (days <= 7 || i % 3 === 0 || i === vis.length - 1) ? `<small>${dayLbl(keys[i], i)}</small>` : '<small></small>'}</div>`).join('');
+      /* v17.1: الفترات الطويلة بتتجمّع بالأسبوع أو الشهر */ const G = days > 400 ? 30 : days > 120 ? 14 : 7, CV = [], CK = []; for (let i = 0; i < vis.length; i += G) { CV.push(vis.slice(i, i + G).reduce((x, y) => x + y, 0)); CK.push([keys[i], keys[Math.min(i + G, vis.length) - 1]]); } const cm = Math.max(1, ...CV), every = Math.ceil(CV.length / 10);
+      return CV.map((v, i) => `<div class="col ${i === CV.length - 1 ? 't' : ''}" title="${CK[i][0]} ← ${CK[i][1]}: ${v}"><i style="height:${Math.max(2, v / cm * 100)}%" data-v="${v}"></i><small>${i % every === 0 || i === CV.length - 1 ? CK[i][0].slice(5).replace('-', '/') : ''}</small></div>`).join(''); })()}</div>`}</div>
       ${L ? `<div class="card fd"><h3>🕒 آخر الزوار <button type="button" class="lnk" data-go="dv">كل الأجهزة ←</button></h3>${L.slice(0, 6).map(vRow).join('') || '<p class="empty">لسه مفيش زوار</p>'}</div>` : `<div class="card"><h3>🔗 جايين منين</h3>${bars(sum('src'), srcL, 6)}</div>`}</div>
     <div class="st-g2"><div class="card"><h3>🎯 رحلة الزائر <small>من دخل لحد ما تواصل</small></h3><div class="st-fun">${fun.map(([l, n]) => `<div class="fs"><span>${l}</span><div><i style="width:${Math.max(2, n / fmx * 100)}%"></i></div><b>${n.toLocaleString('en-US')}</b></div>`).join('')}</div></div>
       ${L ? `<div class="card"><h3>🔗 جايين منين</h3>${bars(sum('src'), srcL, 6)}</div>` : `<div class="card"><h3>📱 الأجهزة</h3>${bars(sum('dev'), k => DEV[k] || k)}</div>`}</div>`;
@@ -375,7 +386,7 @@ async function vDevices(host, c, L, online, days) {
     const d8 = ms => ms ? new Date(ms).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) : '';
     const rows = [['الاسم', 'رقم الجوال', 'واتساب', 'جديد / رجع', 'الجهاز', 'النظام', 'المتصفح', 'الدولة', 'المدينة', 'المنطقة', 'مزوّد الإنترنت', 'جه منين (أول مرة)', 'جه منين (آخر مرة)', 'آخر صفحة', 'عدد الزيارات', 'محادثات', 'أول زيارة', 'آخر زيارة']];
     R.forEach(v => rows.push([v.name || '', v.phone || '', v.phone ? 'https://wa.me/' + waNum(v.phone) : '', isNew(v) ? 'جديد' : 'رجع', devL(v).replace(/^\S+\s/, ''), v.os || '', v.br || '', v.country || ccName(v.cc), v.city || '', v.region || '', v.org || '', SRC[v.src0] || v.src0 || '', SRC[v.src] || v.src || '', pageL(v.page), +v.visits || 1, (Array.isArray(v.chats) ? v.chats : []).length, d8(tsMs(v.first)), d8(tsMs(v.last))]));
-    const { xlsx, download } = await import('./xlsx.js?v=17');
+    const { xlsx, download } = await import('./xlsx.js?v=17.1');
     download(xlsx(rows, { sheet: 'الزوار', widths: [20, 14, 26, 10, 14, 14, 12, 12, 14, 16, 24, 16, 16, 16, 10, 9, 19, 19] }), `Alshomrani-Visitors-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
   $('#dvClean', box).onclick = async () => {
@@ -463,7 +474,7 @@ async function vLeads(mp, c) {
   $$('#lq,#lsv,#lct,#lpd', mp).forEach(e => e.oninput = e.onchange = paint);
   $('#ll', mp).onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('.cu-r[data-i]'); if (r) cuDetail(c, R[+r.dataset.i], fdate); };
   $('#lx', mp).onclick = async () => {
-    const { xlsx, download } = await import('./xlsx.js?v=17');
+    const { xlsx, download } = await import('./xlsx.js?v=17.1');
     const rows = [['الاسم', 'الجوال', 'واتساب', 'المدينة', 'الدولة', 'الإيميل', 'الخدمات اللي مهتم بيها', 'جه منين', 'أول تواصل', 'آخر تواصل', 'عدد الزيارات', 'عدد المحادثات', 'عدد طلبات الخدمة', 'آخر طلب', 'المهندس اللي رد', 'عنده حساب', 'كل الأسماء اللي كتبها']];
     R.forEach(x => { const tk = x.tickets.sort((a, b) => b.at - a.at)[0], ch = x.chats.sort((a, b) => b.at - a.at)[0]; rows.push([x.name, x.phone, 'https://wa.me/966' + x.k, x.city, x.country, x.email, x.svcL.join('، '), [...x.src].join('، '), x.first ? new Date(x.first).toLocaleDateString('en-GB') : '', x.last ? new Date(x.last).toLocaleDateString('en-GB') : '', x.visits, x.chats.length, x.tickets.length, tk ? [tk.dept, tk.msg].filter(Boolean).join(' — ').slice(0, 300) : (ch ? ch.first.slice(0, 300) : ''), ch ? ch.by : '', x.acct ? 'نعم' : '', [...x.names.keys()].join(' / ')]); });
     download(xlsx(rows, { sheet: 'العملاء', widths: [22, 14, 26, 14, 14, 24, 34, 22, 13, 13, 11, 11, 13, 50, 18, 10, 30] }), `Alshomrani-Customers-${new Date().toISOString().slice(0, 10)}.xlsx`);

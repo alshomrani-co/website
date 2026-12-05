@@ -88,7 +88,7 @@ export async function readDoc(file, toast = () => { }, hint) {
   if (text.replace(/\s/g, '').length > 40) { const r = parse(items, text, false); r.text = true;
     if (/السجل/.test(text) && /تسجيل/.test(text) && /ملكي[هة]/.test(text) && /خريط/.test(nk(text))) { try { const M = await rerMap(file, toast); if (M && M.corners.length >= 3) { r.v._utm = M.corners; const STR = { N: 'شمال', E: 'شرق', S: 'جنوب', W: 'غرب' };
         M.sides.forEach(sd => { if (r.v['dd_' + sd.dir]) return; r.v['dd_' + sd.dir] = sd.kind === 'parcel' ? (sd.nb ? 'قطعة رقم ' + sd.nb : 'قطعة مجاورة') : 'شارع'; r.v['dl_' + sd.dir] = String(Math.abs(sd.len - Math.round(sd.len)) < .05 ? Math.round(sd.len) : Math.round(sd.len * 100) / 100); r.st['dd_' + sd.dir] = sd.kind === 'road' ? 'check' : 'auto'; r.st['dl_' + sd.dir] = 'auto'; });
-        r.found = (r.found || 0) + M.sides.length * 2; r.mapRead = M; } } catch (e) { toast('مقدرتش أقرا خريطة الصك: ' + e.message, 1); } }
+        r.found = (r.found || 0) + M.sides.length * 2; r.mapRead = M; if (M.sketch) r.v._sketch = M.sketch; } } catch (e) { toast('مقدرتش أقرا خريطة الصك: ' + e.message, 1); } }
     return r; }
   toast('الملف صورة — بنقراه…'); const images = await fileToImages(file);
   if (!images.filter(Boolean).length) throw new Error('الملف مش صورة ولا PDF مفهوم');
@@ -182,6 +182,10 @@ export async function rerMap(file, toast = () => { }) {
   for (let i = 0; i < grid.length; i++) if (grid[i] && !lab[i]) { cur++; let h = 0, t = 0, n = 0; q[t++] = i; lab[i] = cur; while (h < t) { const j = q[h++]; n++; const x = j % gw, y = (j / gw) | 0; for (const k of [j - 1, j + 1, j - gw, j + gw]) { if (k < 0 || k >= grid.length || lab[k] || !grid[k]) continue; if ((k === j - 1 && x === 0) || (k === j + 1 && x === gw - 1)) continue; lab[k] = cur; q[t++] = k; } } if (n > bestN) { bestN = n; best = cur; } }
   for (let i = 0; i < lab.length; i++) if (lab[i] === best && best) { const x = (i % gw) * S3, y = ((i / gw) | 0) * S3; gx += x; gy += y; gn++; if (!ext.t || y < ext.t[1]) ext.t = [x, y]; if (!ext.b || y > ext.b[1]) ext.b = [x, y]; if (!ext.l || x < ext.l[0]) ext.l = [x, y]; if (!ext.r || x > ext.r[0]) ext.r = [x, y]; }
   const out = { corners: C, ids, sides: [] };
+  // v17.1: كروكي القطعة = جزء خريطة الصك نفسه حوالين القطعة (نفس شكل البوابة المكانية)
+  if (gn && ext.t) { try { const x0 = ext.l[0], x1 = ext.r[0], y0 = ext.t[1], y1 = ext.b[1], cxp = (x0 + x1) / 2, cyp = (y0 + y1) / 2; let w = (x1 - x0) * 2.4, h = (y1 - y0) * 2.4; const AR = 1.7; if (w / h < AR) w = h * AR; else h = w / AR;
+    const sx = Math.max(0, Math.round(cxp - w / 2)), sy = Math.max(0, Math.round(cyp - h / 2)), sw = Math.min(W - sx, Math.round(w)), sh = Math.min(H - sy, Math.round(h)), k = Math.min(1, 1400 / sw);
+    const oc = document.createElement('canvas'); oc.width = Math.round(sw * k); oc.height = Math.round(sh * k); oc.getContext('2d').drawImage(cv, sx, sy, sw, sh, 0, 0, oc.width, oc.height); out.sketch = oc.toDataURL('image/jpeg', .86); } catch (e) { } }
   // أطوال واتجاهات كل ضلع (الاتجاه = أقرب اتجاه لعمود الضلع للخارج)
   const DIRN = [['N', 0], ['E', 90], ['S', 180], ['W', 270]];
   C.forEach((a, i) => { const b = C[(i + 1) % C.length], len = Math.hypot(a.e - b.e, a.n - b.n), mx = (a.e + b.e) / 2, my = (a.n + b.n) / 2, brg = (Math.atan2(mx - cx, my - cy) * 180 / Math.PI + 360) % 360;

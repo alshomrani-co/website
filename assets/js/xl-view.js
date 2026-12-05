@@ -69,23 +69,25 @@ export function renderSheet(B, S, opt = {}) {
   const fmt = T1(d, 'sheetFormatPr'), defH = fmt && fmt.getAttribute('defaultRowHeight') ? +fmt.getAttribute('defaultRowHeight') : 15;
   const rh = {}, hidR = new Set(); T(d, 'row').forEach(r => { const n = +r.getAttribute('r'); if (r.getAttribute('ht')) rh[n] = +r.getAttribute('ht'); if (r.getAttribute('hidden') === '1') hidR.add(n); });
   const merges = {}, covered = new Set(); T(d, 'mergeCell').forEach(m => { const [a, b] = m.getAttribute('ref').split(':'); if (!b) return; const r1 = +a.replace(/[A-Z]/g, ''), c1 = colN(a), r2 = +b.replace(/[A-Z]/g, ''), c2 = colN(b); merges[r1 + ':' + c1] = [r2 - r1 + 1, c2 - c1 + 1]; for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (r !== r1 || c !== c1) covered.add(r + ':' + c); });
-  const pane = T1(d, 'pane'), ySplit = pane && pane.getAttribute('state') !== 'split' ? +(pane.getAttribute('ySplit') || 0) : 0, xSplit = pane ? +(pane.getAttribute('xSplit') || 0) : 0;
+  const pane = T1(d, 'pane'), xSplit = pane ? +(pane.getAttribute('xSplit') || 0) : 0; let ySplit = pane && pane.getAttribute('state') !== 'split' ? +(pane.getAttribute('ySplit') || 0) : 0;
+  // دمج بيعدّي من الجزء المتثبّت للي تحته؟ نثبّت اللي قبله بس
+  Object.entries(merges).forEach(([k, [rs]]) => { const r1 = +k.split(':')[0]; if (r1 <= ySplit && r1 + rs - 1 > ySplit) ySplit = r1 - 1; });
   const sv = T1(d, 'sheetView'), rtl = !sv || sv.getAttribute('rightToLeft') === '1';
   const px = w => Math.round(w * 7.4 + 6);
   const colsHtml = `<col style="width:40px">` + Array.from({ length: maxC }, (_, i) => `<col style="width:${hidC.has(i + 1) ? 0 : px(cw[i + 1] ?? 8.43)}px">`).join('');
   const show = (r, c, cell) => { if (!cell || cell.val == null || cell.val === '') return ''; const xf = B.xfs[cell.s] || {}; let v = cell.val;
     if (typeof v === 'number') { if (B.isDateFmt(xf.nf) && v > 0 && v < 2958466) return serialToMDY(v); const code = B.numFmts[xf.nf] || ''; if (/0\.0/.test(code)) { const dp = (code.split('.')[1] || '').replace(/[^0]/g, '').length; return v.toFixed(dp); } return String(Math.round(v * 1e9) / 1e9); }
     return String(v); };
-  let top = 0; const tops = {};
-  for (let r = 1; r <= ySplit; r++) { tops[r] = top; top += hidR.has(r) ? 0 : (rh[r] ?? defH) * 1.333; }
   const rows = [];
   rows.push(`<tr class="xv-hd"><th class="xv-c0"></th>${Array.from({ length: maxC }, (_, i) => `<th class="xv-ch" data-c="${i + 1}">${colL(i + 1)}</th>`).join('')}</tr>`);
   for (let r = 1; r <= maxR; r++) {
     if (hidR.has(r)) continue; const h = (rh[r] ?? defH) * 1.333, R = data[r] || {}, frz = r <= ySplit;
-    let tds = `<th class="xv-rn${frz ? ' frz' : ''}" style="${frz ? `top:${22 + tops[r]}px;` : ''}">${r}</th>`;
+    let tds = `<th class="xv-rn${frz ? ' frz' : ''}">${r}</th>`;
     for (let c = 1; c <= maxC; c++) { const k = r + ':' + c; if (covered.has(k)) continue; const cell = R[c], m = merges[k];
-      tds += `<td class="s${cell ? cell.s : 0}${cell && cell.f ? ' fx' : ''}${frz ? ' frz' : ''}" data-r="${r}" data-c="${c}"${m ? ` rowspan="${m[0]}" colspan="${m[1]}"` : ''}${frz ? ` style="top:${22 + tops[r]}px"` : ''}>${(show(r, c, cell)).replace(/[&<>]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x]))}</td>`; }
-    rows.push(`<tr style="height:${h}px">${tds}</tr>`);
+      tds += `<td class="s${cell ? cell.s : 0}${cell && cell.f ? ' fx' : ''}${frz ? ' frz' : ''}" data-r="${r}" data-c="${c}"${m ? ` rowspan="${m[0]}" colspan="${m[1]}"` : ''}>${(show(r, c, cell)).replace(/[&<>]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[x]))}</td>`; }
+    rows.push(`<tr style="height:${h}px"${frz ? ' class="xv-fr"' : ''}>${tds}</tr>`);
   }
-  return { html: `<table class="xv-t" dir="${rtl ? 'rtl' : 'ltr'}"><colgroup>${colsHtml}</colgroup><tbody>${rows.join('')}</tbody></table>`, maxR, maxC, ySplit, xSplit, data };
+  // الصف بتاع حروف الأعمدة + الصفوف المتثبّتة في <thead> واحد ثابت فوق (من غير ما يركب على حاجة)
+  const nHead = 1 + rows.slice(1).filter(x => x.includes('class="xv-fr"')).length;
+  return { html: `<table class="xv-t" dir="${rtl ? 'rtl' : 'ltr'}"><colgroup>${colsHtml}</colgroup><thead class="xv-th">${rows.slice(0, nHead).join('')}</thead><tbody>${rows.slice(nHead).join('')}</tbody></table>`, maxR, maxC, ySplit, xSplit, data };
 }

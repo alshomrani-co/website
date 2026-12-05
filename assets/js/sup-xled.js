@@ -20,9 +20,10 @@ export async function vSheetX(host, ctx) {
   const { F, db, toast, loadClients, canUpload, onUpload, importFile, fallback } = ctx;
   host.innerHTML = `<div class="ld-box"><img class="ld-mark" src="assets/img/mark.png" alt=""><b>جارٍ فتح شيت الإكسل…</b><div class="ld-sk"><i></i><i></i><i></i></div></div>`;
   let T = null; try { T = await TP.loadTemplate(F, db); } catch (e) { console.warn(e); }
-  if (!T) { // لسه مفيش نسخة من شيت الشركة: الجدول البسيط + رفع الشيت
-    host.innerHTML = `<div class="card xs-note"><b>📊 لسه مفيش نسخة من شيت الإكسل بتاعكم على الموقع.</b><p class="hint">${canUpload ? 'ارفع الشيت مرة واحدة من «⬆ رفع ملف إكسل كامل» وهيفتح هنا بنفس شكله وألوانه. لحد كده تقدر تضيف عملاء من الجدول ده.' : 'اطلب من الإدارة يرفعوا الشيت مرة. لحد كده تقدر تضيف عملاء من الجدول ده.'}</p></div><div id="xsF"></div>`;
-    return fallback(host.querySelector('#xsF'));
+  if (!T) { // v17.1: لسه شيت الشركة ما اترفعش ⇒ زرار رفع واحد (مفيش جدول بسيط)
+    host.innerHTML = `<div class="card xs-up"><div class="xs-up-ic">📊</div><h2>شيت متابعة مراحل المشاريع</h2>${canUpload ? `<p class="hint">ارفع ملف الإكسل بتاعكم <b>مرة واحدة بس</b> — وبعدها هيفتح هنا كل مرة بنفس شكله وألوانه وتاباته، وتضيف وتعدّل فيه على طول.</p><label class="btn btn-red lg">⬆ ارفع شيت الإكسل (مرة واحدة)<input type="file" accept=".xlsx" hidden id="xsUp0"></label>` : '<p class="hint">الشيت لسه ما اترفعش على الموقع — لازم الإدارة ترفعه مرة واحدة الأول، وبعدها هيفتح هنا لكل الناس.</p>'}</div>`;
+    const u0 = host.querySelector('#xsUp0'); if (u0) u0.onchange = () => { const f = u0.files[0]; u0.value = ''; if (f) onUpload(f); };
+    return;
   }
   let clients = []; try { clients = await loadClients(true); } catch (e) { }
   let buf; try { const r = await TP.exportFromTemplate({ buf: T.buf, clients, X: X() }); buf = await r.blob.arrayBuffer(); } catch (e) { console.error(e); buf = T.buf; }
@@ -39,8 +40,10 @@ export async function vSheetX(host, ctx) {
     <div class="xs-w" id="xsW"></div>
     <div class="xs-tabs" id="xsTabs">${tabs.map(s => `<button data-i="${s.i}" class="${s.i === si ? 'on' : ''}">${esc(s.name)}</button>`).join('')}</div>
     <p class="hint xs-help">اضغط على الخانة واكتب على طول · Enter ينزل · Tab يروح للي بعدها · كليك يمين (أو ضغطة طويلة) للألوان · العميل الجديد في أول صف فاضي وبياخد رقم لوحده.</p>`;
+  host.insertAdjacentHTML('beforeend', '<button type="button" class="xs-fab" id="xsFab" disabled>💾 حفظ <b id="xsFabN" hidden></b></button>');
+  host.querySelector('#xsFab').onclick = () => host.querySelector('#xsSave').click();
   const W = host.querySelector('#xsW'), FX = host.querySelector('#xsFx');
-  let zoom = +(localStorage.getItem('sh.xsZoom') || (innerWidth < 700 ? .7 : .85)); const setZ = z => { zoom = Math.min(1.5, Math.max(.4, Math.round(z * 20) / 20)); W.style.setProperty('--xz', zoom); host.querySelector('#xsZ').textContent = Math.round(zoom * 100) + '%'; try { localStorage.setItem('sh.xsZoom', zoom); } catch (e) { } };
+  let zoom = +(localStorage.getItem('sh.xsZoom') || (innerWidth < 700 ? .6 : .85)); const setZ = z => { zoom = Math.min(1.5, Math.max(.4, Math.round(z * 20) / 20)); W.style.setProperty('--xz', zoom); host.querySelector('#xsZ').textContent = Math.round(zoom * 100) + '%'; try { localStorage.setItem('sh.xsZoom', zoom); } catch (e) { } if (R) { W.querySelectorAll('.stk').forEach(c => { c.classList.remove('stk'); c.style.top = ''; }); pinHead(); } };
   host.querySelector('.xs-zm').onclick = e => { const b = e.target.closest('[data-z]'); if (b) setZ(zoom + (+b.dataset.z) * .1); }; setZ(zoom);
   const PX = document.createElement('input'); PX.className = 'xs-px'; PX.setAttribute('aria-hidden', 'true'); PX.autocomplete = 'off'; host.appendChild(PX); let touch = false;
   PX.addEventListener('input', () => { if (editing || !sel || !PX.value) { PX.value = ''; return; } const v = PX.value; PX.value = ''; startEdit(sel, v); });
@@ -52,17 +55,27 @@ export async function vSheetX(host, ctx) {
   const nextNo = () => { const Y = sheetY(); let m = Math.max(0, ...usedIn(Y)); W.querySelectorAll('td[data-c="1"]').forEach(e => { const r = +e.dataset.r, n = +toEn(shown(r, 1)); if (n > 0 && n < 100000 && String(shown(r, 2)).trim()) m = Math.max(m, n); }); return m + 1; };
   const rowData = (r, from = 2) => { for (let c = from; c <= 37; c++) { const x = td(r, c); if (x && !x.classList.contains('fx') && String(shown(r, c)).trim()) return true; } return false; };
   const td = (r, c) => W.querySelector(`td[data-r="${r}"][data-c="${c}"]`);
-  const cnt = () => { const n = EDIT.size + CLR.size; host.querySelector('#xsN').textContent = n ? `(${n})` : ''; host.querySelector('#xsUndo').disabled = !UNDO.length; };
+  const cnt = () => { const n = EDIT.size + CLR.size; host.querySelector('#xsN').textContent = n ? `(${n})` : ''; host.querySelector('#xsUndo').disabled = !UNDO.length; const fb = host.querySelector('#xsFab'), fn = host.querySelector('#xsFabN'); fb.disabled = !n; fn.hidden = !n; fn.textContent = n; };
   const orig = (r, c) => { const cell = (R.data[r] || {})[c]; return cell ? cell : null; };
   const shown = (r, c) => { const k = key(r, c); if (EDIT.has(k)) return EDIT.get(k); const x = td(r, c); return x ? x.dataset.o ?? x.textContent : ''; };
   async function paint() {
     const S = await B.sheet(si); R = renderSheet(B, S, { extraRows: 40 }); W.innerHTML = R.html; W.scrollTop = 0;
+    pinHead();
     W.querySelectorAll('td[data-r]').forEach(x => { x.dataset.o = x.textContent; const k = key(+x.dataset.r, +x.dataset.c); if (EDIT.has(k)) { x.textContent = EDIT.get(k); x.classList.add('xs-ed'); } if (CLR.has(k)) { x.style.background = COL[CLR.get(k)] || '#fff'; x.classList.add('xs-ed'); } });
     host.querySelectorAll('#xsTabs button').forEach(b => b.classList.toggle('on', +b.dataset.i === si)); select(null); hits = []; }
+  // الجزء المتثبّت فوق: صف الحروف + صفوف رأس الجدول (من تحت لفوق) على قد ما ياخد ~40% من الشاشة — والعنوان الكبير بيطلع لفوق مع التمرير
+  function pinHead() {
+    const hd = W.querySelector('thead.xv-th'); if (!hd) return; const trs = [...hd.rows]; if (!trs.length) return;
+    const k0 = trs[0].getBoundingClientRect().height / (trs[0].offsetHeight || 1) || zoom || 1, H = tr => tr.getBoundingClientRect().height / k0, limit = W.getBoundingClientRect().height * .42 / k0;
+    const keep = new Set(); let h = H(trs[0]); for (let i = trs.length - 1; i >= 1; i--) { const rh = H(trs[i]); if (h + rh > limit && keep.size) break; keep.add(i); h += rh; }
+    let grew = true; while (grew) { grew = false; trs.forEach((tr, j) => { if (j === 0 || keep.has(j)) return; [...tr.cells].forEach(td => { if (td.rowSpan > 1) for (let k = j + 1; k < j + td.rowSpan; k++) if (keep.has(k)) { keep.add(j); grew = true; } }); }); }
+    let top = H(trs[0]) - .5; [...trs[0].cells].forEach(c => { c.classList.add('stk'); c.style.top = '0px'; });
+    trs.forEach((tr, i) => { if (!i || !keep.has(i)) return; [...tr.cells].forEach(c => { c.classList.add('stk'); c.style.top = top.toFixed(2) + 'px'; }); top += H(tr) - .5; });
+  }
   function select(x) {
     W.querySelectorAll('.xs-sel').forEach(e => e.classList.remove('xs-sel')); sel = x; if (!x) { host.querySelector('#xsRef').textContent = '—'; FX.value = ''; return; }
     x.classList.add('xs-sel'); if (!touch && !editing) PX.focus({ preventScroll: true }); const r = +x.dataset.r, c = +x.dataset.c; host.querySelector('#xsRef').textContent = colL(c) + r; FX.value = shown(r, c); FX.disabled = x.classList.contains('fx');
-    if (!x.classList.contains('frz')) { x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const wr = W.getBoundingClientRect(), xr = x.getBoundingClientRect(), lf = [...W.querySelectorAll('th.xv-rn.frz')].pop(), fzB = lf ? lf.getBoundingClientRect().bottom : wr.top + 24;
+    if (!x.classList.contains('stk')) { x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const wr = W.getBoundingClientRect(), xr = x.getBoundingClientRect(), stks = [...W.querySelectorAll('.stk')], fzB = stks.length ? Math.max(...stks.map(e => e.getBoundingClientRect().bottom)) : wr.top + 24;
       if (xr.top < fzB + 2) W.scrollTop -= (fzB + 2 - xr.top) / (zoom || 1) * (zoom || 1); }
   }
   function setVal(r, c, v, noUndo) {
@@ -152,7 +165,7 @@ export async function vSheetX(host, ctx) {
   host.querySelector('#xsDl').onclick = async () => { const blob = EDIT.size + CLR.size ? await build() : new Blob([buf]); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${fname()}-محدث-${new Date().toISOString().slice(0, 10)}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
   host.querySelector('#xsPdf').onclick = () => { stopEdit(true); select(null); const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(fr);
     const d = fr.contentDocument; d.open(); d.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${esc(B.sheets[si].name)}</title><style>@page{size:A3 landscape;margin:7mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Calibri,Arial,"IBM Plex Sans Arabic",sans-serif}
-      .xs-w .xv-t{border-collapse:collapse;table-layout:fixed;zoom:.62}.xs-w .xv-t td{border:1px solid #d4d4d4;padding:1px 4px;overflow:hidden;font-size:13.75px}.xv-hd,.xv-rn,col:first-child{display:none}.xs-w .xv-t td{position:static!important}${st.textContent}</style></head><body><div class="xs-w">${W.innerHTML.replace(/<th class="xv-rn[^>]*>[^<]*<\/th>/g, '').replace(/<tr class="xv-hd">.*?<\/tr>/, '').replace('<col style="width:40px">', '')}</div></body></html>`); d.close();
+      .xs-w .xv-t{border-collapse:collapse;table-layout:fixed;zoom:.62}.xs-w .xv-t td{border:1px solid #d4d4d4;padding:1px 4px;overflow:hidden;font-size:13.75px}.xv-hd,.xv-rn,col:first-child{display:none}.xs-w .xv-t td,.xs-w .xv-th{position:static!important}.xs-w .xv-th{box-shadow:none}${st.textContent}</style></head><body><div class="xs-w">${W.innerHTML.replace(/<th class="xv-rn[^>]*>[^<]*<\/th>/g, '').replace(/<tr class="xv-hd">.*?<\/tr>/, '').replace('<col style="width:40px">', '')}</div></body></html>`); d.close();
     setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 4000); }, 350); };
   const up = host.querySelector('#xsUp'); if (up) up.onchange = () => { const f = up.files[0]; up.value = ''; if (f) onUpload(f); };
   host.querySelector('#xsSave').onclick = async () => { if (!EDIT.size && !CLR.size) return toast('مفيش تعديلات لسه'); const b = host.querySelector('#xsSave'); b.disabled = true;

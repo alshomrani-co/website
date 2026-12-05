@@ -5,7 +5,7 @@ export const OWNER_UIDS = [OWNER_UID, ...((CFG.OWNER_UIDS || []).filter(Boolean)
 export const isOwnerUid = uid => !!uid && OWNER_UIDS.includes(uid);
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, indexedDBLocalPersistence, browserSessionPersistence, updatePassword, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, sendPasswordResetEmail, updateProfile, EmailAuthProvider, linkWithCredential, fetchSignInMethodsForEmail, reauthenticateWithCredential, reauthenticateWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { persistentLocalCache, persistentMultipleTabManager, initializeFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, Timestamp, increment, runTransaction, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { persistentLocalCache, persistentMultipleTabManager, initializeFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, Timestamp, increment, runTransaction, writeBatch, deleteField, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -32,8 +32,19 @@ export function toEmail(user) {
   let host = n; try { host = new URL('http://' + n + '.x').hostname.slice(0, -2); } catch (e) { }
   return 'u.' + host.replace(/^xn--/, '') + '@' + EMAIL_DOMAIN;
 }
+// v17.1: لو ذاكرة الجهاز (Safari/الآيفون) اتقفلت وطلّعت failed-precondition: نمسحها ونفتح الصفحة تاني مرة واحدة
+let healing = false;
+export async function fsHeal() {
+  if (healing) return; let n = 0; try { n = +sessionStorage.getItem('sh.fsHeal') || 0; } catch (e) { } if (n >= 1) return; healing = true;
+  try { sessionStorage.setItem('sh.fsHeal', String(n + 1)); } catch (e) { }
+  try { await terminate(db); } catch (e) { } try { await clearIndexedDbPersistence(db); } catch (e) { }
+  try { const L = indexedDB.databases ? await indexedDB.databases() : []; L.filter(d => /firestore/i.test(d.name || '')).forEach(d => { try { indexedDB.deleteDatabase(d.name); } catch (e) { } }); } catch (e) { }
+  setTimeout(() => location.reload(), 300);
+}
+const isCacheErr = e => { const c = String(e && e.code || ''), m = String(e && e.message || ''); return c.includes('failed-precondition') && !/index/i.test(m); };
 export function authMsg(e) {
   const c = e && e.code || '';
+  if (isCacheErr(e)) { fsHeal(); return 'بنصلّح ذاكرة الجهاز — الصفحة هتفتح تاني لوحدها…'; }
   if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-email')) return 'اسم المستخدم أو كلمة السر غير صحيحة';
   if (c.includes('too-many-requests')) return 'محاولات كثيرة، انتظر دقائق ثم حاول مرة أخرى';
   if (c.includes('network')) return 'لا يوجد اتصال بالإنترنت';
@@ -80,3 +91,5 @@ export async function ownerOf(uid) {
   if (!OWNER_UIDS.includes(uid)) return false;
   try { const o = await getDoc(doc(db, 'ownersOff', uid)); return !o.exists(); } catch (e) { return true; }
 }
+
+try { addEventListener('unhandledrejection', ev => { if (isCacheErr(ev.reason)) fsHeal(); }); } catch (e) { }

@@ -146,7 +146,7 @@ textarea.in{resize:vertical;line-height:1.7}
 .am-s{display:grid;grid-template-columns:1fr 1fr;gap:5mm 10mm;margin-top:auto;padding:5mm 0}
 .am-s>div{display:flex;gap:2mm;align-items:end}.am-s span{font-weight:800;white-space:nowrap}.am-s i{flex:1;border-bottom:1px dotted #555;height:6mm}
 .am-f{display:flex;justify-content:space-between;padding:3mm 14mm 6mm;font-size:8pt;color:#777;border-top:1px solid #eee}
-@media screen and (max-width:900px){.ps-page,.lh{zoom:.45}}
+@media screen and (max-width:900px){.lh{zoom:.45}}
 @media print{
   @page{size:A4 portrait;margin:0}
   @page land{size:A4 landscape;margin:0}
@@ -283,3 +283,11 @@ body.am-open .shell{margin-inline-end:46vw;transition:margin .3s}
 @media (max-width:900px){.am-panel{width:100%;top:auto;height:72vh;border-radius:18px 18px 0 0;transform:translateY(105%)!important}.am-panel.on{transform:none!important}body.am-open .shell{margin-inline-end:0}}
 .ps-t td.ln{display:table-cell;width:14%;border-bottom:1px solid #111}
 .ps-img{position:relative}.ps-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+/* v17.1: خانات الحدود بتلف السطر علشان رقم القطعة يبان كامل */
+textarea.bd-ta{width:100%;min-width:120px;resize:none;font:inherit;line-height:1.35;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#e4e0d8);background:var(--card,#fff);color:inherit;overflow:hidden;word-break:break-all;text-align:center}
+
+/* v17.1: تقرير المساحة بيصغر على قد الشاشة بنفس شكل الورقة، والطباعة A4 مظبوطة */
+.ps-fit{margin:16px auto;overflow:hidden;direction:ltr}.ps-fit .ps-page{transform-origin:0 0;margin:0}
+@media print{html{zoom:1!important}.ps-fit{width:auto!important;height:auto!important;overflow:visible!important;margin:0!important}.ps-fit .ps-page{transform:none!important}}
+.sv-pbar .btn-ok{background:#1f9d55;color:#fff;border:0}
+@media (max-width:700px){.sv-pbar{gap:6px;padding:8px 10px}.sv-pbar .btn{padding:8px 10px;font-size:12.5px}.sv-pbar #pst{width:100%;order:-1;margin:0;font-size:12px}}
