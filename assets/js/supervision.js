@@ -6,7 +6,6 @@ const { auth, db } = F;
 import * as SX from './sup-x.js';
 import * as CD from './sup-codes.js';
 import * as SXL from './sup-xl.js';
-import * as SXT from './sup-tpl.js';
 import * as DECO from './deco.js';
 import './uizoom.js';
 try { DECO.applyLite(); } catch (e) { }
@@ -117,6 +116,9 @@ async function vClient(no) {
   let c; try { const s = await F.getDoc(F.doc(db, 'clients', String(no))); if (!s.exists()) { frame(`${back('#search')}<p class="empty">العميل ده مش موجود.</p>`); return; } c = s.data(); } catch (e) { frame(`${back('#search')}<p class="empty">${esc(F.authMsg(e))}</p>`); return; }
   const phones = String(c.phones || '').split(/\s*\/\s*|\s+/).filter(x => x.replace(/\D/g, '').length >= 9);
   const st = Object.entries(c.stages || {});
+  const allStages = SXL.STAGE_COLS.flatMap(([, k]) => { const Ls = (c.licenses || []).length ? c.licenses : [{ no: '' }]; return Ls.map((l, i) => i === 0 ? k : `${k} (رخصة ${l.no})`); });
+  const nextStage = allStages.find(k => !(c.stages || {})[k]) || allStages[0];
+  st.sort((x, y) => { const i = allStages.indexOf(x[0]), j = allStages.indexOf(y[0]); return (i < 0 ? 999 : i) - (j < 0 ? 999 : j); });
   frame(`${back('#search', 'رجوع للبحث')}
   <div class="client-hero card"><span class="cno big yc">${esc(CD.label(c))}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p></div><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${esc(CD.repLabel(c, (c.reportsCount || 0) + 1))}</small></a></div>
   <div class="grid2"><div class="card"><h3>📋 البيانات</h3><dl class="kv">
@@ -125,34 +127,20 @@ async function vClient(no) {
     ${c.notes ? `<dt>ملاحظات</dt><dd>${esc(c.notes)}</dd>` : ''}<dt>المرجع في الإكسل</dt><dd>${(c.refs || []).length ? esc([...new Set((c.refs || []).map(r => { const m = /^(\d{4})(?:-[A-Z])?#(\d*)$/.exec(r); return m ? `شيت ${m[1]} · مشروع ${m[2] || '—'}` : r; }))].join('، ')) : 'اتضاف من الإشراف'}</dd>
     ${c.createdAt ? `<dt>اتضاف</dt><dd>${fmt(c.createdAt)} ${c.createdByName ? '— ' + esc(c.createdByName) : ''}</dd>` : ''}</dl>
     ${phones.length ? `<div class="ph">${phones.map(p => `<a class="btn btn-ghost sm" href="tel:${esc(p)}" dir="ltr">📞 ${esc(p)}</a><a class="btn btn-ok sm" target="_blank" rel="noopener" href="${waL(p)}">واتساب</a>`).join('')}</div>` : ''}</div>
-  <div class="card"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px">🏗 مراحل التنفيذ (رقم الطلب — تاريخ الرفع) <button type="button" class="btn btn-ghost sm" id="stEd">✏️ تعديل المراحل</button></h3><p class="hint st-lg">${Object.entries(SXT.STATUS).map(([k, v]) => `<span class="sc sc-${k}">${v[0]} ${v[1]}</span>`).join('')} <small>— اضغط على الدايرة جنب المرحلة تغيّر حالتها، وبتطلع بنفس اللون في الإكسل</small></p>
-    <table class="stg">${SXL.STAGE_COLS.flatMap(([, k]) => { const L = (c.licenses || []).length ? c.licenses : [{ no: '' }]; return L.map((l, i) => i === 0 ? k : `${k} (رخصة ${l.no})`); }).filter(k => (c.stages || {})[k] || (c.stageColors || {})[k] || !k.includes('(رخصة')).map(k => { const v = (c.stages || {})[k] || '', sc = (c.stageColors || {})[k] || ''; return `<tr class="${v ? '' : 'nov'}" data-row="${esc(k)}"><td>${esc(k)}</td><td dir="ltr" style="text-align:right" class="stv">${esc(v) || '—'}</td><td><button type="button" class="scb sc-${sc || 'n'}" data-k="${esc(k)}" title="${sc ? SXT.STATUS[sc][1] : 'من غير حالة'}">${sc ? SXT.STATUS[sc][0] : '⚪'}</button></td></tr>`; }).join('')}
-    ${st.filter(([k]) => !SXL.STAGE_COLS.some(([, b]) => k === b || k.startsWith(b + ' (رخصة'))).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td><td></td></tr>`).join('')}</table></div></div>
+  <div class="card"><h3>🏗 مراحل التنفيذ (أرقام الطلبات)</h3>${st.length ? `<table class="stg">${st.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : '<p class="empty" style="padding:10px">لسه مفيش مراحل مسجلة</p>'}
+    <form class="st-add" id="stAdd"><select id="stK" class="in">${allStages.map(k => `<option value="${esc(k)}" ${k === nextStage ? 'selected' : ''}>${esc(k)}${(c.stages || {})[k] ? ' ✓' : ''}</option>`).join('')}</select><input id="stN" class="in" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" autocomplete="off"><button class="btn btn-red sm">➕ إضافة</button></form></div></div>
   <h3 class="sec-t">التقارير <span class="chip" id="rc">…</span></h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
   try {
     // v16.7: كل تقارير العميل لأي حد معاه صلاحية الإشراف (التعديل للمالك بس)
     const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.where('clientNo', '==', c.no))); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.seq || 0) - (a.seq || 0) || ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0));
     $('#rc').textContent = L.length; $('#rl').innerHTML = L.length ? L.map(repRow).join('') : '<p class="empty">مفيش تقارير للعميل ده لسه — اضغط «تقرير جديد» فوق.</p>';
   } catch (e) { $('#rl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; }
-  // v16.8: إدخال رقم الطلب وتاريخ الرفع يدوي — بيتسجل في الشيت لما تنزّله
-  const PAIR = new Set(SXL.STAGE_COLS.filter(x => x[2] === 2).map(x => x[1]));
-  const baseKey = k => k.replace(/ \(رخصة [^)]*\)$/, '');
-  $('#stEd').onclick = async () => {
-    const tb = $('table.stg'); const on = !tb.classList.contains('edit');
-    if (on) { tb.classList.add('edit'); $('#stEd').textContent = '💾 حفظ المراحل';
-      $$('tr[data-row]', tb).forEach(tr => { const k = tr.dataset.row, v = (c.stages || {})[k] || '', [a, b] = SXL.splitPair(v), td = tr.querySelector('.stv');
-        td.innerHTML = `<input class="in stn" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" value="${esc(PAIR.has(baseKey(k)) ? a : v)}">${PAIR.has(baseKey(k)) ? `<input class="in std" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(b) ? b : '')}" title="تاريخ الرفع">` : ''}`; });
-      const f = $('tr[data-row] .stn', tb); if (f) f.focus(); return; }
-    const st = { ...(c.stages || {}) };
-    $$('tr[data-row]', tb).forEach(tr => { const k = tr.dataset.row, n = F.toEn(tr.querySelector('.stn').value).trim(), d = tr.querySelector('.std') ? tr.querySelector('.std').value : '';
-      const v = PAIR.has(baseKey(k)) ? [n, d].filter(Boolean).join(' — ') : n; if (v) st[k] = v; else delete st[k]; });
-    $('#stEd').disabled = true;
-    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stages: st, stagesBy: isOwner ? 'المالك' : (emp && emp.name) || '', stagesAt: F.serverTimestamp() }); dropCache(); toast('اتحفظت المراحل ✓ — هتطلع في الإكسل لما تنزّله'); vClient(c.no); }
-    catch (e) { toast(F.authMsg(e), 1); $('#stEd').disabled = false; }
-  };
-  $$('.scb').forEach(b => b.onclick = async () => { const k = b.dataset.k, order = ['', 'y', 'b', 'r', 'o'], cur = (c.stageColors || {})[k] || '', nx = order[(order.indexOf(cur) + 1) % order.length];
-    const sc = { ...(c.stageColors || {}) }; if (nx) sc[k] = nx; else delete sc[k]; b.disabled = true;
-    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stageColors: sc }); c.stageColors = sc; b.className = 'scb sc-' + (nx || 'n'); b.textContent = nx ? SXT.STATUS[nx][0] : '⚪'; b.title = nx ? SXT.STATUS[nx][1] : 'من غير حالة'; dropCache(); toast(nx ? SXT.STATUS[nx][1] : 'اتشالت الحالة'); } catch (e) { toast(F.authMsg(e), 1); } b.disabled = false; });
+  // v16.8: إضافة رقم طلب لمرحلة — بيتسجل في الشيت لما تنزّله
+  $('#stAdd').onsubmit = async e => { e.preventDefault(); const k = $('#stK').value, n = F.toEn($('#stN').value).replace(/\s/g, ''); if (!n) { $('#stN').focus(); return toast('اكتب رقم الطلب', 1); }
+    const old = (c.stages || {})[k]; if (old && !confirm(`«${k}» عليها رقم ${old}\nتستبدله بـ ${n}؟`)) return;
+    const st = { ...(c.stages || {}), [k]: n }; const b = $('#stAdd button'); b.disabled = true;
+    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stages: st, stagesBy: isOwner ? 'المالك' : (emp && emp.name) || '', stagesAt: F.serverTimestamp() }); dropCache(); toast('اتضاف رقم الطلب ✓'); vClient(c.no); }
+    catch (x) { toast(F.authMsg(x), 1); b.disabled = false; } };
   const ec = $('#edCode'); if (ec) ec.onclick = async () => {
     const v = prompt('الرقم الجديد (السنة/الرقم) — مثلاً 2026/55', CD.primary(c) || `${CD.nowYear()}/`); if (v == null) return; const q = CD.parseNo(v);
     if (!q || !q.y || q.n == null) return toast('اكتبه كده: 2026/55', 1); const k = `${q.y}/${q.n}`;

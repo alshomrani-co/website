@@ -684,3 +684,4 @@ label.btn{cursor:pointer}
 .st-lg .sc{border-radius:20px;padding:2px 9px;font-weight:700;color:#16171A}.sc-y{background:#FFFF0099}.st-lg .sc-b{background:#0070C0;color:#fff}.st-lg .sc-r{background:#FF0000;color:#fff}.st-lg .sc-o{background:#FFC000}
 .xl-done{display:grid;gap:12px}.xl-done>b{font-size:18px;color:#1f9d55}
 .stg.edit .stv{display:flex;gap:6px;justify-content:flex-end}.stg.edit .stv .in{padding:6px 8px;min-height:0;font-size:13px}.stg.edit .stn{width:110px}.stg.edit .std{width:140px}
+.st-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}.st-add select{flex:1 1 200px;min-width:0}.st-add .in{flex:0 1 150px}
