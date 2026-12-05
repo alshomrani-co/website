@@ -237,23 +237,30 @@ service cloud.firestore {
       allow read, write: if hasMod('arch');
     }
 
+    // v16.7: أي حد معاه صلاحية الإشراف يشوف كل التقارير. المهندس يعدّل تقريره وهو مسودة بس (قبل «إرسال نهائي»)، وبعدها التعديل للمالك بس
+    function repDraft(rid) {
+      return !exists(/databases/$(database)/documents/reports/$(rid))
+        || get(/databases/$(database)/documents/reports/$(rid)).data.get('draft', false) == true;
+    }
     match /reports/{id} {
-      allow read: if hasMod('reports') || (signedIn() && resource.data.by == request.auth.uid)
-        || (hasMod('report') && resource.data.get('clientNo', null) != null)
+      allow read: if hasMod('reports') || hasMod('report') || (signedIn() && resource.data.by == request.auth.uid)
         || myClient(resource.data.get('clientNo', null));
-      allow create: if hasMod('report') && request.resource.data.by == request.auth.uid;
+      allow create: if hasMod('report') && request.resource.data.by == request.auth.uid
+        && (isOwner() || request.resource.data.get('draft', false) == true);
       allow update: if isOwner() || (hasMod('report') && resource.data.by == request.auth.uid
-                                     && request.resource.data.by == request.auth.uid);
+                                     && request.resource.data.by == request.auth.uid
+                                     && resource.data.get('draft', false) == true);
       allow delete: if isOwner();
     }
     match /rmedia/{id} {
-      allow read: if hasMod('reports') || (signedIn() && resource.data.by == request.auth.uid)
+      allow read: if hasMod('reports') || hasMod('report') || (signedIn() && resource.data.by == request.auth.uid)
         || myClient(get(/databases/$(database)/documents/reports/$(resource.data.rid)).data.get('clientNo', null));
       allow create: if isOwner() || (hasMod('report') && request.resource.data.by == request.auth.uid
-        && request.resource.data.src is string && request.resource.data.src.size() < 1000000);
+        && request.resource.data.src is string && request.resource.data.src.size() < 1000000
+        && repDraft(request.resource.data.rid));
       allow update: if isOwner() || (hasMod('report') && resource.data.by == request.auth.uid
-        && request.resource.data.by == request.auth.uid);
-      allow delete: if isOwner() || (signedIn() && resource.data.by == request.auth.uid);
+        && request.resource.data.by == request.auth.uid && repDraft(resource.data.rid));
+      allow delete: if isOwner() || (signedIn() && resource.data.by == request.auth.uid && repDraft(resource.data.rid));
     }
 
     match /stats/{day} {

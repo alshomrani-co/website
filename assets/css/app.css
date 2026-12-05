@@ -662,3 +662,17 @@ html[data-theme=dark] .st-live{background:linear-gradient(90deg,#123322,var(--ca
 .st-ch{direction:rtl}
 @media (max-width:760px){.st-tabs{width:auto}.st-tabs button{flex:1;padding:8px 8px;font-size:12.5px}}
 .savebar.on~.pv-open,body:has(.savebar.on) .pv-open{bottom:86px}
+/* ===== v16.7: الإشراف — رقم السنة/المشروع + الإكسل ===== */
+.cno.yc{min-width:74px;font-size:13.5px;letter-spacing:.2px;white-space:nowrap}
+.cno.big.yc{min-width:110px;font-size:21px}
+.dupw{font-style:normal;font-size:11px;font-weight:700;color:#9a6b00;background:#fff3d6;border-radius:20px;padding:1px 8px;white-space:nowrap}
+.li .alt{font-weight:500;color:var(--mut);font-size:11.5px}
+label.btn{cursor:pointer}
+.xl-ov{position:fixed;inset:0;z-index:300;background:rgba(10,11,14,.55);display:grid;place-items:center;padding:16px;backdrop-filter:blur(3px)}
+.xl-box{width:min(640px,100%);max-height:86vh;overflow:auto;display:grid;gap:12px}
+.xl-box h3{margin:0;font-size:18px}.xl-box .hint{color:var(--mut);font-size:13px;margin:0}
+.xl-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.xl-sum div{background:var(--paper,#f6f3ee);border-radius:14px;padding:12px;text-align:center}
+.xl-sum b{display:block;font:800 26px Inter,sans-serif}.xl-sum span{font-size:12.5px;color:var(--mut);font-weight:700}
+.xl-box details{background:var(--paper,#f6f3ee);border-radius:12px;padding:10px 12px}.xl-box summary{cursor:pointer;font-weight:800}
+.xl-box ul{margin:8px 0 0;padding-inline-start:18px;display:grid;gap:4px;font-size:13px;max-height:240px;overflow:auto}
+.xl-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}

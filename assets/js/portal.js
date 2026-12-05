@@ -304,21 +304,21 @@ function renderChatSheet() {
 let reports = [];
 function viewReports() {
   if (!can('reports') && !can('report')) return viewHome();
-  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><a class="back glass-back" href="#">→ رجوع</a><h1>أرشيف تقارير الإشراف</h1><p>${can('reports') ? 'كل التقارير المحفوظة' : 'تقاريرك المحفوظة'}</p></div>${can('report') ? '<a class="btn btn-red" href="report/">+ تقرير جديد</a>' : ''}</div>
+  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><a class="back glass-back" href="#">→ رجوع</a><h1>أرشيف تقارير الإشراف</h1><p>كل التقارير المحفوظة — التعديل للمالك بس</p></div>${can('report') ? '<a class="btn btn-red" href="report/">+ تقرير جديد</a>' : ''}</div>
     <div class="toolbar"><input id="q" placeholder="بحث باسم المشروع أو رقم الطلب أو المهندس" style="flex:1;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line)"></div><div class="list" id="rl"><p class="empty">جارٍ التحميل…</p></div></main>`;
   $('#lo').onclick = logout;
   $('#q').oninput = paintReports; loadReports();
 }
 async function loadReports() {
   try {
-    const qy = can('reports') ? F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc'), F.limit(300)) : F.query(F.collection(db, 'reports'), F.where('by', '==', me.uid));
+    const qy = F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc'), F.limit(300)); // v16.7: الإشراف كله يشوف كل التقارير
     const s = await F.getDocs(qy); reports = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0)); paintReports();
   } catch (e) { const el = $('#rl'); if (el) el.innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; }
 }
 const DEC = { approved: ['معتمد', 'ok'], conditional: ['معتمد بشروط', 'warn'], rejected: ['مرفوض', 'red'] };
 function paintReports() {
   const el = $('#rl'); if (!el) return; const q = $('#q').value.trim();
-  const L = reports.filter(r => !q || ((r.project || '') + (r.irNo || '') + (r.byName || '') + (r.type || '')).includes(q));
+  const L = reports.filter(r => !q || ((r.project || '') + (r.irNo || '') + (r.clientName || '') + (r.byName || '') + (r.type || '')).includes(q));
   el.innerHTML = L.length ? L.map(r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"><div class="main"><b>${esc(r.project || 'بدون اسم')} <span style="display:inline;color:var(--mut);font-weight:600">· ${esc(r.irNo || '')}</span></b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${r.at && r.at.toDate ? r.at.toDate().toLocaleDateString('ar-SA') : ''}</span></div>${r.decision && DEC[r.decision] ? `<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`).join('') : '<p class="empty">مفيش تقارير لسه</p>';
 }
 

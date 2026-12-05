@@ -4,6 +4,8 @@ import * as F from './fb.js';
 import { xlsx } from './xlsx-lite.js';
 const { auth, db } = F;
 import * as SX from './sup-x.js';
+import * as CD from './sup-codes.js';
+import * as SXL from './sup-xl.js';
 import * as DECO from './deco.js';
 import './uizoom.js';
 try { DECO.applyLite(); } catch (e) { }
@@ -41,32 +43,50 @@ async function loadClients(force) {
   if (!force) { try { const c = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (c && c.list && c.list.length) { clients = c.list; if (Date.now() - c.t > 60e3) fetchClients().then(L => { clients = L; const q = document.getElementById('qName'); if (q) q.dispatchEvent(new Event('input')); }).catch(() => { }); return clients; } } catch (e) { } }
   clients = await fetchClients(); return clients;
 }
+const setDup = L => { DUP = CD.dupMap(L || []); return L; };
+// مرة واحدة (المالك أو الإدارة): يثبّت رقم السنة/المشروع لكل عميل ويدي رقم للي مالهمش رقم في الشيت
+async function ensureCodes(L) {
+  if (!(isOwner || seeAll())) return false;
+  const need = L.filter(c => !Array.isArray(c.codes)); if (!need.length) return false;
+  const mx = {}; const bump = y => (mx[y] = (mx[y] ?? CD.maxInYear(L, y)) + 1);
+  const upd = need.map(c => { let codes = CD.refCodes(c); if (!codes.length) codes = [`${CD.yearOf(c)}/${bump(CD.yearOf(c))}`]; c.codes = codes; c.year = +codes[codes.length - 1].split('/')[0]; return c; });
+  try {
+    for (let i = 0; i < upd.length; i += 400) { const wb = F.writeBatch(db); upd.slice(i, i + 400).forEach(c => wb.update(F.doc(db, 'clients', String(c.no)), { codes: c.codes, year: c.year })); await wb.commit(); }
+    const ys = {}; [...new Set(L.flatMap(c => CD.codesOf(c).map(k => +k.split('/')[0])))].forEach(y => ys['y' + y] = CD.maxInYear(L, y));
+    await F.setDoc(F.doc(db, 'meta', 'counters'), ys, { merge: true });
+    try { localStorage.removeItem(CKEY); } catch (e) { } return true;
+  } catch (e) { console.warn('codes', e); return false; }
+}
 const LOADING = (txt = 'جارٍ تحميل بيانات العملاء…') => `<div class="ld-box"><img class="ld-mark" src="assets/img/mark.png" alt=""><b>${txt}</b><div class="ld-sk"><i></i><i></i><i></i></div><small class="ld-slow" hidden>أول مرة على الجهاز ده بتاخد وقت أطول شوية…</small></div>`;
 setInterval(() => { document.querySelectorAll('.ld-box:not([data-t])').forEach(b => { b.dataset.t = Date.now(); setTimeout(() => { const sl = b.querySelector('.ld-slow'); if (sl && document.body.contains(b)) sl.hidden = false; }, 4000); }); }, 300);
 const dropCache = () => { clients = null; try { sessionStorage.removeItem('sh.clients'); localStorage.removeItem(CKEY); } catch (e) { } };
+let DUP = {};
 function match(c, qNo, qName, qDoc) {
-  if (qNo && !(String(c.no) === qNo || String(c.no).startsWith(qNo) || (c.refs || []).some(r => r.split('#')[1] === qNo))) return false;
+  if (qNo && !CD.matchNo(c, qNo)) return false;
   if (qName) { const n = norm(c.name); if (!qName.split(' ').every(w => n.includes(w))) return false; }
   if (qDoc) { const all = [...(c.licenses || []).map(l => l.no), c.service, c.superReq, ...Object.values(c.stages || {})].map(x => F.toEn(String(x || ''))); if (!all.some(x => x.includes(qDoc))) return false; }
   return true;
 }
-const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno">${c.no}</span><div class="main"><b>${esc(c.name)}</b><span>${esc([c.type, c.district, (c.licenses || []).length ? 'رخصة ' + c.licenses.map(l => l.no).join('، ') : ''].filter(Boolean).join(' · '))}</span></div>${c.reportsCount ? `<span class="chip">${c.reportsCount} تقرير</span>` : ''}</a>`;
+const isDup = c => CD.codesOf(c).some(k => (DUP[k] || []).length > 1);
+const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno yc">${esc(CD.label(c))}</span><div class="main"><b>${esc(c.name)}${isDup(c) ? ' <em class="dupw" title="الرقم ده متكرر لأكتر من عميل في الشيت">⚠️ رقم مكرر</em>' : ''}${CD.codesOf(c).length > 1 ? ` <small class="alt">(${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''}</b><span>${esc([c.type, c.district, (c.licenses || []).length ? 'رخصة ' + c.licenses.map(l => l.no).join('، ') : ''].filter(Boolean).join(' · '))}</span></div>${c.reportsCount ? `<span class="chip">${c.reportsCount} تقرير</span>` : ''}</a>`;
 
 /* ---------- الصفحة الأولى ---------- */
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
-  <div class="row-acts"><a class="btn btn-ghost" href="#add">➕ عميل جديد</a>${seeAll() ? '<button class="btn btn-ghost" id="xl">⬇ تنزيل Excel بآخر وضع</button>' : ''}${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
+  <div class="row-acts"><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner || seeAll() ? '<label class="btn btn-ghost" id="xlIn">⬆ استيراد من الإكسل<input type="file" accept=".xlsx" hidden></label>' : ''}${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
   <h3 class="sec-t">آخر التقارير</h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
   const xl = $('#xl'); if (xl) xl.onclick = exportExcel;
+  const xi = $('#xlIn input'); if (xi) xi.onchange = () => { const f = xi.files[0]; xi.value = ''; if (f) importExcel(f); };
   SX.homeExtras($('main.shell'), toast);
   try {
-    const cl = await loadClients();
+    const cl = setDup(await loadClients());
+    if (cl.length && await ensureCodes(cl)) { setDup(clients = await fetchClients()); }
     if (isOwner && !cl.length) { const b = $('#seed'); b.hidden = false; b.onclick = seedClients; toast('قاعدة العملاء فاضية — اضغط «تحميل عملاء الإكسل»'); }
   } catch (e) { toast(F.authMsg(e), 1); }
   try {
-    const q = seeAll() ? F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc'), F.limit(15)) : F.query(F.collection(db, 'reports'), F.where('by', '==', me.uid));
-    const s = await F.getDocs(q); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0)).slice(0, 15);
+    // v16.7: أي حد معاه صلاحية الإشراف يشوف آخر تقارير الكل
+    const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc'), F.limit(15))); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0)).slice(0, 15);
     $('#rl').innerHTML = L.length ? L.map(repRow).join('') : '<p class="empty">لسه مفيش تقارير</p>';
   } catch (e) { $('#rl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; }
 }
@@ -75,15 +95,16 @@ const repRow = r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"
 /* ---------- البحث (٣ خانات مستقلة) ---------- */
 async function vSearch(forNew) {
   frame(`${back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><a class="btn btn-red" href="#add">➕ عميل جديد</a></div>
-  <div class="s3 card"><div class="fld"><label>١. رقم العميل / المشروع</label><input id="qNo" inputmode="numeric" dir="ltr" placeholder="مثلاً 245" autocomplete="off"></div>
+  <div class="s3 card"><div class="fld"><label>١. رقم العميل (السنة/الرقم)</label><input id="qNo" inputmode="text" dir="ltr" placeholder="مثلاً 2026/55 أو 55" autocomplete="off"></div>
   <div class="fld"><label>٢. الاسم (أو جزء منه)</label><input id="qName" placeholder="مثلاً الصانع" autocomplete="off"></div>
   <div class="fld"><label>٣. رقم الرخصة أو الوثيقة</label><input id="qDoc" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة / الخدمة / الطلب" autocomplete="off"></div></div>
   <p class="count" id="cnt"></p><div class="list" id="res">${LOADING()}</div>`);
-  let cl; try { cl = await loadClients(); } catch (e) { $('#res').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  let cl; try { cl = setDup(await loadClients()); } catch (e) { $('#res').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
   const run = () => {
-    const qNo = F.toEn($('#qNo').value).replace(/\D/g, ''), qName = norm($('#qName').value), qDoc = F.toEn($('#qDoc').value).replace(/\s/g, '');
-    const any = qNo || qName || qDoc; const L = any ? cl.filter(c => match(c, qNo, qName, qDoc)).sort((a, b) => (qNo ? (String(b.no) === qNo) - (String(a.no) === qNo) || String(a.no).length - String(b.no).length : 0) || a.no - b.no) : cl.slice(-30).reverse();
-    $('#cnt').textContent = any ? `${L.length} نتيجة` : `${cl.length} عميل — دول آخر المضافين`;
+    const qNo = CD.parseNo(F.toEn($('#qNo').value)), qName = norm($('#qName').value), qDoc = F.toEn($('#qDoc').value).replace(/\s/g, '');
+    const any = qNo || qName || qDoc; const L = any ? cl.filter(c => match(c, qNo, qName, qDoc)).sort((a, b) => CD.rankNo(a, qNo) - CD.rankNo(b, qNo) || CD.yearOf(b) - CD.yearOf(a) || (+String(CD.primary(a)).split('/')[1] || 1e9) - (+String(CD.primary(b)).split('/')[1] || 1e9) || a.no - b.no) : cl.slice(-30).reverse();
+    const yc = y => cl.filter(c => CD.yearOf(c) === y).length;
+    $('#cnt').textContent = any ? `${L.length} نتيجة${qNo && qNo.y ? ' في سنة ' + qNo.y : ''}` : `${cl.length} عميل (2025: ${yc(2025)} · 2026: ${yc(2026)}) — دول آخر المضافين`;
     $('#res').innerHTML = L.length ? L.slice(0, 80).map(c => forNew ? cRow(c).replace(`href="#c/${c.no}"`, `href="report/?client=${c.no}"`) : cRow(c)).join('') : `<p class="empty">مفيش عميل بالبيانات دي. <a href="#add" style="color:var(--red);font-weight:800">أضف عميل جديد</a></p>`;
   };
   ['qNo', 'qName', 'qDoc'].forEach(id => $('#' + id).oninput = run); run(); $('#qNo').focus();
@@ -96,45 +117,54 @@ async function vClient(no) {
   const phones = String(c.phones || '').split(/\s*\/\s*|\s+/).filter(x => x.replace(/\D/g, '').length >= 9);
   const st = Object.entries(c.stages || {});
   frame(`${back('#search', 'رجوع للبحث')}
-  <div class="client-hero card"><span class="cno big">${c.no}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p></div><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${irNo(c.no, (c.reportsCount || 0) + 1)}</small></a></div>
+  <div class="client-hero card"><span class="cno big yc">${esc(CD.label(c))}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p></div><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${esc(CD.repLabel(c, (c.reportsCount || 0) + 1))}</small></a></div>
   <div class="grid2"><div class="card"><h3>📋 البيانات</h3><dl class="kv">
-    <dt>رقم العميل</dt><dd>${c.no}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}
+    <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}
     ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
-    ${c.notes ? `<dt>ملاحظات</dt><dd>${esc(c.notes)}</dd>` : ''}<dt>المرجع في الإكسل</dt><dd>${esc((c.refs || []).join('، ') || 'عميل جديد')}</dd>
+    ${c.notes ? `<dt>ملاحظات</dt><dd>${esc(c.notes)}</dd>` : ''}<dt>المرجع في الإكسل</dt><dd>${(c.refs || []).length ? esc([...new Set((c.refs || []).map(r => { const m = /^(\d{4})(?:-[A-Z])?#(\d*)$/.exec(r); return m ? `شيت ${m[1]} · مشروع ${m[2] || '—'}` : r; }))].join('، ')) : 'اتضاف من الإشراف'}</dd>
     ${c.createdAt ? `<dt>اتضاف</dt><dd>${fmt(c.createdAt)} ${c.createdByName ? '— ' + esc(c.createdByName) : ''}</dd>` : ''}</dl>
     ${phones.length ? `<div class="ph">${phones.map(p => `<a class="btn btn-ghost sm" href="tel:${esc(p)}" dir="ltr">📞 ${esc(p)}</a><a class="btn btn-ok sm" target="_blank" rel="noopener" href="${waL(p)}">واتساب</a>`).join('')}</div>` : ''}</div>
   <div class="card"><h3>🏗 مراحل التنفيذ (أرقام الطلبات)</h3>${st.length ? `<table class="stg">${st.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : '<p class="empty" style="padding:10px">لسه مفيش مراحل مسجلة</p>'}</div></div>
   <h3 class="sec-t">التقارير <span class="chip" id="rc">…</span></h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
   try {
-    const q = seeAll() ? F.query(F.collection(db, 'reports'), F.where('clientNo', '==', c.no)) : F.query(F.collection(db, 'reports'), F.where('clientNo', '==', c.no), F.where('by', '==', me.uid));
-    const s = await F.getDocs(q); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.seq || 0) - (a.seq || 0) || ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0));
+    // v16.7: كل تقارير العميل لأي حد معاه صلاحية الإشراف (التعديل للمالك بس)
+    const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.where('clientNo', '==', c.no))); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.seq || 0) - (a.seq || 0) || ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0));
     $('#rc').textContent = L.length; $('#rl').innerHTML = L.length ? L.map(repRow).join('') : '<p class="empty">مفيش تقارير للعميل ده لسه — اضغط «تقرير جديد» فوق.</p>';
   } catch (e) { $('#rl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; }
+  const ec = $('#edCode'); if (ec) ec.onclick = async () => {
+    const v = prompt('الرقم الجديد (السنة/الرقم) — مثلاً 2026/55', CD.primary(c) || `${CD.nowYear()}/`); if (v == null) return; const q = CD.parseNo(v);
+    if (!q || !q.y || q.n == null) return toast('اكتبه كده: 2026/55', 1); const k = `${q.y}/${q.n}`;
+    try { const L = await loadClients(true); const o = L.find(x => x.no !== c.no && CD.codesOf(x).includes(k)); if (o && !confirm(`الرقم ${k} مستخدم لـ «${o.name}». تكمّل برضه؟`)) return;
+      const codes = [...CD.codesOf(c).filter(x => x !== CD.primary(c)), k]; await F.updateDoc(F.doc(db, 'clients', String(c.no)), { codes, year: q.y }); dropCache(); toast('اتغيّر الرقم ✓'); vClient(c.no); } catch (e) { toast(F.authMsg(e), 1); } };
   SX.clientExtras($('main.shell'), c, { me, isOwner, emp, toast });
 }
 
 /* ---------- عميل جديد (رقم مسلسل) ---------- */
 function vAdd() {
-  frame(`${back('#search')}<div class="hello"><div><h1>➕ عميل جديد</h1><p>بياخد رقم مسلسل بعد آخر عميل على طول.</p></div></div>
+  frame(`${back('#search')}<div class="hello"><div><h1>➕ عميل جديد</h1><p>بياخد رقم السنة الحالية بعد آخر عميل فيها (زي <b dir="ltr" id="nxt">…</b>).</p></div></div>
   <form class="card form" id="af" style="display:grid;gap:14px;max-width:720px">
     <div class="fld"><label>اسم العميل / المشروع *</label><input id="aName" maxlength="120" required></div>
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="aPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div><div class="fld"><label>الحي</label><input id="aDist"></div></div>
     <div class="row2"><div class="fld"><label>نوع المشروع</label><select id="aType"><option>فيلا سكنية</option><option>دوبلكس</option><option>فلل متلاصقة</option><option>عمارة سكنية</option><option>مجمع تجاري سكني</option><option>مبنى تجاري</option><option>استراحة</option><option>أخرى</option></select></div><div class="fld"><label>رقم الرخصة</label><input id="aLic" inputmode="numeric" dir="ltr"></div></div>
     <div class="fld"><label>ملاحظات</label><textarea id="aNotes" rows="3"></textarea></div>
     <button class="btn btn-red" id="aGo">حفظ العميل</button><p class="err" id="aErr"></p></form>`);
+  loadClients().then(L => { const y = CD.nowYear(); $('#nxt').textContent = `${y}/${CD.maxInYear(L, y) + 1}`; }).catch(() => { });
   $('#af').onsubmit = async e => {
     e.preventDefault(); const name = $('#aName').value.trim(); if (name.length < 2) return $('#aErr').textContent = 'اكتب اسم العميل';
     const ph = F.toEn($('#aPhone').value).replace(/\D/g, ''), lic = F.toEn($('#aLic').value).replace(/\s/g, '');
-    try { const cl = await loadClients(true); const dup = cl.find(c => (lic && (c.licenses || []).some(l => l.no === lic)) || norm(c.name) === norm(name)); if (dup && !confirm(`في عميل مسجّل بنفس ${lic && (dup.licenses || []).some(l => l.no === lic) ? 'رقم الرخصة' : 'الاسم'}: رقم ${dup.no} — ${dup.name}\nتضيف عميل جديد برضه؟`)) { location.hash = '#c/' + dup.no; return; } } catch (x) { }
+    try { const cl = await loadClients(true); const dup = cl.find(c => (lic && (c.licenses || []).some(l => l.no === lic)) || norm(c.name) === norm(name)); if (dup && !confirm(`في عميل مسجّل بنفس ${lic && (dup.licenses || []).some(l => l.no === lic) ? 'رقم الرخصة' : 'الاسم'}: رقم ${CD.label(dup)} — ${dup.name}\nتضيف عميل جديد برضه؟`)) { location.hash = '#c/' + dup.no; return; } } catch (x) { }
     $('#aGo').disabled = true; $('#aGo').textContent = 'جارٍ الحفظ…';
     try {
-      const no = await F.runTransaction(db, async tx => {
-        const mref = F.doc(db, 'meta', 'counters'); const m = await tx.get(mref); const n = ((m.exists() && m.data().clientNo) || 0) + 1;
-        const c = { no: n, name, type: $('#aType').value, district: $('#aDist').value.trim(), licenses: lic ? [{ no: lic, date: '' }] : [], service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
-        c.search = [n, norm(name), lic].join(' ');
-        tx.set(mref, { clientNo: n }, { merge: true }); tx.set(F.doc(db, 'clients', String(n)), c); return n;
+      let L0 = []; try { L0 = await loadClients(true); } catch (x) { }
+      const Y = CD.nowYear();
+      const [no, code] = await F.runTransaction(db, async tx => {
+        const mref = F.doc(db, 'meta', 'counters'); const m = await tx.get(mref); const md = m.exists() ? m.data() : {}; const n = (md.clientNo || 0) + 1;
+        const yn = Math.max(md['y' + Y] || 0, CD.maxInYear(L0, Y)) + 1, code = `${Y}/${yn}`;
+        const c = { no: n, codes: [code], year: Y, name, type: $('#aType').value, district: $('#aDist').value.trim(), licenses: lic ? [{ no: lic, date: '' }] : [], service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
+        c.search = [n, code, norm(name), lic].join(' ');
+        tx.set(mref, { clientNo: n, ['y' + Y]: yn }, { merge: true }); tx.set(F.doc(db, 'clients', String(n)), c); return [n, code];
       });
-      dropCache(); toast('اتضاف العميل رقم ' + no + ' ✓'); location.hash = '#c/' + no;
+      dropCache(); toast('اتضاف العميل رقم ' + code + ' ✓'); location.hash = '#c/' + no;
     } catch (x) { $('#aErr').textContent = F.authMsg(x); $('#aGo').disabled = false; $('#aGo').textContent = 'حفظ العميل'; }
   };
 }
@@ -153,21 +183,15 @@ async function seedClients() {
   } catch (e) { toast(F.authMsg(e), 1); b.disabled = false; b.textContent = '⬆ تحميل عملاء الإكسل'; }
 }
 
-/* ---------- تصدير Excel ---------- */
+/* ---------- v16.7: شيت الإكسل بنفس شكل شيت الشركة (ورقة لكل سنة) ---------- */
 async function exportExcel() {
-  const b = $('#xl'); b.disabled = true; b.textContent = 'جارٍ التجهيز…';
-  try {
-    const cl = await loadClients(true); const rs = (await F.getDocs(F.collection(db, 'reports'))).docs.map(d => ({ id: d.id, ...d.data() }));
-    const stageKeys = [...new Set(cl.flatMap(c => Object.keys(c.stages || {})).filter(k => !k.includes('(رخصة')))];
-    const rows1 = [['رقم العميل', 'الاسم', 'نوع المشروع', 'الحي', 'أرقام الرخص', 'تاريخ الرخصة', 'رقم الخدمة', 'سنة الخدمة', ...stageKeys, 'ملاحظات', 'شهادة الإشغال', 'أرقام التواصل', 'عدد التقارير', 'آخر تقرير', 'المرجع في الإكسل القديم']];
-    cl.forEach(c => { const mine = rs.filter(r => r.clientNo === c.no).sort((a, b) => (b.seq || 0) - (a.seq || 0)); rows1.push([c.no, c.name, c.type, c.district, (c.licenses || []).map(l => l.no).join(' / '), (c.licenses || []).map(l => l.date).filter(Boolean).join(' / '), c.service, c.serviceYear, ...stageKeys.map(k => (c.stages || {})[k] || ''), c.notes, c.occupancy, c.phones, mine.length, mine[0] ? mine[0].irNo + ' — ' + fmt(mine[0].at) : '', (c.refs || []).join(' ، ')]); });
-    const rows2 = [['رقم التقرير', 'رقم العميل', 'العميل', 'نوع الاستلام', 'القرار', 'المهندس', 'تاريخ الإنشاء', 'آخر تعديل']];
-    rs.sort((a, b) => (a.clientNo || 0) - (b.clientNo || 0) || (a.seq || 0) - (b.seq || 0)).forEach(r => rows2.push([r.irNo || '', r.clientNo || '', r.clientName || r.project || '', r.type || '', r.decision && DEC[r.decision] ? DEC[r.decision][0] : '', r.byName || '', fmt(r.at), fmt(r.upd)]));
-    const blob = xlsx([{ name: 'العملاء', rows: rows1 }, { name: 'التقارير', rows: rows2 }]);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `عملاء-الشمراني-${new Date().toISOString().slice(0, 10)}.xlsx`; a.click();
-    toast('اتنزّل الملف ✓');
-  } catch (e) { toast(F.authMsg(e), 1); }
-  b.disabled = false; b.textContent = '⬇ تنزيل Excel بآخر وضع';
+  const b = $('#xl'); b.disabled = true; const t0 = b.textContent; b.textContent = 'جارٍ التجهيز…';
+  try { const cl = await loadClients(true); await SXL.exportSheet(cl); toast('اتنزّل الشيت ✓'); } catch (e) { console.error(e); toast(F.authMsg(e), 1); }
+  b.disabled = false; b.textContent = t0;
+}
+async function importExcel(file) {
+  const L = await loadClients(true);
+  SXL.importSheet(file, L, { F, db, toast, me, byName: isOwner ? 'المالك' : (emp && emp.name) || '', done: () => { dropCache(); vHome(); } });
 }
 
 /* ---------- router ---------- */
