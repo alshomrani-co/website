@@ -1,6 +1,7 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
 import * as CD from './sup-codes.js';
+import * as TP from './sup-tpl.js';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
@@ -16,7 +17,7 @@ export const STAGE_COLS = [
 const NCOL = 37, DATE_COLS = new Set([10, 14, 32, 34]);
 const SEP = ' — ';
 const stKey = (k, lic, first) => first ? k : `${k} (رخصة ${lic})`;
-const splitPair = v => { const s = String(v || ''); const i = s.indexOf(SEP); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + SEP.length)]; };
+export const splitPair = v => { const s = String(v || ''); const i = s.indexOf(SEP); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + SEP.length)]; };
 
 /* ================= كتابة xlsx (مع ألوان ودمج) ================= */
 const enc = new TextEncoder();
@@ -96,17 +97,19 @@ const byTag = (el, t) => [...el.getElementsByTagName(t)];
 const colN = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
 export async function readBook(file) {
   const z = await unzip(await file.arrayBuffer());
+  const sx = await z.text('xl/styles.xml'), SI = sx ? TP.stylesInfo(sx) : null;
   const ss = []; const sst = await z.text('xl/sharedStrings.xml'); if (sst) byTag(xmlDoc(sst), 'si').forEach(si => ss.push(byTag(si, 't').map(t => t.textContent).join('')));
   const wb = xmlDoc(await z.text('xl/workbook.xml')), rels = xmlDoc(await z.text('xl/_rels/workbook.xml.rels'));
   const rmap = {}; byTag(rels, 'Relationship').forEach(r => rmap[r.getAttribute('Id')] = r.getAttribute('Target'));
   const sheets = [];
   for (const s of byTag(wb, 'sheet')) {
     const rid = s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'); let t = rmap[rid] || ''; t = t.replace(/^\//, ''); if (!t.startsWith('xl/')) t = 'xl/' + t;
-    const xml = await z.text(t); if (!xml) continue; const d = xmlDoc(xml), rows = {};
+    const xml = await z.text(t); if (!xml) continue; const d = xmlDoc(xml), rows = {}, sty = {};
     byTag(d, 'c').forEach(c => { const ref = c.getAttribute('r'); if (!ref) return; const r = +ref.replace(/[A-Z]+/g, ''), col = colN(ref), ty = c.getAttribute('t'); const v = byTag(c, 'v')[0];
       let val = null; if (ty === 's') val = v ? ss[+v.textContent] : null; else if (ty === 'inlineStr') val = byTag(c, 't').map(x => x.textContent).join(''); else if (ty === 'b') val = v ? v.textContent === '1' : null; else if (v) { const x = v.textContent; val = ty === 'str' || ty === 'e' ? x : (isNaN(+x) ? x : +x); }
+      if (col <= 40 && c.getAttribute('s')) (sty[r] = sty[r] || {})[col] = c.getAttribute('s');
       if (val == null || val === '') return; (rows[r] = rows[r] || {})[col] = val; });
-    sheets.push({ name: s.getAttribute('name'), rows });
+    sheets.push({ name: s.getAttribute('name'), rows, sty, rgbOf: SI ? SI.rgbOf : () => '' });
   }
   return sheets;
 }
@@ -136,27 +139,39 @@ export function parseYearSheet(sh) {
     if (!cur.name && B) cur.name = B; if (!cur.type && get(3)) cur.type = get(3); if (!cur.district && get(4)) cur.district = get(4);
     if (!cur.service && get(7)) { cur.service = get(7); cur.serviceYear = get(8); }
     ['notes', 'occupancy', 'phones'].forEach((k, i) => { let v = get(35 + i); if (k === 'phones') v = v.split(/[\/\s،,-]+/).filter(Boolean).map(x => /^5\d{8}$/.test(x) ? '0' + x : x).join(' / '); if (v && !cur[k].includes(v)) cur[k] = cur[k] ? cur[k] + ' / ' + v : v; });
-    const st = {}; STAGE_COLS.forEach(([c, k, t]) => { const a = get(c), b = t === 2 ? get(c + 1) : ''; const v = t === 2 ? [a, b].filter(Boolean).join(SEP) : a; if (v) st[k] = v; });
-    if (E || !cur.lics.length) cur.lics.push({ no: E, date: get(6), st }); else Object.assign(cur.lics[cur.lics.length - 1].st, st);
+    const st = {}, sc = {}; const stOf = c => sh.sty && sh.rgbOf ? TP.statusOfRgb(sh.rgbOf((sh.sty[r] || {})[c])) : '';
+    STAGE_COLS.forEach(([c, k, t]) => { const a = get(c), b = t === 2 ? get(c + 1) : ''; const v = t === 2 ? [a, b].filter(Boolean).join(SEP) : a; if (v) st[k] = v; const s2 = stOf(c) || (t === 2 ? stOf(c + 1) : ''); if (s2) sc[k] = s2; });
+    cur.endRow = r;
+    if (E || !cur.lics.length) cur.lics.push({ no: E, date: get(6), st, sc, row: r }); else { Object.assign(cur.lics[cur.lics.length - 1].st, st); Object.assign(cur.lics[cur.lics.length - 1].sc, sc); }
   }
   return { year: Y, projects: out.filter(p => p.name) };
 }
 // المشروع من الشيت ← بيانات العميل
+export const sq = x => String(x ?? '').replace(/\s+/g, ' ').trim();
+export { sameName };
+export function projFields(p) { const o = projToClient(p); return o; }
+// العميل ← نفس شكل الصفوف في الشيت (علشان التنزيل يكتب الفرق بس)
+export function clientRows(c) {
+  const L = (c.licenses || []).length ? c.licenses : [{ no: '', date: '' }], S = c.stages || {}, SC = c.stageColors || {};
+  return { head: { name: c.name || '', type: c.type || '', district: c.district || '', service: c.service || '', serviceYear: c.serviceYear || '', superYear: c.superYear || '', notes: c.notes || '', occupancy: c.occupancy || '', phones: c.phones || '' },
+    lics: L.map((l, i) => { const st = {}, sc = {}; STAGE_COLS.forEach(([, k]) => { const kk = stKey(k, l.no, i === 0); if (S[kk]) st[k] = S[kk]; if (SC[kk]) sc[k] = SC[kk]; }); return { no: l.no || '', date: l.date || '', st, sc }; }) };
+}
 function projToClient(p) {
   const lics = p.lics.filter(l => l.no).map(l => ({ no: l.no, date: l.date }));
-  const stages = {}; p.lics.forEach((l, i) => Object.entries(l.st).forEach(([k, v]) => stages[stKey(k, l.no, i === 0)] = v));
-  const o = { name: p.name, type: p.type, district: p.district, licenses: lics, service: p.service, serviceYear: p.serviceYear, superYear: p.superYear, phones: p.phones.replace(/\s*\/\s*/g, ' / '), notes: p.notes, occupancy: p.occupancy, stages }; if (!o.superYear) delete o.superYear; return o;
+  const stages = {}, stageColors = {}; p.lics.forEach((l, i) => { Object.entries(l.st).forEach(([k, v]) => stages[stKey(k, l.no, i === 0)] = v); Object.entries(l.sc || {}).forEach(([k, v]) => stageColors[stKey(k, l.no, i === 0)] = v); });
+  const o = { name: p.name, type: p.type, district: p.district, licenses: lics, service: p.service, serviceYear: p.serviceYear, superYear: p.superYear, phones: p.phones.replace(/\s*\/\s*/g, ' / '), notes: p.notes, occupancy: p.occupancy, stages, stageColors }; if (!o.superYear) delete o.superYear; return o;
 }
 
 /* ================= الاستيراد ================= */
 export async function importSheet(file, clients, ctx) {
   const { F, db, toast } = ctx;
-  const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card"><h3>⬆ استيراد من الإكسل</h3><div id="xlB"><p class="empty">جارٍ قراية الملف…</p></div></div>`; document.body.appendChild(ov);
+  const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card"><h3>➕ إضافة / تحديث العملاء من الإكسل</h3><div id="xlB"><p class="empty">جارٍ قراية الملف…</p></div></div>`; document.body.appendChild(ov);
   const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov) close(); };
-  let sheets; try { sheets = (await readBook(file)).map(parseYearSheet).filter(Boolean); } catch (e) { console.error(e); ov.querySelector('#xlB').innerHTML = `<p class="err">تعذّر قراية الملف: ${String(e.message || e)}</p><button class="btn btn-ghost" id="xlC">قفل</button>`; ov.querySelector('#xlC').onclick = close; return; }
+  let sheets, fileBuf; try { fileBuf = await file.arrayBuffer(); sheets = (await readBook(file)).map(parseYearSheet).filter(Boolean); } catch (e) { console.error(e); ov.querySelector('#xlB').innerHTML = `<p class="err">تعذّر قراية الملف: ${String(e.message || e)}</p><button class="btn btn-ghost" id="xlC">قفل</button>`; ov.querySelector('#xlC').onclick = close; return; }
   if (!sheets.length) { ov.querySelector('#xlB').innerHTML = `<p class="err">مالقيتش ورقة فيها سنة (زي «تقرير عن مراحل المشاريع (2026)»).</p><button class="btn btn-ghost" id="xlC">قفل</button>`; ov.querySelector('#xlC').onclick = close; return; }
   // المطابقة
-  const plan = { add: [], upd: [], same: 0 }; const byCode = {}; clients.forEach(c => CD.codesOf(c).forEach(k => (byCode[k] = byCode[k] || []).push(c)));
+  const plan = { add: [], upd: [], same: 0 }; const updBy = {};
+  const ord = o => JSON.stringify(Object.keys(o || {}).sort().map(k => [k, o[k]])); const byCode = {}; clients.forEach(c => CD.codesOf(c).forEach(k => (byCode[k] = byCode[k] || []).push(c)));
   const lic2c = {}; clients.forEach(c => (c.licenses || []).forEach(l => { if (l.no) (lic2c[l.no] = lic2c[l.no] || []).push(c); }));
   const used = new Set();
   for (const S of sheets) for (const p of S.projects) {
@@ -168,13 +183,25 @@ export async function importSheet(file, clients, ctx) {
       used.add(c.no + '|' + code);
       const ch = {}; const sq = x => String(x || '').replace(/\s+/g, ' ').trim(); const diff = (k, v) => { if (v && sq(c[k]) !== sq(v)) ch[k] = v; };
       ['name', 'type', 'district', 'service', 'serviceYear', 'superYear', 'phones', 'notes', 'occupancy'].forEach(k => diff(k, nc[k]));
-      const st = { ...(c.stages || {}) }; let stCh = 0; Object.entries(nc.stages).forEach(([k, v]) => { if (sq(st[k]) !== sq(v)) { st[k] = v; stCh++; } }); if (stCh) ch.stages = st;
+      const first = !updBy[c.no]; const st = first ? {} : { ...(c.stages || {}) }; Object.assign(st, nc.stages);
+      const stCh = Object.keys({ ...st, ...(c.stages || {}) }).filter(k => sq(st[k]) !== sq((c.stages || {})[k])).length; if (stCh) ch.stages = st;
       const lic = [...(c.licenses || [])]; nc.licenses.forEach(l => { const o = lic.find(x => x.no === l.no); if (!o) lic.push(l); else if (l.date && o.date !== l.date) o.date = l.date; }); if (JSON.stringify(lic) !== JSON.stringify(c.licenses || [])) ch.licenses = lic;
       const codes = CD.codesOf(c); if (code && !codes.includes(code)) ch.codes = [...codes, code].sort((a, b) => +a.split('/')[0] - +b.split('/')[0]);
       const ref = `${S.year}#${p.num ?? ''}`; if (!(c.refs || []).includes(ref)) ch.refs = [...(c.refs || []), ref];
-      const real = Object.keys(ch).filter(k => k !== 'refs'); if (real.length) plan.upd.push({ c, ch, p, stCh }); else { plan.same++; if (ch.refs) plan.upd.push({ c, ch, p, stCh: 0, quiet: 1 }); }
+      const scN = first ? {} : { ...(c.stageColors || {}) }; Object.assign(scN, nc.stageColors);
+      if (ord(scN) !== ord(c.stageColors)) ch.stageColors = scN;
+      const xr = (c.xlRows || {})[S.year]; if (!xr || xr[0] !== p.row) ch.xlRows = { ...(c.xlRows || {}), [S.year]: [p.row] };
+      Object.assign(c, ch); // لو نفس العميل في الورقتين
+      const real = Object.keys(ch).filter(k => !['refs', 'xlRows'].includes(k));
+      const prev = updBy[c.no]; if (prev) { Object.assign(prev.ch, ch); prev.stCh += stCh; if (real.length) prev.quiet = 0; }
+      else { const u = { c, ch, p, stCh, quiet: real.length ? 0 : 1, years: [] }; updBy[c.no] = u; plan.upd.push(u); }
+      updBy[c.no].years.push(S.year);
+      if (!real.length && !prev) plan.same++;
     } else plan.add.push({ p, nc, code, year: S.year });
   }
+  // صورة من بيانات الشيت وقت الاستيراد: التنزيل بعد كده بيكتب في الشيت اللي اتغيّر في الإشراف بس
+  plan.upd.forEach(u => { const nb = { ...(u.c.xlBase || {}) }; u.years.forEach(y => nb[y] = clientRows(u.c)); if (JSON.stringify(nb) !== JSON.stringify(u.c.xlBase || {})) u.ch.xlBase = nb; });
+  plan.upd = plan.upd.filter(u => Object.keys(u.ch).length);
   if (ctx.onPlan) ctx.onPlan(plan);
   const yrs = sheets.map(s => `${s.year}: ${s.projects.length} مشروع`).join(' · ');
   const B = ov.querySelector('#xlB'), esc = s => String(s ?? '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
@@ -198,11 +225,15 @@ export async function importSheet(file, clients, ctx) {
         const upd = { clientNo: cmax + need }; Object.entries(yy).forEach(([y, v]) => upd['y' + y] = Math.max(v, md['y' + y] || 0)); tx.set(mref, upd, { merge: true }); return [cmax, yy]; });
       base = b0; Object.assign(ymax, yx);
       const ops = [];
-      plan.add.forEach((a, i) => { const no = base + i + 1, y = a.year; ops.push(['set', String(no), { ...a.nc, no, codes: [a.code], year: y, refs: [`${y}#${a.p.num ?? ''}`], reportsCount: 0, search: [no, a.code, normName(a.nc.name)].join(' '), imported: new Date().toISOString().slice(0, 10), createdAt: F.serverTimestamp(), createdBy: ctx.me.uid, createdByName: ctx.byName + ' (من الإكسل)' }]); });
-      plan.upd.forEach(u => { const ch = { ...u.ch }; if (ch.codes) ch.year = +ch.codes[ch.codes.length - 1].split('/')[0]; ch.importedAt = new Date().toISOString().slice(0, 10); ops.push(['update', String(u.c.no), ch]); });
+      P.textContent = 'جارٍ حفظ نسخة الشيت (علشان التنزيل يطلع بنفس التنسيق)…';
+      await TP.saveTemplate(F, db, fileBuf, { name: file.name, at: new Date().toISOString(), by: ctx.byName || '' });
+      plan.add.forEach((a, i) => { const no = base + i + 1, y = a.year; ops.push(['set', String(no), { ...a.nc, no, codes: [a.code], year: y, refs: [`${y}#${a.p.num ?? ''}`], xlRows: { [y]: [a.p.row] }, xlBase: { [y]: clientRows(a.nc) }, reportsCount: 0, search: [no, a.code, normName(a.nc.name)].join(' '), imported: new Date().toISOString().slice(0, 10), createdAt: F.serverTimestamp(), createdBy: ctx.me.uid, createdByName: ctx.byName + ' (من الإكسل)' }]); });
+      plan.upd.forEach(u => { const ch = { ...u.ch }; delete ch.years; if (ch.codes) ch.year = +ch.codes[ch.codes.length - 1].split('/')[0]; ch.importedAt = new Date().toISOString().slice(0, 10); ops.push(['update', String(u.c.no), ch]); });
       for (let i = 0; i < ops.length; i += 400) { const wb = F.writeBatch(db); ops.slice(i, i + 400).forEach(([t, id, d]) => t === 'set' ? wb.set(F.doc(db, 'clients', id), d) : wb.update(F.doc(db, 'clients', id), d)); await wb.commit(); P.textContent = `${Math.min(ops.length, i + 400)} / ${ops.length}`; }
-      toast(`اتستورد ✓ — ${plan.add.length} جديد · ${vis.length} اتحدّث`); close(); ctx.done && ctx.done();
-    } catch (e) { console.error(e); P.textContent = 'حصلت مشكلة: ' + (F.authMsg ? F.authMsg(e) : e.message); go.disabled = false; B.querySelector('#xlC').disabled = false; }
+      toast(`اتستورد ✓ — ${plan.add.length} جديد · ${vis.length} اتحدّث`);
+      B.innerHTML = `<div class="xl-done"><b>✓ الاستيراد خلص</b><div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 اتضاف</span></div><div><b>${vis.length}</b><span>✏️ اتحدّث</span></div><div><b>${plan.upd.length + plan.add.length}</b><span>🔗 اتربط بصفوف الشيت</span></div></div><p class="hint">اتحفظت نسخة من الشيت «${esc(file.name)}» — زرار «تنزيل» هيطلّع الشيت ده نفسه بنفس الألوان والتنسيق ومحدّث بآخر بيانات.</p><div class="xl-acts"><button class="btn btn-red" id="xlOk">تمام</button></div></div>`;
+      B.querySelector('#xlOk').onclick = () => { close(); ctx.done && ctx.done(); };
+    } catch (e) { console.error(e); P.innerHTML = '<b style="color:#E1262B">حصلت مشكلة ومحدش اتحفظ للآخر: ' + esc(F.authMsg ? F.authMsg(e) : e.message) + '</b>'; go.disabled = false; B.querySelector('#xlC').disabled = false; }
   };
 }
 
@@ -243,7 +274,9 @@ function yearSheet(Y, clients) {
   const cols = [7, 30, 13, 12, 10, 8, 10, 6, 10, 6, 10, 10, 10, 11, 10, ...Array(15).fill(9), 10, 11, 10, 11, 26, 14, 16];
   return { name: `تقرير عن مراحل المشاريع (${Y})`, rows, merges, cols, heights, freeze: 'C5', count: L.length };
 }
-export async function exportSheet(clients, extra) {
+export async function exportSheet(clients, extra, ctx) {
+  if (ctx && ctx.F) { try { const T = await TP.loadTemplate(ctx.F, ctx.db); if (T) { const X = { parseYearSheet, sameName, projFields, clientRows, sq, STAGE_COLS, splitPair };
+        const r = await TP.exportFromTemplate({ buf: T.buf, clients, X }); const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = (T.meta.name || 'شيت-المتابعة.xlsx').replace(/\.xlsx$/i, '') + `-محدث-${new Date().toISOString().slice(0, 10)}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return { template: true, ...r }; } } catch (e) { console.error('template export', e); if (ctx.toast) ctx.toast('تعذّر استخدام نسخة الشيت — بنزّل شيت عادي', 1); } }
   const years = [...new Set(clients.flatMap(c => CD.codesOf(c).map(k => +k.split('/')[0])))].filter(y => y >= 2000).sort();
   if (!years.length) years.push(CD.nowYear());
   const sheets = years.map(Y => yearSheet(Y, clients)); sheets[sheets.length - 1].active = true;

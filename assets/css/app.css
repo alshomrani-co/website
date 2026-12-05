@@ -676,3 +676,11 @@ label.btn{cursor:pointer}
 .xl-box details{background:var(--paper,#f6f3ee);border-radius:12px;padding:10px 12px}.xl-box summary{cursor:pointer;font-weight:800}
 .xl-box ul{margin:8px 0 0;padding-inline-start:18px;display:grid;gap:4px;font-size:13px;max-height:240px;overflow:auto}
 .xl-acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* v16.8: حالة المرحلة بالألوان (زي شيت الإكسل) */
+.stg td:nth-child(3){width:38px;text-align:center}.stg tr.nov td{color:var(--mut);opacity:.75}
+.scb{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);font-size:15px;line-height:1;cursor:pointer}
+.scb.sc-y{background:#FFFF00}.scb.sc-b{background:#0070C0}.scb.sc-r{background:#FF0000}.scb.sc-o{background:#FFC000}
+.st-lg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mut);margin:0 0 10px}
+.st-lg .sc{border-radius:20px;padding:2px 9px;font-weight:700;color:#16171A}.sc-y{background:#FFFF0099}.st-lg .sc-b{background:#0070C0;color:#fff}.st-lg .sc-r{background:#FF0000;color:#fff}.st-lg .sc-o{background:#FFC000}
+.xl-done{display:grid;gap:12px}.xl-done>b{font-size:18px;color:#1f9d55}
+.stg.edit .stv{display:flex;gap:6px;justify-content:flex-end}.stg.edit .stv .in{padding:6px 8px;min-height:0;font-size:13px}.stg.edit .stn{width:110px}.stg.edit .std{width:140px}

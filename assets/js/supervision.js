@@ -6,6 +6,7 @@ const { auth, db } = F;
 import * as SX from './sup-x.js';
 import * as CD from './sup-codes.js';
 import * as SXL from './sup-xl.js';
+import * as SXT from './sup-tpl.js';
 import * as DECO from './deco.js';
 import './uizoom.js';
 try { DECO.applyLite(); } catch (e) { }
@@ -74,7 +75,7 @@ const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno yc">${esc
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
-  <div class="row-acts"><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner || seeAll() ? '<label class="btn btn-ghost" id="xlIn">⬆ استيراد من الإكسل<input type="file" accept=".xlsx" hidden></label>' : ''}${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
+  <div class="row-acts"><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner || seeAll() ? '<label class="btn btn-ghost" id="xlIn">➕ إضافة عملاء (إكسل)<input type="file" accept=".xlsx" hidden></label>' : ''}${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
   <h3 class="sec-t">آخر التقارير</h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
   const xl = $('#xl'); if (xl) xl.onclick = exportExcel;
   const xi = $('#xlIn input'); if (xi) xi.onchange = () => { const f = xi.files[0]; xi.value = ''; if (f) importExcel(f); };
@@ -120,17 +121,38 @@ async function vClient(no) {
   <div class="client-hero card"><span class="cno big yc">${esc(CD.label(c))}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p></div><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${esc(CD.repLabel(c, (c.reportsCount || 0) + 1))}</small></a></div>
   <div class="grid2"><div class="card"><h3>📋 البيانات</h3><dl class="kv">
     <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}
-    ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
+    ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.superYear ? `<dt>طلب الإشراف</dt><dd>${esc(c.superYear)}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
     ${c.notes ? `<dt>ملاحظات</dt><dd>${esc(c.notes)}</dd>` : ''}<dt>المرجع في الإكسل</dt><dd>${(c.refs || []).length ? esc([...new Set((c.refs || []).map(r => { const m = /^(\d{4})(?:-[A-Z])?#(\d*)$/.exec(r); return m ? `شيت ${m[1]} · مشروع ${m[2] || '—'}` : r; }))].join('، ')) : 'اتضاف من الإشراف'}</dd>
     ${c.createdAt ? `<dt>اتضاف</dt><dd>${fmt(c.createdAt)} ${c.createdByName ? '— ' + esc(c.createdByName) : ''}</dd>` : ''}</dl>
     ${phones.length ? `<div class="ph">${phones.map(p => `<a class="btn btn-ghost sm" href="tel:${esc(p)}" dir="ltr">📞 ${esc(p)}</a><a class="btn btn-ok sm" target="_blank" rel="noopener" href="${waL(p)}">واتساب</a>`).join('')}</div>` : ''}</div>
-  <div class="card"><h3>🏗 مراحل التنفيذ (أرقام الطلبات)</h3>${st.length ? `<table class="stg">${st.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : '<p class="empty" style="padding:10px">لسه مفيش مراحل مسجلة</p>'}</div></div>
+  <div class="card"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px">🏗 مراحل التنفيذ (رقم الطلب — تاريخ الرفع) <button type="button" class="btn btn-ghost sm" id="stEd">✏️ تعديل المراحل</button></h3><p class="hint st-lg">${Object.entries(SXT.STATUS).map(([k, v]) => `<span class="sc sc-${k}">${v[0]} ${v[1]}</span>`).join('')} <small>— اضغط على الدايرة جنب المرحلة تغيّر حالتها، وبتطلع بنفس اللون في الإكسل</small></p>
+    <table class="stg">${SXL.STAGE_COLS.flatMap(([, k]) => { const L = (c.licenses || []).length ? c.licenses : [{ no: '' }]; return L.map((l, i) => i === 0 ? k : `${k} (رخصة ${l.no})`); }).filter(k => (c.stages || {})[k] || (c.stageColors || {})[k] || !k.includes('(رخصة')).map(k => { const v = (c.stages || {})[k] || '', sc = (c.stageColors || {})[k] || ''; return `<tr class="${v ? '' : 'nov'}" data-row="${esc(k)}"><td>${esc(k)}</td><td dir="ltr" style="text-align:right" class="stv">${esc(v) || '—'}</td><td><button type="button" class="scb sc-${sc || 'n'}" data-k="${esc(k)}" title="${sc ? SXT.STATUS[sc][1] : 'من غير حالة'}">${sc ? SXT.STATUS[sc][0] : '⚪'}</button></td></tr>`; }).join('')}
+    ${st.filter(([k]) => !SXL.STAGE_COLS.some(([, b]) => k === b || k.startsWith(b + ' (رخصة'))).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td><td></td></tr>`).join('')}</table></div></div>
   <h3 class="sec-t">التقارير <span class="chip" id="rc">…</span></h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
   try {
     // v16.7: كل تقارير العميل لأي حد معاه صلاحية الإشراف (التعديل للمالك بس)
     const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.where('clientNo', '==', c.no))); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.seq || 0) - (a.seq || 0) || ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0));
     $('#rc').textContent = L.length; $('#rl').innerHTML = L.length ? L.map(repRow).join('') : '<p class="empty">مفيش تقارير للعميل ده لسه — اضغط «تقرير جديد» فوق.</p>';
   } catch (e) { $('#rl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; }
+  // v16.8: إدخال رقم الطلب وتاريخ الرفع يدوي — بيتسجل في الشيت لما تنزّله
+  const PAIR = new Set(SXL.STAGE_COLS.filter(x => x[2] === 2).map(x => x[1]));
+  const baseKey = k => k.replace(/ \(رخصة [^)]*\)$/, '');
+  $('#stEd').onclick = async () => {
+    const tb = $('table.stg'); const on = !tb.classList.contains('edit');
+    if (on) { tb.classList.add('edit'); $('#stEd').textContent = '💾 حفظ المراحل';
+      $$('tr[data-row]', tb).forEach(tr => { const k = tr.dataset.row, v = (c.stages || {})[k] || '', [a, b] = SXL.splitPair(v), td = tr.querySelector('.stv');
+        td.innerHTML = `<input class="in stn" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" value="${esc(PAIR.has(baseKey(k)) ? a : v)}">${PAIR.has(baseKey(k)) ? `<input class="in std" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(b) ? b : '')}" title="تاريخ الرفع">` : ''}`; });
+      const f = $('tr[data-row] .stn', tb); if (f) f.focus(); return; }
+    const st = { ...(c.stages || {}) };
+    $$('tr[data-row]', tb).forEach(tr => { const k = tr.dataset.row, n = F.toEn(tr.querySelector('.stn').value).trim(), d = tr.querySelector('.std') ? tr.querySelector('.std').value : '';
+      const v = PAIR.has(baseKey(k)) ? [n, d].filter(Boolean).join(' — ') : n; if (v) st[k] = v; else delete st[k]; });
+    $('#stEd').disabled = true;
+    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stages: st, stagesBy: isOwner ? 'المالك' : (emp && emp.name) || '', stagesAt: F.serverTimestamp() }); dropCache(); toast('اتحفظت المراحل ✓ — هتطلع في الإكسل لما تنزّله'); vClient(c.no); }
+    catch (e) { toast(F.authMsg(e), 1); $('#stEd').disabled = false; }
+  };
+  $$('.scb').forEach(b => b.onclick = async () => { const k = b.dataset.k, order = ['', 'y', 'b', 'r', 'o'], cur = (c.stageColors || {})[k] || '', nx = order[(order.indexOf(cur) + 1) % order.length];
+    const sc = { ...(c.stageColors || {}) }; if (nx) sc[k] = nx; else delete sc[k]; b.disabled = true;
+    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stageColors: sc }); c.stageColors = sc; b.className = 'scb sc-' + (nx || 'n'); b.textContent = nx ? SXT.STATUS[nx][0] : '⚪'; b.title = nx ? SXT.STATUS[nx][1] : 'من غير حالة'; dropCache(); toast(nx ? SXT.STATUS[nx][1] : 'اتشالت الحالة'); } catch (e) { toast(F.authMsg(e), 1); } b.disabled = false; });
   const ec = $('#edCode'); if (ec) ec.onclick = async () => {
     const v = prompt('الرقم الجديد (السنة/الرقم) — مثلاً 2026/55', CD.primary(c) || `${CD.nowYear()}/`); if (v == null) return; const q = CD.parseNo(v);
     if (!q || !q.y || q.n == null) return toast('اكتبه كده: 2026/55', 1); const k = `${q.y}/${q.n}`;
@@ -186,7 +208,7 @@ async function seedClients() {
 /* ---------- v16.7: شيت الإكسل بنفس شكل شيت الشركة (ورقة لكل سنة) ---------- */
 async function exportExcel() {
   const b = $('#xl'); b.disabled = true; const t0 = b.textContent; b.textContent = 'جارٍ التجهيز…';
-  try { const cl = await loadClients(true); await SXL.exportSheet(cl); toast('اتنزّل الشيت ✓'); } catch (e) { console.error(e); toast(F.authMsg(e), 1); }
+  try { const cl = await loadClients(true); const r = await SXL.exportSheet(cl, null, { F, db, toast }); toast(r && r.template ? 'اتنزّل شيتك محدّث بنفس التنسيق ✓' : 'اتنزّل الشيت ✓ (لسه مفيش نسخة من شيتك — اعمل استيراد مرة)'); } catch (e) { console.error(e); toast(F.authMsg(e), 1); }
   b.disabled = false; b.textContent = t0;
 }
 async function importExcel(file) {

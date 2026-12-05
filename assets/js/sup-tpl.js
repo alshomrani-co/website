@@ -1,0 +1,176 @@
+// v16.8: شيت الإكسل الأصلي كقالب — التنزيل بيكتب البيانات جوه شيت الشركة نفسه فيفضل بنفس التنسيق والألوان بالظبط
+// + قراية ألوان الخلايا (أصفر/أزرق/أحمر/برتقالي) كحالة لكل مرحلة
+import * as CD from './sup-codes.js';
+
+/* ---------------- ZIP: قراية بالتفاصيل + كتابة (مع ضغط) ---------------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+const pipe = async (u8, ts) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ts)).arrayBuffer());
+export async function zipRead(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(u.buffer, u.byteOffset, u.byteLength); let e = u.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('الملف ده مش إكسل (.xlsx)');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const L = [], dec = new TextDecoder();
+  for (let i = 0; i < n; i++) {
+    const meth = dv.getUint16(p + 10, true), crc = dv.getUint32(p + 16, true), csz = dv.getUint32(p + 20, true), usz = dv.getUint32(p + 24, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = dec.decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const st = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+    L.push({ name, meth, crc, csz, usz, raw: u.subarray(st, st + csz) });
+  }
+  const by = {}; L.forEach(x => by[x.name] = x);
+  return {
+    list: L, has: n => !!by[n],
+    async bytes(n) { const f = by[n]; if (!f) return null; return f.meth === 0 ? f.raw : pipe(f.raw, new DecompressionStream('deflate-raw')); },
+    async text(n) { const b = await this.bytes(n); return b ? new TextDecoder().decode(b) : null; }
+  };
+}
+export async function zipWrite(entries) { // entries: {name, data: Uint8Array|string} أو {name, keep: entry من zipRead}
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const it of entries) {
+    let meth, crc, csz, usz, raw;
+    if (it.keep) ({ meth, crc, csz, usz, raw } = it.keep);
+    else { const d = typeof it.data === 'string' ? enc.encode(it.data) : it.data; crc = crc32(d); usz = d.length; raw = await pipe(d, new CompressionStream('deflate-raw')); meth = 8; csz = raw.length; }
+    const nb = enc.encode(it.name);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, meth, true); h.setUint32(14, crc, true); h.setUint32(18, csz, true); h.setUint32(22, usz, true); h.setUint16(26, nb.length, true);
+    parts.push(new Uint8Array(h.buffer), nb, raw);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, meth, true); c.setUint32(16, crc, true); c.setUint32(20, csz, true); c.setUint32(24, usz, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + raw.length;
+  }
+  const cs = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true); end.setUint32(12, cs, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+/* ---------------- ألوان الحالة ---------------- */
+export const STATUS = { y: ['🟡', 'محتاج مراجعة البلدية', 'FFFFFF00'], b: ['🔵', 'محتاج رفع المرحلة القادمة', 'FF0070C0'], r: ['🔴', 'تم إصدار شهادة الإشغال', 'FFFF0000'], o: ['🟠', 'برتقالي', 'FFFFC000'] };
+export function statusOfRgb(rgb) {
+  rgb = String(rgb || '').toUpperCase(); if (!rgb) return '';
+  if (rgb === 'FFFFFF00') return 'y';
+  if (['FF0070C0', 'FF0066CC', 'FF0033CC', 'FF54A0F4', 'FF00B0F0', 'FF0000FF'].includes(rgb)) return 'b';
+  if (['FFFF0000', 'FFC00000'].includes(rgb)) return 'r';
+  if (['FFFFC000', 'FFFF9900'].includes(rgb)) return 'o';
+  return '';
+}
+// styles.xml → لكل ستايل: لون الخلفية (rgb لو مكتوب)
+export function stylesInfo(xml) {
+  const d = new DOMParser().parseFromString(xml, 'application/xml'), ns = '*';
+  const fills = [...d.getElementsByTagNameNS(ns, 'fills')[0].getElementsByTagNameNS(ns, 'fill')].map(f => { const p = f.getElementsByTagNameNS(ns, 'patternFill')[0]; if (!p || p.getAttribute('patternType') !== 'solid') return ''; const fg = p.getElementsByTagNameNS(ns, 'fgColor')[0]; return fg && fg.getAttribute('rgb') ? fg.getAttribute('rgb') : (fg && fg.getAttribute('theme') != null ? 'theme' + fg.getAttribute('theme') : ''); });
+  const xfs = [...d.getElementsByTagNameNS(ns, 'cellXfs')[0].getElementsByTagNameNS(ns, 'xf')].map(x => +(x.getAttribute('fillId') || 0));
+  return { fills, xfs, rgbOf: s => fills[xfs[+s || 0]] || '' };
+}
+
+/* ---------------- حفظ/تحميل القالب في Firestore ---------------- */
+const CH = 700000;
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+export async function saveTemplate(F, db, buf, meta) {
+  const s = b64(new Uint8Array(buf)), n = Math.ceil(s.length / CH);
+  for (let i = 0; i < n; i++) await F.setDoc(F.doc(db, 'meta', 'xlTpl_' + i), { d: s.slice(i * CH, (i + 1) * CH) });
+  await F.setDoc(F.doc(db, 'meta', 'xlTpl'), { parts: n, size: buf.byteLength, ...meta });
+}
+export async function loadTemplate(F, db) {
+  const m = await F.getDoc(F.doc(db, 'meta', 'xlTpl')); if (!m.exists()) return null; const md = m.data();
+  const parts = await Promise.all(Array.from({ length: md.parts }, (_, i) => F.getDoc(F.doc(db, 'meta', 'xlTpl_' + i)).then(x => x.exists() ? x.data().d : '')));
+  return { buf: unb64(parts.join('')).buffer, meta: md };
+}
+
+/* ---------------- الكتابة جوه القالب ---------------- */
+const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const colL = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+const colN = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
+const serialOf = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 + 25569) : null; };
+function sheetEditor(doc) {
+  const sd = doc.getElementsByTagNameNS(NS, 'sheetData')[0], rows = {};
+  [...sd.getElementsByTagNameNS(NS, 'row')].forEach(r => rows[+r.getAttribute('r')] = r);
+  const row = n => { if (rows[n]) return rows[n]; const r = doc.createElementNS(NS, 'row'); r.setAttribute('r', n); const after = Object.keys(rows).map(Number).filter(x => x > n).sort((a, b) => a - b)[0]; sd.insertBefore(r, after ? rows[after] : null); rows[n] = r; return r; };
+  const cell = (n, c) => { const r = row(n), ref = colL(c) + n; const cs = [...r.getElementsByTagNameNS(NS, 'c')]; let x = cs.find(e => e.getAttribute('r') === ref); if (x) return x; x = doc.createElementNS(NS, 'c'); x.setAttribute('r', ref); const nx = cs.find(e => colN(e.getAttribute('r')) > c); r.insertBefore(x, nx || null); return x; };
+  return {
+    rows, cell,
+    style: (n, c) => { const r = rows[n]; if (!r) return null; const x = [...r.getElementsByTagNameNS(NS, 'c')].find(e => e.getAttribute('r') === colL(c) + n); return x ? x.getAttribute('s') : null; },
+    set(n, c, v, opts = {}) {
+      const x = cell(n, c);
+      if (x.getElementsByTagNameNS(NS, 'f').length) { // معادلة تاريخ الرفع التلقائي: المعادلة تفضل، وبنحدّث التاريخ المحفوظ فيها بس
+        const sv = opts.date ? serialOf(v) : null; if (sv == null) return false; let ve = x.getElementsByTagNameNS(NS, 'v')[0]; if (!ve) { ve = doc.createElementNS(NS, 'v'); x.appendChild(ve); } x.removeAttribute('t'); ve.textContent = sv; return true; }
+      while (x.firstChild) x.removeChild(x.firstChild); x.removeAttribute('t');
+      if (opts.s != null) x.setAttribute('s', opts.s);
+      if (v === '' || v == null) return;
+      const sv = opts.date ? serialOf(v) : null;
+      if (sv != null) { const e = doc.createElementNS(NS, 'v'); e.textContent = sv; x.appendChild(e); return; }
+      if (/^-?\d+(\.\d+)?$/.test(String(v)) && String(v).length < 15 && !/^0\d/.test(String(v))) { const e = doc.createElementNS(NS, 'v'); e.textContent = String(+v); x.appendChild(e); return; }
+      x.setAttribute('t', 'inlineStr'); const is = doc.createElementNS(NS, 'is'), t = doc.createElementNS(NS, 't'); t.setAttribute('xml:space', 'preserve'); t.textContent = String(v); is.appendChild(t); x.appendChild(is);
+    },
+    restyle(n, c, s) { cell(n, c).setAttribute('s', s); }
+  };
+}
+export async function exportFromTemplate({ buf, clients, X }) {
+  const z = await zipRead(buf);
+  const wbx = new DOMParser().parseFromString(await z.text('xl/workbook.xml'), 'application/xml');
+  const rels = new DOMParser().parseFromString(await z.text('xl/_rels/workbook.xml.rels'), 'application/xml');
+  const rmap = {}; [...rels.getElementsByTagName('Relationship')].forEach(r => rmap[r.getAttribute('Id')] = r.getAttribute('Target'));
+  const stXml = await z.text('xl/styles.xml'), SI = stylesInfo(stXml), stDoc = new DOMParser().parseFromString(stXml, 'application/xml');
+  const fillsEl = stDoc.getElementsByTagNameNS(NS, 'fills')[0], xfsEl = stDoc.getElementsByTagNameNS(NS, 'cellXfs')[0];
+  const fillCache = {}, xfCache = {};
+  const fillFor = rgb => { if (fillCache[rgb] != null) return fillCache[rgb]; const i = SI.fills.findIndex(f => f === rgb); if (i >= 0) return fillCache[rgb] = i; const f = stDoc.createElementNS(NS, 'fill'), p = stDoc.createElementNS(NS, 'patternFill'); p.setAttribute('patternType', 'solid'); const fg = stDoc.createElementNS(NS, 'fgColor'); fg.setAttribute('rgb', rgb); const bg = stDoc.createElementNS(NS, 'bgColor'); bg.setAttribute('indexed', '64'); p.appendChild(fg); p.appendChild(bg); f.appendChild(p); fillsEl.appendChild(f); const id = fillsEl.getElementsByTagNameNS(NS, 'fill').length - 1; fillsEl.setAttribute('count', id + 1); SI.fills.push(rgb); return fillCache[rgb] = id; };
+  const xfWithFill = (s, fid) => { const k = (s || 0) + '|' + fid; if (xfCache[k] != null) return xfCache[k]; const all = xfsEl.getElementsByTagNameNS(NS, 'xf'); const nx = all[+s || 0].cloneNode(true); nx.setAttribute('fillId', fid); nx.setAttribute('applyFill', '1'); xfsEl.appendChild(nx); const id = xfsEl.getElementsByTagNameNS(NS, 'xf').length - 1; xfsEl.setAttribute('count', id + 1); SI.xfs.push(fid); return xfCache[k] = id; };
+  const ss = []; const sst = await z.text('xl/sharedStrings.xml'); if (sst) [...new DOMParser().parseFromString(sst, 'application/xml').getElementsByTagNameNS(NS, 'si')].forEach(si => ss.push([...si.getElementsByTagNameNS(NS, 't')].map(t => t.textContent).join('')));
+  const changed = {}; let nNew = 0, nUpd = 0;
+  for (const sh of [...wbx.getElementsByTagNameNS(NS, 'sheet')]) {
+    const m = /(20\d\d)/.exec(sh.getAttribute('name') || ''); if (!m) continue; const Y = +m[1];
+    const rid = sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sh.getAttribute('r:id'); let path = (rmap[rid] || '').replace(/^\//, ''); if (!path.startsWith('xl/')) path = 'xl/' + path;
+    const doc = new DOMParser().parseFromString(await z.text(path), 'application/xml'); const E = sheetEditor(doc);
+    // قراية الشيت الحالي (القيم + الستايل) علشان نكتب الفرق بس
+    const cur = {}, sty = {}; [...doc.getElementsByTagNameNS(NS, 'c')].forEach(c => { const ref = c.getAttribute('r'); if (!ref) return; const r = +ref.replace(/[A-Z]+/g, ''), col = colN(ref); if (col > 40) return; const t = c.getAttribute('t'), v = c.getElementsByTagNameNS(NS, 'v')[0]; let val = null; if (t === 's') val = v ? ss[+v.textContent] : null; else if (t === 'inlineStr') val = [...c.getElementsByTagNameNS(NS, 't')].map(x => x.textContent).join(''); else if (v) { const x = v.textContent; val = t === 'str' ? x : (isNaN(+x) ? x : +x); } (sty[r] = sty[r] || {})[col] = c.getAttribute('s'); if (val != null && val !== '') (cur[r] = cur[r] || {})[col] = val; });
+    const P = X.parseYearSheet({ name: sh.getAttribute('name'), rows: cur }); const byRow = {}; (P ? P.projects : []).forEach(p => byRow[p.row] = p);
+    const lastRow = Math.max(5, ...(P ? P.projects : []).flatMap(p => [p.row, ...p.lics.map(l => l.row || p.row), p.endRow || p.row]));
+    const isFree = r => { const v = cur[r] || {}; for (let col = 2; col <= 37; col++) if (v[col] != null && v[col] !== '' && v[col] !== 0) return false; return true; };
+    const used = new Set(); const slotFor = num => { // صف متجهّز برقم المشروع ومن غير اسم؟ وإلا أول صف فاضي بعد آخر مشروع
+      const pre = Object.keys(cur).map(Number).find(r => r > 4 && !used.has(r) && +cur[r][1] === num && !cur[r][2]); if (pre) return pre;
+      let r = next; while (used.has(r) || !isFree(r) || ((cur[r] || {})[1] != null && (cur[r] || {})[1] !== '')) r++; return r; };
+    let next = lastRow + 1; const tplRow = (P && P.projects.length) ? P.projects[P.projects.length - 1].row : 6;
+    const put = (r, c, v, isDate) => { E.set(r, c, v, { date: isDate }); changed[path] = 1; };
+    const want = c => X.clientRows(c); // [{lic, fields}] — نفس شكل البيانات اللي بتتقري من الشيت
+    const applyStatus = (r, col, st) => { const s0 = (sty[r] || {})[col] ?? E.style(r, col); const curSt = statusOfRgb(SI.rgbOf(s0)); if ((st || '') === curSt) return; let fid;
+      if (st) fid = fillFor(STATUS[st][2]); else { const sB = (sty[r] || {})[35] ?? (sty[r] || {})[2]; fid = SI.xfs[+sB || 0] || 0; if (statusOfRgb(SI.fills[fid])) fid = 0; }
+      E.restyle(r, col, xfWithFill(s0, fid)); changed[path] = 1; };
+    for (const c of clients) {
+      const code = CD.codesOf(c).find(k => +k.split('/')[0] === Y); if (!code) continue; const num = +code.split('/')[1];
+      const rowsMap = (c.xlRows || {})[Y]; const W = want(c); let p = rowsMap && byRow[rowsMap[0]];
+      if (!p && X.sq(c.name).length < 2) continue; // صف بيانات مش مكتمل
+      if (p && X.sameName(p.name, c.name)) { // تحديث في نفس الصفوف
+        // بنكتب بس اللي اتغيّر في الإشراف من وقت آخر استيراد (مقارنة بالصورة المحفوظة xlBase) — والباقي يفضل زي الشيت بالظبط
+        let upd = 0; const BS = (c.xlBase || {})[Y], P0 = X.projFields(p), C0 = W.head, B0 = BS ? BS.head : P0;
+        const chg = (a, b, t) => X.sq(a) !== X.sq(b) && X.sq(a) !== X.sq(t);
+        if (p.num !== num && !(BS && String(BS.num || num) === String(num))) { put(p.row, 1, num); upd++; }
+        [[2, 'name'], [3, 'type'], [4, 'district'], [7, 'service'], [8, 'serviceYear'], [35, 'notes'], [36, 'occupancy'], [37, 'phones']].forEach(([col, k]) => { if (chg(C0[k], B0[k], P0[k])) { put(p.row, col, C0[k], false); upd++; } });
+        if (chg(C0.superYear, B0.superYear, P0.superYear)) { put(p.row, 10, C0.superYear, true); upd++; }
+        const PL = X.clientRows(P0).lics;
+        W.lics.forEach((L, i) => { const pl = p.lics[i]; if (!pl) return; const r = pl.row || p.row, bl = BS ? (BS.lics[i] || { st: {}, sc: {} }) : { no: pl.no, date: pl.date, st: pl.st, sc: null }, tl = PL[i] || { st: {} };
+          if (chg(L.no, bl.no, pl.no)) { put(r, 5, L.no); upd++; } if (chg(L.date, bl.date, pl.date)) { put(r, 6, L.date); upd++; }
+          X.STAGE_COLS.forEach(([col, k, t]) => { const a = L.st[k] || '', b = bl.st[k] || ''; if (chg(a, b, tl.st[k] || pl.st[k] || '')) { if (t === 2) { const [x1, x2] = X.splitPair(a); put(r, col, x1); put(r, col + 1, x2, true); } else put(r, col, a, /^\d{4}-\d{2}-\d{2}$/.test(a)); upd++; }
+            if (!bl.sc || (L.sc[k] || '') !== (bl.sc[k] || '')) applyStatus(r, col, L.sc[k]); }); });
+        if (upd) nUpd++;
+      } else { // عميل جديد على الشيت: صفوف جديدة بعد آخر مشروع بنفس تنسيق الصف اللي قبله
+        const base = sty[tplRow] || {}; const rowFid = SI.xfs[+(base[2] || 0)] || 0; let r = 0;
+        W.lics.forEach((L, i) => { r = i === 0 ? slotFor(num) : (used.has(r + 1) || !isFree(r + 1) ? slotFor(-1) : r + 1); used.add(r); next = Math.max(next, r + 1);
+          for (let col = 1; col <= 37; col++) { const has = (sty[r] || {})[col]; let s = base[col]; if (s == null || has != null && !statusOfRgb(SI.rgbOf(has))) continue; if (statusOfRgb(SI.rgbOf(s))) s = xfWithFill(s, statusOfRgb(SI.fills[rowFid]) ? 0 : rowFid); E.restyle(r, col, s); }
+          const pv = (r2, col, v, d) => { if (v !== '' && v != null) put(r2, col, v, d); };
+          if (i === 0) { if (+((cur[r] || {})[1]) !== num) pv(r, 1, num); pv(r, 2, W.head.name); pv(r, 3, W.head.type); pv(r, 4, W.head.district); pv(r, 7, W.head.service); pv(r, 8, W.head.serviceYear); pv(r, 10, W.head.superYear, true); pv(r, 35, W.head.notes); pv(r, 36, W.head.occupancy); pv(r, 37, W.head.phones); }
+          pv(r, 5, L.no); pv(r, 6, L.date);
+          X.STAGE_COLS.forEach(([col, k, t]) => { const a = L.st[k] || ''; if (a) { if (t === 2) { const [x1, x2] = X.splitPair(a); put(r, col, x1); put(r, col + 1, x2, true); } else put(r, col, a, /^\d{4}-\d{2}-\d{2}$/.test(a)); } if (L.sc[k]) applyStatus(r, col, L.sc[k]); });
+          const ht = E.rows[tplRow] && E.rows[tplRow].getAttribute('ht'); if (ht && E.rows[r] && !E.rows[r].getAttribute('ht')) { E.rows[r].setAttribute('ht', ht); E.rows[r].setAttribute('customHeight', '1'); } });
+        nNew++;
+      }
+    }
+    if (changed[path]) { const dim = doc.getElementsByTagNameNS(NS, 'dimension')[0]; if (dim) { const m2 = /^([A-Z]+\d+):([A-Z]+)(\d+)$/.exec(dim.getAttribute('ref') || ''); if (m2 && +m2[3] < next) dim.setAttribute('ref', `${m2[1]}:${m2[2]}${next}`); } changed[path] = new XMLSerializer().serializeToString(doc); }
+  }
+  // نشيل calcChain علشان Excel يحسبها من جديد من غير رسالة إصلاح
+  const out = []; let ct = await z.text('[Content_Types].xml'), wr = await z.text('xl/_rels/workbook.xml.rels');
+  ct = ct.replace(/<Override[^>]*calcChain[^>]*\/>/g, ''); wr = wr.replace(/<Relationship[^>]*calcChain[^>]*\/>/g, '');
+  for (const e of z.list) {
+    if (e.name === 'xl/calcChain.xml') continue;
+    if (e.name === '[Content_Types].xml') out.push({ name: e.name, data: ct });
+    else if (e.name === 'xl/_rels/workbook.xml.rels') out.push({ name: e.name, data: wr });
+    else if (e.name === 'xl/styles.xml') out.push({ name: e.name, data: new XMLSerializer().serializeToString(stDoc) });
+    else if (typeof changed[e.name] === 'string') out.push({ name: e.name, data: changed[e.name] });
+    else out.push({ name: e.name, keep: e });
+  }
+  return { blob: await zipWrite(out), nNew, nUpd };
+}
