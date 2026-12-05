@@ -5,6 +5,7 @@ import { micButton, voiceHTML, wireVoices } from './voice.js';
 import * as DECO from './deco.js';
 import * as PERM from './perms.js';
 import './uizoom.js';
+import * as TK from './sup-task.js';
 // تذكّرني + الخروج + الخلفية (نجدي افتراضي للبوابة)
 const logout = () => { try { localStorage.removeItem('sh.staff'); localStorage.setItem('sh.rem', '0'); } catch (e) { } return F.signOut(auth); };
 const decoNow = () => { const c = DECO.cached(); const t = Object.assign({}, c.theme || {}); if (!t.bg) t.bg = 'najdi'; DECO.apply({ ...c, theme: t }); };
@@ -100,14 +101,14 @@ function viewBlocked() {
 /* ---------- app ---------- */
 function top() {
   const name = isOwner ? 'المالك' : (emp && emp.name) || '';
-  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span class="av">${esc(name.slice(0, 1))}</span><span>${esc(name)}</span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
+  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span id="bellS"></span><span class="av">${esc(name.slice(0, 1))}</span><span>${esc(name)}</span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
 }
 let counts = { tickets: 0, chats: 0, reviews: 0 };
 function viewHome() {
   if (!can('report') && can('reports') && !mods().includes('report')) { /* يشوف تقارير الكل */ }
   const h = new Date().getHours(), gr = h < 12 ? 'صباح الخير' : 'مساء الخير';
   const tiles = mods().map((k, i) => { const m = MODULES[k]; if (!m || m.tile === false || (k === 'report' && false)) return ''; const b = k === 'support' && (counts.tickets + counts.chats) ? `<span class="badge">${counts.tickets + counts.chats}</span>` : ''; return `<a class="tile t-${esc(m.ic)}" style="animation-delay:${i * 60}ms;--ti:${i}" href="${m.href}" data-k="${k}">${b}<span class="ic">${IC[m.ic]}</span><h3>${esc(m.t)}</h3><p>${esc(m.d)}</p></a>`; }).join('');
-  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div><div style="display:flex;gap:8px"><a class="btn btn-ghost" href="#perms">🔐 الصلاحيات</a><a class="btn btn-ghost" href="index.html">${IC.globe} الموقع</a></div></div>
+  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div><div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#tasks">📌 الطلبات المحوّلة</a><a class="btn btn-ghost" href="#perms">🔐 الصلاحيات</a><a class="btn btn-ghost" href="index.html">${IC.globe} الموقع</a></div></div>
     <div class="tiles">${tiles || '<p class="empty">لسه مفيش أقسام متحددة لحسابك — كلّم الإدارة.</p>'}</div></main>`;
   $('#lo').onclick = logout;
   $$('.tile[data-k=support],.tile[data-k=reports]').forEach(t => t.onclick = e => { e.preventDefault(); location.hash = t.dataset.k; });
@@ -393,3 +394,6 @@ function softResize(im, max) {
   const c = document.createElement('canvas'); c.width = tw; c.height = th; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; try { x.filter = 'brightness(1.03) saturate(1.06) contrast(1.02) blur(0.25px)'; } catch (e) { } x.drawImage(src, 0, 0, tw, th); return c;
 }
 function shrinkTo(f) { return new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const c = softResize(im, 1280); URL.revokeObjectURL(u); let o = c.toDataURL('image/webp', .86); if (!o.startsWith('data:image/webp')) o = c.toDataURL('image/jpeg', .86); if (o.length > 900000) o = c.toDataURL('image/jpeg', .6); res(o); }; im.onerror = rej; im.src = u; }); }
+
+// v17: جرس الإشعارات في البوابة (طلب محوّل · عميل جديد · تذكير)
+new MutationObserver(() => { const sl = document.getElementById('bellS'); if (sl && !sl.firstChild && me && (isOwner || emp)) TK.mountBell(sl, { F, db: F.db, me, emp, isOwner }); }).observe(document.getElementById('root') || document.body, { childList: true, subtree: true });

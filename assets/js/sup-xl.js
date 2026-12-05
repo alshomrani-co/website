@@ -134,7 +134,7 @@ export function parseYearSheet(sh) {
     if (/رقم المشروع|اسم المشروع/.test(A + B)) continue;
     const hasData = Array.from({ length: NCOL }, (_, i) => get(i + 1)).some(Boolean); if (!hasData) continue;
     if (A || (B && (!cur || normName(B) !== normName(cur.name)))) {
-      cur = { year: Y, num: num(A), name: B || (cur && !A ? cur.name : ''), type: get(3), district: get(4), lics: [], notes: '', occupancy: '', phones: '', service: get(7), serviceYear: get(8), superYear: get(10), row: r }; out.push(cur);
+      cur = { year: Y, num: num(A), name: B || (cur && !A ? cur.name : ''), type: get(3), district: get(4), lics: [], notes: '', occupancy: '', phones: '', service: get(7), serviceYear: get(8), superYear: get(10), row: r, rc: (sh.sty && sh.rgbOf ? TP.statusOfRgb(sh.rgbOf((sh.sty[r] || {})[2])) : '') }; out.push(cur);
     } else if (!cur) continue;
     if (!cur.name && B) cur.name = B; if (!cur.type && get(3)) cur.type = get(3); if (!cur.district && get(4)) cur.district = get(4);
     if (!cur.service && get(7)) { cur.service = get(7); cur.serviceYear = get(8); }
@@ -159,7 +159,7 @@ export function clientRows(c) {
 function projToClient(p) {
   const lics = p.lics.filter(l => l.no).map(l => ({ no: l.no, date: l.date }));
   const stages = {}, stageColors = {}; p.lics.forEach((l, i) => { Object.entries(l.st).forEach(([k, v]) => stages[stKey(k, l.no, i === 0)] = v); Object.entries(l.sc || {}).forEach(([k, v]) => stageColors[stKey(k, l.no, i === 0)] = v); });
-  const o = { name: p.name, type: p.type, district: p.district, licenses: lics, service: p.service, serviceYear: p.serviceYear, superYear: p.superYear, phones: p.phones.replace(/\s*\/\s*/g, ' / '), notes: p.notes, occupancy: p.occupancy, stages, stageColors }; if (!o.superYear) delete o.superYear; return o;
+  const o = { name: p.name, type: p.type, district: p.district, licenses: lics, service: p.service, serviceYear: p.serviceYear, superYear: p.superYear, phones: p.phones.replace(/\s*\/\s*/g, ' / '), notes: p.notes, occupancy: p.occupancy, stages, stageColors }; if (!o.superYear) delete o.superYear; o.rowColor = p.rc || ''; return o;
 }
 
 /* ================= الاستيراد ================= */
@@ -182,7 +182,7 @@ export async function importSheet(file, clients, ctx) {
     if (c) {
       used.add(c.no + '|' + code);
       const ch = {}; const sq = x => String(x || '').replace(/\s+/g, ' ').trim(); const diff = (k, v) => { if (v && sq(c[k]) !== sq(v)) ch[k] = v; };
-      ['name', 'type', 'district', 'service', 'serviceYear', 'superYear', 'phones', 'notes', 'occupancy'].forEach(k => diff(k, nc[k]));
+      ['name', 'type', 'district', 'service', 'serviceYear', 'superYear', 'phones', 'notes', 'occupancy'].forEach(k => diff(k, nc[k])); if (!updBy[c.no] && sq(c.rowColor) !== sq(nc.rowColor)) ch.rowColor = nc.rowColor || '';
       const first = !updBy[c.no]; const st = first ? {} : { ...(c.stages || {}) }; Object.assign(st, nc.stages);
       const stCh = Object.keys({ ...st, ...(c.stages || {}) }).filter(k => sq(st[k]) !== sq((c.stages || {})[k])).length; if (stCh) ch.stages = st;
       const lic = [...(c.licenses || [])]; nc.licenses.forEach(l => { const o = lic.find(x => x.no === l.no); if (!o) lic.push(l); else if (l.date && o.date !== l.date) o.date = l.date; }); if (JSON.stringify(lic) !== JSON.stringify(c.licenses || [])) ch.licenses = lic;
@@ -209,7 +209,7 @@ export async function importSheet(file, clients, ctx) {
   B.innerHTML = `<p class="hint">الملف فيه: <b>${yrs}</b></p>
     <div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 عميل جديد</span></div><div><b>${vis.length}</b><span>✏️ هيتحدّث</span></div><div><b>${plan.same}</b><span>✓ زي ما هو</span></div></div>
     ${plan.add.length ? `<details open><summary>العملاء الجداد (${plan.add.length})</summary><ul>${plan.add.slice(0, 60).map(a => `<li><b dir="ltr">${a.code || a.year + '/—'}</b> ${esc(a.p.name)}</li>`).join('')}${plan.add.length > 60 ? '<li>…</li>' : ''}</ul></details>` : ''}
-    ${vis.length ? `<details><summary>اللي هيتحدّث (${vis.length})</summary><ul>${vis.slice(0, 80).map(u => `<li><b dir="ltr">${esc(CD.label(u.c))}</b> ${esc(u.c.name)} — ${Object.keys(u.ch).filter(k => k !== 'refs').map(k => ({ stages: `${u.stCh} مرحلة`, licenses: 'الرخص', codes: 'رقم السنة', phones: 'الجوال', notes: 'الملاحظات', occupancy: 'شهادة الإشغال', name: 'الاسم', type: 'الوصف', district: 'الحي', service: 'رقم الخدمة', serviceYear: 'سنة الخدمة' }[k] || k)).join('، ')}</li>`).join('')}</ul></details>` : ''}
+    ${vis.length ? `<details><summary>اللي هيتحدّث (${vis.length})</summary><ul>${vis.slice(0, 80).map(u => `<li><b dir="ltr">${esc(CD.label(u.c))}</b> ${esc(u.c.name)} — ${Object.keys(u.ch).filter(k => k !== 'refs').map(k => ({ rowColor: 'لون الصف', stages: `${u.stCh} مرحلة`, licenses: 'الرخص', codes: 'رقم السنة', phones: 'الجوال', notes: 'الملاحظات', occupancy: 'شهادة الإشغال', name: 'الاسم', type: 'الوصف', district: 'الحي', service: 'رقم الخدمة', serviceYear: 'سنة الخدمة' }[k] || k)).join('، ')}</li>`).join('')}</ul></details>` : ''}
     <p class="hint">مفيش حاجة هتتمسح: الشيت بيضيف ويحدّث بس. البيانات اللي اتكتبت في الإشراف ومش موجودة في الشيت بتفضل زي ما هي.</p>
     <div class="xl-acts"><button class="btn btn-red" id="xlGo" ${plan.add.length + plan.upd.length ? '' : 'disabled'}>استيراد</button><button class="btn btn-ghost" id="xlC">إلغاء</button><span id="xlP" class="hint"></span></div>`;
   B.querySelector('#xlC').onclick = close;
@@ -285,3 +285,12 @@ export async function exportSheet(clients, extra, ctx) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `متابعة-مراحل-المشاريع-${years.join('-')}-${new Date().toISOString().slice(0, 10)}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   return sheets.map(s => s.count);
 }
+
+// v17: لون العميل = لون خانة الاسم في الشيت، وإلا لون آخر مرحلة متلوّنة
+export function clientColor(c) {
+  if (c && c.rowColor) return c.rowColor; const SC = (c && c.stageColors) || {}; let col = '';
+  STAGE_COLS.forEach(([, k]) => Object.keys(SC).forEach(kk => { if ((kk === k || kk.startsWith(k + ' (رخصة')) && SC[kk]) col = SC[kk]; }));
+  return col;
+}
+export const COLOR_L = { y: 'محتاج مراجعة البلدية', b: 'محتاج رفع المرحلة القادمة', r: 'تم إصدار شهادة الإشغال', o: 'برتقالي' };
+export const stageType = k => { const b = String(k).replace(/ \(رخصة .*\)$/, ''); const s = STAGE_COLS.find(x => x[1] === b); return s ? s[2] : 1; };

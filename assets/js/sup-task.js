@@ -1,0 +1,150 @@
+// v17: الموظفين (من حساباتهم) + تحويل رقم طلب لموظف + صفحة المهمة + الإشعارات (القسم الإنشائي)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const norm = s => toEn(String(s || '')).replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+const ms = x => x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : +x || 0;
+export const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+export const waNo = p => { const d = toEn(p).replace(/\D/g, ''); return d ? '966' + d.replace(/^966/, '').replace(/^0/, '') : ''; };
+export const STRUCT = 'الإنشائي';
+export const REMIND_DAYS = 3;
+export const TST = { work: ['⏳', 'جاري العمل'], up: ['📤', 'اترفع على بلدي'], fix: ['🔁', 'محتاج تعديل'], docs: ['📄', 'ناقص مستندات'], done: ['✅', 'تم / اعتمد'], rej: ['❌', 'مرفوض'], hold: ['⏸', 'متوقف'] };
+const OPEN = s => !['done', 'rej'].includes(s || 'work');
+const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } };
+
+/* ---------- الموظفين (من حساباتهم) ---------- */
+let PEOPLE = null;
+export async function loadPeople(F, db) {
+  if (PEOPLE) return PEOPLE;
+  try { const s = await F.getDocs(F.collection(db, 'people')); PEOPLE = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => p.active !== false && p.name).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')); }
+  catch (e) { PEOPLE = []; }
+  return PEOPLE;
+}
+// بيحط رقم الموظف في people علشان يظهر في قايمة المهندسين
+export async function syncMyPhone(F, db, me, emp) { try { if (!emp || !emp.phone) return; const s = await F.getDoc(F.doc(db, 'people', me.uid)); if (s.exists() && s.data().phone !== emp.phone) await F.updateDoc(F.doc(db, 'people', me.uid), { phone: emp.phone }); } catch (e) { } }
+export const meP = ctx => ({ id: ctx.me.uid, name: ctx.byName || 'المالك', phone: (ctx.emp && ctx.emp.phone) || ls('sh.myPhone') || '', dept: (ctx.emp && ctx.emp.dept) || '' });
+
+// خانة اختيار موظف بالبحث (الاسم/القسم/الرقم)
+export function picker(host, { list, value, ph = 'اكتب اسم الموظف أو قسمه أو رقمه', onPick }) {
+  host.classList.add('pp'); host.innerHTML = `<input class="in" placeholder="${esc(ph)}" autocomplete="off"><div class="pp-l" hidden></div>`;
+  const inp = host.querySelector('input'), L = host.querySelector('.pp-l'); let cur = value || null;
+  const lab = p => p ? `${p.name}${p.phone ? ' — ' + p.phone : ''}` : '';
+  inp.value = lab(cur);
+  const show = () => { const q = norm(inp.value === lab(cur) ? '' : inp.value); const R = list.filter(p => !q || q.split(' ').every(w => norm(`${p.name} ${p.dept || ''} ${p.phone || ''}`).includes(w))).slice(0, 30);
+    L.innerHTML = R.length ? R.map(p => `<button type="button" data-id="${esc(p.id)}"><b>${esc(p.name)}</b>${p.dept ? `<span style="color:var(--mut);font-size:12px">${esc(p.dept)}</span>` : ''}<small>${esc(p.phone || 'من غير رقم')}</small></button>`).join('') : '<p class="hint" style="padding:10px">مفيش موظف بالاسم ده</p>'; L.hidden = false; };
+  inp.onfocus = () => { inp.select(); show(); }; inp.oninput = show;
+  inp.onblur = () => setTimeout(() => { L.hidden = true; if (cur) inp.value = lab(cur); }, 180);
+  L.onmousedown = e => e.preventDefault();
+  L.onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; cur = list.find(p => p.id === b.dataset.id); inp.value = lab(cur); L.hidden = true; inp.blur(); onPick && onPick(cur); };
+  return { get: () => cur, set: p => { cur = p; inp.value = lab(p); } };
+}
+// المرسل: الافتراضي رقمي أنا، وبيفتكر آخر اختيار
+export async function senderPicker(host, ctx, onPick) {
+  const P = await loadPeople(ctx.F, ctx.db); const mine = meP(ctx); const list = P.some(p => p.id === mine.id) ? P.map(p => p.id === mine.id && !p.phone ? { ...p, phone: mine.phone } : p) : [mine, ...P];
+  let last = null; try { last = JSON.parse(ls('sh.sender') || 'null'); } catch (e) { }
+  const def = (last && list.find(p => p.id === last.id)) || list.find(p => p.id === mine.id) || mine;
+  const wrap = document.createElement('div'); host.appendChild(wrap); const extra = document.createElement('input'); extra.className = 'in'; extra.dir = 'ltr'; extra.inputMode = 'tel'; extra.placeholder = 'رقم المرسل (مش متسجّل في حسابه)'; extra.style.marginTop = '6px'; host.appendChild(extra);
+  const chk = p => { extra.hidden = !!(p && p.phone && !p._typed); if (p && p._typed) extra.value = p.phone; };
+  extra.oninput = () => { const p = pk.get(); if (!p) return; p.phone = toEn(extra.value).replace(/[^\d+]/g, ''); p._typed = 1; if (p.id === mine.id) ls('sh.myPhone', p.phone); onPick && onPick(p); };
+  const pk = picker(wrap, { list, value: def, ph: 'المهندس اللي هيتواصل معاه العميل', onPick: p => { ls('sh.sender', JSON.stringify({ id: p.id })); chk(p); onPick && onPick(p); } });
+  chk(def); return pk;
+}
+
+/* ---------- الإشعارات ---------- */
+// to: 'd:<القسم>' أو 'u:<uid>'
+export async function notify(F, db, n) { try { await F.addDoc(F.collection(db, 'notifs'), { to: n.to, kind: n.kind || '', title: String(n.title || '').slice(0, 120), body: String(n.body || '').slice(0, 300), url: n.url || '', by: n.by || '', at: F.serverTimestamp() }); } catch (e) { console.warn('notify', e); } }
+export const notifyNewClient = (F, db, c, by) => notify(F, db, { to: 'd:' + STRUCT, kind: 'client', title: `🆕 عميل جديد ${c.code || ''}`, body: [c.name, c.type, c.district].filter(Boolean).join(' · '), url: `supervision.html#c/${c.no}`, by });
+
+// جرس الإشعارات (الإشراف والبوابة)
+export function mountBell(slot, ctx) {
+  const { F, db, me, emp, isOwner } = ctx; if (!slot || !me) return;
+  const dept = (emp && emp.dept) || ''; const struct = isOwner || dept === STRUCT;
+  slot.innerHTML = `<button class="bell" type="button" title="الإشعارات">🔔<i hidden></i></button>`; const btn = slot.querySelector('.bell'), badge = btn.querySelector('i');
+  let items = [];
+  const seenKey = 'sh.ntSeen.' + me.uid, seen = () => +ls(seenKey) || 0;
+  const load = async () => {
+    const L = [];
+    try { const tos = ['u:' + me.uid]; if (dept) tos.push('d:' + dept); if (isOwner) tos.push('d:' + STRUCT);
+      const s = await F.getDocs(F.query(F.collection(db, 'notifs'), F.where('to', 'in', [...new Set(tos)]), F.limit(60)));
+      s.docs.forEach(d => { const x = d.data(); L.push({ id: d.id, ...x, t: ms(x.at) || Date.now() }); }); } catch (e) { console.warn('notifs', e); }
+    // ⏰ تذكير: طلب ماتحدّثش من ٣ أيام أو جه ميعاد المتابعة
+    try { const q = struct ? F.query(F.collection(db, 'tasks'), F.limit(300)) : F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(100));
+      const s = await F.getDocs(q); const now = Date.now(), td = today();
+      s.docs.forEach(d => { const t = { id: d.id, ...d.data() }; if (!OPEN(t.status)) return; if (!struct && t.to !== me.uid) return; const last = ms(t.upd) || ms(t.at); const due = t.next && t.next <= td, old = now - last > REMIND_DAYS * 864e5;
+        if (due || old) L.push({ id: 'r' + t.id, kind: 'remind', title: `⏰ ${due ? 'ميعاد متابعة' : `ماتحدّثش من ${Math.floor((now - last) / 864e5)} يوم`} — ${t.stage || ''}`, body: `${t.code || ''} ${t.clientName || ''} · طلب ${t.reqNo || ''} · مع ${t.toName || ''}`, url: `supervision.html#t/${t.id}`, t: due ? Date.parse(t.next) || last : last + REMIND_DAYS * 864e5 }); }); } catch (e) { }
+    items = L.sort((a, b) => b.t - a.t).slice(0, 60); const n = items.filter(x => x.t > seen()).length; badge.hidden = !n; badge.textContent = n > 9 ? '9+' : n;
+  };
+  btn.onclick = () => { const old = document.querySelector('.nt-box'); if (old) { old.remove(); return; } const s0 = seen(); const box = document.createElement('div'); box.className = 'nt-box';
+    box.innerHTML = `<h4>🔔 الإشعارات</h4>${items.length ? items.map(x => `<a href="${esc(x.url || '#')}" class="${x.t > s0 ? 'new' : ''}"><b>${esc(x.title)}</b>${esc(x.body || '')}<br><small>${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}</small></a>`).join('') : '<p class="empty">مفيش إشعارات</p>'}`;
+    document.body.appendChild(box); ls(seenKey, String(Date.now())); badge.hidden = true;
+    const off = e => { if (!box.contains(e.target) && !btn.contains(e.target)) { box.remove(); removeEventListener('pointerdown', off, true); } }; setTimeout(() => addEventListener('pointerdown', off, true), 0);
+    box.onclick = e => { if (e.target.closest('a')) box.remove(); }; };
+  load(); const iv = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(iv); load(); }, 120e3);
+}
+
+/* ---------- تحويل رقم طلب لموظف ---------- */
+function modal(html) { const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card bk-box">${html}</div>`; document.body.appendChild(ov); const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov || e.target.closest('[data-close]')) close(); }; return { ov, close, $: s => ov.querySelector(s) }; }
+export async function forwardModal(c, stage, reqNo, ctx) {
+  const { F, db, toast, me } = ctx; const code = ctx.code || '';
+  const M = modal(`<h3>↪️ تحويل طلب لموظف</h3><p class="hint"><b>${esc(stage)}</b> · طلب رقم <b dir="ltr">${esc(reqNo || '—')}</b> · ${esc(code)} ${esc(c.name)}</p>
+    <div class="fld"><label>📥 حوّله لـ (المهندس / الموظف)</label><div id="fwTo"></div></div>
+    <div class="fld"><label>المطلوب (اختياري)</label><textarea class="in" id="fwN" rows="3" maxlength="500" placeholder="مثلاً: راجع ملاحظات البلدية وارفع التعديل"></textarea></div>
+    <div class="fld"><label>📤 من (المرسل)</label><div id="fwFrom"></div></div>
+    <div class="bk-msg" id="fwMsg"></div>
+    <div class="xl-acts"><button class="btn btn-ok" id="fwGo">↪️ تحويل وإرسال واتساب</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
+  const P = await loadPeople(F, db); let to = null, from = null;
+  const msg = (url = '…') => `السلام عليكم ${to ? to.name : ''} 👋\nمحوّل لك طلب: ${stage}${reqNo ? ' — رقم ' + reqNo : ''}\nالعميل: ${code} ${c.name}${M.$('#fwN').value.trim() ? '\nالمطلوب: ' + M.$('#fwN').value.trim() : ''}\nتابع وحدّث الحالة من هنا:\n${url}\n— محوّل من: ${from ? from.name : ''}${from && from.phone ? ' (' + from.phone + ')' : ''}`;
+  const pv = () => M.$('#fwMsg').textContent = msg();
+  picker(M.$('#fwTo'), { list: P.filter(p => p.id !== me.uid), onPick: p => { to = p; pv(); } });
+  const sp = await senderPicker(M.$('#fwFrom'), ctx, p => { from = p; pv(); }); from = sp.get(); M.$('#fwN').oninput = pv; pv();
+  M.$('#fwGo').onclick = async () => {
+    if (!to) return toast('اختار الموظف اللي هتحوّله الطلب', 1); from = sp.get() || meP(ctx); const b = M.$('#fwGo'); b.disabled = true;
+    const w = window.open('', '_blank');
+    try {
+      const note = M.$('#fwN').value.trim();
+      const ref = await F.addDoc(F.collection(db, 'tasks'), { clientNo: c.no, code, clientName: c.name || '', stage, reqNo: reqNo || '', to: to.id, toName: to.name, toPhone: to.phone || '', toDept: to.dept || '', from: me.uid, fromName: from.name, fromPhone: from.phone || '', note, status: 'work', next: '', log: [{ at: Date.now(), by: me.uid, byName: ctx.byName, status: 'work', note: `اتحوّل لـ ${to.name}${note ? ' — ' + note : ''}` }], at: F.serverTimestamp(), upd: F.serverTimestamp() });
+      const url = new URL('supervision.html#t/' + ref.id, location.href).href;
+      notify(F, db, { to: 'u:' + to.id, kind: 'task', title: `📌 طلب محوّل ليك — ${stage}`, body: `${code} ${c.name} · من ${from.name}`, url: 'supervision.html#t/' + ref.id, by: me.uid });
+      const wa = `https://wa.me/${waNo(to.phone)}?text=${encodeURIComponent(msg(url))}`; if (w) w.location.href = wa; else location.href = wa;
+      toast('اتحوّل الطلب ✓'); M.close(); ctx.done && ctx.done();
+    } catch (e) { if (w) w.close(); toast(F.authMsg ? F.authMsg(e) : String(e), 1); b.disabled = false; }
+  };
+}
+// حالات الطلبات المحوّلة لعميل (للعرض جنب المرحلة)
+export async function clientTasks(F, db, no) { try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.where('clientNo', '==', no))); const m = {}; s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(a.at) - ms(b.at)).forEach(t => m[t.stage] = t); return m; } catch (e) { return {}; } }
+export const taskChip = t => t ? `<a class="tsk" href="#t/${esc(t.id)}" title="${esc(TST[t.status || 'work'][1])}">${TST[t.status || 'work'][0]} ${OPEN(t.status) ? 'مع' : ''} ${esc(t.toName || '')}</a>` : '';
+
+/* ---------- صفحة المهمة ---------- */
+export async function vTask(host, id, ctx) {
+  const { F, db, toast, me, isOwner } = ctx;
+  let t; try { const s = await F.getDoc(F.doc(db, 'tasks', id)); if (!s.exists()) { host.innerHTML = '<p class="empty">الطلب ده مش موجود أو اتمسح.</p>'; return; } t = { id, ...s.data() }; } catch (e) { host.innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  const mine = t.to === me.uid, canEdit = mine || ctx.canSup; let st = t.status || 'work';
+  host.innerHTML = `<div class="hello"><div><h1>📌 ${esc(t.stage)}</h1><p>طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b> · ${esc(t.code || '')} ${esc(t.clientName || '')}</p></div>${ctx.canSup ? `<a class="btn btn-ghost" href="#c/${t.clientNo}">📂 ملف العميل</a>` : ''}</div>
+    <div class="grid2"><div class="card"><h3>📋 التحويل</h3><dl class="kv"><dt>مع</dt><dd><b>${esc(t.toName)}</b>${t.toPhone ? ` <a dir="ltr" href="tel:${esc(t.toPhone)}">${esc(t.toPhone)}</a>` : ''}</dd><dt>من</dt><dd>${esc(t.fromName || '')}${t.fromPhone ? ` <a dir="ltr" href="tel:${esc(t.fromPhone)}">${esc(t.fromPhone)}</a>` : ''}</dd>${t.note ? `<dt>المطلوب</dt><dd>${esc(t.note)}</dd>` : ''}<dt>الحالة</dt><dd><b>${TST[st][0]} ${TST[st][1]}</b></dd>${t.next ? `<dt>المتابعة الجاية</dt><dd dir="ltr">${esc(t.next)}</dd>` : ''}</dl>
+      ${t.fromPhone ? `<a class="btn btn-ok sm" target="_blank" rel="noopener" href="https://wa.me/${waNo(t.fromPhone)}?text=${encodeURIComponent(`بخصوص طلب ${t.stage} — رقم ${t.reqNo || ''} (${t.code || ''} ${t.clientName || ''})\nالحالة: ${TST[st][1]}`)}">💬 واتساب لـ ${esc(t.fromName || 'المرسل')}</a>` : ''}</div>
+    <div class="card"><h3>✏️ تحديث الحالة</h3>${canEdit ? `<div class="tk-st" id="tkS">${Object.entries(TST).map(([k, [i, l]]) => `<button type="button" data-k="${k}" class="${k === st ? 'on' : ''}">${i} ${l}</button>`).join('')}</div>
+      <div class="fld" style="margin-top:12px"><label>ملاحظة</label><textarea class="in" id="tkN" rows="3" maxlength="500" placeholder="اكتب اللي حصل…"></textarea></div>
+      <div class="fld"><label>📅 المتابعة الجاية (اختياري)</label><input class="in" type="date" id="tkD" value="${esc(t.next || '')}"></div>
+      <button class="btn btn-red" id="tkGo">💾 حفظ التحديث</button>` : '<p class="hint">الطلب ده مش محوّل ليك.</p>'}</div></div>
+    <h3 class="sec-t">📜 السجل</h3><div class="card"><ul class="tk-log">${(t.log || []).slice().reverse().map(l => `<li><b>${TST[l.status || 'work'] ? TST[l.status || 'work'].join(' ') : ''}</b>${esc(l.note || '')}<br><small>${esc(l.byName || '')} · ${new Date(l.at).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}${l.next ? ' · متابعة ' + esc(l.next) : ''}</small></li>`).join('') || '<li>لسه مفيش</li>'}</ul></div>`;
+  if (!canEdit) return;
+  host.querySelector('#tkS').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st = b.dataset.k; host.querySelectorAll('#tkS button').forEach(x => x.classList.toggle('on', x === b)); };
+  host.querySelector('#tkGo').onclick = async () => { const note = host.querySelector('#tkN').value.trim(), next = host.querySelector('#tkD').value; if (st === (t.status || 'work') && !note && next === (t.next || '')) return toast('مفيش تغيير', 1);
+    const b = host.querySelector('#tkGo'); b.disabled = true;
+    try { const log = [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note, next }].slice(-80);
+      await F.updateDoc(F.doc(db, 'tasks', id), { status: st, next, log, upd: F.serverTimestamp(), updBy: ctx.byName });
+      if (t.from && t.from !== me.uid) notify(F, db, { to: 'u:' + t.from, kind: 'task', title: `${TST[st][0]} ${TST[st][1]} — ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''} · ${ctx.byName}${note ? ': ' + note : ''}`, url: 'supervision.html#t/' + id, by: me.uid });
+      toast('اتحفظ ✓'); vTask(host, id, ctx); } catch (e) { toast(F.authMsg(e), 1); b.disabled = false; } };
+}
+
+/* ---------- قايمة الطلبات المحوّلة ---------- */
+export async function vTasks(host, ctx) {
+  const { F, db, me } = ctx; const all = ctx.canSup || ctx.isOwner || (ctx.emp && ctx.emp.dept === STRUCT);
+  host.innerHTML = `<div class="hello"><div><h1>📌 الطلبات المحوّلة</h1><p>${all ? 'كل الطلبات المحوّلة للموظفين وحالتها.' : 'الطلبات المحوّلة ليك.'}</p></div></div><div class="dv-f" id="tkF"><button data-t="open" class="on">المفتوحة</button><button data-t="mine">بتاعتي</button><button data-t="">الكل</button></div><div class="list" id="tkL"><p class="empty">جارٍ التحميل…</p></div>`;
+  let L = []; try { const q = all ? F.query(F.collection(db, 'tasks'), F.limit(400)) : F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(200)); L = (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))); } catch (e) { host.querySelector('#tkL').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  let ty = 'open';
+  const paint = () => { const R = L.filter(t => ty === 'open' ? OPEN(t.status) : ty === 'mine' ? t.to === me.uid || t.from === me.uid : true); const now = Date.now(), td = today();
+    host.querySelector('#tkL').innerHTML = R.length ? R.map(t => { const s = TST[t.status || 'work'], late = OPEN(t.status) && ((t.next && t.next <= td) || now - (ms(t.upd) || ms(t.at)) > REMIND_DAYS * 864e5);
+      return `<a class="li" href="#t/${esc(t.id)}"><span class="cno yc">${esc(t.code || '')}</span><div class="main"><b>${esc(t.stage)} · <span dir="ltr">${esc(t.reqNo || '')}</span> ${late ? '<span class="chip warn">⏰ محتاج متابعة</span>' : ''}</b><span>${esc(t.clientName || '')} — مع ${esc(t.toName || '')} · من ${esc(t.fromName || '')}</span></div><span class="chip">${s[0]} ${s[1]}</span></a>`; }).join('') : '<p class="empty">مفيش طلبات هنا.</p>'; };
+  host.querySelector('#tkF').onclick = e => { const b = e.target.closest('button'); if (!b) return; ty = b.dataset.t; host.querySelectorAll('#tkF button').forEach(x => x.classList.toggle('on', x === b)); paint(); };
+  paint();
+}

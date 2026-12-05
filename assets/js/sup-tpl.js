@@ -77,7 +77,7 @@ const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const colL = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
 const colN = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
 const serialOf = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 + 25569) : null; };
-function sheetEditor(doc) {
+export function sheetEditor(doc) {
   const sd = doc.getElementsByTagNameNS(NS, 'sheetData')[0], rows = {};
   [...sd.getElementsByTagNameNS(NS, 'row')].forEach(r => rows[+r.getAttribute('r')] = r);
   const row = n => { if (rows[n]) return rows[n]; const r = doc.createElementNS(NS, 'row'); r.setAttribute('r', n); const after = Object.keys(rows).map(Number).filter(x => x > n).sort((a, b) => a - b)[0]; sd.insertBefore(r, after ? rows[after] : null); rows[n] = r; return r; };

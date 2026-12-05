@@ -53,6 +53,7 @@ export async function vSheet(host, ctx) {
           const c = { no, codes: [code], year: y, name: r.name.trim(), type: (r.type || '').trim(), district: (r.district || '').trim(), licenses: lic ? [{ no: lic, date: toEn(r.licDate || '').trim() }] : [], service: toEn(r.service || '').trim(), serviceYear: '', phones: toEn(r.phones || '').trim(), notes: (r.notes || '').trim(), occupancy: '', stages: sup ? { 'طلب إشراف': sup } : {}, refs: [], reportsCount: 0, createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: byName + ' (شيت الإشراف)' };
           c.search = [no, code, norm(c.name), lic].join(' '); wb.set(F.doc(db, 'clients', String(no)), c); });
         await wb.commit(); }
+      if (ctx.onAdded) ctx.onAdded(R.map(r => r.name.trim()));
       dropCache(); toast(`اتضاف ${R.length} عميل ✓ — وهيطلعوا في شيت الإكسل لما تنزّله`); rows = Array.from({ length: 8 }, () => ({})); L = await loadClients(true); paint();
     } catch (e) { toast(F.authMsg(e), 1); }
     b.disabled = false; b.textContent = '💾 حفظ العملاء';

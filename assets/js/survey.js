@@ -116,6 +116,7 @@ function autoSector(quiet) {
 async function takeDoc(file) {
   const m = $('#dzMsg'); m.textContent = 'جارٍ القراءة…';
   try { const r = await readDoc(file, toast); Object.entries(r.v).forEach(([k, val]) => { if (k === '_owners') { R.owners = val.length > 1 ? val.map(o => ({ name: o.name, id: o.id, share: o.share })) : []; return; } if (k === '_kind') { R.ownerKind = val; return; } if (k.startsWith('_') || k.startsWith('ds_')) return; if (k.startsWith('dd_')) R.dd[k.slice(3)] = val; else if (k.startsWith('dl_')) R.dl[k.slice(3)] = val; else R[k] = val; }); Object.assign(R.st, r.st);
+    if (r.v._utm && r.v._utm.length > 2 && !pts.length) setU(r.v._utm); // v17: أركان القطعة من خريطة الصك
     if (r.v._lat && !pts.length) R._center = [r.v._lat, r.v._lng];
     if (r.v.sector && !(S.sectors || []).includes(r.v.sector)) S.sectors = [...(S.sectors || []), r.v.sector];
     m.textContent = r.found ? `اتقرا ${r.found} خانة${r.ocr ? ' (بالـ OCR — راجعها كلها)' : ''}. راجع الصفرا قبل ما تكمّل.` : 'مقدرتش أقرا بيانات من الملف — اكتبها بإيدك.';

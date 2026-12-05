@@ -127,7 +127,24 @@ function pushTick() {
   // طلبات خدمة جديدة
   runQuery({ structuredQuery: { from: [{ collectionId: 'tickets' }], where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: { timestampValue: new Date(last).toISOString() } } }, limit: 20 } })
     .forEach(t => { const x = plain(t.fields || {}); staff.forEach(s => send(s, 'طلب خدمة جديد ' + (x.code || ''), (x.name || '') + ' — ' + (x.dept || ''), SITE + 'portal.html#support', 'tk-' + x.code)); });
-  patch('settingsPriv/pushState', { last: now });
+  // v17: إشعارات الإشراف (عميل جديد للقسم الإنشائي · طلب محوّل لموظف)
+  try { notifsTick(last, now, st); } catch (e) { Logger.log('notifs: ' + e); }
+  patch('settingsPriv/pushState', { last: now, remDay: st.remDay || '' });
+}
+function tokensOfUids(uids) { if (!uids.length) return []; const all = runQuery({ structuredQuery: { from: [{ collectionId: 'pushTokens' }], limit: 400 } }).map(d => ({ name: d.name, t: (d.fields.token || {}).stringValue, uid: (d.fields.uid || {}).stringValue })); return all.filter(x => x.t && uids.indexOf(x.uid) >= 0); }
+function uidsOfDept(dept) { return runQuery({ structuredQuery: { from: [{ collectionId: 'employees' }], where: { fieldFilter: { field: { fieldPath: 'dept' }, op: 'EQUAL', value: { stringValue: dept } } }, limit: 200 } }).map(d => d.name.split('/').pop()); }
+function uidsOf(to) { to = String(to || ''); if (to.indexOf('u:') === 0) return [to.slice(2)]; if (to.indexOf('d:') === 0) return uidsOfDept(to.slice(2)); return []; }
+function notifsTick(last, now, st) {
+  runQuery({ structuredQuery: { from: [{ collectionId: 'notifs' }], where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: { timestampValue: new Date(last).toISOString() } } }, limit: 40 } })
+    .forEach(n => { const x = plain(n.fields || {}); tokensOfUids(uidsOf(x.to)).forEach(t => send(t, x.title || 'إشعار', x.body || '', SITE + (x.url || 'portal.html'), 'nt-' + n.name.split('/').pop())); });
+  // ⏰ تذكير يومي (الساعة 9 الصبح بتوقيت الرياض): طلب ماتحدّثش من ٣ أيام أو جه ميعاد المتابعة
+  const ksa = new Date(now + 3 * 36e5), day = ksa.toISOString().slice(0, 10);
+  if (st.remDay === day || ksa.getUTCHours() < 9) return; st.remDay = day;
+  const struct = uidsOfDept('الإنشائي');
+  runQuery({ structuredQuery: { from: [{ collectionId: 'tasks' }], limit: 400 } }).forEach(d => { const x = plain(d.fields || {}); if (['done', 'rej'].indexOf(x.status || 'work') >= 0) return;
+    const upd = x.upd ? Date.parse(x.upd) : (x.at ? Date.parse(x.at) : now), due = x.next && x.next <= day, old = now - upd > 3 * 864e5; if (!due && !old) return;
+    const uids = [x.to].concat(struct).filter((u, i, a) => u && a.indexOf(u) === i), id = d.name.split('/').pop();
+    tokensOfUids(uids).forEach(t => send(t, '⏰ ' + (due ? 'ميعاد متابعة' : 'طلب محتاج متابعة') + ' — ' + (x.stage || ''), (x.code || '') + ' ' + (x.clientName || '') + ' · مع ' + (x.toName || ''), SITE + 'supervision.html#t/' + id, 'rm-' + id)); });
 }
 function send(to, title, body, url, tag) {
   const r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', { method: 'post', contentType: 'application/json', headers: H(), muteHttpExceptions: true,

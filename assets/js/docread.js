@@ -85,7 +85,11 @@ async function ocrImages(images, toast) {
 export async function readDoc(file, toast = () => { }, hint) {
   let items = [], text = '';
   if (isPdf(file)) { items = await pdfItems(file); text = items.map(i => i.s).join('\n'); }
-  if (text.replace(/\s/g, '').length > 40) { const r = parse(items, text, false); r.text = true; return r; }
+  if (text.replace(/\s/g, '').length > 40) { const r = parse(items, text, false); r.text = true;
+    if (/السجل/.test(text) && /تسجيل/.test(text) && /ملكي[هة]/.test(text) && /خريط/.test(nk(text))) { try { const M = await rerMap(file, toast); if (M && M.corners.length >= 3) { r.v._utm = M.corners; const STR = { N: 'شمال', E: 'شرق', S: 'جنوب', W: 'غرب' };
+        M.sides.forEach(sd => { if (r.v['dd_' + sd.dir]) return; r.v['dd_' + sd.dir] = sd.kind === 'parcel' ? (sd.nb ? 'قطعة رقم ' + sd.nb : 'قطعة مجاورة') : 'شارع'; r.v['dl_' + sd.dir] = String(Math.abs(sd.len - Math.round(sd.len)) < .05 ? Math.round(sd.len) : Math.round(sd.len * 100) / 100); r.st['dd_' + sd.dir] = sd.kind === 'road' ? 'check' : 'auto'; r.st['dl_' + sd.dir] = 'auto'; });
+        r.found = (r.found || 0) + M.sides.length * 2; r.mapRead = M; } } catch (e) { toast('مقدرتش أقرا خريطة الصك: ' + e.message, 1); } }
+    return r; }
   toast('الملف صورة — بنقراه…'); const images = await fileToImages(file);
   if (!images.filter(Boolean).length) throw new Error('الملف مش صورة ولا PDF مفهوم');
   if (AI.url) { try { toast('الـ AI بيقرا المستند…'); const r = fromAI(await aiRead(images, hint)); r.images = images; return r; } catch (e) { toast('الـ AI: ' + e.message + ' — هنجرّب OCR', 1); } }
@@ -114,6 +118,87 @@ function deedOwners(items) {
     if (id || share) out.push({ name: N(name), id: id ? id.s : '', share: share ? String(+share.s) : '', nat: N(nat) }); });
   return out.filter(o => o.name);
 }
+
+/* v17: «صك تسجيل ملكية» من السجل العقاري (RER) — الكلام بيطلع كلمات منفصلة، فبنجمّع العناوين ونقرا العمود اللي تحتها */
+function rerParse(items) {
+  const o = {}, P = items.filter(i => i.p === 1), rows = {};
+  P.forEach(i => { const k = Math.round(i.y); const key = Object.keys(rows).find(r => Math.abs(r - k) <= 2) ?? k; (rows[key] = rows[key] || []).push(i); });
+  const R = Object.entries(rows).map(([y, a]) => ({ y: +y, a: a.sort((p, q) => q.x - p.x) })).sort((p, q) => q.y - p.y);
+  const has = (r, w) => r.a.some(i => eq(i.s, w));
+  // صف عناوين ← لكل عنوان: مركزه، والقيمة من الصف اللي تحته في نفس العمود
+  const table = heads => { const r = R.find(r => heads.filter(h => h.split(' ').every(w => has(r, w))).length >= Math.ceil(heads.length * .6)); if (!r) return null;
+    const cols = heads.map(h => { const ws = h.split(' '); const it = r.a.filter(i => ws.some(w => eq(i.s, w))); const near = it.filter(i => it.some(j => j !== i && Math.abs(j.x - i.x) < 60) || ws.length === 1);
+      return { h, x: near.length ? near.reduce((a, i) => a + i.x, 0) / near.length : NaN }; }).filter(c => isFinite(c.x)).sort((a, b) => b.x - a.x);
+    const bounds = cols.map((c, i) => [i ? (cols[i - 1].x + c.x) / 2 : 1e9, cols[i + 1] ? (cols[i + 1].x + c.x) / 2 : -1e9]);
+    const below = R.filter(x => x.y < r.y - 4 && r.y - x.y < 200); const out = []; let py = r.y;
+    for (const br of below) { if (py - br.y > 45) break; py = br.y; const vals = {}; let any = 0; cols.forEach((c, i) => { const w = br.a.filter(t => t.x < bounds[i][0] && t.x > bounds[i][1]); if (w.length) { any++; vals[c.h] = w; } });
+      if (!any || Object.keys(vals).some(k => vals[k].some(t => HD.some(x => eq(t.s, x))))) break; if (br.a.some(t => /^(بيانات|معلومات|ملاك)$/.test(nk(t.s)))) break; out.push(vals); }
+    return out; };
+  const txt = (ws, h) => { if (!ws) return ''; const allNum = ws.every(t => /^[\d.,/%\-():]+$/.test(t.s));
+    if (/القطعة|رقم القطعه/.test(h) || ws.some(t => t.s === '/')) return ws.slice().sort((a, b) => b.x - a.x).map(t => t.s).join('').replace(/\s+/g, '');
+    return (allNum ? ws.slice().sort((a, b) => a.x - b.x) : ws).map(t => t.s).join(' ').replace(/\s+/g, ' ').replace(/\s*%\s*/, '').trim(); };
+  const A = table(['المدينة', 'الحي', 'المخطط', 'البلك', 'القطعة', 'المساحة', 'استعمالاتها']);
+  if (A && A[0]) { const v = A[0], g = h => txt(v[h], h); o.city = g('المدينة'); o.district = g('الحي'); o.plan = g('المخطط'); o.block = g('البلك'); o.plot = g('القطعة'); o.deedArea = g('المساحة'); o.landUse = g('استعمالاتها'); }
+  const B = table(['نوع العقار', 'حالة العقار', 'قيمة انتقال الملكية', 'تاريخ الشراء']);
+  if (B && B[0]) { const v = B[0], g = h => txt(v[h], h); o.propType = g('نوع العقار'); o.propStatus = g('حالة العقار'); o.price = g('قيمة انتقال الملكية').replace(/[^\d.]/g, ''); o.buyDate = g('تاريخ الشراء'); }
+  const C = table(['مالك العقار', 'الجنسية', 'نسبة التملك', 'نوع الهوية', 'رقم الهوية']);
+  if (C && C.length) o._owners = C.map(v => ({ name: txt(v['مالك العقار']), nat: txt(v['الجنسية']), share: (txt(v['نسبة التملك']).match(/[\d.]+/) || [''])[0].replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1'), idType: txt(v['نوع الهوية']), id: txt(v['رقم الهوية']).replace(/\D/g, '') }))
+    .filter(x => x.name && (x.id || x.share));
+  const all = items.map(i => i.s).join(' ');
+  o.deedNo = (all.match(/\b(\d{14,18})\b/) || [])[1] || '';
+  const iss = items.filter(i => eq(i.s, 'إصدار')).map(h => items.filter(t => t.p === h.p && Math.abs(t.y - h.y) < 2.5 && t.x < h.x).sort((a, b) => a.x - b.x).map(t => t.s).join(''))[0] || '';
+  o.issueDate = (iss.match(/(\d{4}\/\d{1,2}\/\d{1,2})/) || [])[1] || '';
+  o.copyNo = ((items.filter(i => eq(i.s, 'النسخة')).map(h => items.filter(t => t.p === h.p && Math.abs(t.y - h.y) < 2.5 && t.x < h.x && /^\d+$/.test(t.s)).map(t => t.s)[0])[0]) || '');
+  if (o.deedArea) o.deedArea = String(num(o.deedArea));
+  return o;
+}
+/* v17: خريطة القطعة في صك السجل العقاري صورة — بنقرا الإحداثيات بالـ OCR (أرقام إنجليزي)، ونحسب الأطوال والاتجاهات، ونعرف الجار (شارع ولا قطعة) من ألوان الخريطة */
+export async function rerMap(file, toast = () => { }) {
+  const lib = await getPdfjs(), doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise; let page = null;
+  for (let p = 1; p <= Math.min(doc.numPages, 4); p++) { const pg = await doc.getPage(p), tc = await pg.getTextContent(); if (tc.items.some(i => /خريطة/.test(N(i.str)) || /خريطه/.test(nk(i.str)) || /قطعة الأرض|قطعه الارض/.test(nk(i.str)) && p > 1)) { page = pg; if (tc.items.some(i => /خريط/.test(nk(i.str)))) break; } }
+  if (!page) return null;
+  const vp = page.getViewport({ scale: 3 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  if (!tess) { await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js'); tess = window.Tesseract; }
+  toast('بنقرا إحداثيات الخريطة…');
+  const w = await tess.createWorker('eng'); let words = [];
+  try { await w.setParameters({ tessedit_pageseg_mode: '11' }); const r = await w.recognize(cv); words = (r.data.words || []).map(x => ({ s: x.text, x: (x.bbox.x0 + x.bbox.x1) / 2, y: (x.bbox.y0 + x.bbox.y1) / 2 })); } finally { await w.terminate(); }
+  const fnum = t => +((t.match(/\d+\.\d+/) || [])[0] || NaN);
+  const Ns = words.filter(t => /2[5-9]\d{5}\.\d/.test(t.s.replace(/[,]/g, '.'))).map(t => ({ v: fnum(t.s.replace(/,/g, '.')), x: t.x, y: t.y }));
+  const Es = words.filter(t => /(^|\D)[2-8]\d{5}\.\d/.test(t.s.replace(/,/g, '.')) && !/2[5-9]\d{5}\./.test(t.s)).map(t => ({ v: fnum(t.s.replace(/,/g, '.')), x: t.x, y: t.y }));
+  const ids = words.filter(t => /\d{16}/.test(t.s)).map(t => ({ id: t.s.match(/\d{16}/)[0], x: t.x, y: t.y }));
+  const corners = Ns.map(n => { const e = Es.slice().sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0]; return e && Math.hypot(e.x - n.x, e.y - n.y) < 200 ? { e: e.v, n: n.v } : null; }).filter(Boolean);
+  if (corners.length < 3) return { corners: [] };
+  // ترتيب مع عقارب الساعة
+  const cx = corners.reduce((a, p) => a + p.e, 0) / corners.length, cy = corners.reduce((a, p) => a + p.n, 0) / corners.length;
+  corners.sort((a, b) => Math.atan2(b.n - cy, b.e - cx) - Math.atan2(a.n - cy, a.e - cx));
+  const start = corners.reduce((bi, p, i, arr) => p.n > arr[bi].n ? i : bi, 0); const C = corners.slice(start).concat(corners.slice(0, start));
+  // القطعة الخضرا على الصورة (علشان نعرف الجيران)
+  const D = ctx.getImageData(0, 0, cv.width, cv.height).data, W = cv.width, H = cv.height, px = (x, y) => { const i = (y * W + x) * 4; return [D[i], D[i + 1], D[i + 2]]; };
+  const isG = c => c[1] - c[0] >= 15 && c[1] - c[2] >= 10 && c[0] > 120; let gx = 0, gy = 0, gn = 0, ext = { t: null, b: null, l: null, r: null };
+  // أكبر مساحة خضرا متصلة = القطعة (مش اللوجو)
+  const S3 = 3, gw = Math.ceil(W / S3), gh = Math.ceil(H / S3), grid = new Uint8Array(gw * gh), lab = new Int32Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (isG(px(x * S3, y * S3))) grid[y * gw + x] = 1;
+  let best = 0, bestN = 0, cur = 0; const q = new Int32Array(gw * gh);
+  for (let i = 0; i < grid.length; i++) if (grid[i] && !lab[i]) { cur++; let h = 0, t = 0, n = 0; q[t++] = i; lab[i] = cur; while (h < t) { const j = q[h++]; n++; const x = j % gw, y = (j / gw) | 0; for (const k of [j - 1, j + 1, j - gw, j + gw]) { if (k < 0 || k >= grid.length || lab[k] || !grid[k]) continue; if ((k === j - 1 && x === 0) || (k === j + 1 && x === gw - 1)) continue; lab[k] = cur; q[t++] = k; } } if (n > bestN) { bestN = n; best = cur; } }
+  for (let i = 0; i < lab.length; i++) if (lab[i] === best && best) { const x = (i % gw) * S3, y = ((i / gw) | 0) * S3; gx += x; gy += y; gn++; if (!ext.t || y < ext.t[1]) ext.t = [x, y]; if (!ext.b || y > ext.b[1]) ext.b = [x, y]; if (!ext.l || x < ext.l[0]) ext.l = [x, y]; if (!ext.r || x > ext.r[0]) ext.r = [x, y]; }
+  const out = { corners: C, ids, sides: [] };
+  // أطوال واتجاهات كل ضلع (الاتجاه = أقرب اتجاه لعمود الضلع للخارج)
+  const DIRN = [['N', 0], ['E', 90], ['S', 180], ['W', 270]];
+  C.forEach((a, i) => { const b = C[(i + 1) % C.length], len = Math.hypot(a.e - b.e, a.n - b.n), mx = (a.e + b.e) / 2, my = (a.n + b.n) / 2, brg = (Math.atan2(mx - cx, my - cy) * 180 / Math.PI + 360) % 360;
+    const dir = DIRN.slice().sort((p, q) => Math.min(Math.abs(p[1] - brg), 360 - Math.abs(p[1] - brg)) - Math.min(Math.abs(q[1] - brg), 360 - Math.abs(q[1] - brg)))[0][0];
+    out.sides.push({ a, b, len: Math.round(len * 100) / 100, brg: Math.round(brg), dir }); });
+  // الجار: نمشي من نص الضلع للخارج على الصورة
+  if (gn && C.length === 4) {
+    const gc = [gx / gn, gy / gn], pxC = { N: ext.t, E: ext.r, S: ext.b, W: ext.l }; // أركان الصورة الأقرب للأركان الحقيقية حسب الاتجاه
+    const geoTop = C.reduce((a, p) => p.n > a.n ? p : a), geoR = C.reduce((a, p) => p.e > a.e ? p : a), geoB = C.reduce((a, p) => p.n < a.n ? p : a), geoL = C.reduce((a, p) => p.e < a.e ? p : a);
+    const pmap = new Map([[geoTop, ext.t], [geoR, ext.r], [geoB, ext.b], [geoL, ext.l]]); void pxC;
+    out.sides.forEach(sd => { const pa = pmap.get(sd.a), pb = pmap.get(sd.b); if (!pa || !pb) return; const mx = (pa[0] + pb[0]) / 2, my = (pa[1] + pb[1]) / 2; let vx = mx - gc[0], vy = my - gc[1]; const vl = Math.hypot(vx, vy); vx /= vl; vy /= vl;
+      let road = 0, parcel = 0; for (let t = 10; t < 120; t += 2) { const X = Math.round(mx + vx * t), Y = Math.round(my + vy * t); if (X < 0 || Y < 0 || X >= W || Y >= H) break; const c = px(X, Y); if (c[0] - c[2] >= 5 || Math.min(...c) >= 250) road++; else if (Math.abs(c[0] - c[2]) < 3 && c[0] > 236 && c[0] < 249) parcel++; }
+      sd.kind = road > parcel ? 'road' : 'parcel';
+      if (sd.kind === 'parcel') { const probe = [mx + vx * 160, my + vy * 160]; const n = ids.filter(t => (t.x - mx) * vx + (t.y - my) * vy > 20).sort((p, q) => Math.hypot(p.x - probe[0], p.y - probe[1]) - Math.hypot(q.x - probe[0], q.y - probe[1]))[0]; if (n) sd.nb = n.id; } }); }
+  return out;
+}
+
 /* v16.4: «وثيقة تملك عقار» من منصة البورصة العقارية / وزارة العدل (الشكل الجديد بجداول) */
 const NONE = s => /^لا يوجد/.test(s || '');
 function exDeed(items) {
@@ -155,11 +240,15 @@ function exDeed(items) {
 export function parse(items, text, ocr) {
   text = toEn(String(text || '').normalize('NFKC'));
   const v = {}, st = {}, put = (k, val, sure) => { val = N(val); if (!val || v[k] || /^لا يوجد/.test(val)) return; v[k] = val; st[k] = sure && !ocr ? 'auto' : 'check'; };
+  const t1 = text.replace(/\s+/g, ' '), isRER = /السجل/.test(t1) && /العقاري/.test(t1) && /تسجيل/.test(t1) && /ملكي[هة]/.test(t1) && !/بناء/.test(t1);
   const isLic = /رخص[هة] بناء/.test(text), isEx = !isLic && /وثيق[ةه] تملك عقار|البورص[ةه] العقاري[ةه]/.test(text), isDeed = (isEx || /صك|السجل العقاري|رقم العقار/.test(text)) && !isLic;
   if (isEx) { const X = exDeed(items); ['deedNo', 'deedDate', 'deedArea', 'plot', 'plan', 'district', 'city', 'block', 'landUse'].forEach(k => put(k, X[k], true));
     ['prevDeed', 'realId', 'propType', 'opType', 'status'].forEach(k => { if (X[k]) v['_' + k] = X[k]; });
     if (X._owners && X._owners.length) { v._owners = X._owners; put('owner', X._owners.map(o => o.name).join(' و '), true); if (X._owners[0].id) put('ownerId', X._owners[0].id, true); }
     ['N', 'S', 'E', 'W'].forEach(d => { if (X['dd_' + d]) { v['dd_' + d] = X['dd_' + d]; st['dd_' + d] = 'auto'; } if (X['dl_' + d]) { v['dl_' + d] = X['dl_' + d]; st['dl_' + d] = 'auto'; } }); }
+  if (isRER && items.length) { const X = rerParse(items); ['deedNo', 'deedArea', 'plot', 'plan', 'district', 'city', 'block', 'landUse'].forEach(k => put(k, X[k], true)); put('deedDate', X.issueDate, true);
+    ['propType', 'propStatus', 'price', 'buyDate', 'copyNo'].forEach(k => { if (X[k]) v['_' + k] = X[k]; });
+    if (X._owners && X._owners.length) { v._owners = X._owners; put('owner', X._owners.map(o => o.name).join(' و '), true); if (X._owners[0].id) put('ownerId', X._owners[0].id, true); } }
   // الصك: جداول بعناوين أعمدة
   const U = (k, L, md) => { const x = under(items, L, md); if (x) put(k, x, true); };
   U('plot', ['القطعة', 'رقم القطعة']); U('plan', ['المخطط', 'رقم المخطط']); U('district', ['الحي']); U('city', ['المدينة']); U('block', ['البلك']);

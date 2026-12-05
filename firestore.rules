@@ -154,8 +154,9 @@ service cloud.firestore {
       allow read: if canSee() || isActiveEmp();
       allow write: if isOwner();
       allow update: if isOwner() || (signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photoSm'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photoSm', 'phone'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.size() <= 20))
         && (!('photoSm' in request.resource.data) || request.resource.data.photoSm.size() < 60000));
     }
 
@@ -363,7 +364,57 @@ service cloud.firestore {
             && request.resource.data.phone is string && request.resource.data.phone.size() <= 15
             && request.resource.data.name is string && request.resource.data.name.size() <= 160
             && request.resource.data.code is string && request.resource.data.code.size() <= 20
+            && stampNew('at'))
+        // v17: عميل جديد خالص من «رابط تسجيل» — مرة واحدة بس (رقم الحجز = كود الرابط)
+        || (request.resource.data.src == 'new'
+            && request.resource.data.status == 'new'
+            && id == request.resource.data.token
+            && request.resource.data.keys().hasOnly(['token', 'src', 'status', 'name', 'phone', 'ctype', 'district', 'licNo', 'licDate', 'stage', 'date', 'slot', 'notes', 'engName', 'engPhone', 'at'])
+            && request.resource.data.token is string && request.resource.data.token.size() <= 40
+            && exists(/databases/$(database)/documents/newLinks/$(request.resource.data.token))
+            && get(/databases/$(database)/documents/newLinks/$(request.resource.data.token)).data.active == true
+            && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 120
+            && request.resource.data.phone is string && request.resource.data.phone.size() >= 9 && request.resource.data.phone.size() <= 15
+            && request.resource.data.ctype is string && request.resource.data.ctype.size() <= 40
+            && request.resource.data.district is string && request.resource.data.district.size() <= 60
+            && request.resource.data.licNo is string && request.resource.data.licNo.size() <= 20
+            && request.resource.data.licDate is string && request.resource.data.licDate.size() <= 10
+            && request.resource.data.stage is string && request.resource.data.stage.size() <= 80
+            && request.resource.data.date is string && request.resource.data.date.size() == 10
+            && request.resource.data.slot in ['am', 'pm']
+            && request.resource.data.notes is string && request.resource.data.notes.size() <= 300
+            && request.resource.data.engName is string && request.resource.data.engName.size() <= 60
+            && request.resource.data.engPhone is string && request.resource.data.engPhone.size() <= 15
             && stampNew('at'));
+    }
+    // v17: رابط تسجيل عميل جديد (بيتقفل أول ما العميل يسجّل)
+    match /newLinks/{t} {
+      allow get: if true;
+      allow list, create, update: if hasMod('report') || hasMod('reports');
+      allow delete: if isOwner();
+    }
+    // v17: تحويل رقم طلب لموظف — الموظف المحوّل له بيحدّث الحالة والسجل بس
+    match /tasks/{id} {
+      allow read: if isOwner() || isActiveEmp();
+      allow create: if (hasMod('report') || hasMod('reports')) && request.resource.data.from == request.auth.uid;
+      allow update: if hasMod('report') || hasMod('reports')
+        || (isActiveEmp() && resource.data.to == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy'])
+            && request.resource.data.status in ['work', 'up', 'fix', 'docs', 'done', 'rej', 'hold']
+            && request.resource.data.log.size() <= 80);
+      allow delete: if isOwner();
+    }
+    // v17: الإشعارات (للقسم d:<القسم> أو لموظف u:<uid>)
+    match /notifs/{id} {
+      allow read: if isOwner() || isActiveEmp();
+      allow create: if (isOwner() || isActiveEmp())
+        && request.resource.data.keys().hasOnly(['to', 'kind', 'title', 'body', 'url', 'by', 'at'])
+        && request.resource.data.to is string && request.resource.data.to.size() <= 140
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() <= 300
+        && request.resource.data.url is string && request.resource.data.url.size() <= 200
+        && stampNew('at');
+      allow delete: if isOwner();
     }
   
     match /chatmedia/{id} {

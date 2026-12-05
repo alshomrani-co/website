@@ -2225,12 +2225,12 @@ function subRooms() {
 function syncMyPeople() {
   if (isOwner) {
     const b = writeBatch(db); let n = 0;
-    emps.forEach(e => { const p = people.find(x => x.id === e.id), v = { name: e.name, dept: e.dept || '', photoSm: e.photoSm || '', active: e.active }; if (!p || p.name !== v.name || p.dept !== v.dept || (p.photoSm || '') !== v.photoSm || p.active !== v.active) { b.set(doc(db, 'people', e.id), v); n++; } });
+    emps.forEach(e => { const p = people.find(x => x.id === e.id), v = { name: e.name, dept: e.dept || '', photoSm: e.photoSm || '', active: e.active, phone: e.phone || '' }; if (!p || p.name !== v.name || p.dept !== v.dept || (p.photoSm || '') !== v.photoSm || p.active !== v.active || (p.phone || '') !== v.phone) { b.set(doc(db, 'people', e.id), v); n++; } });
     people.forEach(p => { if (!emps.find(e => e.id === p.id)) { b.delete(doc(db, 'people', p.id)); n++; } });
     if (n) b.commit().catch(() => { });
   } else if (meEmp && !canSee()) {
     const p = people.find(x => x.id === me.uid);
-    if (p && (p.name !== meEmp.name || (p.photoSm || '') !== (meEmp.photoSm || ''))) setDoc(doc(db, 'people', me.uid), { name: meEmp.name, photoSm: meEmp.photoSm || '' }, { merge: true }).catch(() => { });
+    if (p && (p.name !== meEmp.name || (p.photoSm || '') !== (meEmp.photoSm || '') || (p.phone || '') !== (meEmp.phone || ''))) setDoc(doc(db, 'people', me.uid), { name: meEmp.name, photoSm: meEmp.photoSm || '', phone: meEmp.phone || '' }, { merge: true }).catch(() => { });
   }
 }
 function roomPayload() {
