@@ -10,6 +10,7 @@ export const SUP = 'الإشراف';
 export const REMIND_DAYS = 3;
 export const TST = { work: ['⏳', 'جاري العمل'], up: ['📤', 'اترفع على بلدي'], fix: ['🔁', 'محتاج تعديل'], docs: ['📄', 'ناقص مستندات'], done: ['✅', 'تم / اعتمد'], rej: ['❌', 'مرفوض'], hold: ['⏸', 'متوقف'] };
 const OPEN = s => !['done', 'rej'].includes(s || 'work');
+const ROOT = new URL('../../', import.meta.url).href, abs = u => u ? new URL(u, ROOT).href : '#';
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } };
 
 /* ---------- الموظفين (من حساباتهم) ---------- */
@@ -77,13 +78,34 @@ export function mountBell(slot, ctx) {
       s.docs.forEach(d => { const t = { id: d.id, ...d.data() }; if (!OPEN(t.status)) return; if (!struct && t.to !== me.uid) return; const last = ms(t.upd) || ms(t.at); const due = t.next && t.next <= td, old = now - last > REMIND_DAYS * 864e5;
         if (due || old) L.push({ id: 'r' + t.id, kind: 'remind', title: `⏰ ${due ? 'ميعاد متابعة' : `ماتحدّثش من ${Math.floor((now - last) / 864e5)} يوم`} — ${t.stage || ''}`, body: `${t.code || ''} ${t.clientName || ''} · طلب ${t.reqNo || ''} · مع ${t.toName || ''}`, url: `supervision.html#t/${t.id}`, t: due ? Date.parse(t.next) || last : last + REMIND_DAYS * 864e5 }); }); } catch (e) { }
     items = L.sort((a, b) => b.t - a.t).slice(0, 60); const n = items.filter(x => x.t > seen()).length; badge.hidden = !n; badge.textContent = n > 9 ? '9+' : n;
+    popCheck();
   };
+  // v17.2: لو الإشعار ما اتفتحش خلال دقيقتين ⇒ تنبيه في نص الصفحة (فتح / تجاهل)
+  const popKey = 'sh.ntPop.' + me.uid, day = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+  const pid = x => x.kind === 'remind' ? x.id + '@' + day() : x.id;
+  const popped = () => { try { return JSON.parse(ls(popKey) || '{}'); } catch (e) { return {}; } };
+  const markPop = ids => { const P = popped(), now = Date.now(); ids.forEach(i => P[i] = now); Object.keys(P).forEach(k => { if (now - P[k] > 30 * 864e5) delete P[k]; }); ls(popKey, JSON.stringify(P)); };
+  function popCheck() {
+    if (document.querySelector('.nt-pop') || document.hidden) return; const P = popped(), now = Date.now(), s0 = seen();
+    const due = items.filter(x => x.t > s0 && !P[pid(x)] && now - x.t >= 120e3 && now - x.t < 14 * 864e5); if (!due.length) return;
+    let i = 0; const box = document.createElement('div'); box.className = 'nt-pop';
+    const paint = () => { const x = due[i]; box.innerHTML = `<div class="nt-pop-c" role="alertdialog" aria-live="assertive"><div class="nt-pop-h">🔔 تنبيه${due.length > 1 ? ` <small>${i + 1} من ${due.length}</small>` : ''}</div><b>${esc(x.title)}</b><p>${esc(x.body || '')}</p><small class="nt-pop-t">${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}</small>
+      <div class="nt-pop-a"><button class="btn btn-red" data-a="open">فتح</button>${due.length > 1 && i < due.length - 1 ? '<button class="btn btn-ghost" data-a="next">التالي ←</button>' : ''}<button class="btn btn-ghost" data-a="skip">تجاهل${due.length > 1 ? ' الكل' : ''}</button></div></div>`; };
+    paint(); document.body.appendChild(box); beep();
+    box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, x = due[i];
+      if (a === 'next') { markPop([pid(x)]); i++; return paint(); }
+      if (a === 'skip') { markPop(due.map(pid)); box.remove(); return; }
+      markPop([pid(x)]); box.remove(); const u = x.url || ''; if (!u) return; const full = abs(u), [pg, h] = full.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = full; };
+  }
+  function beep() { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.18, c.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .45); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); setTimeout(() => c.close(), 800); } catch (e) { } }
   btn.onclick = () => { const old = document.querySelector('.nt-box'); if (old) { old.remove(); return; } const s0 = seen(); const box = document.createElement('div'); box.className = 'nt-box';
-    box.innerHTML = `<h4>🔔 الإشعارات</h4>${items.length ? items.map(x => `<a href="${esc(x.url || '#')}" class="${x.t > s0 ? 'new' : ''}"><b>${esc(x.title)}</b>${esc(x.body || '')}<br><small>${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}</small></a>`).join('') : '<p class="empty">مفيش إشعارات</p>'}`;
+    box.innerHTML = `<h4>🔔 الإشعارات</h4>${items.length ? items.map(x => `<a href="${esc(abs(x.url))}" class="${x.t > s0 ? 'new' : ''}"><b>${esc(x.title)}</b>${esc(x.body || '')}<br><small>${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}</small></a>`).join('') : '<p class="empty">مفيش إشعارات</p>'}`;
     document.body.appendChild(box); ls(seenKey, String(Date.now())); badge.hidden = true;
     const off = e => { if (!box.contains(e.target) && !btn.contains(e.target)) { box.remove(); removeEventListener('pointerdown', off, true); } }; setTimeout(() => addEventListener('pointerdown', off, true), 0);
     box.onclick = e => { if (e.target.closest('a')) box.remove(); }; };
-  load(); const iv = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(iv); load(); }, 120e3);
+  load(); const iv = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(iv); load(); }, 30e3);
+  const pc = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(pc); popCheck(); }, 15e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.contains(btn)) load(); });
 }
 
 /* ---------- تحويل رقم طلب لموظف ---------- */
@@ -91,9 +113,9 @@ function modal(html) { const ov = document.createElement('div'); ov.className = 
 export async function forwardModal(c, stage, reqNo, ctx) {
   const { F, db, toast, me } = ctx; const code = ctx.code || '';
   const M = modal(`<h3>↪️ تحويل طلب لموظف</h3><p class="hint"><b>${esc(stage)}</b> · طلب رقم <b dir="ltr">${esc(reqNo || '—')}</b> · ${esc(code)} ${esc(c.name)}</p>
-    <div class="fld"><label>📥 حوّله لـ (المهندس / الموظف)</label><div id="fwTo"></div></div>
-    <div class="fld"><label>المطلوب (اختياري)</label><textarea class="in" id="fwN" rows="3" maxlength="500" placeholder="مثلاً: راجع ملاحظات البلدية وارفع التعديل"></textarea></div>
     <div class="fld"><label>📤 من (المرسل)</label><div id="fwFrom"></div></div>
+    <div class="fld"><label>📥 حوّله لـ (المهندس المستلم)</label><div id="fwTo"></div></div>
+    <div class="fld"><label>المطلوب (ملاحظة للمستلم — اختياري)</label><textarea class="in" id="fwN" rows="3" maxlength="500" placeholder="مثلاً: راجع ملاحظات البلدية وارفع التعديل"></textarea></div>
     <div class="bk-msg" id="fwMsg"></div>
     <div class="xl-acts"><button class="btn btn-ok" id="fwGo">↪️ تحويل وإرسال واتساب</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
   const P = await loadPeople(F, db); let to = null, from = null;

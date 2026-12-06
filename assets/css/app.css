@@ -752,3 +752,17 @@ html[data-theme=dark] .nt-box a.new{background:#3a1f20}html[data-theme=dark] .st
 .xs-fab[disabled]{background:#9aa0aa;box-shadow:none;cursor:default}.xs-fab b{background:#fff;color:var(--red,#E1262B);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:12.5px;padding:0 6px}
 
 @media (max-width:700px){.xs-bar{flex-wrap:nowrap;overflow-x:auto;padding:8px;gap:6px}.xs-bar h2,.xs-at,.xs-sp,#xsSave{display:none}.xs-bar .btn,.xs-zm{flex:none;white-space:nowrap}.xs-q{order:-1;flex:none;width:190px!important}.xs-w{height:calc(100svh - 215px)}.xs-help{display:none}}
+/* v17.2 */
+.dupw{cursor:pointer}.dp-l{margin:6px 0;padding-inline-start:18px;display:grid;gap:8px;font-size:13.5px;max-height:50vh;overflow:auto}.dp-l small{color:var(--mut)}.xl-warn summary{color:#a15c00;font-weight:800}
+.xs-w{touch-action:pan-x pan-y}
+.xs-zm{gap:4px;padding:2px 6px}.xs-zm .xs-zi{font-size:14px}.xs-zm input[type=range]{width:120px;accent-color:var(--red,#E1262B)}.xs-zm select{border:0;background:transparent;font:inherit;font-size:12px;color:inherit;width:42px}.xs-zm .xs-fit{width:auto;padding:0 8px;font-size:12px;font-weight:700;white-space:nowrap}
+@media (max-width:700px){.xs-zm input[type=range]{width:80px}.xs-zm .xs-fit{display:none}}
+.rp-f{display:grid;gap:8px;margin-bottom:10px}.rp-f .seg{flex-wrap:wrap}.rp-f .seg i{font-style:normal;font-size:11px;opacity:.7}
+/* v17.2: تنبيه في نص الصفحة */
+.nt-pop{position:fixed;inset:0;z-index:900;background:rgba(15,16,20,.42);display:grid;place-items:center;padding:16px;animation:ntIn .2s ease}
+.nt-pop-c{background:var(--card,#fff);color:var(--ink,#16171A);border-radius:22px;max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 30px 70px -20px rgba(0,0,0,.5);display:grid;gap:8px;text-align:start;border-top:5px solid var(--red,#E1262B)}
+.nt-pop-h{font-weight:800;color:var(--red,#E1262B);display:flex;justify-content:space-between;align-items:center}.nt-pop-h small{color:var(--mut);font-weight:600}
+.nt-pop-c b{font-size:17px;line-height:1.5}.nt-pop-c p{margin:0;color:var(--mut);line-height:1.6}.nt-pop-t{color:var(--mut);font-size:12px}
+.nt-pop-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.nt-pop-a .btn{flex:1;justify-content:center}
+@keyframes ntIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.bell-fl{position:fixed;inset-inline-start:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:200}

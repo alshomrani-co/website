@@ -3414,6 +3414,10 @@ onAuthStateChanged(auth, u => {
 });
 function startSession(u) {
   setTimeout(() => { paintBell(); paintPray(); nativeSchedule(); }, 0);
+  // v17.2: تنبيهات الشركة (طلب محوّل · عميل جديد · طلب إشراف) — التنبيه بيطلع في نص الصفحة لو ما اتفتحش خلال دقيقتين
+  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=17.2'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
+    if (!document.getElementById('shNtCss')) { const l = document.createElement('link'); l.id = 'shNtCss'; l.rel = 'stylesheet'; l.href = '../assets/css/notif-pop.css?v=17.2'; document.head.appendChild(l); }
+    sl.innerHTML = ''; TK.mountBell(sl, { F: { getDocs, query, collection, where, orderBy, limit, getDoc, doc }, db, me: u, emp: meEmp, isOwner }); } catch (e) { console.warn('notif', e); } }, 4000);
   if (isViewer) $('userChip').textContent = viewerName + ' · متابعة';
   unsubs.push(onSnapshot(doc(db, 'settings', 'main'), s => { settings = s.exists() ? s.data() : {}; if (!(view === 'vUi' && uiDirty)) applyUI(settings.ui); if (view === 'vSet' && !(document.activeElement && document.activeElement.classList.contains('dname'))) paintDepts(); refresh(); }, () => { }));
   unsubs.push(onSnapshot(query(collection(db, 'chat'), orderBy('at', 'desc'), limit(300)), onChat, () => { }));

@@ -291,3 +291,6 @@ textarea.bd-ta{width:100%;min-width:120px;resize:none;font:inherit;line-height:1
 @media print{html{zoom:1!important}.ps-fit{width:auto!important;height:auto!important;overflow:visible!important;margin:0!important}.ps-fit .ps-page{transform:none!important}}
 .sv-pbar .btn-ok{background:#1f9d55;color:#fff;border:0}
 @media (max-width:700px){.sv-pbar{gap:6px;padding:8px 10px}.sv-pbar .btn{padding:8px 10px;font-size:12.5px}.sv-pbar #pst{width:100%;order:-1;margin:0;font-size:12px}}
+/* v17.2: عدسة الصور */
+.sv-im-v.has-img{touch-action:none;cursor:grab}.sv-im-v.has-img:active{cursor:grabbing}.sv-im-v img{transition:transform .06s linear;will-change:transform}
+.sv-zr{display:inline-flex;align-items:center;gap:4px;background:var(--paper,#f4f2ee);border-radius:9px;padding:2px 8px;height:32px}.sv-zr input{width:110px;accent-color:var(--red,#E1262B)}

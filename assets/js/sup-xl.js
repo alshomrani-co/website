@@ -177,7 +177,9 @@ export async function importSheet(file, clients, ctx) {
   for (const S of sheets) for (const p of S.projects) {
     const code = p.num != null ? `${S.year}/${p.num}` : null, nc = projToClient(p);
     let c = (code && (byCode[code] || []).find(x => sameName(x.name, p.name) && !used.has(x.no + '|' + code))) || null;
-    if (!c) { const L = nc.licenses.flatMap(l => lic2c[l.no] || []); c = L.find(x => sameName(x.name, p.name)) || (L.length === 1 ? L[0] : null); }
+    // v17.2: الرخصة لوحدها مش كفاية — لازم الاسم يشبه، أو نفس رقم العميل (عميل اتغيّر اسمه)
+    if (!c) { const L = nc.licenses.flatMap(l => lic2c[l.no] || []); c = L.find(x => sameName(x.name, p.name)) || (L.length === 1 && code && CD.codesOf(L[0]).includes(code) ? L[0] : null);
+      if (!c && L.length) (plan.warn = plan.warn || []).push(`الرخصة ${nc.licenses.map(l => l.no).filter(n => lic2c[n]).join('، ')} مكتوبة على «${p.name}» (${code || S.year}) وكمان على «${L[0].name}» (${CD.label(L[0])}) — اتضاف كعميل لوحده، راجع الرخصة في الشيت`); }
     if (!c && code && (byCode[code] || []).length === 1 && !nc.licenses.length) c = byCode[code][0];
     if (c) {
       used.add(c.no + '|' + code);
@@ -208,6 +210,7 @@ export async function importSheet(file, clients, ctx) {
   const vis = plan.upd.filter(u => !u.quiet);
   B.innerHTML = `<p class="hint">الملف فيه: <b>${yrs}</b></p>
     <div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 عميل جديد</span></div><div><b>${vis.length}</b><span>✏️ هيتحدّث</span></div><div><b>${plan.same}</b><span>✓ زي ما هو</span></div></div>
+    ${(plan.warn || []).length ? `<details open class="xl-warn"><summary>⚠️ رخص مكتوبة على عميلين (${plan.warn.length})</summary><ul>${plan.warn.slice(0, 30).map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
     ${plan.add.length ? `<details open><summary>العملاء الجداد (${plan.add.length})</summary><ul>${plan.add.slice(0, 60).map(a => `<li><b dir="ltr">${a.code || a.year + '/—'}</b> ${esc(a.p.name)}</li>`).join('')}${plan.add.length > 60 ? '<li>…</li>' : ''}</ul></details>` : ''}
     ${vis.length ? `<details><summary>اللي هيتحدّث (${vis.length})</summary><ul>${vis.slice(0, 80).map(u => `<li><b dir="ltr">${esc(CD.label(u.c))}</b> ${esc(u.c.name)} — ${Object.keys(u.ch).filter(k => k !== 'refs').map(k => ({ rowColor: 'لون الصف', stages: `${u.stCh} مرحلة`, licenses: 'الرخص', codes: 'رقم السنة', phones: 'الجوال', notes: 'الملاحظات', occupancy: 'شهادة الإشغال', name: 'الاسم', type: 'الوصف', district: 'الحي', service: 'رقم الخدمة', serviceYear: 'سنة الخدمة' }[k] || k)).join('، ')}</li>`).join('')}</ul></details>` : ''}
     <p class="hint">مفيش حاجة هتتمسح: الشيت بيضيف ويحدّث بس. البيانات اللي اتكتبت في الإشراف ومش موجودة في الشيت بتفضل زي ما هي.</p>

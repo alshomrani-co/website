@@ -387,13 +387,6 @@ service cloud.firestore {
             && request.resource.data.engPhone is string && request.resource.data.engPhone.size() <= 15
             && stampNew('at'));
     }
-    // v17.1: تقرير اتبعت للعميل على واتساب (صورة التقرير) — بيتفتح باللينك بس
-    match /pubDocs/{k} {
-      allow get: if resource.data.active == true;
-      allow create, update: if (hasMod('survey') || hasMod('report') || hasMod('reports') || hasMod('arch'))
-        && request.resource.data.img is string && request.resource.data.img.size() < 1000000;
-      allow delete: if isOwner() || hasMod('survey');
-    }
     // v17: رابط تسجيل عميل جديد (بيتقفل أول ما العميل يسجّل)
     match /newLinks/{t} {
       allow get: if true;

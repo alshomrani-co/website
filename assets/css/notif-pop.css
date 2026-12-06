@@ -1,0 +1,6 @@
+/* v17.2: تنبيه الإشعارات في نص الصفحة (نسخة مستقلة للبصمة) */
+.nt-pop{position:fixed;inset:0;z-index:9000;background:rgba(15,16,20,.42);display:grid;place-items:center;padding:16px;font-family:inherit}
+.nt-pop-c{background:#fff;color:#16171A;border-radius:22px;max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 30px 70px -20px rgba(0,0,0,.5);display:grid;gap:8px;text-align:start;border-top:5px solid #E1262B;direction:rtl}
+.nt-pop-h{font-weight:800;color:#E1262B;display:flex;justify-content:space-between}.nt-pop-h small{color:#6b6e76;font-weight:600}
+.nt-pop-c b{font-size:17px;line-height:1.5}.nt-pop-c p{margin:0;color:#6b6e76;line-height:1.6}.nt-pop-t{color:#6b6e76;font-size:12px}
+.nt-pop-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.nt-pop-a button{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;cursor:pointer;background:#f1eee8;color:#16171A}.nt-pop-a .btn-red{background:#E1262B;color:#fff}

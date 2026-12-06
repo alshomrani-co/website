@@ -87,7 +87,7 @@ export async function readDoc(file, toast = () => { }, hint) {
   if (isPdf(file)) { items = await pdfItems(file); text = items.map(i => i.s).join('\n'); }
   if (text.replace(/\s/g, '').length > 40) { const r = parse(items, text, false); r.text = true;
     if (/السجل/.test(text) && /تسجيل/.test(text) && /ملكي[هة]/.test(text) && /خريط/.test(nk(text))) { try { const M = await rerMap(file, toast); if (M && M.corners.length >= 3) { r.v._utm = M.corners; const STR = { N: 'شمال', E: 'شرق', S: 'جنوب', W: 'غرب' };
-        M.sides.forEach(sd => { if (r.v['dd_' + sd.dir]) return; r.v['dd_' + sd.dir] = sd.kind === 'parcel' ? (sd.nb ? 'قطعة رقم ' + sd.nb : 'قطعة مجاورة') : 'شارع'; r.v['dl_' + sd.dir] = String(Math.abs(sd.len - Math.round(sd.len)) < .05 ? Math.round(sd.len) : Math.round(sd.len * 100) / 100); r.st['dd_' + sd.dir] = sd.kind === 'road' ? 'check' : 'auto'; r.st['dl_' + sd.dir] = 'auto'; });
+        M.sides.forEach(sd => { if (r.v['dd_' + sd.dir]) return; r.v['dd_' + sd.dir] = sd.kind === 'parcel' ? (sd.nb ? 'قطعة رقم ' + sd.nb : 'قطعة مجاورة') : ('شارع' + (sd.roadName ? ' ' + sd.roadName : '') + (sd.roadW ? ` عرض ${sd.roadW} م` : '')); r.v['dl_' + sd.dir] = String(Math.abs(sd.len - Math.round(sd.len)) < .05 ? Math.round(sd.len) : Math.round(sd.len * 100) / 100); r.st['dd_' + sd.dir] = sd.kind === 'road' && !sd.roadW ? 'check' : 'auto'; r.st['dl_' + sd.dir] = 'auto'; });
         r.found = (r.found || 0) + M.sides.length * 2; r.mapRead = M; if (M.sketch) r.v._sketch = M.sketch; } } catch (e) { toast('مقدرتش أقرا خريطة الصك: ' + e.message, 1); } }
     return r; }
   toast('الملف صورة — بنقراه…'); const images = await fileToImages(file);
@@ -199,7 +199,22 @@ export async function rerMap(file, toast = () => { }) {
     out.sides.forEach(sd => { const pa = pmap.get(sd.a), pb = pmap.get(sd.b); if (!pa || !pb) return; const mx = (pa[0] + pb[0]) / 2, my = (pa[1] + pb[1]) / 2; let vx = mx - gc[0], vy = my - gc[1]; const vl = Math.hypot(vx, vy); vx /= vl; vy /= vl;
       let road = 0, parcel = 0; for (let t = 10; t < 120; t += 2) { const X = Math.round(mx + vx * t), Y = Math.round(my + vy * t); if (X < 0 || Y < 0 || X >= W || Y >= H) break; const c = px(X, Y); if (c[0] - c[2] >= 5 || Math.min(...c) >= 250) road++; else if (Math.abs(c[0] - c[2]) < 3 && c[0] > 236 && c[0] < 249) parcel++; }
       sd.kind = road > parcel ? 'road' : 'parcel';
-      if (sd.kind === 'parcel') { const probe = [mx + vx * 160, my + vy * 160]; const n = ids.filter(t => (t.x - mx) * vx + (t.y - my) * vy > 20).sort((p, q) => Math.hypot(p.x - probe[0], p.y - probe[1]) - Math.hypot(q.x - probe[0], q.y - probe[1]))[0]; if (n) sd.nb = n.id; } }); }
+      if (sd.kind === 'parcel') { const probe = [mx + vx * 160, my + vy * 160]; const n = ids.filter(t => (t.x - mx) * vx + (t.y - my) * vy > 20).sort((p, q) => Math.hypot(p.x - probe[0], p.y - probe[1]) - Math.hypot(q.x - probe[0], q.y - probe[1]))[0]; if (n) sd.nb = n.id; }
+      sd.px = { a: pa, b: pb, m: [mx, my], v: [vx, vy] }; }); }
+  // v17.2: اسم الشارع وعرضه — بنقص الحتة اللي برّه الضلع، نعدلها على اتجاه الشارع، ونقراها عربي
+  const WRX = t => { t = String(t || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)); const m = t.match(/عر[ضص]\)?\s*:?\s*(\d{1,3}(?:\.\d+)?)\s*\(?\s*(?:م|متر)/) || t.match(/عر[ضص]\s*:?\s*(\d{1,3})/); return m && +m[1] >= 4 && +m[1] <= 120 ? m : null; };
+  const roads = out.sides.filter(sd => sd.kind === 'road' && sd.px);
+  if (roads.length) { let wa = null; try { toast('بنقرا أسامي الشوارع وعرضها…'); wa = await tess.createWorker('ara+eng'); await wa.setParameters({ tessedit_pageseg_mode: '6' });
+    for (const sd of roads) { const { a: pa, b: pb, m, v } = sd.px, L = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]), ang = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]); let best = '';
+      for (const [d0, d1] of [[15, 150], [60, 260]]) { const cxp = m[0] + v[0] * (d0 + d1) / 2, cyp = m[1] + v[1] * (d0 + d1) / 2, bw = Math.round(L * 1.6), bh = d1 - d0;
+        for (const flip of [0, Math.PI]) { const c2 = document.createElement('canvas'); c2.width = bw * 2; c2.height = bh * 2; const g = c2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c2.width, c2.height); g.translate(c2.width / 2, c2.height / 2); g.scale(2, 2); g.rotate(-ang + flip); g.drawImage(cv, -cxp, -cyp);
+          try { const r = await wa.recognize(c2); const t = String(r.data.text || '').replace(/\s+/g, ' ').trim(); if (WRX(t) && !WRX(best)) best = t; } catch (e) { } } if (WRX(best)) break; }
+      const t = best.replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), wm = WRX(t);
+      // الاسم = كلمتين/تلاتة عربي قبل «(عرض» على طول (من غير أرقام)
+      let nm = ''; const pre = t.split(/\(?\s*عر[ضص]/)[0].replace(/[()]/g, ' ').trim().split(/\s+/), keep = []; for (let i = pre.length - 1; i >= 0 && keep.length < 3; i--) { if (/^[\u0621-\u064A]{3,}$/.test(pre[i])) keep.unshift(pre[i]); else break; } if (keep.length) nm = keep.join(' ');
+      if (wm) { sd.roadW = +wm[1]; if (nm && !/عر[ضص]|متر/.test(nm)) sd.roadName = nm.trim(); } }
+  } catch (e) { console.warn('roads ocr', e); } finally { if (wa) try { await wa.terminate(); } catch (e) { } } }
+  out.sides.forEach(sd => delete sd.px);
   return out;
 }
 

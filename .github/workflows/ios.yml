@@ -1,0 +1,107 @@
+# بناء تطبيق آيفون لشركة سعد الشمراني (الموقع + البصمة + التقارير) — على GitHub (ماك مجاني للمستودعات العامة)
+# التطبيق بيفتح الموقع alshomrani-co.github.io/website، فأي تحديث للموقع بيوصل للتطبيق لوحده
+# الناتج: shamrani-app.ipa (غير موقّع) — بيتثبّت على الآيفون بـ Sideloadly/AltStore بحساب Apple، أو يتوقّع بحساب مطوّر Apple ويترفع TestFlight
+name: iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ios.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Create Capacitor iOS project
+        run: |
+          mkdir app && cd app
+          npm init -y >/dev/null
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7 @capacitor/local-notifications@7 @capacitor-community/background-geolocation@^1.2.27 @capgo/capacitor-native-biometric@^7
+          mkdir www
+          echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=https://alshomrani-co.github.io/website/">' > www/index.html
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.alshomrani.app",
+            "appName": "الشمراني",
+            "webDir": "www",
+            "server": { "url": "https://alshomrani-co.github.io/website/", "iosScheme": "https" },
+            "ios": { "contentInset": "always", "backgroundColor": "#ffffff", "limitsNavigationsToAppBoundDomains": false }
+          }
+          JSON
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Info.plist (permissions, name, version) and icon
+        run: |
+          cd app/ios/App
+          P=App/Info.plist
+          set_k () { /usr/libexec/PlistBuddy -c "Delete :$1" "$P" 2>/dev/null || true; /usr/libexec/PlistBuddy -c "Add :$1 $2 $3" "$P"; }
+          set_k CFBundleDisplayName string "الشمراني"
+          set_k NSLocationWhenInUseUsageDescription string "التطبيق بيستخدم موقعك لتسجيل الحضور والانصراف والزيارات الميدانية."
+          set_k NSLocationAlwaysAndWhenInUseUsageDescription string "التطبيق بيستخدم موقعك أثناء الدوام لتسجيل الزيارات الميدانية حتى لو التطبيق في الخلفية."
+          set_k NSLocationAlwaysUsageDescription string "التطبيق بيستخدم موقعك أثناء الدوام لتسجيل الزيارات الميدانية."
+          set_k NSCameraUsageDescription string "التطبيق بيستخدم الكاميرا لتصوير الموقع والمستندات في التقارير."
+          set_k NSMicrophoneUsageDescription string "التطبيق بيستخدم الميكروفون للرسايل الصوتية."
+          set_k NSPhotoLibraryUsageDescription string "التطبيق بيستخدم الصور لإرفاقها في التقارير والمحادثات."
+          set_k NSPhotoLibraryAddUsageDescription string "التطبيق بيحفظ التقارير والصور على جهازك."
+          set_k NSFaceIDUsageDescription string "التطبيق بيستخدم Face ID لتأكيد البصمة."
+          /usr/libexec/PlistBuddy -c "Delete :UIBackgroundModes" "$P" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$P"
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string location" "$P"
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:1 string fetch" "$P"
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:2 string remote-notification" "$P"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.${{ github.run_number }}" "$P" || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$P" || true
+          python3 -m pip install --quiet --break-system-packages pillow 2>/dev/null || python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          import json, os
+          from PIL import Image
+          d = 'App/Assets.xcassets/AppIcon.appiconset'
+          for f in os.listdir(d):
+              if f.endswith('.png'): os.remove(os.path.join(d, f))
+          im = Image.open('../../../assets/img/icon-512.png').convert('RGBA')
+          bg = Image.new('RGB', im.size, (255, 255, 255)); bg.paste(im, mask=im.split()[3])
+          bg.resize((1024, 1024), Image.LANCZOS).save(os.path.join(d, 'AppIcon-1024.png'))
+          json.dump({"images": [{"filename": "AppIcon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}], "info": {"author": "xcode", "version": 1}}, open(os.path.join(d, 'Contents.json'), 'w'))
+          PY
+
+      - name: Build (unsigned)
+        run: |
+          cd app/ios/App
+          if [ -f Podfile ]; then pod install; fi
+          WS=App.xcworkspace; [ -d "$WS" ] || WS=""
+          if [ -n "$WS" ]; then SRC="-workspace $WS"; else SRC="-project App.xcodeproj"; fi
+          xcodebuild $SRC -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -40
+          mkdir -p Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app Payload/
+          zip -qry ../../../shamrani-app.ipa Payload
+          ls -la ../../../shamrani-app.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shamrani-app-ipa
+          path: shamrani-app.ipa
+
+      - name: Publish to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-${{ github.run_number }}
+          name: iPhone ${{ github.run_number }}
+          make_latest: false
+          files: shamrani-app.ipa
+          body: |
+            تطبيق شركة سعد الشمراني للآيفون (ملف IPA غير موقّع).
+            التثبيت: Sideloadly أو AltStore من الكمبيوتر بحساب Apple ID — أو يتوقّع بحساب مطوّر Apple ويترفع على TestFlight.
+            رابط ثابت: https://github.com/${{ github.repository }}/releases/download/ios-${{ github.run_number }}/shamrani-app.ipa

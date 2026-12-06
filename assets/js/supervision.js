@@ -10,6 +10,7 @@ import * as SHT from './sup-sheet.js';
 import * as BK from './sup-book.js';
 import * as SXE from './sup-xled.js';
 import * as TK from './sup-task.js';
+import * as DP from './sup-dup.js';
 import * as DECO from './deco.js';
 import './uizoom.js';
 try { DECO.applyLite(); } catch (e) { }
@@ -76,38 +77,51 @@ function match(c, qNo, qName, qDoc) {
   return true;
 }
 const isDup = c => CD.codesOf(c).some(k => (DUP[k] || []).length > 1);
-const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno yc${ccls(c)}" ${SXL.clientColor(c) ? `title="${esc(SXL.COLOR_L[SXL.clientColor(c)])}"` : ''}>${esc(CD.label(c))}</span><div class="main"><b>${esc(c.name)}${isDup(c) ? ' <em class="dupw" title="الرقم ده متكرر لأكتر من عميل في الشيت">⚠️ رقم مكرر</em>' : ''}${CD.codesOf(c).length > 1 ? ` <small class="alt">(${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''}</b><span>${esc([c.type, c.district, (c.licenses || []).length ? 'رخصة ' + c.licenses.map(l => l.no).join('، ') : ''].filter(Boolean).join(' · '))}</span></div>${c.reportsCount ? `<span class="chip">${c.reportsCount} تقرير</span>` : ''}</a>`;
+const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno yc${ccls(c)}" ${SXL.clientColor(c) ? `title="${esc(SXL.COLOR_L[SXL.clientColor(c)])}"` : ''}>${esc(CD.label(c))}</span><div class="main"><b>${esc(c.name)}${isDup(c) ? ` <em class="dupw" data-dup="${c.no}" role="button" title="دوس تشوف مين عليه نفس الرقم">⚠️ رقم مكرر</em>` : ''}${CD.codesOf(c).length > 1 ? ` <small class="alt">(${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''}</b><span>${esc([c.type, c.district, (c.licenses || []).length ? 'رخصة ' + c.licenses.map(l => l.no).join('، ') : ''].filter(Boolean).join(' · '))}</span></div>${c.reportsCount ? `<span class="chip">${c.reportsCount} تقرير</span>` : ''}</a>`;
 
 /* ---------- الصفحة الأولى ---------- */
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
   <div class="row-acts"><a class="btn btn-red" href="#bookings">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost" href="#sheet">➕ إضافة عملاء (إكسل)</a><a class="btn btn-ghost" href="#tasks">📌 الطلبات المحوّلة</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
-  <h3 class="sec-t">آخر التقارير</h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
+  <section id="repSec"><h3 class="sec-t">التقارير</h3><div class="rp-f"><div class="seg" id="rpF">${[['today', 'النهارده'], ['yest', 'امبارح'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل'], ['rg', '📅 من … لـ …']].map(([k, l]) => `<button data-k="${k}" class="${k === 'today' ? 'on' : ''}">${l} <i data-n="${k}"></i></button>`).join('')}</div>
+    <div class="st-rg" id="rpRg" hidden><label>من <input type="date" id="rpA"></label><label>لـ <input type="date" id="rpB"></label><button class="btn btn-red sm" id="rpGo">عرض</button></div></div>
+  <div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div><button class="btn btn-ghost" id="rpMore" hidden style="margin:10px auto;display:block">عرض المزيد</button></section>`);
   const xl = $('#xl'); if (xl) xl.onclick = exportExcel;
-  SX.homeExtras($('main.shell'), toast);
+  SX.homeExtras($('main.shell'), toast); $('main.shell').appendChild($('#repSec')); // v17.2: التقارير تحت
   BK.convertNew(tctx()).then(() => BK.newCount(F, db)).then(n => { const b = $('#bkN'); if (b && n) { b.hidden = false; b.textContent = n + ' جديد'; } });
   try {
     const cl = setDup(await loadClients());
     if (cl.length && await ensureCodes(cl)) { setDup(clients = await fetchClients()); }
     if (isOwner && !cl.length) { const b = $('#seed'); b.hidden = false; b.onclick = seedClients; toast('قاعدة العملاء فاضية — اضغط «تحميل عملاء الإكسل»'); }
   } catch (e) { toast(F.authMsg(e), 1); }
-  try {
-    // v16.7: أي حد معاه صلاحية الإشراف يشوف آخر تقارير الكل
-    const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc'), F.limit(15))); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0)).slice(0, 15);
-    $('#rl').innerHTML = L.length ? L.map(repRow).join('') : '<p class="empty">لسه مفيش تقارير</p>';
-  } catch (e) { $('#rl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; }
+  // v17.2: فلتر التقارير بالتاريخ (النهارده · امبارح · ٧ · ٣٠ · الكل · من…لـ)
+  let RL = []; try { const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc'), F.limit(400))); RL = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0)); }
+  catch (e) { $('#rl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  const dk = t => new Date((t && t.seconds ? t.seconds * 1000 : +t || 0) + 3 * 36e5).toISOString().slice(0, 10), T = dk(Date.now()), Yd = dk(Date.now() - 864e5), ago = n => dk(Date.now() - (n - 1) * 864e5);
+  const test = { today: r => dk(r.at) === T, yest: r => dk(r.at) === Yd, 7: r => dk(r.at) >= ago(7), 30: r => dk(r.at) >= ago(30), all: () => true };
+  Object.keys(test).forEach(k => { const n = RL.filter(test[k]).length, i = $(`#rpF i[data-n="${k}"]`); if (i) i.textContent = k === 'all' ? `(${RL.length}${RL.length >= 400 ? '+' : ''})` : `(${n})`; });
+  let cur = 'today', show = 20, rg = null;
+  const paint = () => { const f = cur === 'rg' && rg ? (r => dk(r.at) >= rg[0] && dk(r.at) <= rg[1]) : test[cur] || test.all; const R = RL.filter(f);
+    $('#rl').innerHTML = R.length ? R.slice(0, show).map(repRow).join('') : `<p class="empty">${cur === 'today' ? 'مفيش تقارير النهارده' : 'مفيش تقارير في الفترة دي'}</p>`; $('#rpMore').hidden = R.length <= show; };
+  $('#rpF').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; $$('#rpF button').forEach(x => x.classList.toggle('on', x === b)); $('#rpRg').hidden = b.dataset.k !== 'rg'; if (b.dataset.k === 'rg') { if (!$('#rpA').value) { $('#rpA').value = ago(30); $('#rpB').value = T; } return; } cur = b.dataset.k; show = 20; paint(); };
+  $('#rpGo').onclick = () => { const a = $('#rpA').value, b = $('#rpB').value || a; if (!a) return toast('اختار التاريخ', 1); rg = a <= b ? [a, b] : [b, a]; cur = 'rg'; show = 20; paint(); };
+  $('#rpMore').onclick = () => { show += 20; paint(); };
+  paint();
 }
-const repRow = r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"><span class="cno ir">${esc(r.irNo || '—')}</span><div class="main"><b>${esc(r.clientName || r.project || 'بدون اسم')}</b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${fmt(r.at)}</span></div>${r.decision && DEC[r.decision] ? `<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`;
+const relDay = t => { const ms = t && t.seconds ? t.seconds * 1000 : +t || 0; if (!ms) return ''; const d = new Date(ms + 3 * 36e5).toISOString().slice(0, 10), td = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), yd = new Date(Date.now() - 864e5 + 3 * 36e5).toISOString().slice(0, 10), tm = new Date(ms).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' });
+  return d === td ? 'النهارده ' + tm : d === yd ? 'امبارح ' + tm : new Date(ms).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: d.slice(0, 4) === td.slice(0, 4) ? undefined : 'numeric' }) + ' ' + tm; };
+const repRow = r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"><span class="cno ir">${esc(r.irNo || '—')}</span><div class="main"><b>${esc(r.clientName || r.project || 'بدون اسم')}</b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${relDay(r.at)}</span></div>${r.decision && DEC[r.decision] ? `<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`;
 
 /* ---------- البحث (٣ خانات مستقلة) ---------- */
 async function vSearch(forNew) {
-  frame(`${back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><a class="btn btn-red" href="#add">➕ عميل جديد</a></div>
+  frame(`${back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${(isOwner || seeAll()) && Object.values(DUP).some(v => v.length > 1) ? '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>' : ''}<a class="btn btn-red" href="#add">➕ عميل جديد</a></div></div>
   <div class="s3 card"><div class="fld"><label>١. رقم العميل (السنة/الرقم)</label><input id="qNo" inputmode="text" dir="ltr" placeholder="مثلاً 2026/55 أو 55" autocomplete="off"></div>
   <div class="fld"><label>٢. الاسم (أو جزء منه)</label><input id="qName" placeholder="مثلاً الصانع" autocomplete="off"></div>
   <div class="fld"><label>٣. رقم الرخصة أو الوثيقة</label><input id="qDoc" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة / الخدمة / الطلب" autocomplete="off"></div></div>
   <p class="count" id="cnt"></p><div class="list" id="res">${LOADING()}</div>`);
   let cl; try { cl = setDup(await loadClients()); } catch (e) { $('#res').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  if ((isOwner || seeAll()) && !$('#dpAll') && Object.values(DUP).some(v => v.length > 1)) { const b = $('.hello a.btn-red'); if (b) b.insertAdjacentHTML('beforebegin', '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>'); }
   const run = () => {
     const qNo = CD.parseNo(F.toEn($('#qNo').value)), qName = norm($('#qName').value), qDoc = F.toEn($('#qDoc').value).replace(/\s/g, '');
     const any = qNo || qName || qDoc; const L = any ? cl.filter(c => match(c, qNo, qName, qDoc)).sort((a, b) => CD.rankNo(a, qNo) - CD.rankNo(b, qNo) || CD.yearOf(b) - CD.yearOf(a) || (+String(CD.primary(a)).split('/')[1] || 1e9) - (+String(CD.primary(b)).split('/')[1] || 1e9) || a.no - b.no) : cl.slice(-30).reverse();
@@ -255,3 +269,8 @@ F.onAuthStateChanged(auth, async u => {
   if (!canSup() && !emp) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">الإشراف محتاج صلاحية من المالك.</p></div>`); return; }
   route();
 });
+
+// v17.2: «⚠️ رقم مكرر» بتفتح مين عليه نفس الرقم · «🔧 تصليح الأرقام المكررة»
+document.addEventListener('click', e => { const d = e.target.closest('[data-dup]'), a = e.target.closest('#dpAll'); if (!d && !a) return; e.preventDefault(); e.stopPropagation();
+  const cx = tctx({ canFix: isOwner || seeAll(), done: () => { dropCache(); route(); } });
+  if (a) return DP.repairModal(cx); loadClients().then(L => { const c = L.find(x => +x.no === +d.dataset.dup); if (c) DP.dupModal(c, cx); }); }, true);
