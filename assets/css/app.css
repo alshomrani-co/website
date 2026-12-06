@@ -844,3 +844,34 @@ textarea.sc-msg{font-family:inherit;line-height:1.75;font-size:14px;min-height:2
 .sup-toast .st-go{border:0;background:#E1262B;color:#fff;border-radius:10px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
 .sup-toast .st-x{border:0;background:none;color:#aaa;font-size:17px;cursor:pointer;padding:4px}
 .fl-q .in{width:100%;max-width:520px;padding:11px 14px;border:1px solid var(--line,#e4e0d8);border-radius:12px;background:var(--card,#fff);font:inherit;font-size:15px;color:inherit}
+/* v17.9: شريط الساعة والبطارية (أندرويد 16 / آيفون) */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+body{padding-top:var(--sat)}
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);background:#F4F2EE;z-index:2147483000;pointer-events:none}
+.top{top:var(--sat)}
+.nt-dock,#supToasts,.toast,.notif-on,.pv-open,.sup-fab,#xsFab{translate:0 calc(-1 * var(--sab))}
+@media (max-width:700px){.top{backdrop-filter:none;background:var(--paper)}}
+/* v17.9: 📣 رسائل العملاء الجدد (لوحة التحكم) */
+.pmx-list{display:grid;gap:8px}.pmx-new{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pmx-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:var(--card)}
+.pmx-row.on{border-color:var(--red,#E1262B);box-shadow:0 0 0 3px rgba(225,38,43,.1)}
+.pmx-t{flex:1;display:grid;gap:2px;text-align:start;border:0;background:none;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.pmx-t b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pmx-t small{color:var(--mut);font-size:12.5px}
+.pmx-ops{display:flex;gap:4px}
+.pmx-sw{position:relative;width:46px;height:26px;flex:0 0 auto;cursor:pointer}.pmx-sw input{opacity:0;position:absolute}
+.pmx-sw i{position:absolute;inset:0;border-radius:99px;background:#d6d3cc;transition:.2s}.pmx-sw i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.pmx-sw input:checked+i{background:#16a34a}.pmx-sw input:checked+i::after{inset-inline-start:23px}
+.pmx-ed{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start;margin-top:14px}
+@media (max-width:900px){.pmx-ed{grid-template-columns:1fr}}
+.pmx-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:560px){.pmx-2{grid-template-columns:1fr}}
+.pmx-img{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pmx-img img{width:120px;height:72px;object-fit:cover;border-radius:10px}
+.pmx-st{background:var(--paper);border-radius:12px;padding:10px 12px;font-size:14px}
+.pmx-pv{position:sticky;top:calc(80px + var(--sat,0px))}
+.pmx-ph{width:300px;max-width:100%;margin:auto;height:560px;border-radius:38px;border:10px solid #16171A;background:#3a3b40 url(../img/villa-render.webp) center/cover;position:relative;display:grid;place-items:center;padding:14px;overflow:hidden}
+.pmx-ph::before{content:"";position:absolute;inset:0;background:rgba(10,10,12,.55)}
+.pmx-sb{position:absolute;top:0;left:0;right:0;height:22px;background:#F4F2EE;z-index:1}
+.pmx-card{position:relative;z-index:1;background:#fff;color:#16171A;border-radius:20px;padding:16px;display:grid;gap:6px;justify-items:center;text-align:center;width:100%;max-height:100%;overflow:auto;font-size:13px;line-height:1.7}
+.pmx-card img{width:100%;max-height:130px;object-fit:cover;border-radius:12px}
+.pmx-ic{width:46px;height:46px;border-radius:14px;background:#fdecec;display:grid;place-items:center;font-size:22px}
+.pmx-card b{font-size:16px}.pmx-card p{margin:0;color:#444}.pmx-card small{color:#E1262B;font-weight:800}
+.pmx-a{display:grid;grid-template-columns:2fr 1fr;gap:6px;width:100%;margin-top:4px}.pmx-a span{border-radius:10px;padding:8px;background:#f1efea;font-weight:700}.pmx-a .r{background:#E1262B;color:#fff}

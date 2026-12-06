@@ -3431,7 +3431,7 @@ onAuthStateChanged(auth, u => {
 function startSession(u) {
   setTimeout(() => { paintBell(); paintPray(); nativeSchedule(); }, 0);
   // v17.2: تنبيهات الشركة (طلب محوّل · عميل جديد · طلب إشراف) — التنبيه بيطلع في نص الصفحة لو ما اتفتحش خلال دقيقتين
-  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=17.8'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
+  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=17.9'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
     if (!document.getElementById('shNtCss')) { const l = document.createElement('link'); l.id = 'shNtCss'; l.rel = 'stylesheet'; l.href = '../assets/css/notif-pop.css?v=17.4'; document.head.appendChild(l); }
     sl.innerHTML = ''; const go = () => { if (me !== u) return; if (!isOwner && !meEmp) return setTimeout(go, 2000); TK.mountBell(sl, { F: { getDocs, query, collection, where, orderBy, limit, getDoc, doc, updateDoc }, db, me: u, emp: meEmp, isOwner }); }; go(); } catch (e) { console.warn('notif', e); } }, 4000);
   if (isViewer) $('userChip').textContent = viewerName + ' · متابعة';

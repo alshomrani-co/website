@@ -1616,3 +1616,25 @@ html:not([data-theme=dark]) #work::before{background-image:linear-gradient(rgba(
 html:not([data-theme=dark]) #work::after{background:radial-gradient(420px circle at var(--mx,50%) var(--my,30%),rgba(225,38,43,.08),transparent 60%)}
 html:not([data-theme=dark]) #work .h7-wk{box-shadow:0 18px 40px -22px rgba(0,0,0,.45)}
 html:not([data-theme=dark]) #work .h7-wk:hover{box-shadow:0 0 0 2px var(--red),0 18px 40px -22px rgba(0,0,0,.45)}
+/* v17.9: شريط الساعة والبطارية (أندرويد 16 / آيفون) — الهيدر ينزل تحته، والزراير اللي تحت فوق شريط التنقّل */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+body{padding-top:var(--sat)}
+body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);background:#F4F2EE;z-index:2147483000;pointer-events:none}
+.hdr{top:var(--sat)}
+.wa-fab,.bot-fab,.top-btn,.bot,.bot-tease,.bot-mini,.toast{translate:0 calc(-1 * var(--sab))}
+.inst-bar{padding-bottom:calc(10px + var(--sab))}
+/* v17.9: الموبايل أخف — من غير تغبيش، والأقسام اللي تحت ما تترسمش غير لما توصلها */
+html.is-phone *,html.is-phone *::before,html.is-phone *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.is-phone .bg-orbs{display:none}
+html.is-phone .more-panel,html.is-phone .bot{background:var(--paper)}
+html.is-phone .hdr::before{background:var(--paper)}
+html.is-phone .bot-fab,html.is-phone .top-btn,html.is-phone .st-item{background:var(--card)}
+html.is-phone main>section:nth-child(n+3){content-visibility:auto;contain-intrinsic-size:auto 800px}
+/* v17.9: رسائل العملاء الجدد */
+#popup.pm .pm-in{text-align:center;display:grid;gap:8px;justify-items:center}
+#popup.pm .pm-ic{width:58px;height:58px;border-radius:18px;background:color-mix(in srgb,var(--red,#E1262B) 12%,transparent);display:grid;place-items:center;font-size:28px}
+#popup.pm h3{margin:2px 0 0}
+#popup.pm .pm-to{color:var(--red,#E1262B);font-weight:800;font-size:14px;margin:0}
+#popup.pm .pm-a{display:grid;grid-template-columns:2fr 1fr;gap:8px;width:100%;margin-top:8px}
+#popup.pm .pm-a .btn{justify-content:center;width:100%}
+html.m-desk{--sat:calc(env(safe-area-inset-top,0px) * var(--mk,1));--sab:calc(env(safe-area-inset-bottom,0px) * var(--mk,1))}

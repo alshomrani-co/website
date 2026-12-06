@@ -43,7 +43,8 @@ jobs:
             "appName": "الشمراني للاستشارات الهندسية",
             "webDir": "www",
             "server": { "url": "https://alshomrani-co.github.io/website/", "androidScheme": "https" },
-            "android": { "useLegacyBridge": true, "backgroundColor": "#ffffff" }
+            "android": { "useLegacyBridge": true, "backgroundColor": "#F4F2EE" },
+            "plugins": { "SystemBars": { "insetsHandling": "css", "style": "LIGHT" } }
           }
           JSON
           npx cap add android
@@ -92,6 +93,7 @@ jobs:
           package com.alshomrani.app;
 
           import android.os.Bundle;
+          import android.webkit.WebSettings;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
@@ -99,6 +101,8 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(ShamPerms.class);
                   super.onCreate(savedInstanceState);
+                  // عرض الكمبيوتر من الموبايل: الصفحة تحترم عرض 1280 وتتصغّر (زي متصفح كروم)
+                  try { WebSettings ws = getBridge().getWebView().getSettings(); ws.setUseWideViewPort(true); ws.setLoadWithOverviewMode(true); } catch (Exception e) { }
               }
           }
           JAVA

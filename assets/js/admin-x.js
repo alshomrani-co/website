@@ -386,7 +386,7 @@ async function vDevices(host, c, L, online, days) {
     const d8 = ms => ms ? new Date(ms).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) : '';
     const rows = [['الاسم', 'رقم الجوال', 'واتساب', 'جديد / رجع', 'الجهاز', 'النظام', 'المتصفح', 'الدولة', 'المدينة', 'المنطقة', 'مزوّد الإنترنت', 'جه منين (أول مرة)', 'جه منين (آخر مرة)', 'آخر صفحة', 'عدد الزيارات', 'محادثات', 'أول زيارة', 'آخر زيارة']];
     R.forEach(v => rows.push([v.name || '', v.phone || '', v.phone ? 'https://wa.me/' + waNum(v.phone) : '', isNew(v) ? 'جديد' : 'رجع', devL(v).replace(/^\S+\s/, ''), v.os || '', v.br || '', v.country || ccName(v.cc), v.city || '', v.region || '', v.org || '', SRC[v.src0] || v.src0 || '', SRC[v.src] || v.src || '', pageL(v.page), +v.visits || 1, (Array.isArray(v.chats) ? v.chats : []).length, d8(tsMs(v.first)), d8(tsMs(v.last))]));
-    const { xlsx, download } = await import('./xlsx.js?v=17.8');
+    const { xlsx, download } = await import('./xlsx.js?v=17.9');
     download(xlsx(rows, { sheet: 'الزوار', widths: [20, 14, 26, 10, 14, 14, 12, 12, 14, 16, 24, 16, 16, 16, 10, 9, 19, 19] }), `Alshomrani-Visitors-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
   $('#dvClean', box).onclick = async () => {
@@ -474,7 +474,7 @@ async function vLeads(mp, c) {
   $$('#lq,#lsv,#lct,#lpd', mp).forEach(e => e.oninput = e.onchange = paint);
   $('#ll', mp).onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('.cu-r[data-i]'); if (r) cuDetail(c, R[+r.dataset.i], fdate); };
   $('#lx', mp).onclick = async () => {
-    const { xlsx, download } = await import('./xlsx.js?v=17.8');
+    const { xlsx, download } = await import('./xlsx.js?v=17.9');
     const rows = [['الاسم', 'الجوال', 'واتساب', 'المدينة', 'الدولة', 'الإيميل', 'الخدمات اللي مهتم بيها', 'جه منين', 'أول تواصل', 'آخر تواصل', 'عدد الزيارات', 'عدد المحادثات', 'عدد طلبات الخدمة', 'آخر طلب', 'المهندس اللي رد', 'عنده حساب', 'كل الأسماء اللي كتبها']];
     R.forEach(x => { const tk = x.tickets.sort((a, b) => b.at - a.at)[0], ch = x.chats.sort((a, b) => b.at - a.at)[0]; rows.push([x.name, x.phone, 'https://wa.me/966' + x.k, x.city, x.country, x.email, x.svcL.join('، '), [...x.src].join('، '), x.first ? new Date(x.first).toLocaleDateString('en-GB') : '', x.last ? new Date(x.last).toLocaleDateString('en-GB') : '', x.visits, x.chats.length, x.tickets.length, tk ? [tk.dept, tk.msg].filter(Boolean).join(' — ').slice(0, 300) : (ch ? ch.first.slice(0, 300) : ''), ch ? ch.by : '', x.acct ? 'نعم' : '', [...x.names.keys()].join(' / ')]); });
     download(xlsx(rows, { sheet: 'العملاء', widths: [22, 14, 26, 14, 14, 24, 34, 22, 13, 13, 11, 11, 13, 50, 18, 10, 30] }), `Alshomrani-Customers-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -512,4 +512,60 @@ function vSound(mp, c) {
   $('#sdV').oninput = e => { o.v = +e.target.value; $('#sdVv').textContent = Math.round(o.v * 100) + '%'; };
   $('#sdV').onchange = () => { upd(); play(o.s, o.v); };
 }
-export const VIEWS = { sound: vSound, design: vDesign, video: vVideo, layout: vLayout, en: vEn, stats: (mp, c) => vStats(mp, c), leads: vLeads, numbers: vNumbers };
+/* ---------- v17.9: 📣 رسائل العملاء الجدد ---------- */
+const PM_TYPES = [['login', '🔐 تسجيل الدخول', 'متابعة المشروع مع المهندس'], ['offer', '🎁 عرض', 'صورة وعنوان وتاريخ انتهاء'], ['msg', '📢 رسالة عامة', 'إجازة، خدمة جديدة، مواعيد…']];
+const PM_ACTS = [['login', 'سجّل دخول / إنشاء حساب'], ['track', 'تابع مشروعك'], ['wa', 'واتساب الشركة'], ['book', 'حجز إشراف'], ['service', 'اطلب خدمة'], ['page', 'صفحة في الموقع'], ['url', 'لينك خارجي']];
+const PM_TPL = {
+  login: { title: 'تابع مشروعك مع المهندس', text: 'سجّل دلوقتي وتابع طلبات مشروعك وتقارير الإشراف أول بأول، وكلّم مهندسك مباشرة.', btn: 'سجّل الآن', act: 'login', freq: 'untilAct' },
+  offer: { title: 'عرض خاص', text: 'اكتب تفاصيل العرض هنا.', btn: 'احجز العرض', act: 'wa', freq: 'days', days: 3 },
+  msg: { title: 'تنبيه', text: 'اكتب رسالتك هنا.', btn: 'تمام', act: 'track', freq: 'once' }
+};
+let PM_ST = null;
+function vPromos(mp0, c) {
+  mp0.innerHTML = ''; const mp = document.createElement('div'); mp0.appendChild(mp);
+  const D = c.D(), esc = c.esc; if (!Array.isArray(D.promos)) D.promos = []; const L = D.promos; let sel = L.length ? 0 : -1;
+  if (!PM_ST) { PM_ST = {}; (async () => { try { const sn = await c.F.getDocs(c.F.collection(c.db, 'stats')); sn.docs.forEach(d => { const ev = (d.data() || {}).ev || {}; for (const k in ev) if (/^pm:/.test(k)) PM_ST[k] = (PM_ST[k] || 0) + (+ev[k] || 0); }); } catch (e) { } paint(); })(); }
+  const st = (id, t) => (PM_ST || {})['pm:' + id + ':' + t] || 0;
+  const opt = (A, v) => A.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('');
+  const phone = p => `<div class="pmx-ph"><div class="pmx-sb"></div><div class="pmx-card">${p.img ? `<img data-pmimg="${esc(p.img)}" alt="">` : ''}<span class="pmx-ic">${{ login: '📋', offer: '🎁', msg: '📢' }[p.type] || '📢'}</span><b>${esc(p.title || 'العنوان')}</b>${p.text ? `<p>${esc(p.text).replace(/\n/g, '<br>')}</p>` : ''}${p.type === 'offer' && p.to ? `<small>⏳ العرض لحد ${esc(p.to)}</small>` : ''}<div class="pmx-a">${p.btn ? `<span class="r">${esc(p.btn)}</span>` : ''}<span>بعدين</span></div></div></div>`;
+  const paint = () => {
+    const p = L[sel];
+    mp.innerHTML = `<h2>📣 رسائل العملاء الجدد</h2><p class="desc">رسالة بتظهر للعميل أول ما يفتح الأبلكيشن (أو الموقع لو اخترت). العميل بيشوف رسالة واحدة في كل مرة: أول رسالة شغّالة في الترتيب وتنطبق عليه. الموظفين مش بيشوفوها، ورسالة «تسجيل الدخول» مش بتظهر للعميل المسجّل.</p>
+    <section class="card pmx-list"><div class="pmx-new">${PM_TYPES.map(([k, l]) => `<button type="button" class="btn btn-ghost sm" data-add="${k}">➕ ${l}</button>`).join('')}</div>
+      ${L.length ? L.map((x, i) => `<div class="pmx-row ${i === sel ? 'on' : ''}" data-i="${i}"><label class="pmx-sw" title="تشغيل/إيقاف"><input type="checkbox" data-on="${i}" ${x.on ? 'checked' : ''}><i></i></label><button type="button" class="pmx-t" data-sel="${i}"><b>${esc(x.title || '(من غير عنوان)')}</b><small>${(PM_TYPES.find(t => t[0] === x.type) || PM_TYPES[2])[1]} · ${{ app: '📱 الأبلكيشن', site: '🌐 الموقع', both: '📱🌐 الاتنين' }[x.where || 'app']} · 👁 ${st(x.id, 's')} · 👆 ${st(x.id, 'c')}</small></button><span class="pmx-ops"><button type="button" class="btn btn-ghost sm" data-mv="${i}|-1" ${i ? '' : 'disabled'}>↑</button><button type="button" class="btn btn-ghost sm" data-mv="${i}|1" ${i < L.length - 1 ? '' : 'disabled'}>↓</button></span></div>`).join('') : '<p class="empty">مفيش رسائل — اختار نوع من فوق</p>'}</section>
+    ${p ? `<div class="pmx-ed"><section class="card" style="display:grid;gap:12px">
+      <div class="pmx-2"><div class="fld"><label>النوع</label><select class="in" data-f="type">${opt(PM_TYPES.map(t => [t[0], t[1]]), p.type)}</select></div><div class="fld"><label>تظهر في</label><select class="in" data-f="where">${opt([['app', '📱 الأبلكيشن بس'], ['site', '🌐 الموقع بس'], ['both', '📱🌐 الأبلكيشن والموقع']], p.where || 'app')}</select></div></div>
+      <div class="fld"><label>العنوان</label><input class="in" data-f="title" maxlength="80" value="${esc(p.title || '')}"></div>
+      <div class="fld"><label>الكلام</label><textarea class="in" data-f="text" rows="4" maxlength="500">${esc(p.text || '')}</textarea></div>
+      <div class="fld"><label>صورة (اختياري)</label><div class="pmx-img">${p.img ? `<img data-pmimg="${esc(p.img)}" alt=""><button type="button" class="btn btn-ghost sm" data-noimg>🗑 شيل الصورة</button>` : ''}<label class="btn btn-ghost sm">📷 ${p.img ? 'غيّر' : 'ارفع'} صورة<input type="file" accept="image/*" data-up hidden></label></div></div>
+      <div class="pmx-2"><div class="fld"><label>كلام الزرار</label><input class="in" data-f="btn" maxlength="30" value="${esc(p.btn || '')}" placeholder="فاضي = من غير زرار"></div><div class="fld"><label>الزرار بيعمل إيه</label><select class="in" data-f="act">${opt(PM_ACTS, p.act || 'login')}</select></div></div>
+      ${['wa', 'page', 'url'].includes(p.act) ? `<div class="fld"><label>${{ wa: 'نص رسالة الواتساب (اختياري)', page: 'اسم الصفحة (مثلاً services أو packages أو contact)', url: 'اللينك (يبدأ بـ https://)' }[p.act]}</label><input class="in" data-f="val" dir="${p.act === 'wa' ? 'rtl' : 'ltr'}" value="${esc(p.val || '')}"></div>` : ''}
+      <div class="pmx-2"><div class="fld"><label>بتظهر إمتى</label><select class="in" data-f="freq">${opt([['once', 'أول مرة بس'], ['untilAct', 'كل ما يفتح لحد ما يدوس الزرار'], ['days', 'كل كام يوم لحد ما يدوس الزرار']], p.freq || 'untilAct')}</select></div>${p.freq === 'days' ? `<div class="fld"><label>كل كام يوم</label><input class="in" type="number" min="1" max="60" data-f="days" value="${esc(String(p.days || 3))}"></div>` : '<div></div>'}</div>
+      <div class="pmx-2"><div class="fld"><label>تبدأ من (اختياري)</label><input class="in" type="date" data-f="from" value="${esc(p.from || '')}"></div><div class="fld"><label>تنتهي في (اختياري)</label><input class="in" type="date" data-f="to" value="${esc(p.to || '')}"></div></div>
+      <div class="pmx-st">👁 اتعرضت <b>${st(p.id, 's')}</b> مرة · 👆 اتداس على الزرار <b>${st(p.id, 'c')}</b> مرة</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-ghost sm" data-dup>⧉ نسخة</button><button type="button" class="btn btn-ghost sm" data-del style="color:#b91c1c">🗑 حذف الرسالة</button></div>
+    </section><section class="card pmx-pv"><h3 style="font-size:15px;margin:0 0 8px">👁 معاينة على الموبايل</h3>${phone(p)}<p class="hint" style="margin:8px 0 0">احفظ من الشريط اللي تحت علشان التعديلات توصل للعملاء.</p></section></div>` : ''}`;
+    $$('[data-pmimg]', mp).forEach(async im => { im.src = await c.mediaURL(im.dataset.pmimg); });
+  };
+  const ch = () => { c.dirty(); };
+  mp.addEventListener('click', e => {
+    const t = e.target.closest('[data-add],[data-sel],[data-mv],[data-del],[data-dup],[data-noimg]'); if (!t) return;
+    if (t.dataset.add) { const k = t.dataset.add; L.push({ id: 'pm' + Date.now().toString(36), on: false, type: k, img: '', val: '', where: 'app', days: 3, from: '', to: '', ...PM_TPL[k] }); sel = L.length - 1; ch(); return paint(); }
+    if (t.dataset.sel) { sel = +t.dataset.sel; return paint(); }
+    if (t.dataset.mv) { const [i, d] = t.dataset.mv.split('|').map(Number), j = i + d; [L[i], L[j]] = [L[j], L[i]]; if (sel === i) sel = j; else if (sel === j) sel = i; ch(); return paint(); }
+    if (t.hasAttribute('data-del')) { if (!confirm('تحذف الرسالة دي؟')) return; L.splice(sel, 1); sel = L.length ? Math.min(sel, L.length - 1) : -1; ch(); return paint(); }
+    if (t.hasAttribute('data-dup')) { const x = L[sel]; L.splice(sel + 1, 0, { ...x, id: 'pm' + Date.now().toString(36), on: false, title: x.title + ' (نسخة)' }); sel++; ch(); return paint(); }
+    if (t.hasAttribute('data-noimg')) { L[sel].img = ''; ch(); return paint(); }
+  });
+  mp.addEventListener('change', async e => {
+    const t = e.target; if (t.dataset.on != null) { L[+t.dataset.on].on = t.checked; ch(); return paint(); }
+    if (t.hasAttribute('data-up') && t.files[0]) { try { c.toast('جاري رفع الصورة…'); L[sel].img = await c.upload(t.files[0]); ch(); paint(); } catch (er) { c.toast('تعذّر رفع الصورة'); } return; }
+    const f = t.dataset.f; if (!f || !L[sel]) return; L[sel][f] = f === 'days' ? Math.max(1, +t.value || 1) : t.value; ch();
+    if (['type', 'act', 'freq', 'where'].includes(f)) paint();
+  });
+  mp.addEventListener('input', e => { const t = e.target, f = t.dataset.f; if (!f || !L[sel] || t.tagName === 'SELECT') return; L[sel][f] = f === 'days' ? Math.max(1, +t.value || 1) : t.value; ch();
+    if (f === 'title') { const r = $(`.pmx-row[data-i="${sel}"] .pmx-t b`, mp); if (r) r.textContent = t.value || '(من غير عنوان)'; }
+    const pv = $('.pmx-pv .pmx-ph', mp); if (pv) { pv.outerHTML = phone(L[sel]); $$('.pmx-pv [data-pmimg]', mp).forEach(async im => { im.src = await c.mediaURL(im.dataset.pmimg); }); } });
+  paint();
+}
+export const VIEWS = { promos: vPromos, sound: vSound, design: vDesign, video: vVideo, layout: vLayout, en: vEn, stats: (mp, c) => vStats(mp, c), leads: vLeads, numbers: vNumbers };

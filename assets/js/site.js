@@ -58,8 +58,8 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=17.8' : u;
-const vidTag = (u, poster) => `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=17.9' : u;
+const vidTag = (u, poster) => slowNet() ? `<img class="poster" src="${esc(poster)}" alt="" fetchpriority="high">` : `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
   const F = await fb(); const m = await F.getDoc(F.doc(F.db, 'siteMedia', id)); if (!m.exists()) return '';
@@ -69,13 +69,16 @@ async function vidBlob(id) {
   return URL.createObjectURL(blob);
 }
 function hydrateVid() { $$('video[data-v]:not([data-ok])').forEach(async v => { v.dataset.ok = 1; try { const u = await vidBlob(v.dataset.v); if (u) { v.src = u; v.play().catch(() => { }); } } catch (e) { } }); }
-const heroPoster = h => (h.posterMobile && matchMedia('(max-width:700px) and (orientation:portrait)').matches) ? h.posterMobile : h.poster;
+// v17.9: الموبايل بياخد البوستر الخفيف (48KB بدل 132KB)
+const heroPoster = h => { const pm = h.posterMobile || (h.poster === 'assets/video/hero-poster.jpg' ? 'assets/video/hero-poster-m.jpg' : ''); return (pm && matchMedia('(max-width:700px) and (orientation:portrait)').matches) ? pm : h.poster; };
+// نت بطيء أو «توفير البيانات» ⇒ صورة بدل الفيديو
+const slowNet = () => { try { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''))); } catch (e) { return false; } };
 const pending = new Set();
 async function loadMedia(id) {
   if (pending.has(id)) return; pending.add(id);
   try { const F = await fb(); const d = await F.getDoc(F.doc(F.db, 'siteMedia', id)); if (d.exists()) { MEDIA[id] = d.data().data; try { sessionStorage.setItem('sh.media', JSON.stringify(MEDIA)); } catch (e) { } $$(`img[data-m="${id}"]`).forEach(i => i.src = MEDIA[id]); } } catch (e) { }
 }
-const img = (s, alt = '', cls = '') => { const m = s && s.startsWith('m:') ? ` data-m="${s.slice(2)}"` : ''; return `<img src="${esc(src(s))}"${m} alt="${esc(alt)}" loading="lazy" class="${cls}">`; };
+const img = (s, alt = '', cls = '') => { const m = s && s.startsWith('m:') ? ` data-m="${s.slice(2)}"` : ''; return `<img loading="lazy" decoding="async" src="${esc(src(s))}"${m} alt="${esc(alt)}" loading="lazy" class="${cls}">`; };
 
 async function loadRemote() {
   if (PREVIEW) return;
@@ -175,7 +178,7 @@ function chrome() {
   // v16.3.2: فوتر مرتب ومختصر (على الموبايل: الخدمات والروابط عمودين، والتواصل أزرار)
   const IC = { ph: '<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>', ml: '<svg viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4 7v.6l8 5 8-5V7z"/></svg>', pin: '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/></svg>' };
   $('#ftr').innerHTML = `<div class="wrap"><div class="ftr-grid">
-    <div class="ftr-about"><div class="brand" style="color:#fff"><span class="mark"><img src="assets/img/mark.png" data-logo alt="" width="40"></span><span class="bname"><b>${esc(v.brand.short)}</b><small>${t('company')}</small></span></div>
+    <div class="ftr-about"><div class="brand" style="color:#fff"><span class="mark"><img loading="lazy" decoding="async" src="assets/img/mark.png" data-logo alt="" width="40"></span><span class="bname"><b>${esc(v.brand.short)}</b><small>${t('company')}</small></span></div>
       <p class="ftr-lead">${esc(v.hero.lead)}</p><div class="soc">${soc}</div></div>
     <div class="ftr-col"><h5>${t('fServices')}</h5><div class="ftr-ln">${v.services.map(x => `<a href="#/service/${esc(x.id)}">${esc(x.title)}</a>`).join('')}</div></div>
     <div class="ftr-col"><h5>${t('links')}</h5><div class="ftr-ln"><a href="#/projects">${t('projects')}</a>${v.packages.on ? `<a href="#/packages">${t('packages')}</a>` : ''}<a href="#/about">${t('aboutLic')}</a><a href="#/support">${t('helpCenter')}</a><a href="#/track">${t('track')}</a><a href="#/contact">${t('contact')}</a></div></div>
@@ -228,6 +231,49 @@ function popup() {
   }, (p.delay || 6) * 1000);
 }
 
+/* ---------- v17.9: رسائل العملاء الجدد (تسجيل / عرض / رسالة) ---------- */
+const isApp = () => PERM.standalone() || !!window.Capacitor || /; wv\)/.test(navigator.userAgent);
+const PM_ACT = { login: '#/account', book: 'book.html', service: '#/request', track: '#/my' };
+function promoGo(p) {
+  const a = p.act || 'login', v = String(p.val || '').trim();
+  if (a === 'wa') return open(wa(v || p.title), '_blank', 'noopener');
+  if (a === 'url') { if (/^https?:\/\//i.test(v)) open(v, '_blank', 'noopener'); return; }
+  if (a === 'page') { location.hash = '#/' + v.replace(/^#?\/?/, ''); return; }
+  if (a === 'login' && ACC.signedIn()) { location.hash = '#/my'; return; }
+  const u = PM_ACT[a] || '#/account'; if (u.startsWith('#')) location.hash = u; else location.href = u;
+}
+function promoPick() {
+  const now = Date.now(), d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, app = isApp();
+  return (V().promos || []).filter(p => {
+    if (!p || !p.on || !p.id || !(p.title || p.text)) return false;
+    const w = p.where || 'app'; if (w === 'app' && !app) return false; if (w === 'site' && app) return false;
+    if (p.from && today < p.from) return false; if (p.to && today > p.to) return false;
+    if (p.type === 'login' && ACC.signedIn()) return false;
+    let st = {}; try { st = JSON.parse(store('sh.pm.' + p.id) || '{}'); } catch (e) { }
+    if (st.done) return false; const f = p.freq || 'untilAct';
+    if (f === 'once') return !st.n; if (f === 'days') return !st.last || now - st.last >= Math.max(1, +p.days || 1) * 864e5;
+    return !st.last || now - st.last >= 6 * 36e5; // «لحد ما يدوس الزرار»: مرة كل فتحة (مش أكتر من كل ٦ ساعات)
+  })[0] || null;
+}
+function promoShow(p, prev) {
+  const ic = { login: '📋', offer: '🎁', msg: '📢' }[p.type] || '📢', k = 'sh.pm.' + p.id;
+  const save = o => { if (prev) return; let st = {}; try { st = JSON.parse(store(k) || '{}'); } catch (e) { } storeSet(k, JSON.stringify(Object.assign(st, o))); };
+  $('#popBody').innerHTML = `${p.img ? img(p.img) : ''}<div class="in pm-in"><span class="pm-ic">${ic}</span><h3>${esc(p.title || '')}</h3>${p.text ? `<p>${nl(p.text)}</p>` : ''}${p.type === 'offer' && p.to ? `<p class="pm-to">⏳ ${LANG === 'en' ? 'Until' : 'العرض لحد'} ${esc(p.to)}</p>` : ''}<div class="pm-a">${p.btn ? `<button type="button" class="btn btn-red" id="pmGo">${esc(p.btn)}</button>` : ''}<button type="button" class="btn btn-ghost" id="pmLater">${LANG === 'en' ? 'Later' : 'بعدين'}</button></div></div>`;
+  const box = $('#popup'); box.hidden = false; box.classList.add('pm');
+  const close = () => { box.hidden = true; box.classList.remove('pm'); };
+  save({ n: 1 + (() => { try { return JSON.parse(store(k) || '{}').n || 0; } catch (e) { return 0; } })(), last: Date.now() }); if (!prev) bump({ ev: ('pm:' + p.id + ':s').slice(0, 30) });
+  const g = $('#pmGo'); if (g) g.onclick = () => { save({ done: 1 }); if (!prev) bump({ ev: ('pm:' + p.id + ':c').slice(0, 30) }); close(); promoGo(p); };
+  $('#pmLater').onclick = close; $('#popX').onclick = close;
+}
+function initPromos() {
+  const q = new URLSearchParams(location.search).get('pm'); // معاينة من لوحة التحكم
+  if (PREVIEW && q) { const p = (V().promos || []).find(x => x.id === q); if (p) setTimeout(() => promoShow(p, true), 300); return; }
+  if (PREVIEW || store('sh.staff')) return;
+  let tries = 0; const t = setInterval(() => { tries++; if (tries > 40) return clearInterval(t);
+    if ([...document.querySelectorAll('.modal,.sheet,.pm-ov,.pm-splash,.bot.on,[role=dialog]')].some(e => !e.hidden && e.offsetParent !== null) || $('#popup:not([hidden])')) return; // استنى لحد ما أي نافذة تانية تتقفل
+    clearInterval(t); const p = promoPick(); if (p) promoShow(p); }, 1500);
+}
+
 /* ---------- blocks ---------- */
 const head = (eyebrow, title, sub, extra = '') => `<div class="sec-h rv"><div><span class="eyebrow">${esc(eyebrow)}</span><h2>${em(title)}</h2></div>${sub ? `<p>${esc(sub)}</p>` : ''}${extra}</div>`;
 const svcCard = (v, i) => `<a class="svc glass rv d${i % 4}" href="#/service/${esc(v.id)}"><div class="ph">${img(v.img, v.title)}<span class="no">${esc(v.no || String(i + 1).padStart(2, '0'))}</span></div><div class="bd"><h3>${esc(v.title)}</h3><p>${esc(v.short)}</p><span class="more">${t('more2')} ${I.arrow}</span></div></a>`;
@@ -258,7 +304,7 @@ const ARW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke=
 const subHref = (sid, n) => `#/service/${encodeURIComponent(sid)}/${n}`;
 function svcPanel(x, i) {
   if (!x) return ''; const en = LANG === 'en';
-  return `<div class="h7-x-img"><img src="${esc(src(x.img))}" alt="${esc(x.title)}"><span class="nn">${String(i + 1).padStart(2, '0')}</span></div>
+  return `<div class="h7-x-img"><img loading="lazy" decoding="async" src="${esc(src(x.img))}" alt="${esc(x.title)}"><span class="nn">${String(i + 1).padStart(2, '0')}</span></div>
     <div class="h7-x-b"><h3>${esc(x.title)}</h3><p>${esc(x.desc || x.short)}</p><h4>${en ? 'Included services' : 'الخدمات المشمولة'}</h4>
     <ul class="h7-x-ul">${(x.items || []).map((it, n) => `<li style="--gi:${n}"><a href="${subHref(x.id, n)}">${esc(it)}<span>${ARW}</span></a></li>`).join('')}</ul>
     <a class="h7-red sm" href="#/service/${esc(x.id)}">${en ? 'Department details' : 'تفاصيل القسم'} ${ARW}</a></div>`;
@@ -276,14 +322,14 @@ function appStrip(v) {
 // صور بتتبدل بنعومة مع zoom بطيء (من نحن في الرئيسية)
 function rotImgs(box, ms) { let L = []; try { L = JSON.parse(box.dataset.imgs || '[]'); } catch (e) { } if (L.length < 2) return; let k = 0; const t = setInterval(() => { if (!document.body.contains(box)) return clearInterval(t); if (document.hidden) return; k = (k + 1) % L.length; const cur = $('img.on', box), im = new Image(); im.alt = ''; im.src = L[k]; im.onload = () => { box.insertBefore(im, box.querySelector('.ab-badge')); requestAnimationFrame(() => { im.classList.add('on'); if (cur) { cur.classList.remove('on'); setTimeout(() => cur.remove(), 1400); } }); }; }, ms); }
 // عارض صور بسيط (معرض مكتبنا)
-function lightbox(L, i) { const o = document.createElement('div'); o.className = 'lbx'; const paint = () => { o.innerHTML = `<button class="lbx-x" aria-label="إغلاق">×</button><button class="lbx-p" aria-label="السابق">›</button><img src="${esc(L[i])}" alt=""><button class="lbx-n" aria-label="التالي">‹</button>`; $('.lbx-x', o).onclick = () => o.remove(); $('.lbx-n', o).onclick = e => { e.stopPropagation(); i = (i + 1) % L.length; paint(); }; $('.lbx-p', o).onclick = e => { e.stopPropagation(); i = (i - 1 + L.length) % L.length; paint(); }; }; paint(); o.onclick = e => { if (e.target === o) o.remove(); }; document.body.appendChild(o); }
+function lightbox(L, i) { const o = document.createElement('div'); o.className = 'lbx'; const paint = () => { o.innerHTML = `<button class="lbx-x" aria-label="إغلاق">×</button><button class="lbx-p" aria-label="السابق">›</button><img loading="lazy" decoding="async" src="${esc(L[i])}" alt=""><button class="lbx-n" aria-label="التالي">‹</button>`; $('.lbx-x', o).onclick = () => o.remove(); $('.lbx-n', o).onclick = e => { e.stopPropagation(); i = (i + 1) % L.length; paint(); }; $('.lbx-p', o).onclick = e => { e.stopPropagation(); i = (i - 1 + L.length) % L.length; paint(); }; }; paint(); o.onclick = e => { if (e.target === o) o.remove(); }; document.body.appendChild(o); }
 const grps = p => String(p.grp || '').split(/[,،]/).map(x => x.trim()).filter(Boolean);
 function workCards() {
   const v = V(), Ga = C.workGroups || [], en = LANG === 'en';
   return (v.workGroups || []).map((g, i) => { const key = (Ga[i] || {}).key || g.key; if (!key) return ''; const P = v.projects.filter(p => grps(p).includes(key)); const n = P.reduce((a, p) => a + (p.img ? 1 : 0) + (p.gallery || []).filter(x => x.img).length, 0);
     const im = g.img || (P.find(p => p.img) || {}).img || '';
     const more = [...new Set([im, ...P.flatMap(p => [p.img, ...(p.gallery || []).map(x => x.img)])].filter(Boolean))].slice(0, 6).map(src);
-    return `<a class="h7-wk d${i % 5}" style="--wi:${i}" href="#/projects?g=${encodeURIComponent(key)}" data-imgs='${esc(JSON.stringify(more))}'><span class="wk-imgs">${im ? `<img class="on" src="${esc(src(im))}" alt="${esc(g.title)}" loading="lazy">` : ''}</span><span class="wk-sweep"></span><div class="ov"><span class="cnt"><b data-n="${n}">0</b> ${en ? 'photos' : 'صورة'}</span><h3>${esc(g.title)}</h3><p>${esc(g.sub || '')}</p><span class="wk-cta">${en ? 'View work' : 'شوف الأعمال'} ${ARW}</span></div></a>`; }).join('');
+    return `<a class="h7-wk d${i % 5}" style="--wi:${i}" href="#/projects?g=${encodeURIComponent(key)}" data-imgs='${esc(JSON.stringify(more))}'><span class="wk-imgs">${im ? `<img loading="lazy" decoding="async" class="on" src="${esc(src(im))}" alt="${esc(g.title)}" loading="lazy">` : ''}</span><span class="wk-sweep"></span><div class="ov"><span class="cnt"><b data-n="${n}">0</b> ${en ? 'photos' : 'صورة'}</span><h3>${esc(g.title)}</h3><p>${esc(g.sub || '')}</p><span class="wk-cta">${en ? 'View work' : 'شوف الأعمال'} ${ARW}</span></div></a>`; }).join('');
 }
 /* الأقسام بتقلّب لوحدها كل ٥ ثواني، وتقف لما العميل يلمسها */
 let xTimer = null;
@@ -382,7 +428,7 @@ function initInstBar() {
   let x = 0; try { x = +localStorage.getItem('sh.ibX') || 0; } catch (e) { } if (Date.now() - x < 3 * 864e5) return;
   const en = LANG === 'en', ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const b = document.createElement('div'); b.className = 'inst-bar'; b.id = 'instBar';
-  b.innerHTML = `<button class="ib-x" aria-label="×">×</button><img src="assets/img/icon-192.png" alt=""><div><b>${en ? 'Al-Shamrani Engineering' : 'الشمراني للاستشارات الهندسية'}</b><small>${en ? 'Follow your project & chat with your engineer' : 'تابع مشروعك وكلّم المهندس من جوالك'}</small></div><button class="ib-go">${en ? 'Install' : 'تثبيت'}</button>`;
+  b.innerHTML = `<button class="ib-x" aria-label="×">×</button><img loading="lazy" decoding="async" src="assets/img/icon-192.png" alt=""><div><b>${en ? 'Al-Shamrani Engineering' : 'الشمراني للاستشارات الهندسية'}</b><small>${en ? 'Follow your project & chat with your engineer' : 'تابع مشروعك وكلّم المهندس من جوالك'}</small></div><button class="ib-go">${en ? 'Install' : 'تثبيت'}</button>`;
   document.body.appendChild(b); document.documentElement.classList.add('has-ib');
   $('.ib-go', b).onclick = () => { track('app:bar'); doInstall(ios ? 'ios' : 'android'); };
   $('.ib-x', b).onclick = () => { try { localStorage.setItem('sh.ibX', String(Date.now())); } catch (e) { } b.remove(); document.documentElement.classList.remove('has-ib'); };
@@ -391,7 +437,7 @@ function initInstBar() {
 function apkGuide() {
   const en = LANG === 'en', c = V().contact || {};
   try { const a = document.createElement('a'); a.href = c.apkUrl; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { location.href = c.apkUrl; }
-  $('#popBody').innerHTML = `<div class="inst"><img src="assets/img/icon-192.png" alt="" width="64" height="64"><h3>${en ? 'Downloading the app…' : 'جارٍ تنزيل التطبيق…'}</h3><ol>${(en ? ['Open the downloaded file <b>shamrani-app.apk</b>', 'If asked, allow installing from this browser', 'Tap <b>Install</b>'] : ['افتح الملف اللي نزل <b>shamrani-app.apk</b>', 'لو طلب، اسمح بالتثبيت من المتصفح', 'اضغط <b>تثبيت</b>']).map(x => `<li>${x}</li>`).join('')}</ol><p class="inst-n"><a href="${esc(c.apkUrl)}" rel="noopener" style="color:var(--red);font-weight:700">${en ? 'Download didn\'t start? Tap here' : 'التنزيل مبدأش؟ اضغط هنا'}</a></p></div>`;
+  $('#popBody').innerHTML = `<div class="inst"><img loading="lazy" decoding="async" src="assets/img/icon-192.png" alt="" width="64" height="64"><h3>${en ? 'Downloading the app…' : 'جارٍ تنزيل التطبيق…'}</h3><ol>${(en ? ['Open the downloaded file <b>shamrani-app.apk</b>', 'If asked, allow installing from this browser', 'Tap <b>Install</b>'] : ['افتح الملف اللي نزل <b>shamrani-app.apk</b>', 'لو طلب، اسمح بالتثبيت من المتصفح', 'اضغط <b>تثبيت</b>']).map(x => `<li>${x}</li>`).join('')}</ol><p class="inst-n"><a href="${esc(c.apkUrl)}" rel="noopener" style="color:var(--red);font-weight:700">${en ? 'Download didn\'t start? Tap here' : 'التنزيل مبدأش؟ اضغط هنا'}</a></p></div>`;
   $('#popup').hidden = false;
 }
 async function doInstall(k) {
@@ -401,7 +447,7 @@ async function doInstall(k) {
   if (instEv && !ios) { instEv.prompt(); try { await instEv.userChoice; } catch (e) { } instEv = null; return; }
   const steps = ios ? (en ? ['Open this site in <b>Safari</b>', 'Tap the <b>Share</b> button ⬆︎', 'Choose <b>Add to Home Screen</b>'] : ['افتح الموقع من متصفح <b>Safari</b>', 'اضغط زر <b>المشاركة</b> ⬆︎', 'اختار <b>إضافة إلى الشاشة الرئيسية</b>'])
     : (en ? ['Open the browser menu <b>⋮</b>', 'Choose <b>Install app</b> or <b>Add to Home screen</b>'] : ['افتح قائمة المتصفح <b>⋮</b>', 'اختار <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>']);
-  $('#popBody').innerHTML = `<div class="inst"><img src="assets/img/icon-192.png" alt="" width="64" height="64"><h3>${en ? 'Install the app' : 'ثبّت التطبيق على جوالك'}</h3><p>${en ? 'Follow your project, reports and chat with your engineer from your home screen.' : 'تابع مشروعك وتقاريرك وكلّم المهندس من الشاشة الرئيسية لجوالك.'}</p><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>${ios ? `<p class="inst-n">${en ? 'Coming soon on the App Store.' : 'قريباً على App Store.'}</p>` : `<p class="inst-n">${en ? 'Coming soon on Google Play.' : 'قريباً على Google Play.'}</p>`}</div>`;
+  $('#popBody').innerHTML = `<div class="inst"><img loading="lazy" decoding="async" src="assets/img/icon-192.png" alt="" width="64" height="64"><h3>${en ? 'Install the app' : 'ثبّت التطبيق على جوالك'}</h3><p>${en ? 'Follow your project, reports and chat with your engineer from your home screen.' : 'تابع مشروعك وتقاريرك وكلّم المهندس من الشاشة الرئيسية لجوالك.'}</p><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>${ios ? `<p class="inst-n">${en ? 'Coming soon on the App Store.' : 'قريباً على App Store.'}</p>` : `<p class="inst-n">${en ? 'Coming soon on Google Play.' : 'قريباً على Google Play.'}</p>`}</div>`;
   $('#popup').hidden = false;
 }
 function homeV7() {
@@ -424,7 +470,7 @@ function homeV7() {
       <div class="h7-all on"><a class="h7-red glow shine-btn" href="#/projects">${en ? 'See all our work' : 'شوف كل أعمالنا'} ${ARW}</a></div></div></section>`,
     aboutH: () => { const a = v.about, st = v.stats || [], img0 = (v.aboutHome && v.aboutHome.img) || 'assets/img/work/w13.webp';
       const pts = [[en ? `Licensed since ${v.brand.founded}` : `مرخّصة منذ ${v.brand.founded}`, '🏛'], [en ? 'Integrated engineering team' : 'فريق هندسي متكامل', '👷'], ...(st.find(x => /فرع|branch/i.test(x.l || x.label || '')) ? [[`${(st.find(x => /فرع|branch/i.test(x.l || x.label || '')) || {}).n || ''} ${en ? 'branches in the Kingdom' : 'فروع داخل المملكة'}`, '📍']] : []), [en ? 'Live project follow-up' : 'متابعة لحظية لمشروعك', '📲']];
-      return `<section class="h7-sec h7-about" id="aboutH"><div class="wrap ab-g"><div class="ab-img" data-imgs='${esc(JSON.stringify([img0, ...((v.aboutHome && v.aboutHome.imgs) || [])].filter((x, i, A) => x && A.indexOf(x) === i).map(src)))}'><img class="on" src="${esc(src(img0))}" alt="${esc(a.title)}" loading="lazy"><span class="ab-badge"><b>${esc(v.brand.founded)}</b><small>${en ? 'Since' : 'منذ'}</small></span></div>
+      return `<section class="h7-sec h7-about" id="aboutH"><div class="wrap ab-g"><div class="ab-img" data-imgs='${esc(JSON.stringify([img0, ...((v.aboutHome && v.aboutHome.imgs) || [])].filter((x, i, A) => x && A.indexOf(x) === i).map(src)))}'><img loading="lazy" decoding="async" class="on" src="${esc(src(img0))}" alt="${esc(a.title)}" loading="lazy"><span class="ab-badge"><b>${esc(v.brand.founded)}</b><small>${en ? 'Since' : 'منذ'}</small></span></div>
       <div class="ab-t">${tag(en ? 'About us' : 'من نحن')}<h2 class="h7-h2">${esc(a.title)}</h2><p class="ab-p">${esc((a.story || [a.lead])[0] || a.lead)}</p>
       <ul class="ab-pts">${pts.map(([tx, ic], i) => `<li style="--i:${i}"><span>${ic}</span>${esc(tx)}</li>`).join('')}</ul>
       <a class="h7-red" href="#/about">${en ? 'Learn more about us' : 'اعرف أكتر عنّا'} ${ARW}</a></div></div></section>`; },
@@ -449,7 +495,7 @@ function homeV7() {
   };
   let order = (d.sections && d.sections.length ? d.sections.slice() : DEFAULT.design.sections.slice());
   return `<section class="h7-hero" data-blk="hero">${h.video && vsrc ? vidTag(vsrc, src(heroPoster(h))) : `<img class="poster" src="${esc(src(heroPoster(h)))}" alt="">`}<div class="shade"></div>
-    <div class="wrap h7-hero-c">${d.heroLogo !== false ? `<div class="h7-logo" data-hold>${d.logo ? `<span class="hl-cube custom">${img(d.logo, '')}</span>` : `<span class="hl-cube"><img class="g" src="assets/img/cube-gray.png" alt=""><img class="r" src="assets/img/cube-red.png" alt=""></span>`}<span class="h7-lt"><b>${esc(v.brand.short)}</b><small>${esc((!en && v.brand.sub) || t('company'))}</small></span></div>` : ''}<div class="h7-eyb"><i></i>${esc(h.eyebrow)}</div><h1 class="h7-h1">${esc(h.title)} <em>${esc(h.highlight)}</em></h1><p class="h7-lead">${esc(h.lead)}</p>
+    <div class="wrap h7-hero-c">${d.heroLogo !== false ? `<div class="h7-logo" data-hold>${d.logo ? `<span class="hl-cube custom">${img(d.logo, '')}</span>` : `<span class="hl-cube"><img loading="lazy" decoding="async" class="g" src="assets/img/cube-gray.png" alt=""><img loading="lazy" decoding="async" class="r" src="assets/img/cube-red.png" alt=""></span>`}<span class="h7-lt"><b>${esc(v.brand.short)}</b><small>${esc((!en && v.brand.sub) || t('company'))}</small></span></div>` : ''}<div class="h7-eyb"><i></i>${esc(h.eyebrow)}</div><h1 class="h7-h1">${esc(h.title)} <em>${esc(h.highlight)}</em></h1><p class="h7-lead">${esc(h.lead)}</p>
     <div class="h7-btns"><a class="h7-red" href="#/request">${esc(h.cta1)} ${ARW}</a><a class="h7-ghost" href="#/projects">${esc(h.cta2)}</a></div>
     ${ACC.signedIn() ? `<a class="my-follow" href="#/my">📂 ${en ? 'Tap here to follow your project' : 'اضغط هنا لمتابعة مشروعك'}</a>${store('sh.custLinked') !== '1' && store('sh.custCode') ? `<div class="code-ban"><span>${en ? 'Your customer code' : 'كود العميل'}: <b dir="ltr">${esc(store('sh.custCode'))}</b></span><small>${en ? 'Send it to your engineer or via chat to link your project' : 'ابعته للمهندس أو في الشات علشان نربطك بمشروعك'}</small><button type="button" class="cb-cp" data-code="${esc(store('sh.custCode'))}">📋 ${en ? 'Copy' : 'نسخ'}</button></div>` : ''}` : ''}
     ${appStrip(v)}
@@ -466,7 +512,7 @@ P[''] = () => {
     steps: () => `<section class="sec alt"><div class="grid-bg"></div><div class="wrap">${head(t('how'), t('howTitle', { n: v.about.steps.length }), '')}<div class="steps">${v.about.steps.map((s, i) => `<div class="step rv d${i}"><div class="n">${i + 1}</div><h4>${esc(s.t)}</h4><p>${esc(s.d)}</p></div>`).join('')}</div></div></section>`,
     packages: () => v.packages.on ? `<section class="sec"><div class="wrap">${head(t('pkgEy'), esc(v.packages.title), v.packages.sub)}<div class="pk-grid">${pkCards()}</div></div></section>` : '',
     why: () => `<section class="sec alt"><div class="wrap">${head(t('whyEy'), t('whyTitle'), '')}<div class="why">${v.about.why.map((w, i) => `<div class="it glass rv d${i}"><span class="ic">0${i + 1}</span><div><h4>${esc(w.t)}</h4><p>${esc(w.d)}</p></div></div>`).join('')}</div>
-      <div class="quote rv" style="margin-top:56px"><div class="avatar"><img src="assets/img/mark.png" alt=""></div><div><blockquote>${esc(v.about.quote)}</blockquote><div class="who"><b>${esc(v.about.ceo)}</b>${esc(v.about.ceoTitle)}</div></div></div></div></section>`,
+      <div class="quote rv" style="margin-top:56px"><div class="avatar"><img loading="lazy" decoding="async" src="assets/img/mark.png" alt=""></div><div><blockquote>${esc(v.about.quote)}</blockquote><div class="who"><b>${esc(v.about.ceo)}</b>${esc(v.about.ceoTitle)}</div></div></div></div></section>`,
     partners: () => `<section class="sec tight"><div class="wrap">${head(t('partners'), t('partnersTitle'), '')}</div><div class="marq"><div class="tr">${[...v.partners, ...v.partners].map(p => `<span class="glass">${esc(p)}</span>`).join('')}</div></div></section>`,
     faq: () => `<section class="sec tight"><div class="wrap">${head(t('faqEy'), t('faqTitle'), '', `<a class="btn btn-ghost sm" href="#/support">${t('faqAll')}</a>`)}<div class="faq">${v.faq.slice(0, 4).map(faqItem).join('')}</div></div></section>`,
     cta: ctaBox,
@@ -477,7 +523,7 @@ P[''] = () => {
   const vsrc = (h.videoMobile && matchMedia('(max-width:700px) and (orientation:portrait)').matches) ? h.videoMobile : h.videoSrc;
   return `<section class="hero" data-blk="hero">${h.video && vsrc ? vidTag(vsrc, src(heroPoster(h))) : `<img class="poster" src="${esc(src(heroPoster(h)))}" alt="">`}
     <div class="hero-in"><div>
-      ${d.heroLogo !== false ? `<div class="hero-logo">${d.logo ? `<span class="hl-cube custom">${img(d.logo, '')}</span>` : `<span class="hl-cube"><img class="g" src="assets/img/cube-gray.png" alt=""><img class="r" src="assets/img/cube-red.png" alt=""></span>`}<span class="hl-t"><b>${esc(v.brand.short)}</b><small>${t('company')}</small></span></div>` : ''}
+      ${d.heroLogo !== false ? `<div class="hero-logo">${d.logo ? `<span class="hl-cube custom">${img(d.logo, '')}</span>` : `<span class="hl-cube"><img loading="lazy" decoding="async" class="g" src="assets/img/cube-gray.png" alt=""><img loading="lazy" decoding="async" class="r" src="assets/img/cube-red.png" alt=""></span>`}<span class="hl-t"><b>${esc(v.brand.short)}</b><small>${t('company')}</small></span></div>` : ''}
       <span class="eyebrow">${esc(h.eyebrow)}</span><h1><span class="l"><span>${esc(h.title)}</span></span><span class="l"><span>${esc(h.highlight)}</span></span></h1><p class="lead">${esc(h.lead)}</p>
       <div class="ctas"><a class="btn btn-red" href="#/request">${esc(h.cta1)} ${I.arrow}</a><a class="btn btn-ghost" href="#/services">${esc(h.cta2)}</a></div>
 </div>
@@ -523,7 +569,7 @@ P.sub = (sid, n) => {
     <div class="fld"><label>${t('nameL')}</label><input id="sfName" maxlength="80" autocomplete="name" value="${esc(SUBF.name || store('sh.custName') || '')}"></div>
     <div class="fld"><label>${t('phoneL')}</label><input id="sfPhone" inputmode="tel" dir="ltr" maxlength="15" placeholder="05xxxxxxxx" autocomplete="tel" value="${esc(SUBF.phone || store('sh.custPhone') || '')}"></div>
     <div class="fld"><label>${en ? 'Details (optional)' : 'التفاصيل (اختياري)'}</label><textarea id="sfMsg" rows="3" maxlength="1500" placeholder="${en ? 'Location, area, anything that helps' : 'الموقع، المساحة، أي تفاصيل تساعدنا'}">${esc(SUBF.msg)}</textarea></div>
-    <label class="drop sub-drop" id="sfDrop">${SUBF.img ? `<img src="${SUBF.img}" alt="">` : ''}<span>${SUBF.img ? t('changeImg') : (en ? '📎 Attach a photo of the title deed (optional)' : '📎 أرفق صورة الصك (اختياري)')}</span><input type="file" accept="image/*" id="sfFile" hidden></label>
+    <label class="drop sub-drop" id="sfDrop">${SUBF.img ? `<img loading="lazy" decoding="async" src="${SUBF.img}" alt="">` : ''}<span>${SUBF.img ? t('changeImg') : (en ? '📎 Attach a photo of the title deed (optional)' : '📎 أرفق صورة الصك (اختياري)')}</span><input type="file" accept="image/*" id="sfFile" hidden></label>
     <p class="err" id="sfErr"></p><button class="btn btn-red" id="sfGo">${en ? 'Send request' : 'أرسل الطلب'}</button>
     <button type="button" class="btn btn-ghost" id="sfChat">💬 ${en ? 'Talk to the engineer' : 'كلّم المهندس'}</button></form></aside></div></section>${ctaBox().replace(/^\s*<section/, '<section data-blk="cta"')}`;
 };
@@ -604,7 +650,7 @@ function mixAll(L) {
   const out = []; let more = true; while (more) { more = false; Q.forEach(q => { if (q.length) { out.push(q.shift()); more = true; } }); }
   const wi = out.filter(x => x[0].img), wo = out.filter(x => !x[0].img); return [...wi.slice(0, 6), ...out.filter(x => !wi.slice(0, 6).includes(x))];
 }
-const prjCards = () => { const v = V(), c = prjChips()[prjChip] || { f: () => true, k: 'all' }; const L0 = v.projects.map((p, k) => [p, k]).filter(([p]) => c.f(p)); return (c.k === 'all' ? mixAll(L0) : L0).map(([p, k], i) => `<article class="prj glass ${p.img || (p.gallery || []).length ? 'has-img' : ''}" data-prj="${k}" style="animation-delay:${i * 40}ms">${(p.gallery || []).filter(g => g.img).length ? `<span class="prj-n">${I.play.replace('M8 5v14l11-7z', 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4')} ${(p.gallery || []).filter(g => g.img).length + (p.img ? 1 : 0)}</span>` : ''}<div class="ph">${p.img ? img(p.img, p.title) : `<img class="ph-ic" src="assets/img/mark.png" alt="">`}</div><div class="bd"><span class="chip" style="align-self:flex-start">${esc(p.tag || p.cat)}</span><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p><div class="meta"><span>${t('loc')} <b>${esc(p.loc)}</b></span><span>·</span><span>${t('scope')} <b>${esc(p.scope)}</b></span></div></div></article>`).join(''); };
+const prjCards = () => { const v = V(), c = prjChips()[prjChip] || { f: () => true, k: 'all' }; const L0 = v.projects.map((p, k) => [p, k]).filter(([p]) => c.f(p)); return (c.k === 'all' ? mixAll(L0) : L0).map(([p, k], i) => `<article class="prj glass ${p.img || (p.gallery || []).length ? 'has-img' : ''}" data-prj="${k}" style="animation-delay:${i * 40}ms">${(p.gallery || []).filter(g => g.img).length ? `<span class="prj-n">${I.play.replace('M8 5v14l11-7z', 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4')} ${(p.gallery || []).filter(g => g.img).length + (p.img ? 1 : 0)}</span>` : ''}<div class="ph">${p.img ? img(p.img, p.title) : `<img loading="lazy" decoding="async" class="ph-ic" src="assets/img/mark.png" alt="">`}</div><div class="bd"><span class="chip" style="align-self:flex-start">${esc(p.tag || p.cat)}</span><h3>${esc(p.title)}</h3><p>${esc(p.desc)}</p><div class="meta"><span>${t('loc')} <b>${esc(p.loc)}</b></span><span>·</span><span>${t('scope')} <b>${esc(p.scope)}</b></span></div></div></article>`).join(''); };
 function setChip(i, user) {
   const fl = $('#filters'); if (!fl) return; const bs = $$('button', fl); if (!bs.length) return; prjChip = (i + bs.length) % bs.length;
   bs.forEach((x, j) => x.classList.toggle('on', j === prjChip)); const g = $('#prjGrid'); g.classList.add('sw'); setTimeout(() => { g.innerHTML = prjCards(); g.classList.remove('sw'); $$('[data-prj]', g).forEach(bindPrj); }, user ? 0 : 200);
@@ -622,14 +668,14 @@ P.packages = P.packages = () => { const v = V(); return `<section class="phead">
 P.about = () => { const v = V(); return `<section class="phead"><div class="wrap">${crumbs(t('about'))}<h1>${esc(v.about.title)}</h1><p class="lead" style="max-width:780px">${esc(v.about.lead)}</p></div></section>
   <section class="sec tight"><div class="wrap about-grid"><div class="rv">${v.about.story.map(p => `<p style="margin-bottom:14px;font-size:17px">${esc(p)}</p>`).join('')}</div><div class="hero-img rv">${img((v.office && v.office.imgs && v.office.imgs[0]) || (C.gallery[0] ? C.gallery[0].img : 'assets/img/story.webp'), '')}</div></div>
   <div class="wrap" style="margin-top:40px">${stats()}</div></section>
-  ${(v.office && (v.office.imgs || []).length) ? `<section class="sec alt off-sec"><div class="wrap">${head(LANG === 'en' ? 'Our office' : 'مكتبنا', LANG === 'en' ? 'Where the work happens' : esc(v.office.title || 'مكتبنا'), LANG === 'en' ? 'An integrated engineering workspace in Al-Arid, Riyadh' : esc(v.office.sub || ''))}<div class="off-g">${v.office.imgs.map((x, i) => `<button class="off-i rv d${i % 4}" data-off="${i}"><img src="${esc(src(x))}" alt="${LANG === 'en' ? 'Office' : 'مكتب الشمراني'} ${i + 1}" loading="lazy"></button>`).join('')}</div></div></section>` : ''}
+  ${(v.office && (v.office.imgs || []).length) ? `<section class="sec alt off-sec"><div class="wrap">${head(LANG === 'en' ? 'Our office' : 'مكتبنا', LANG === 'en' ? 'Where the work happens' : esc(v.office.title || 'مكتبنا'), LANG === 'en' ? 'An integrated engineering workspace in Al-Arid, Riyadh' : esc(v.office.sub || ''))}<div class="off-g">${v.office.imgs.map((x, i) => `<button class="off-i rv d${i % 4}" data-off="${i}"><img loading="lazy" decoding="async" src="${esc(src(x))}" alt="${LANG === 'en' ? 'Office' : 'مكتب الشمراني'} ${i + 1}" loading="lazy"></button>`).join('')}</div></div></section>` : ''}
   <section class="sec alt"><div class="wrap">${head(t('licEy'), t('licTitle'), t('licSub'))}<div class="lic-grid">${v.about.licenses.map((l, i) => `<div class="lic glass rv d${i % 4}"><div class="top"><h4>${esc(l.name)}</h4><span class="chip">${esc(l.badge)}</span></div><p>${esc(l.desc)}</p><dl>${l.fields.map(f => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])} <button class="copy" data-copy="${esc(f[1])}">${t('copy')}</button></dd>`).join('')}</dl></div>`).join('')}</div></div></section>
   <section class="sec"><div class="wrap">${head(t('branchesEy'), t('branchesTitle'), '')}<div class="branches">${v.branches.map((b, i) => `<div class="branch glass rv d${i}"><h4>${I.pin} ${esc(b.name)}</h4><p>${esc(b.addr)}</p>${b.auth ? `<small>${esc(b.auth)}</small>` : ''}${b.map ? `<a class="btn btn-ghost sm" style="align-self:flex-start;margin-top:8px" href="${esc(b.map)}" target="_blank" rel="noopener">${t('onMap')}</a>` : ''}</div>`).join('')}</div></div></section>
   <section class="sec alt"><div class="wrap">${head(t('isicEy'), t('isicTitle'), t('isicSub'))}<table class="isic glass rv">${v.about.isic.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div></section>
-  <section class="sec"><div class="wrap"><div class="quote rv"><div class="avatar"><img src="assets/img/mark.png" alt=""></div><div><blockquote>${esc(v.about.quote2 || v.about.quote)}</blockquote><div class="who"><b>${esc(v.about.ceo)}</b>${esc(v.about.ceoTitle)}</div></div></div></div></section>${ctaBox()}`; };
+  <section class="sec"><div class="wrap"><div class="quote rv"><div class="avatar"><img loading="lazy" decoding="async" src="assets/img/mark.png" alt=""></div><div><blockquote>${esc(v.about.quote2 || v.about.quote)}</blockquote><div class="who"><b>${esc(v.about.ceo)}</b>${esc(v.about.ceoTitle)}</div></div></div></div></section>${ctaBox()}`; };
 
 P.contact = () => { const v = V(), c = v.contact; return `<section class="phead"><div class="wrap">${crumbs(t('contact'))}<h1>${em(t('ctTitle'))}</h1><p class="lead">${t('ctLead')}</p></div></section>
-  ${c.img ? `<section class="sec tight ct-hero-s"><div class="wrap"><div class="ct-hero rv"><img src="${esc(src(c.img))}" alt="${esc(t('contact'))}"><div class="ct-quick"><a href="${tel()}" aria-label="${t('directCall')}">${I.phone}<span>${LANG === 'en' ? 'Call' : 'اتصال'}</span></a><a href="${wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">${I.wa}<span>${LANG === 'en' ? 'WhatsApp' : 'واتساب'}</span></a><a href="mailto:${esc(c.email)}" aria-label="Email">${I.mail}<span>${LANG === 'en' ? 'Email' : 'إيميل'}</span></a></div></div></div></section>` : ''}
+  ${c.img ? `<section class="sec tight ct-hero-s"><div class="wrap"><div class="ct-hero rv"><img loading="lazy" decoding="async" src="${esc(src(c.img))}" alt="${esc(t('contact'))}"><div class="ct-quick"><a href="${tel()}" aria-label="${t('directCall')}">${I.phone}<span>${LANG === 'en' ? 'Call' : 'اتصال'}</span></a><a href="${wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">${I.wa}<span>${LANG === 'en' ? 'WhatsApp' : 'واتساب'}</span></a><a href="mailto:${esc(c.email)}" aria-label="Email">${I.mail}<span>${LANG === 'en' ? 'Email' : 'إيميل'}</span></a></div></div></div></section>` : ''}
   <section class="sec tight"><div class="wrap contact-grid"><div class="c-cards">
     <a class="c-card glass rv" href="${wa()}" target="_blank" rel="noopener"><span class="ic">${I.wa}</span><div><b>${t('waFast')}</b><span>${t('waFastP')}</span></div></a>
     <a class="c-card glass rv d1" href="${tel()}"><span class="ic">${I.phone}</span><div><b dir="ltr" class="num">${esc(c.phone)}</b><span>${t('directCall')}${c.phone2 ? ' · ' + esc(c.phone2) : ''}</span></div></a>
@@ -672,7 +718,7 @@ async function paintFeed() {
         if (up) { const pl = await (await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=30&playlistId=${up}&key=${m.youtubeKey}`)).json(); ids = (pl.items || []).map(i => ({ id: i.snippet.resourceId.videoId, title: i.snippet.title })).concat(ids); }
       } catch (e) { }
     }
-    el.innerHTML = ids.length ? `<div class="yt-grid">${ids.map(x => `<button class="yt glass" data-yt="${x.id}"><img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">${I.play}</span>${x.title ? `<b>${esc(x.title)}</b>` : ''}</button>`).join('')}</div>` : empty;
+    el.innerHTML = ids.length ? `<div class="yt-grid">${ids.map(x => `<button class="yt glass" data-yt="${x.id}"><img loading="lazy" decoding="async" src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt="" loading="lazy"><span class="pl">${I.play}</span>${x.title ? `<b>${esc(x.title)}</b>` : ''}</button>`).join('')}</div>` : empty;
     $$('[data-yt]', el).forEach(b => b.onclick = () => { b.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; b.classList.add('on'); });
   } else if (p === 'tiktok') {
     const user = (v.socials.tiktok.split('@')[1] || '').split(/[/?]/)[0];
@@ -708,7 +754,7 @@ function paintWiz() {
   const TY = t('types'), OTH = TY[TY.length - 1];
   if (st === 1) h = `<h3>${t('q2')}</h3><div class="opts">${TY.map(d => `<button class="opt ${wiz.type === d ? 'on' : ''}" data-v="${esc(d)}" data-k="type">${esc(d)}</button>`).join('')}</div>${wiz.type === OTH ? `<div class="fld wz-oth"><label>${LANG === 'en' ? 'What type of project?' : 'اكتب نوع مشروعك'}</label><input id="wOther" maxlength="80" value="${esc(wiz.other || '')}" placeholder="${LANG === 'en' ? 'e.g. mosque, farm, rest house…' : 'مثلاً: مسجد، مزرعة، استراحة…'}"></div>` : ''}<div class="fld" style="margin-top:16px"><label>${t('cityL')}</label><input id="wCity" value="${esc(wiz.city)}" placeholder="${t('cityP')}"></div>`;
   if (st === 2) h = `<h3>${t('q3')}</h3><div class="form"><div class="fld"><label>${t('msgL')}</label><textarea id="wMsg" rows="4" maxlength="1500" placeholder="${t('msgP')}">${esc(wiz.msg)}</textarea></div>
-    <div class="drop" id="wDrop">${wiz.img ? `<img src="${wiz.img}" alt="">${t('changeImg')}` : t('attach')}<input type="file" accept="image/*" id="wFile"></div></div>`;
+    <div class="drop" id="wDrop">${wiz.img ? `<img loading="lazy" decoding="async" src="${wiz.img}" alt="">${t('changeImg')}` : t('attach')}<input type="file" accept="image/*" id="wFile"></div></div>`;
   if (st === 3) h = `<h3>${t('q4')}</h3><div class="form"><div class="row"><div class="fld"><label>${t('nameL')}</label><input id="wName" value="${esc(wiz.name)}" maxlength="80" autocomplete="name"></div><div class="fld"><label>${t('phoneL')}</label><input id="wPhone" value="${esc(wiz.phone)}" inputmode="tel" dir="ltr" maxlength="15" placeholder="05xxxxxxxx" autocomplete="tel"><span class="hint">${t('phoneH')}</span></div></div>
     <div class="fld" style="background:var(--paper2);border-radius:14px;padding:14px;font-size:14px"><b>${t('summary')}</b> ${esc(wiz.s)} · ${esc(wiz.type === OTH && wiz.other ? wiz.other : (wiz.type || '—'))} · ${esc(wiz.city || '—')}</div></div><p class="err" id="wErr"></p>`;
   if (st === 4) h = `<div class="ticket-ok"><svg class="check-anim" viewBox="0 0 84 84"><circle cx="42" cy="42" r="38"/><path d="M26 43l11 11 21-23"/></svg><h3 style="margin:0">${t('gotIt')}</h3><p style="color:var(--mut)">${t('yourNo')}</p><div class="code">${esc(wiz.code)}</div>
@@ -917,7 +963,7 @@ function botMini(on) {
   let m = $('#botMini'); if (!on) { if (m) m.remove(); return; }
   if (!m) { m = document.createElement('button'); m.id = 'botMini'; m.className = 'bot-mini'; document.body.appendChild(m); m.onclick = () => { botMini(false); $('#bot').hidden = false; $('#botFab').classList.add('hide'); hideTease(); if (chatMode) { unreadC = 0; fabBadge(); paintChat(); } }; }
   const live = $('#bot').classList.contains('live'), asst = $('#bot').classList.contains('asst');
-  m.innerHTML = `<span class="bm-av">${asst ? ROBOT('sm') : '<img src="assets/img/mark.png" alt="">'}<i></i></span><span><b>${t('botName')}</b><small>${live ? ENG() : asst ? ASSIST() : (LANG === 'en' ? 'Tap to continue' : 'اضغط للمتابعة')}</small></span>${unreadC ? `<em>${unreadC}</em>` : ''}<span class="bm-up">⌃</span>`;
+  m.innerHTML = `<span class="bm-av">${asst ? ROBOT('sm') : '<img loading="lazy" decoding="async" src="assets/img/mark.png" alt="">'}<i></i></span><span><b>${t('botName')}</b><small>${live ? ENG() : asst ? ASSIST() : (LANG === 'en' ? 'Tap to continue' : 'اضغط للمتابعة')}</small></span>${unreadC ? `<em>${unreadC}</em>` : ''}<span class="bm-up">⌃</span>`;
 }
 function resetBot() { $('#botMsgs').innerHTML = ''; $('#botQuick').innerHTML = ''; if (!$('#bot').hidden) openBot(); }
 function openBot() {
@@ -933,7 +979,7 @@ function openBot() {
 /* اختيار: المساعد أو المهندس المختص */
 const ENG = () => LANG === 'en' ? 'Our engineer' : 'المهندس المختص', ASSIST = () => LANG === 'en' ? 'Assistant' : 'المساعد';
 function showChoice() {
-  $('#botQuick').innerHTML = `<div class="bot-choice"><button data-mode="bot"><span class="ch-ic">${ROBOT()}</span><b>${LANG === 'en' ? 'Talk to the assistant' : 'التحدث إلى المساعد'}</b><small>${LANG === 'en' ? 'Instant answers, 24/7' : 'رد فوري على أسئلتك ٢٤ ساعة'}</small></button><button data-mode="eng"><span class="ch-ic eng"><img src="assets/img/mark.png" alt="">${HELMET}<i></i></span><b>${LANG === 'en' ? 'Talk to the engineer' : 'التحدث إلى المهندس'}</b><small>${LANG === 'en' ? 'Chat with a real engineer' : 'كلّم مهندس من الفريق'}</small></button></div>`;
+  $('#botQuick').innerHTML = `<div class="bot-choice"><button data-mode="bot"><span class="ch-ic">${ROBOT()}</span><b>${LANG === 'en' ? 'Talk to the assistant' : 'التحدث إلى المساعد'}</b><small>${LANG === 'en' ? 'Instant answers, 24/7' : 'رد فوري على أسئلتك ٢٤ ساعة'}</small></button><button data-mode="eng"><span class="ch-ic eng"><img loading="lazy" decoding="async" src="assets/img/mark.png" alt="">${HELMET}<i></i></span><b>${LANG === 'en' ? 'Talk to the engineer' : 'التحدث إلى المهندس'}</b><small>${LANG === 'en' ? 'Chat with a real engineer' : 'كلّم مهندس من الفريق'}</small></button></div>`;
   paintSwitch(true);
 }
 function setAssist() {
@@ -943,7 +989,7 @@ function setAssist() {
 function paintSwitch(hide) {
   const b = $('#botSwitch'); if (!b) return; b.hidden = !!hide;
   const live = $('#bot').classList.contains('live');
-  b.innerHTML = live ? `<span class="sw-ic">${ROBOT('sm')}</span>${LANG === 'en' ? 'Talk to the assistant' : 'تحدث مع المساعد'}` : `<span class="sw-ic eng"><img src="assets/img/mark.png" alt=""></span>${LANG === 'en' ? 'Talk to a real engineer' : 'كلّم المهندس المختص'}`;
+  b.innerHTML = live ? `<span class="sw-ic">${ROBOT('sm')}</span>${LANG === 'en' ? 'Talk to the assistant' : 'تحدث مع المساعد'}` : `<span class="sw-ic eng"><img loading="lazy" decoding="async" src="assets/img/mark.png" alt=""></span>${LANG === 'en' ? 'Talk to a real engineer' : 'كلّم المهندس المختص'}`;
 }
 // المهندس: محادثة مباشرة على الموقع، من غير اسم ولا رقم. لو الاتصال فشل الرسايل بتستنى وتتبعت لوحدها
 function startEngineer() {
@@ -1245,7 +1291,7 @@ let chatHeard = {}; let serverMsgs = [], flushing = false, flushT = null, staffS
 const ENG_HI = () => LANG === 'en' ? 'Hi 🌷 Write your question and our engineer will reply here shortly during working hours.' : 'أهلاً بك 🌷 اكتب سؤالك، والمهندس المختص هيرد عليك هنا خلال دقايق في وقت الدوام.';
 const CMEDIA = {};
 async function mediaGet(id) { if (CMEDIA[id]) return CMEDIA[id]; const F = await fb(); const d = await F.getDoc(F.doc(F.db, 'chatmedia', id)); return (CMEDIA[id] = d.exists() ? d.data() : null); }
-const fileHtml = (f, local, mine) => { if (!f) return ''; if (/^audio\//.test(f.type || '')) return voiceHTML(f.id, f.dur, 'cm-voice' + (mine && chatHeard[f.id] ? ' heard' : '')); const isImg = /^image\//.test(f.type || ''); return isImg ? `<img class="cm-img" data-mid="${esc(f.id)}" ${local && f.data ? `src="${f.data}"` : ''} alt="${esc(f.name || '')}">` : `<button type="button" class="cm-pdf" data-mid="${esc(f.id)}"><span>PDF</span><b>${esc(f.name || 'file.pdf')}</b></button>`; };
+const fileHtml = (f, local, mine) => { if (!f) return ''; if (/^audio\//.test(f.type || '')) return voiceHTML(f.id, f.dur, 'cm-voice' + (mine && chatHeard[f.id] ? ' heard' : '')); const isImg = /^image\//.test(f.type || ''); return isImg ? `<img loading="lazy" decoding="async" class="cm-img" data-mid="${esc(f.id)}" ${local && f.data ? `src="${f.data}"` : ''} alt="${esc(f.name || '')}">` : `<button type="button" class="cm-pdf" data-mid="${esc(f.id)}"><span>PDF</span><b>${esc(f.name || 'file.pdf')}</b></button>`; };
 function paintChat() {
   if (!chatMode) return; const box = $('#botMsgs'); box.innerHTML = '';
   const add = (cls, html) => { const el = document.createElement('div'); el.className = 'bm ' + cls; el.innerHTML = html; box.appendChild(el); };
@@ -1369,7 +1415,7 @@ function boot() {
   document.addEventListener('touchstart', () => { }, { passive: true }); // يفعّل تأثير الضغط :active على الآيفون
   try { DECO.apply(DECO.cached()); } catch (e) { }
   PERM.splash(); if (PERM.standalone()) setTimeout(() => PERM.onboard(), 1500);
-  chrome(); render(); initBot(); initTease(); initHold(); popup(); initGlow(); initWa(); initStats(); initInstBar(); initViewBtn(); fabLabel();
+  chrome(); render(); initBot(); initTease(); initHold(); popup(); initGlow(); initWa(); ('requestIdleCallback' in window ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 2500))(() => initStats()); initInstBar(); initViewBtn(); fabLabel(); setTimeout(initPromos, 2500); try { if (sessionStorage.getItem('sh.pcFail')) { sessionStorage.removeItem('sh.pcFail'); setTimeout(() => toast(LANG === 'en' ? 'Desktop view needs the latest app update' : 'عرض الكمبيوتر محتاج آخر تحديث للأبلكيشن — نزّل النسخة الجديدة'), 900); } } catch (e) { }
   loadRemote();
 }
 boot();
