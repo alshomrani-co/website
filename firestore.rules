@@ -334,6 +334,9 @@ service cloud.firestore {
       allow read: if hasMod('report') || hasMod('reports');
       allow get: if isCust() && custNo() != null && string(custNo()) == no;
       allow create, update: if hasMod('report') || hasMod('reports');
+      // v17.6: موظفين الإنشائي/الإشراف بيكتبوا رقم الطلب وتاريخه بس
+      allow update: if isActiveEmp() && empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stages', 'stageDates', 'stagesBy', 'stagesAt']);
       allow delete: if isOwner();
     }
     match /meta/{id} {
@@ -399,7 +402,8 @@ service cloud.firestore {
       allow create: if (hasMod('report') || hasMod('reports')) && request.resource.data.from == request.auth.uid;
       allow update: if hasMod('report') || hasMod('reports')
         || (isActiveEmp() && (resource.data.to == request.auth.uid || empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف'])
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed'])
+            && request.resource.data.get('confirmed', false) == false
             && request.resource.data.status in ['work', 'up', 'fix', 'docs', 'done', 'rej', 'hold']
             && request.resource.data.log.size() <= 80);
       allow delete: if isOwner();

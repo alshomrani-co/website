@@ -11,6 +11,7 @@ import * as BK from './sup-book.js';
 import * as SXE from './sup-xled.js';
 import * as TK from './sup-task.js';
 import * as DP from './sup-dup.js';
+import * as BS from './sup-stage.js';
 import * as DECO from './deco.js';
 import './uizoom.js';
 try { DECO.applyLite(); } catch (e) { }
@@ -83,7 +84,7 @@ const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno yc${ccls(
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
-  <div class="row-acts"><a class="btn btn-red" href="#bookings">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost" href="#sheet">➕ إضافة عملاء (إكسل)</a><a class="btn btn-red" href="#follow">📋 متابعة الطلبات</a><a class="btn btn-ghost" href="#open">📌 المهام اللي لسه ماخلصتش</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
+  <div class="row-acts"><a class="btn btn-red" href="#bookings">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost" href="#sheet">➕ إضافة عملاء (إكسل)</a><a class="btn btn-red" href="#follow">📋 متابعة الطلبات</a><a class="btn btn-ghost" href="#open">📌 المهام اللي لسه ماخلصتش</a><a class="btn btn-ghost" href="#bystage">📊 حسب المرحلة</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
   <section id="repSec"><h3 class="sec-t">التقارير</h3><div class="rp-f"><div class="rp-b" id="rpF">${[['today', 'النهارده'], ['yest', 'امبارح'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل'], ['rg', '📅 من … لـ …']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === 'today' ? 'on' : ''}">${l}${k === 'rg' ? '' : ` <i data-n="${k}">0</i>`}</button>`).join('')}</div>
     <div class="st-rg" id="rpRg" hidden><label>من <input type="date" id="rpA"></label><label>لـ <input type="date" id="rpB"></label><button class="btn btn-red sm" id="rpGo">عرض</button></div></div>
   <div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div><button class="btn btn-ghost" id="rpMore" hidden style="margin:10px auto;display:block">عرض المزيد</button></section>`);
@@ -156,9 +157,9 @@ async function vClient(no) {
     ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.superYear ? `<dt>طلب الإشراف</dt><dd>${esc(c.superYear)}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
     ${c.notes ? `<dt>ملاحظات</dt><dd>${esc(c.notes)}</dd>` : ''}<dt>المرجع في الإكسل</dt><dd>${(c.refs || []).length ? esc([...new Set((c.refs || []).map(r => { const m = /^(\d{4})(?:-[A-Z])?#(\d*)$/.exec(r); return m ? `شيت ${m[1]} · مشروع ${m[2] || '—'}` : r; }))].join('، ')) : 'اتضاف من الإشراف'}</dd>
     ${c.createdAt ? `<dt>اتضاف</dt><dd>${fmt(c.createdAt)} ${c.createdByName ? '— ' + esc(c.createdByName) : ''}</dd>` : ''}</dl>
-    ${phones.length ? `<div class="ph">${phones.map(p => `<a class="btn btn-ghost sm" href="tel:${esc(p)}" dir="ltr">📞 ${esc(p)}</a><a class="btn btn-ok sm" target="_blank" rel="noopener" href="${waL(p)}">واتساب</a>`).join('')}</div>` : ''}</div>
+    ${phones.length ? `<div class="ph">${phones.map(p => `<a class="btn btn-ghost sm" href="tel:${esc(p)}" dir="ltr">📞 ${esc(p)}</a><a class="btn btn-ok sm" target="shamrani_wa" rel="noopener" href="${waL(p)}">واتساب</a>`).join('')}</div>` : ''}</div>
   <div class="card"><h3>🏗 مراحل التنفيذ (أرقام الطلبات)</h3>${st.length ? `<table class="stg" id="stT">${st.map(([k, v]) => stRow(k, v)).join('')}</table>` : '<p class="empty" style="padding:10px">لسه مفيش مراحل مسجلة</p>'}
-    <form class="st-add" id="stAdd"><select id="stK" class="in">${allStages.map(k => `<option value="${esc(k)}" ${k === nextStage ? 'selected' : ''}>${esc(k)}${(c.stages || {})[k] ? ' ✓' : ''}</option>`).join('')}</select><input id="stN" class="in" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" autocomplete="off"><input id="stD" class="in" type="date" value="${TK.today()}" title="📅 تاريخ الرفع"><button class="btn btn-red sm">➕ إضافة</button></form></div></div>
+    <form class="st-add" id="stAdd"><select id="stK" class="in">${allStages.map(k => `<option value="${esc(k)}" ${k === nextStage ? 'selected' : ''}>${esc(k)}${(c.stages || {})[k] ? ' ✓' : ''}</option>`).join('')}</select><input id="stN" class="in" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" autocomplete="off"><input id="stD" class="in" type="date" value="${TK.today()}" title="📅 تاريخ الرفع"><button class="btn btn-red sm">➕ إضافة</button><button type="button" class="btn btn-ghost sm" id="stAsk" title="ابعت المرحلة دي لموظف يشتغل عليها — رقم الطلب مش لازم">↪️ اطلب من موظف</button></form></div></div>
   <h3 class="sec-t">التقارير <span class="chip" id="rc">…</span></h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
   try {
     // v16.7: كل تقارير العميل لأي حد معاه صلاحية الإشراف (التعديل للمالك بس)
@@ -175,14 +176,20 @@ async function vClient(no) {
     const old = (c.stages || {})[k]; if (old && !confirm(`«${k}» عليها رقم ${parts(k, old)[0]}\nتستبدله بـ ${n}؟`)) return;
     const b = $('#stAdd button'); b.disabled = true;
     try { await saveStage(k, n, d); toast('اتضاف رقم الطلب ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); b.disabled = false; } };
-  const stT = $('#stT'); if (stT) stT.onclick = async e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; const k = tr.dataset.k, [n, d] = parts(k, (c.stages || {})[k]);
+  const stClick = async e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; const k = tr.dataset.k, [n, d] = parts(k, (c.stages || {})[k]);
     if (e.target.closest('[data-del]')) { if (!await TK.ownerGuard(tctx(), `حذف رقم الطلب ${n} من «${k}» — ${CD.label(c)} ${c.name}`)) return; try { await saveStage(k, '', '', true); toast('اتحذف ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); } return; }
     if (e.target.closest('[data-open]')) return TK.openReq(tctx({ code: CD.label(c) }), c, k, n, d, TM[k]);
     if (e.target.closest('[data-fw]')) return TK.forwardModal(c, k, n, tctx({ code: CD.label(c), taskId: TM[k] && TM[k].id, done: () => vClient(c.no) }));
     if (e.target.closest('[data-ed]')) { tr.classList.add('ste'); tr.innerHTML = `<td>${esc(k)}</td><td class="stv2"><input class="e-n" dir="ltr" inputmode="numeric" value="${esc(n)}"> <input class="e-d" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '')}"></td><td class="sta"><button type="button" data-sv title="حفظ">💾</button><button type="button" data-cx title="إلغاء">✕</button></td>`; tr.querySelector('.e-n').focus(); return; }
     if (e.target.closest('[data-cx]')) return vClient(c.no);
     if (e.target.closest('[data-sv]')) { const nn = F.toEn(tr.querySelector('.e-n').value).replace(/\s/g, ''), dd = tr.querySelector('.e-d').value; if (!nn) return toast('اكتب رقم الطلب', 1); try { await saveStage(k, nn, dd); toast('اتعدّل ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); } } };
-  let TM = {}; TK.clientTasks(F, db, c.no).then(M => { TM = M; $$('#stT tr[data-k]').forEach(tr => { const t = M[tr.dataset.k]; const sl = tr.querySelector('.tk-slot'); if (t && sl) sl.innerHTML = TK.taskChip(t); }); });
+  const stT = $('#stT'); if (stT) stT.onclick = stClick;
+  const ask = $('#stAsk'); if (ask) ask.onclick = () => { const k = $('#stK').value; TK.forwardModal(c, k, F.toEn($('#stN').value).replace(/\s/g, '') || (c.stages || {})[k] && parts(k, c.stages[k])[0] || '', tctx({ code: CD.label(c), taskId: TM[k] && TM[k].id, done: () => vClient(c.no) })); };
+  let TM = {}; TK.clientTasks(F, db, c.no).then(M => { TM = M;
+    // v17.6: مراحل اتطلبت من موظف ولسه مالهاش رقم
+    const miss = Object.values(M).filter(t => !(c.stages || {})[t.stage]); if (miss.length) { let T = $('#stT'); if (!T) { const e = $('#stAdd').previousElementSibling; if (e && e.classList.contains('empty')) e.remove(); $('#stAdd').insertAdjacentHTML('beforebegin', '<table class="stg" id="stT"></table>'); T = $('#stT'); T.onclick = stClick; }
+      miss.forEach(t => T.insertAdjacentHTML('beforeend', `<tr data-k="${esc(t.stage)}" data-tk="${esc(t.id)}"><td>${esc(t.stage)}<span class="tk-slot"></span></td><td class="stv2"><a class="rq rq-none" href="#t/${esc(t.id)}">${t.reqNo ? esc(t.reqNo) : 'لسه مافيش رقم'}</a></td><td class="sta"></td></tr>`)); }
+    $$('#stT tr[data-k]').forEach(tr => { const t = M[tr.dataset.k]; const sl = tr.querySelector('.tk-slot'); if (t && sl) sl.innerHTML = TK.taskChip(t); }); });
   $('#bkLink').onclick = () => BK.bookModal(c, tctx());
   const ec = $('#edCode'); if (ec) ec.onclick = async () => {
     const v = prompt('الرقم الجديد (السنة/الرقم) — مثلاً 2026/55', CD.primary(c) || `${CD.nowYear()}/`); if (v == null) return; const q = CD.parseNo(v);
@@ -252,6 +259,7 @@ function route() {
   if (!me) return; let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { }
   if (h.startsWith('t/')) { frame(`${back(canSup() ? '#tasks' : 'portal.html', canSup() ? 'الطلبات المحوّلة' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
   if (h === 'tasks' || h === 'follow') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx()); }
+  if (h === 'bystage') { if (!canSup()) return; frame(`${back('#')}<div id="tkV"></div>`); $('main.shell').classList.add('xs-full'); return BS.vByStage($('#tkV'), tctx()); }
   if (h === 'open') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vOpen($('#tkV'), tctx()); }
   if (!canSup()) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">الإشراف محتاج صلاحية من المالك.</p><a class="btn btn-ghost" href="#tasks" style="margin-top:14px">📌 الطلبات المحوّلة ليا</a></div>`); return; }
   if (h === 'search') return vSearch(false);

@@ -33,5 +33,5 @@ export async function shareFile(blob, name, text) {
 }
 // فتح ملف PDF على الموبايل (للطباعة أو الحفظ)
 export function openPdf(blob, name) { const u = URL.createObjectURL(blob); const w = window.open(u, '_blank'); if (!w) download(blob, name); setTimeout(() => URL.revokeObjectURL(u), 60000); }
-export function waOpen(phone, text) { const u = `https://wa.me/${waNo(phone)}?text=${encodeURIComponent(text)}`; const w = window.open(u, '_blank'); if (!w) location.href = u; }
+export function waOpen(phone, text) { const u = `https://wa.me/${waNo(phone)}?text=${encodeURIComponent(text)}`; const w = window.open(u, 'shamrani_wa'); if (!w) location.href = u; }
 export const tok = (n = 16) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); };

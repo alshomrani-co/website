@@ -118,7 +118,7 @@ export async function readBook(file) {
 const isoOfSerial = n => new Date(Math.round((n - 25569) * 864e5)).toISOString().slice(0, 10);
 const serialOf = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 + 25569) : null; };
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-const cellStr = (v, col) => { if (v == null || v === 0 || v === '0') return ''; /* الشيت بيكتب 0 مكان الفاضي */ if (typeof v === 'number') { if (DATE_COLS.has(col) && v > 30000 && v < 80000) return isoOfSerial(v); return String(Math.round(v * 1e6) / 1e6); } if (v instanceof Date) return v.toISOString().slice(0, 10); return toEn(String(v)).replace(/\s+/g, ' ').trim(); };
+const cellStr = (v, col) => { if (v == null) return ''; if (v === 0 || v === '0') return STAGE_COLSET().has(col) ? '0' : ''; /* v17.6: الصفر في خانات الطلبات بيتاخد رقم عادي */ if (typeof v === 'number') { if (DATE_COLS.has(col) && v > 30000 && v < 80000) return isoOfSerial(v); return String(Math.round(v * 1e6) / 1e6); } if (v instanceof Date) return v.toISOString().slice(0, 10); return toEn(String(v)).replace(/\s+/g, ' ').trim(); };
 const num = v => { const n = parseInt(toEn(String(v ?? '')).replace(/\D/g, ''), 10); return isNaN(n) ? null : n; };
 const normName = s => toEn(String(s || '')).replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
 const sameName = (a, b) => { a = normName(a); b = normName(b); if (!a || !b) return false; if (a === b || a.includes(b) || b.includes(a)) return true; const w = a.split(' ').slice(0, 2).join(' '); return w.length > 4 && b.startsWith(w); };
@@ -297,3 +297,5 @@ export function clientColor(c) {
 }
 export const COLOR_L = { y: 'محتاج مراجعة البلدية', b: 'محتاج رفع المرحلة القادمة', r: 'تم إصدار شهادة الإشغال', o: 'برتقالي' };
 export const stageType = k => { const b = String(k).replace(/ \(رخصة .*\)$/, ''); const s = STAGE_COLS.find(x => x[1] === b); return s ? s[2] : 1; };
+
+let _scs = null; function STAGE_COLSET() { if (!_scs) { _scs = new Set(); STAGE_COLS.forEach(([c]) => _scs.add(c)); } return _scs; }

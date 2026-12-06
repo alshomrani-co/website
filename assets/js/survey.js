@@ -368,7 +368,7 @@ async function vPrint(id) {
           ov.onclick = ev => { if (ev.target === ov || ev.target.closest('[data-x]')) ov.remove(); }; ov.querySelector('#shGo').onclick = async () => { try { await shareNow(blob); } catch (x) { if (!x || x.name !== 'AbortError') { PS.download(blob, fname()); toast('اتنزّل الملف — ابعته من واتساب', 1); } } ov.remove(); }; }
       } catch (e) { busy(wa); toast(e.message || 'تعذّر عمل الـ PDF', 1); } return; }
     // الكمبيوتر (أو موبايل مايدعمش مشاركة الملفات): الملف بينزل + شات العميل بيتفتح والرسالة جاهزة
-    const ph = await askPhone(); const w = ph ? window.open('', '_blank') : null; busy(wa, '⏳ بيتجهّز الملف…');
+    const ph = await askPhone(); const w = ph ? window.open('', 'shamrani_wa') : null; busy(wa, '⏳ بيتجهّز الملف…');
     try { const blob = await getPdf(); PS.download(blob, fname()); if (ph) { const u = `https://wa.me/${PS.waNo(ph)}?text=${encodeURIComponent(msg(''))}`; if (w) w.location.href = u; else location.href = u; }
       toast('اتنزّل الملف — اسحبه من التنزيلات جوه شات العميل وابعته', 1); } catch (e) { if (w) w.close(); toast(e.message || 'تعذّر عمل الـ PDF', 1); } busy(wa); };
   autoPrint();

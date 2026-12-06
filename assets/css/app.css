@@ -798,3 +798,9 @@ html[data-theme=dark] .nt-it.new{background:#3a1f20;border-color:#6b2a2c}
 #opL .fl-c{margin-bottom:8px}
 @media (max-width:900px){.fl-tabs{display:flex}.fl-board{grid-template-columns:1fr}.fl-col{display:none}.fl-col.on{display:block;animation:ntIn .2s ease}.fl-col h3{display:none}}
 .ph-gate{z-index:100000}
+/* v17.6: حسب المرحلة · طلب من غير رقم */
+.bs-f{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr;gap:10px;align-items:end;margin-bottom:12px}.bs-f .fld{margin:0}
+.bs-sum{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:4px 2px 12px;font-size:14px}.bs-sum span i{font-style:normal;background:var(--ink,#16171A);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;font-weight:800}
+.stg a.rq-none{display:inline-block;color:var(--mut);font-size:12.5px;text-decoration:underline dotted}.fl-nr{color:var(--mut);font-weight:500;font-size:11.5px}
+.chip.ok{background:#e7f7ee;color:#147a3d}
+@media (max-width:800px){.bs-f{grid-template-columns:1fr 1fr}.bs-f .fld:first-child{grid-column:1/-1}}
