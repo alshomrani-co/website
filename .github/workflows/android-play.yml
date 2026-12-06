@@ -72,8 +72,8 @@ jobs:
           b = re.sub(r'versionName\s*=?\s*"[^"]*"', 'versionName "1.${{ github.run_number }}"', b)
           open(g, 'w', encoding='utf-8').write(b)
           PY
-          sed -i -E 's/(compileSdkVersion|targetSdkVersion) = [0-9]+/\1 = 36/' ../variables.gradle 2>/dev/null || true
-          grep -E 'Sdk' ../variables.gradle || true
+          sed -i -E 's/(compileSdkVersion|targetSdkVersion) = [0-9]+/\1 = 36/' variables.gradle
+          grep -E 'Sdk' variables.gradle
           rm -rf app/src/main/res/mipmap-anydpi-v26
           python3 -c "import PIL" 2>/dev/null || pip3 install --quiet --break-system-packages pillow
           python3 - <<'PY'
