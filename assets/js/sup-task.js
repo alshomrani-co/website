@@ -59,21 +59,23 @@ export const notifyNewClient = (F, db, c, by) => notify(F, db, { to: 'd:' + STRU
 // جرس الإشعارات (الإشراف والبوابة)
 export function mountBell(slot, ctx) {
   const { F, db, me, emp, isOwner } = ctx; if (!slot || !me) return;
+  phoneGate(ctx);
   const dept = (emp && emp.dept) || ''; const struct = isOwner || dept === STRUCT;
   slot.innerHTML = `<button class="bell" type="button" title="الإشعارات">🔔<i hidden></i></button>`; const btn = slot.querySelector('.bell'), badge = btn.querySelector('i');
   let items = [], first = true; const known = new Set();
   // v17.3: الإشعار بيفضل منوّر (مقري/مش مقري) لحد ما تعمل «تجاهل» — زي الشات
   const day = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), pid = x => x.kind === 'remind' ? x.id + '@' + day() : x.id;
   const store = k => ({ get: () => { try { return JSON.parse(ls(k + me.uid) || '{}'); } catch (e) { return {}; } }, add: ids => { const P = store(k).get(), now = Date.now(); ids.forEach(i => P[i] = now); Object.keys(P).forEach(x => { if (now - P[x] > 30 * 864e5) delete P[x]; }); ls(k + me.uid, JSON.stringify(P)); } });
-  const DIS = store('sh.ntDis.'), POP = store('sh.ntPop.'), snoozed = () => (+ls('sh.ntSnooze.' + me.uid) || 0) > Date.now();
-  const unread = () => { const D = DIS.get(); return items.filter(x => !D[pid(x)]); };
+  const DIS = store('sh.ntDis.'), POP = store('sh.ntPop.'), SNZ = store('sh.ntSnz.'), snzAt = x => +(SNZ.get()[pid(x)] || 0), snoozed = () => false;
+  const snooze = (xs, until) => { const P = SNZ.get(); xs.forEach(x => P[pid(x)] = until); ls('sh.ntSnz.' + me.uid, JSON.stringify(P)); };
+  const unread = () => { const D = DIS.get(); return items.filter(x => !x.own && !D[pid(x)]); };
   const paintBadge = () => { const n = unread().length; badge.hidden = !n; badge.textContent = n > 9 ? '9+' : n; btn.classList.toggle('ring', !!n); };
   const load = async () => {
     const L = [];
     // كل قسم بيوصله إشعارات قسمه بس — والمالك بيشوف كله · واللي عمل الإجراء مايوصلوش
     try { const tos = ['u:' + me.uid]; if (dept) tos.push('d:' + dept);
       const s = await F.getDocs(isOwner ? F.query(F.collection(db, 'notifs'), F.orderBy('at', 'desc'), F.limit(80)) : F.query(F.collection(db, 'notifs'), F.where('to', 'in', [...new Set(tos)])));
-      s.docs.forEach(d => { const x = d.data(); if (x.by && x.by === me.uid) return; L.push({ id: d.id, ...x, t: ms(x.at) || Date.now() }); }); } catch (e) { console.warn('notifs', e); }
+      s.docs.forEach(d => { const x = d.data(); L.push({ id: d.id, ...x, own: !!(x.by && x.by === me.uid), t: ms(x.at) || Date.now() }); }); } catch (e) { console.warn('notifs', e); }
     // 📅 طلبات إشراف جديدة من العملاء ← قسم الإشراف (والمالك)
     if (isOwner || dept === SUP) { try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new')));
       s.docs.forEach(d => { const b = d.data(); if (b.src === 'staff') return; L.push({ id: 'b' + d.id, kind: 'booking', title: `📅 طلب إشراف جديد — ${b.code || 'عميل جديد'} ${b.name || ''}`, body: `${b.stage || ''} · ${b.date || ''} ${b.slot === 'pm' ? 'مسائي' : 'صباحي'}${b.src === 'new' ? ' · 👤 عميل جديد' : ''}`, url: 'supervision.html#bookings', t: ms(b.at) || Date.now() }); }); } catch (e) { } }
@@ -83,32 +85,38 @@ export function mountBell(slot, ctx) {
       s.docs.forEach(d => { const t = { id: d.id, ...d.data() }; if (!OPEN(t.status)) return; if (!struct && t.to !== me.uid) return; const last = ms(t.upd) || ms(t.at); const due = t.next && t.next <= td, old = now - last > REMIND_DAYS * 864e5;
         if (due || old) L.push({ id: 'r' + t.id, kind: 'remind', title: `⏰ ${due ? 'ميعاد متابعة' : `ماتحدّثش من ${Math.floor((now - last) / 864e5)} يوم`} — ${t.stage || ''}`, body: `${t.code || ''} ${t.clientName || ''} · طلب ${t.reqNo || ''} · مع ${t.toName || ''}`, url: `supervision.html#t/${t.id}`, t: due ? Date.parse(t.next) || last : last + REMIND_DAYS * 864e5 }); }); } catch (e) { }
     items = L.filter(x => Date.now() - x.t < 21 * 864e5).sort((a, b) => b.t - a.t).slice(0, 60);
-    const D = DIS.get(), fresh = items.filter(x => !known.has(x.id) && !D[pid(x)]); items.forEach(x => known.add(x.id));
+    const D = DIS.get(), fresh = items.filter(x => !x.own && !known.has(x.id) && !D[pid(x)]); items.forEach(x => known.add(x.id));
     if (!first && fresh.length && !snoozed()) beep(); first = false;
     paintBadge(); const box = document.querySelector('.nt-box'); if (box) paintBox(box); popCheck();
   };
   const go = x => { POP.add([pid(x)]); const full = abs(x.url), [pg, h] = full.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = full; };
-  const row = (x, D, withOpen = true) => `<div class="nt-it ${D[pid(x)] ? '' : 'new'}" data-id="${esc(x.id)}"><div class="nt-tx"><b>${esc(x.title)}</b><span>${esc(x.body || '')}</span><small>${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}</small></div><div class="nt-ac">${withOpen ? '<button class="btn btn-red sm" data-a="open">فتح</button>' : ''}${D[pid(x)] ? '' : '<button class="btn btn-ghost sm" data-a="dis">✓ تجاهل</button>'}</div></div>`;
-  function paintBox(box) { const D = DIS.get(), U = unread(); box.innerHTML = `<div class="nt-hd"><h4>🔔 الإشعارات${U.length ? ` <small>(${U.length} جديد)</small>` : ''}</h4>${U.length ? '<button class="btn btn-ghost sm" data-a="disall">✓ تجاهل الكل</button>' : ''}</div>${snoozed() ? `<p class="nt-sn">⏸ التنبيهات متوقفة لحد ${new Date(+ls('sh.ntSnooze.' + me.uid)).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' })} <button class="btn btn-ghost sm" data-a="unsnooze">رجّعها</button></p>` : ''}${items.length ? items.map(x => row(x, D)).join('') : '<p class="empty">مفيش إشعارات</p>'}`; }
+  const hm = t => new Date(t).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' });
+  const row = (x, D, pop) => { const on = !x.own && !D[pid(x)], sz = snzAt(x) > Date.now(); return `<div class="nt-it ${on ? 'new' : ''} ${x.own ? 'own' : ''}" data-id="${esc(x.id)}"><div class="nt-tx"><b>${x.own ? '<em class="nt-you">انت</em> ' : ''}${esc(x.title)}</b><span>${esc(x.body || '')}</span><small>${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}${sz ? ` · ⏰ هيرجع ${hm(snzAt(x))}` : ''}</small></div><div class="nt-ac"><button class="btn btn-red sm" data-a="open">فتح</button>${on ? `${pop ? '<button class="btn btn-ghost sm" data-a="snz1" title="فكّرني بالإشعار ده بعدين">⏰</button>' : ''}<button class="btn btn-ghost sm" data-a="dis">✓ تجاهل</button>` : ''}</div></div>`; };
+  const SNZ_BAR = (one) => `<div class="nt-snz2"${one ? ' data-one="' + esc(one) + '"' : ''}><span>⏰ فكّرني بعد:</span><button class="btn btn-ghost sm" data-m="5">5 د</button><button class="btn btn-ghost sm" data-m="15">15 د</button><button class="btn btn-ghost sm" data-m="30">30 د</button><button class="btn btn-ghost sm" data-m="60">ساعة</button><button class="btn btn-ghost sm" data-m="T">لبكره 9 الصبح</button><span class="nt-cm"><input type="number" min="1" max="1440" placeholder="…" aria-label="دقايق"><button class="btn btn-ghost sm" data-m="C">دقيقة ✓</button></span></div>`;
+  const untilOf = (m, box) => { if (m === 'T') { const d = new Date(Date.now() + 3 * 36e5); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(6, 0, 0, 0); return d.getTime(); } if (m === 'C') { const v = +(box.querySelector('.nt-cm input') || {}).value; return v > 0 ? Date.now() + Math.min(1440, v) * 6e4 : 0; } return Date.now() + +m * 6e4; };
+  function paintBox(box) { const D = DIS.get(), U = unread(); box.innerHTML = `<div class="nt-hd"><h4>🔔 الإشعارات${U.length ? ` <small>(${U.length} جديد)</small>` : ''}</h4><div class="nt-hb"><a class="btn btn-ghost sm" href="${esc(abs('supervision.html#open'))}">📌 المهام المفتوحة</a>${U.length ? '<button class="btn btn-ghost sm" data-a="disall">✓ تجاهل الكل</button>' : ''}</div></div>${items.length ? items.map(x => row(x, D)).join('') : '<p class="empty">مفيش إشعارات</p>'}`; }
   const act = (e, box, onDone) => { const b = e.target.closest('[data-a]'); if (!b) return false; const a = b.dataset.a, it = b.closest('[data-id]'), x = it && items.find(y => y.id === it.dataset.id);
-    if (a === 'open' && x) { onDone && onDone(); go(x); } else if (a === 'dis' && x) DIS.add([pid(x)]); else if (a === 'disall') DIS.add(unread().map(pid)); else if (a === 'unsnooze') ls('sh.ntSnooze.' + me.uid, '0');
-    else if (a.startsWith('snz')) { const m = { snz15: 15 * 6e4, snz60: 36e5 }[a]; let t = Date.now() + (m || 0); if (a === 'snzT') { const d = new Date(Date.now() + 3 * 36e5); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(5, 0, 0, 0); t = d.getTime(); } ls('sh.ntSnooze.' + me.uid, String(t)); }
+    if (a === 'open' && x) { onDone && onDone(); go(x); } else if (a === 'dis' && x) DIS.add([pid(x)]); else if (a === 'disall') DIS.add(unread().map(pid));
     paintBadge(); if (box && document.body.contains(box)) paintBox(box); return true; };
   btn.onclick = () => { const old = document.querySelector('.nt-box'); if (old) { old.remove(); return; } const box = document.createElement('div'); box.className = 'nt-box'; paintBox(box); document.body.appendChild(box);
     const off = e => { if (!box.contains(e.target) && !btn.contains(e.target)) { box.remove(); removeEventListener('pointerdown', off, true); } }; setTimeout(() => addEventListener('pointerdown', off, true), 0);
     box.onclick = e => act(e, box, () => box.remove()); };
-  // لو الإشعار ما اتفتحش خلال دقيقتين ⇒ قايمة في نص الصفحة (فتح / تجاهل لكل واحد · تجاهل الكل · إغلاق مؤقت)
+  // لو الإشعار ما اتفتحش خلال دقيقتين ⇒ قايمة في نص الصفحة (فتح · ⏰ فكّرني بعدين · تجاهل) — والمتأجّل بيرجع في ميعاده
   function popCheck() {
-    if (document.querySelector('.nt-pop') || document.hidden || snoozed()) return; const D = DIS.get(), P = POP.get(), now = Date.now();
-    const due = items.filter(x => !D[pid(x)] && !P[pid(x)] && now - x.t >= 120e3); if (!due.length) return;
+    if (document.querySelector('.nt-pop') || document.hidden) return; const D = DIS.get(), P = POP.get(), now = Date.now();
+    const due = items.filter(x => !x.own && !D[pid(x)] && !P[pid(x)] && now - x.t >= 120e3 && snzAt(x) <= now); if (!due.length) return;
     const box = document.createElement('div'); box.className = 'nt-pop';
-    const paint = () => { const D2 = DIS.get(), P2 = POP.get(), L2 = due.filter(x => !D2[pid(x)] && !P2[pid(x)]); if (!L2.length) { box.remove(); return; }
-      box.innerHTML = `<div class="nt-pop-c" role="alertdialog" aria-live="assertive"><div class="nt-pop-h">🔔 تنبيهات <small>${L2.length}</small></div><div class="nt-pl">${L2.map(x => row(x, D2)).join('')}</div>
-        <div class="nt-pop-a"><button class="btn btn-ghost" data-a="disall2">✓ تجاهل الكل</button><span class="nt-snz">⏸ إغلاق مؤقت: <button class="btn btn-ghost sm" data-a="snz15">15 د</button><button class="btn btn-ghost sm" data-a="snz60">ساعة</button><button class="btn btn-ghost sm" data-a="snzT">لبكره</button></span></div></div>`; };
+    const live = () => { const D2 = DIS.get(), P2 = POP.get(), n2 = Date.now(); return due.filter(x => !D2[pid(x)] && !P2[pid(x)] && snzAt(x) <= n2); };
+    const paint = (one) => { const L2 = live(); if (!L2.length) { box.remove(); paintBadge(); return; } const D2 = DIS.get();
+      box.innerHTML = `<div class="nt-pop-c" role="alertdialog" aria-live="assertive"><div class="nt-pop-h">🔔 تنبيهات <small>${L2.length}</small></div><div class="nt-pl">${L2.map(x => row(x, D2, true) + (one === x.id ? SNZ_BAR(x.id) : '')).join('')}</div>
+        ${one ? '' : SNZ_BAR('')}<div class="nt-pop-a"><a class="btn btn-ghost" href="${esc(abs('supervision.html#open'))}" data-a="tasks">📌 المهام اللي لسه ماخلصتش</a><button class="btn btn-ghost" data-a="disall2">✓ تجاهل الكل</button></div></div>`; };
     paint(); document.body.appendChild(box); beep();
-    box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) { if (e.target === box) { POP.add(due.map(pid)); box.remove(); } return; } const a = b.dataset.a;
-      if (a === 'disall2') { DIS.add(due.map(pid)); box.remove(); paintBadge(); return; }
-      if (a.startsWith('snz')) { act(e); POP.add(due.map(pid)); box.remove(); return; }
+    box.onclick = e => { if (e.target === box) { box.remove(); return; } const m = e.target.closest('[data-m]'); if (m) { const bar = m.closest('.nt-snz2'), t = untilOf(m.dataset.m, bar); if (!t) { const i = bar.querySelector('input'); if (i) i.focus(); return; }
+        const one = bar.dataset.one, L2 = live(); snooze(one ? L2.filter(x => x.id === one) : L2, t); paint(); paintBadge(); return; }
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, it = b.closest('[data-id]');
+      if (a === 'tasks') { box.remove(); return; }
+      if (a === 'disall2') { DIS.add(live().map(pid)); box.remove(); paintBadge(); return; }
+      if (a === 'snz1' && it) return paint(it.dataset.id);
       if (a === 'open') { act(e, null, () => box.remove()); return; }
       act(e); paint(); };
   }
@@ -119,6 +127,22 @@ export function mountBell(slot, ctx) {
 // صوت التنبيه (نغمتين خفاف)
 export function beep() { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A(); [[880, 0], [1175, .16]].forEach(([f, t0]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.2, c.currentTime + t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + .35); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + .4); }); setTimeout(() => c.close(), 1000); } catch (e) { } }
 try { const un = () => { try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const c = new A(); c.resume().then(() => c.close()); } } catch (e) { } removeEventListener('pointerdown', un, true); }; addEventListener('pointerdown', un, true); } catch (e) { }
+
+/* ---------- v17.4: رقم الجوال إجباري لكل موظف ---------- */
+let gateOn = false;
+export function phoneGate(ctx) {
+  const { F, db, me, emp, isOwner } = ctx; if (gateOn || isOwner || !emp || !me || /^05\d{8}$/.test(toEn(emp.phone || '').replace(/\D/g, ''))) return; if (document.querySelector('.ph-gate')) return; gateOn = true;
+  const box = document.createElement('div'); box.className = 'nt-pop ph-gate';
+  box.innerHTML = `<div class="nt-pop-c" role="dialog" aria-modal="true"><div class="nt-pop-h">📱 رقم الجوال</div><b>سجّل رقم جوالك علشان زمايلك يقدروا يتواصلوا معاك والعملاء يوصلوا للمهندس.</b>
+    <div class="fld"><label>رقم الجوال</label><input class="in" id="pgA" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" maxlength="14" value="${esc(toEn(emp.phone || '').replace(/\D/g, ''))}"></div>
+    <div class="fld"><label>اكتبه تاني للتأكيد</label><input class="in" id="pgB" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" maxlength="14"></div><p class="err" id="pgE"></p>
+    <div class="nt-pop-a"><button class="btn btn-red" id="pgGo" style="flex:1">💾 حفظ</button></div></div>`;
+  document.body.appendChild(box); const $g = q => box.querySelector(q); setTimeout(() => $g('#pgA').focus(), 80);
+  $g('#pgGo').onclick = async () => { const a = toEn($g('#pgA').value).replace(/\D/g, '').replace(/^966/, '0'), b = toEn($g('#pgB').value).replace(/\D/g, '').replace(/^966/, '0');
+    if (!/^05\d{8}$/.test(a)) return $g('#pgE').textContent = 'الرقم لازم يكون 10 أرقام ويبدأ بـ 05'; if (a !== b) return $g('#pgE').textContent = 'الرقمين مش زي بعض';
+    $g('#pgGo').disabled = true; try { await F.updateDoc(F.doc(db, 'employees', me.uid), { phone: a }); emp.phone = a; try { await F.updateDoc(F.doc(db, 'people', me.uid), { phone: a }); } catch (e) { } PEOPLE = null; box.remove(); gateOn = false; } catch (e) { $g('#pgE').textContent = F.authMsg ? F.authMsg(e) : String(e); $g('#pgGo').disabled = false; } };
+  box.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') $g('#pgGo').click(); });
+}
 
 /* ---------- v17.3: إشعار لكل إجراء في القسم (للقسم كله ماعدا اللي عمله) ---------- */
 export const actNote = (ctx, deptName, title, body, url) => notify(ctx.F, ctx.db, { to: 'd:' + deptName, kind: 'act', title, body, url: url || '', by: ctx.me && ctx.me.uid });
@@ -138,8 +162,26 @@ export function ownerGuard(ctx, what) {
   });
 }
 
-/* ---------- تحويل رقم طلب لموظف ---------- */
+/* ---------- v17.4: كل رقم طلب ليه صفحة متابعة (حالة + سجل) — والتحويل بيتسجل جواها ---------- */
 function modal(html) { const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card bk-box">${html}</div>`; document.body.appendChild(ov); const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov || e.target.closest('[data-close]')) close(); }; return { ov, close, $: s => ov.querySelector(s) }; }
+export const reqId = (no, stage) => { let h = 5381; for (const ch of String(stage)) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return 'rq_' + no + '_' + h.toString(36); };
+const DEPTS_NOTE = [SUP, STRUCT];
+const noteDepts = (ctx, title, body, url) => DEPTS_NOTE.forEach(d => actNote(ctx, d, title, body, url));
+const lastLog = t => (t.log || [])[(t.log || []).length - 1] || {};
+// بيتنادى لما رقم طلب يتضاف/يتعدّل/يتحذف من صفحة العميل
+export async function trackReq(ctx, c, stage, reqNo, date, mode) {
+  const { F, db, me } = ctx; const id = reqId(c.no, stage), ref = F.doc(db, 'tasks', id), code = ctx.code || '';
+  try { const s = await F.getDoc(ref), ex = s.exists() ? s.data() : null; const ent = { at: Date.now(), by: me.uid, byName: ctx.byName, status: ex ? ex.status || 'work' : 'work' };
+    if (mode === 'del') { if (ex) await F.updateDoc(ref, { archived: true, log: [...(ex.log || []), { ...ent, note: `اتحذف رقم الطلب ${ex.reqNo || ''}` }].slice(-80), upd: F.serverTimestamp() }); return id; }
+    if (!ex) { await F.setDoc(ref, { clientNo: c.no, code, clientName: c.name || '', stage, reqNo: reqNo || '', date: date || '', to: '', toName: '', toPhone: '', toDept: '', from: me.uid, fromName: ctx.byName, fromPhone: (meP(ctx).phone) || '', note: '', status: 'work', next: '', archived: false, log: [{ ...ent, note: mode === 'open' ? `اتفتحت صفحة المتابعة لطلب رقم ${reqNo || ''}` : `${ctx.byName} رفع الطلب رقم ${reqNo || ''}${date ? ' بتاريخ ' + date : ''}` }], at: F.serverTimestamp(), upd: F.serverTimestamp() }); }
+    else if (mode !== 'open') await F.updateDoc(ref, { reqNo: reqNo || '', date: date || ex.date || '', archived: false, log: [...(ex.log || []), { ...ent, note: `اتعدّل رقم الطلب ${ex.reqNo || ''} ← ${reqNo || ''}${date ? ' · ' + date : ''}` }].slice(-80), upd: F.serverTimestamp() });
+    if (mode !== 'open') noteDepts(ctx, `📝 ${ctx.byName} ${ex && !ex.archived ? 'عدّل' : 'رفع'} طلب «${stage}» رقم ${reqNo}`, `${code} ${c.name}${date ? ' · ' + date : ''}`, 'supervision.html#t/' + id);
+  } catch (e) { console.warn('trackReq', e); }
+  return id;
+}
+// الدوس على رقم الطلب ⇒ صفحة المتابعة (ولو رقم قديم: بتتعمل له صفحة)
+export async function openReq(ctx, c, stage, reqNo, date, existing) { if (existing) { location.hash = '#t/' + existing.id; return; } const id = await trackReq(ctx, c, stage, reqNo, date, 'open'); location.hash = '#t/' + id; }
+
 export async function forwardModal(c, stage, reqNo, ctx) {
   const { F, db, toast, me } = ctx; const code = ctx.code || '';
   const M = modal(`<h3>↪️ تحويل طلب لموظف</h3><p class="hint"><b>${esc(stage)}</b> · طلب رقم <b dir="ltr">${esc(reqNo || '—')}</b> · ${esc(code)} ${esc(c.name)}</p>
@@ -157,33 +199,39 @@ export async function forwardModal(c, stage, reqNo, ctx) {
     if (!to) return toast('اختار الموظف اللي هتحوّله الطلب', 1); from = sp.get() || meP(ctx); const b = M.$('#fwGo'); b.disabled = true;
     const w = window.open('', '_blank');
     try {
-      const note = M.$('#fwN').value.trim();
-      const ref = await F.addDoc(F.collection(db, 'tasks'), { clientNo: c.no, code, clientName: c.name || '', stage, reqNo: reqNo || '', to: to.id, toName: to.name, toPhone: to.phone || '', toDept: to.dept || '', from: me.uid, fromName: from.name, fromPhone: from.phone || '', note, status: 'work', next: '', log: [{ at: Date.now(), by: me.uid, byName: ctx.byName, status: 'work', note: `اتحوّل لـ ${to.name}${note ? ' — ' + note : ''}` }], at: F.serverTimestamp(), upd: F.serverTimestamp() });
-      const url = new URL('supervision.html#t/' + ref.id, location.href).href;
-      notify(F, db, { to: 'u:' + to.id, kind: 'task', title: `📌 طلب محوّل ليك — ${stage}`, body: `${code} ${c.name} · من ${from.name}`, url: 'supervision.html#t/' + ref.id, by: me.uid });
+      const note = M.$('#fwN').value.trim(); const id = ctx.taskId || await trackReq(ctx, c, stage, reqNo, '', 'open'); const ref = F.doc(db, 'tasks', id); const s = await F.getDoc(ref), ex = s.exists() ? s.data() : {};
+      await F.updateDoc(ref, { to: to.id, toName: to.name, toPhone: to.phone || '', toDept: to.dept || '', from: me.uid, fromName: from.name, fromPhone: from.phone || '', note, ackAt: 0, log: [...(ex.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: ex.status || 'work', note: `اتحوّل لـ ${to.name}${note ? ' — ' + note : ''}` }].slice(-80), upd: F.serverTimestamp() });
+      const url = new URL('supervision.html#t/' + id, location.href).href;
+      notify(F, db, { to: 'u:' + to.id, kind: 'task', title: `📌 طلب محوّل ليك — ${stage}`, body: `${code} ${c.name} · من ${from.name}`, url: 'supervision.html#t/' + id, by: me.uid });
       const wa = `https://wa.me/${waNo(to.phone)}?text=${encodeURIComponent(msg(url))}`; if (w) w.location.href = wa; else location.href = wa;
-      actNote(ctx, SUP, `↪️ ${from.name} حوّل طلب «${stage}» لـ ${to.name}`, `${code} ${c.name}${reqNo ? ' · رقم ' + reqNo : ''}`, 'supervision.html#t/' + ref.id);
+      actNote(ctx, SUP, `↪️ ${from.name} حوّل طلب «${stage}» لـ ${to.name}`, `${code} ${c.name}${reqNo ? ' · رقم ' + reqNo : ''}`, 'supervision.html#t/' + id);
       toast('اتحوّل الطلب ✓'); M.close(); ctx.done && ctx.done();
     } catch (e) { if (w) w.close(); toast(F.authMsg ? F.authMsg(e) : String(e), 1); b.disabled = false; }
   };
 }
-// حالات الطلبات المحوّلة لعميل (للعرض جنب المرحلة)
-export async function clientTasks(F, db, no) { try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.where('clientNo', '==', no))); const m = {}; s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(a.at) - ms(b.at)).forEach(t => m[t.stage] = t); return m; } catch (e) { return {}; } }
-export const taskChip = t => t ? `<a class="tsk" href="#t/${esc(t.id)}" title="${esc(TST[t.status || 'work'][1])}">${TST[t.status || 'work'][0]} ${OPEN(t.status) ? 'مع' : ''} ${esc(t.toName || '')}</a>` : '';
+// حالة كل طلب لعميل (للعرض جنب الرقم)
+export async function clientTasks(F, db, no) { try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.where('clientNo', '==', no))); const m = {}; s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived).sort((a, b) => ms(a.upd || a.at) - ms(b.upd || b.at)).forEach(t => m[t.stage] = t); return m; } catch (e) { return {}; } }
+export const taskChip = t => { if (!t) return ''; const s = TST[t.status || 'work']; return `<a class="tsk st-${esc(t.status || 'work')}" href="#t/${esc(t.id)}" title="افتح متابعة الطلب">${s[0]} ${t.toName && OPEN(t.status) ? 'مع ' + esc(t.toName) : s[1]}</a>`; };
+const ago = t => { const d = Math.floor((Date.now() - (ms(t.upd) || ms(t.at))) / 864e5); return d <= 0 ? 'النهارده' : d === 1 ? 'من يوم' : `من ${d} أيام`; };
+const late = t => OPEN(t.status) && ((t.next && t.next <= today()) || Date.now() - (ms(t.upd) || ms(t.at)) > REMIND_DAYS * 864e5);
+const canWork = ctx => ctx.canSup || ctx.isOwner || (ctx.emp && [STRUCT, SUP].includes(ctx.emp.dept));
 
-/* ---------- صفحة المهمة ---------- */
+/* ---------- صفحة متابعة الطلب ---------- */
 export async function vTask(host, id, ctx) {
-  const { F, db, toast, me, isOwner } = ctx;
+  const { F, db, toast, me } = ctx;
   let t; try { const s = await F.getDoc(F.doc(db, 'tasks', id)); if (!s.exists()) { host.innerHTML = '<p class="empty">الطلب ده مش موجود أو اتمسح.</p>'; return; } t = { id, ...s.data() }; } catch (e) { host.innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
-  const mine = t.to === me.uid, canEdit = mine || ctx.canSup; let st = t.status || 'work';
-  host.innerHTML = `<div class="hello"><div><h1>📌 ${esc(t.stage)}</h1><p>طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b> · ${esc(t.code || '')} ${esc(t.clientName || '')}</p></div>${ctx.canSup ? `<a class="btn btn-ghost" href="#c/${t.clientNo}">📂 ملف العميل</a>` : ''}</div>
-    <div class="grid2"><div class="card"><h3>📋 التحويل</h3><dl class="kv"><dt>مع</dt><dd><b>${esc(t.toName)}</b>${t.toPhone ? ` <a dir="ltr" href="tel:${esc(t.toPhone)}">${esc(t.toPhone)}</a>` : ''}</dd><dt>من</dt><dd>${esc(t.fromName || '')}${t.fromPhone ? ` <a dir="ltr" href="tel:${esc(t.fromPhone)}">${esc(t.fromPhone)}</a>` : ''}</dd>${t.note ? `<dt>المطلوب</dt><dd>${esc(t.note)}</dd>` : ''}<dt>الحالة</dt><dd><b>${TST[st][0]} ${TST[st][1]}</b></dd>${t.next ? `<dt>المتابعة الجاية</dt><dd dir="ltr">${esc(t.next)}</dd>` : ''}</dl>
-      ${t.fromPhone ? `<a class="btn btn-ok sm" target="_blank" rel="noopener" href="https://wa.me/${waNo(t.fromPhone)}?text=${encodeURIComponent(`بخصوص طلب ${t.stage} — رقم ${t.reqNo || ''} (${t.code || ''} ${t.clientName || ''})\nالحالة: ${TST[st][1]}`)}">💬 واتساب لـ ${esc(t.fromName || 'المرسل')}</a>` : ''}</div>
-    <div class="card"><h3>✏️ تحديث الحالة</h3>${canEdit ? `<div class="tk-st" id="tkS">${Object.entries(TST).map(([k, [i, l]]) => `<button type="button" data-k="${k}" class="${k === st ? 'on' : ''}">${i} ${l}</button>`).join('')}</div>
-      <div class="fld" style="margin-top:12px"><label>ملاحظة</label><textarea class="in" id="tkN" rows="3" maxlength="500" placeholder="اكتب اللي حصل…"></textarea></div>
+  const mine = t.to === me.uid, canEdit = mine || canWork(ctx); let st = t.status || 'work';
+  host.innerHTML = `<div class="hello"><div><h1>📌 ${esc(t.stage)}</h1><p>طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b>${t.date ? ` · رفع ${esc(t.date)}` : ''} · ${esc(t.code || '')} ${esc(t.clientName || '')}</p></div><div class="row-acts">${ctx.canSup ? `<a class="btn btn-ghost" href="#c/${t.clientNo}">📂 ملف العميل</a><button class="btn btn-ghost" id="tkFw">↪️ ${t.to ? 'تحويل تاني' : 'تحويل لموظف'}</button>` : ''}${st === 'done' && ctx.canSup ? `<button class="btn btn-ok" id="tkCl">📤 ${t.sentAt ? 'ابعت للعميل تاني' : 'ابعت للعميل'}</button>` : ''}</div></div>
+    ${t.archived ? '<p class="err">⚠️ رقم الطلب ده اتحذف من صفحة العميل.</p>' : ''}
+    <div class="grid2"><div class="card"><h3>📋 الطلب</h3><dl class="kv"><dt>الحالة</dt><dd><b>${TST[st][0]} ${TST[st][1]}</b>${late(t) ? ' <span class="chip warn">⏰ محتاج متابعة</span>' : ''}</dd><dt>مع</dt><dd>${t.to ? `<b>${esc(t.toName)}</b>${t.toPhone ? ` <a dir="ltr" href="tel:${esc(t.toPhone)}">${esc(t.toPhone)}</a>` : ''}` : 'القسم (مش متحوّل لحد)'}</dd><dt>رفعه</dt><dd>${esc(t.fromName || '')}${t.fromPhone ? ` <a dir="ltr" href="tel:${esc(t.fromPhone)}">${esc(t.fromPhone)}</a>` : ''}</dd>${t.note ? `<dt>المطلوب</dt><dd>${esc(t.note)}</dd>` : ''}${t.next ? `<dt>المتابعة الجاية</dt><dd dir="ltr">${esc(t.next)}</dd>` : ''}<dt>آخر تحديث</dt><dd>${ago(t)}</dd>${t.sentAt ? `<dt>للعميل</dt><dd>✓ اتبعت ${new Date(ms(t.sentAt)).toLocaleDateString('ar-SA')}</dd>` : ''}</dl>
+      ${t.fromPhone && t.from !== me.uid ? `<a class="btn btn-ok sm" target="_blank" rel="noopener" href="https://wa.me/${waNo(t.fromPhone)}?text=${encodeURIComponent(`بخصوص طلب ${t.stage} — رقم ${t.reqNo || ''} (${t.code || ''} ${t.clientName || ''})\nالحالة: ${TST[st][1]}`)}">💬 واتساب لـ ${esc(t.fromName || 'المرسل')}</a>` : ''}</div>
+    <div class="card"><h3>✏️ تحديث / رد</h3>${canEdit ? `<div class="tk-st" id="tkS">${Object.entries(TST).map(([k, [i, l]]) => `<button type="button" data-k="${k}" class="${k === st ? 'on' : ''}">${i} ${l}</button>`).join('')}</div>
+      <div class="fld" style="margin-top:12px"><label>ملاحظة / رد</label><textarea class="in" id="tkN" rows="3" maxlength="500" placeholder="اكتب اللي حصل أو ردّك…"></textarea></div>
       <div class="fld"><label>📅 المتابعة الجاية (اختياري)</label><input class="in" type="date" id="tkD" value="${esc(t.next || '')}"></div>
-      <button class="btn btn-red" id="tkGo">💾 حفظ التحديث</button>` : '<p class="hint">الطلب ده مش محوّل ليك.</p>'}</div></div>
+      <button class="btn btn-red" id="tkGo">💾 حفظ</button>` : '<p class="hint">الطلب ده مش محوّل ليك.</p>'}</div></div>
     <h3 class="sec-t">📜 السجل</h3><div class="card"><ul class="tk-log">${(t.log || []).slice().reverse().map(l => `<li><b>${TST[l.status || 'work'] ? TST[l.status || 'work'].join(' ') : ''}</b>${esc(l.note || '')}<br><small>${esc(l.byName || '')} · ${new Date(l.at).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}${l.next ? ' · متابعة ' + esc(l.next) : ''}</small></li>`).join('') || '<li>لسه مفيش</li>'}</ul></div>`;
+  const fw = host.querySelector('#tkFw'); if (fw) fw.onclick = () => forwardModal({ no: t.clientNo, name: t.clientName }, t.stage, t.reqNo, { ...ctx, code: t.code, taskId: id, done: () => vTask(host, id, ctx) });
+  const cl = host.querySelector('#tkCl'); if (cl) cl.onclick = () => sendClient(t, ctx, () => vTask(host, id, ctx));
   if (!canEdit) return;
   host.querySelector('#tkS').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st = b.dataset.k; host.querySelectorAll('#tkS button').forEach(x => x.classList.toggle('on', x === b)); };
   host.querySelector('#tkGo').onclick = async () => { const note = host.querySelector('#tkN').value.trim(), next = host.querySelector('#tkD').value; if (st === (t.status || 'work') && !note && next === (t.next || '')) return toast('مفيش تغيير', 1);
@@ -191,19 +239,56 @@ export async function vTask(host, id, ctx) {
     try { const log = [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note, next }].slice(-80);
       await F.updateDoc(F.doc(db, 'tasks', id), { status: st, next, log, upd: F.serverTimestamp(), updBy: ctx.byName });
       if (t.from && t.from !== me.uid) notify(F, db, { to: 'u:' + t.from, kind: 'task', title: `${TST[st][0]} ${TST[st][1]} — ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''} · ${ctx.byName}${note ? ': ' + note : ''}`, url: 'supervision.html#t/' + id, by: me.uid });
-      actNote(ctx, SUP, `${TST[st][0]} ${ctx.byName}: ${TST[st][1]} — ${t.stage}`, `${t.code || ''} ${t.clientName || ''}${note ? ' · ' + note : ''}`, 'supervision.html#t/' + id);
+      if (t.to && t.to !== me.uid) notify(F, db, { to: 'u:' + t.to, kind: 'task', title: `💬 ${ctx.byName} ردّ على طلب ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''}${note ? ' · ' + note : ''}`, url: 'supervision.html#t/' + id, by: me.uid });
+      noteDepts(ctx, `${TST[st][0]} ${ctx.byName}: ${TST[st][1]} — ${t.stage}`, `${t.code || ''} ${t.clientName || ''}${note ? ' · ' + note : ''}`, 'supervision.html#t/' + id);
       toast('اتحفظ ✓'); vTask(host, id, ctx); } catch (e) { toast(F.authMsg(e), 1); b.disabled = false; } };
 }
+// ✅ الطلب خلص ⇒ رسالة واتساب للعميل
+export async function sendClient(t, ctx, done) {
+  const { F, db, toast, me } = ctx; let ph = ''; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; } catch (e) { }
+  if (!ph) { ph = prompt('رقم واتساب العميل (هيتحفظ في ملفه)', '05') || ''; ph = toEn(ph).replace(/\D/g, ''); if (ph.length < 9) return; try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: ph }); } catch (e) { } }
+  const msg = `السلام عليكم ${t.clientName || ''} 👋\nتم اعتماد طلب «${t.stage}»${t.reqNo ? ' رقم ' + t.reqNo : ''} لمشروعكم (${t.code || ''}) ✅\nلأي استفسار إحنا في الخدمة.\n\nشركة سعد الشمراني للاستشارات الهندسية`;
+  const w = window.open(`https://wa.me/${waNo(ph)}?text=${encodeURIComponent(msg)}`, '_blank'); if (!w) location.href = `https://wa.me/${waNo(ph)}?text=${encodeURIComponent(msg)}`;
+  try { await F.updateDoc(F.doc(db, 'tasks', t.id), { sentAt: F.serverTimestamp(), sentBy: ctx.byName, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: t.status || 'done', note: '📤 اتبعت للعميل على واتساب' }].slice(-80), upd: F.serverTimestamp() }); toast('اتسجّل إنه اتبعت للعميل ✓'); } catch (e) { toast(F.authMsg(e), 1); }
+  done && done();
+}
 
-/* ---------- قايمة الطلبات المحوّلة ---------- */
-export async function vTasks(host, ctx) {
-  const { F, db, me } = ctx; const all = ctx.canSup || ctx.isOwner || (ctx.emp && ctx.emp.dept === STRUCT);
-  host.innerHTML = `<div class="hello"><div><h1>📌 الطلبات المحوّلة</h1><p>${all ? 'كل الطلبات المحوّلة للموظفين وحالتها.' : 'الطلبات المحوّلة ليك.'}</p></div></div><div class="dv-f" id="tkF"><button data-t="open" class="on">المفتوحة</button><button data-t="mine">بتاعتي</button><button data-t="">الكل</button></div><div class="list" id="tkL"><p class="empty">جارٍ التحميل…</p></div>`;
-  let L = []; try { const q = all ? F.query(F.collection(db, 'tasks'), F.limit(400)) : F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(200)); L = (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))); } catch (e) { host.querySelector('#tkL').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
-  let ty = 'open';
-  const paint = () => { const R = L.filter(t => ty === 'open' ? OPEN(t.status) : ty === 'mine' ? t.to === me.uid || t.from === me.uid : true); const now = Date.now(), td = today();
-    host.querySelector('#tkL').innerHTML = R.length ? R.map(t => { const s = TST[t.status || 'work'], late = OPEN(t.status) && ((t.next && t.next <= td) || now - (ms(t.upd) || ms(t.at)) > REMIND_DAYS * 864e5);
-      return `<a class="li" href="#t/${esc(t.id)}"><span class="cno yc">${esc(t.code || '')}</span><div class="main"><b>${esc(t.stage)} · <span dir="ltr">${esc(t.reqNo || '')}</span> ${late ? '<span class="chip warn">⏰ محتاج متابعة</span>' : ''}</b><span>${esc(t.clientName || '')} — مع ${esc(t.toName || '')} · من ${esc(t.fromName || '')}</span></div><span class="chip">${s[0]} ${s[1]}</span></a>`; }).join('') : '<p class="empty">مفيش طلبات هنا.</p>'; };
-  host.querySelector('#tkF').onclick = e => { const b = e.target.closest('button'); if (!b) return; ty = b.dataset.t; host.querySelectorAll('#tkF button').forEach(x => x.classList.toggle('on', x === b)); paint(); };
+/* ---------- 📋 متابعة الطلبات: اللي عملته · ردود الموظفين · مكتملة ابعتها للعميل ---------- */
+async function loadTasks(ctx) { const { F, db, me } = ctx; const all = canWork(ctx); const q = all ? F.query(F.collection(db, 'tasks'), F.limit(600)) : F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(200));
+  return (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))); }
+const card = (t, extra = '') => { const s = TST[t.status || 'work'], l = lastLog(t); return `<div class="fl-c ${late(t) ? 'late' : ''}" data-id="${esc(t.id)}"><a class="fl-m" href="#t/${esc(t.id)}"><span class="cno yc">${esc(t.code || '')}</span><b>${esc(t.stage)} <span dir="ltr">${esc(t.reqNo || '')}</span></b><span>${esc(t.clientName || '')}</span>
+  <span class="fl-s">${s[0]} ${s[1]}${t.toName ? ' · مع ' + esc(t.toName) : ''} · ${ago(t)}${late(t) ? ' · <em>⏰ متأخر</em>' : ''}</span>${l.note ? `<span class="fl-l">«${esc(String(l.note).slice(0, 90))}» — ${esc(l.byName || '')}</span>` : ''}</a>${extra}</div>`; };
+export async function vFollow(host, ctx, tab = 'mine') {
+  const { F, db, me, toast } = ctx;
+  host.innerHTML = `<div class="hello"><div><h1>📋 متابعة الطلبات</h1><p>اللي رفعته أو حوّلته، وردود الموظفين، واللي خلص وجاهز يتبعت للعميل.</p></div><a class="btn btn-ghost" href="#open">📌 المهام اللي لسه ماخلصتش</a></div>
+    <div class="fl-q"><input class="in" id="flQ" placeholder="🔍 بحث (عميل، رقم طلب، مرحلة، موظف)"></div>
+    <div class="fl-tabs" id="flT"><button data-t="mine">📤 اللي عملته <i></i></button><button data-t="rep">📥 ردود الموظفين <i></i></button><button data-t="done">✅ مكتملة — ابعتها للعميل <i></i></button></div>
+    <div class="fl-board" id="flB"><p class="empty">جارٍ التحميل…</p></div>`;
+  let L = []; try { L = await loadTasks(ctx); } catch (e) { host.querySelector('#flB').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  const isRep = t => { const l = lastLog(t); return (t.from === me.uid || ctx.isOwner) && l.by && l.by !== me.uid && (l.at || 0) > (ms(t.ackAt) || +t.ackAt || 0); };
+  const COLS = { mine: { t: '📤 اللي عملته', f: t => t.from === me.uid && OPEN(t.status), x: () => '' },
+    rep: { t: '📥 ردود الموظفين', f: isRep, x: () => '<div class="fl-a"><a class="btn btn-ghost sm" data-a="rep">💬 رد</a><button class="btn btn-ghost sm" data-a="fw">↪️ تحويل تاني</button><button class="btn btn-ghost sm" data-a="ack">✓ تمام</button></div>' },
+    done: { t: '✅ مكتملة — ابعتها للعميل', f: t => t.status === 'done' && !t.sentAt && (t.from === me.uid || ctx.canSup), x: () => '<div class="fl-a"><button class="btn btn-ok sm" data-a="send">📤 ابعت للعميل</button></div>' } };
+  const paint = () => { const q = norm(host.querySelector('#flQ').value); const ok = t => !q || q.split(' ').every(w => norm(`${t.code} ${t.clientName} ${t.stage} ${t.reqNo} ${t.toName} ${t.fromName}`).includes(w));
+    host.querySelector('#flB').innerHTML = Object.entries(COLS).map(([k, c]) => { const R = L.filter(c.f).filter(ok); host.querySelector(`#flT [data-t="${k}"] i`).textContent = R.length; return `<section class="fl-col ${k === tab ? 'on' : ''}" data-col="${k}"><h3>${c.t} <i>${R.length}</i></h3>${R.length ? R.map(t => card(t, c.x(t))).join('') : '<p class="empty">مفيش</p>'}</section>`; }).join('');
+    host.querySelectorAll('#flT button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); };
+  host.querySelector('#flT').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; paint(); } };
+  host.querySelector('#flQ').oninput = paint;
+  host.querySelector('#flB').onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); const id = b.closest('[data-id]').dataset.id, t = L.find(x => x.id === id); if (!t) return;
+    if (b.dataset.a === 'rep') return location.hash = '#t/' + id;
+    if (b.dataset.a === 'fw') return forwardModal({ no: t.clientNo, name: t.clientName }, t.stage, t.reqNo, { ...ctx, code: t.code, taskId: id, done: () => vFollow(host, ctx, tab) });
+    if (b.dataset.a === 'ack') { try { await F.updateDoc(F.doc(db, 'tasks', id), { ackAt: Date.now() }); t.ackAt = Date.now(); const el = b.closest('.fl-c'); el.classList.add('out'); setTimeout(paint, 260); } catch (x) { toast(F.authMsg(x), 1); } return; }
+    if (b.dataset.a === 'send') return sendClient(t, ctx, () => { t.sentAt = Date.now(); const el = b.closest('.fl-c'); if (el) el.classList.add('out'); setTimeout(paint, 260); }); };
+  // الموبايل: سحب يمين/شمال بين القوايم
+  let sx = null; const B = host.querySelector('#flB'); B.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); B.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) < 70 || innerWidth > 900) return; const ks = Object.keys(COLS), i = ks.indexOf(tab); tab = ks[Math.max(0, Math.min(ks.length - 1, i + (dx > 0 ? 1 : -1)))]; paint(); }, { passive: true });
   paint();
 }
+/* ---------- 📌 المهام اللي لسه ماخلصتش ---------- */
+export async function vOpen(host, ctx) {
+  const { F, me } = ctx; host.innerHTML = `<div class="hello"><div><h1>📌 المهام اللي لسه ماخلصتش</h1><p>${canWork(ctx) ? 'كل الطلبات المفتوحة — الأقدم فوق، واللي فات عليها 3 أيام من غير تحديث بالأحمر.' : 'الطلبات اللي معاك.'}</p></div><a class="btn btn-ghost" href="#follow">📋 متابعة الطلبات</a></div><div class="fl-q"><input class="in" id="opQ" placeholder="🔍 بحث"></div><div class="list" id="opL"><p class="empty">جارٍ التحميل…</p></div>`;
+  let L = []; try { L = (await loadTasks(ctx)).filter(t => OPEN(t.status)).sort((a, b) => (ms(a.upd) || ms(a.at)) - (ms(b.upd) || ms(b.at))); } catch (e) { host.querySelector('#opL').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  const paint = () => { const q = norm(host.querySelector('#opQ').value), R = L.filter(t => !q || norm(`${t.code} ${t.clientName} ${t.stage} ${t.reqNo} ${t.toName}`).includes(q)); host.querySelector('#opL').innerHTML = R.length ? R.map(t => card(t)).join('') : '<p class="empty">مفيش مهام مفتوحة 🎉</p>'; };
+  host.querySelector('#opQ').oninput = paint; paint(); void me;
+}
+// للتوافق: #tasks = متابعة الطلبات
+export const vTasks = (host, ctx) => vFollow(host, ctx);

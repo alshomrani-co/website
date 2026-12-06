@@ -782,3 +782,19 @@ html[data-theme=dark] .nt-it.new{background:#3a1f20;border-color:#6b2a2c}
 .rp-b button i.has{background:var(--red,#E1262B);color:#fff}
 .rp-b button.on{background:var(--ink,#16171A);color:#fff;border-color:var(--ink,#16171A)}.rp-b button.on i{background:#fff;color:var(--ink,#16171A)}
 .empty .lnk{border:0;background:none;color:var(--red,#E1262B);font:inherit;font-weight:800;cursor:pointer;text-decoration:underline}
+/* v17.4: فكّرني بعدين · إشعاراتك · رقم الطلب زرار · متابعة الطلبات */
+.nt-snz2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--paper,#f4f2ee);border-radius:14px;padding:10px;margin:6px 0}.nt-snz2>span:first-child{font-weight:800;font-size:13px;margin-inline-end:4px}
+.nt-snz2 .btn{background:var(--card,#fff);border:1.5px solid var(--line,#e4e0d8);font-weight:800;font-size:13px;padding:7px 12px}.nt-snz2 .btn:hover{border-color:var(--red,#E1262B);color:var(--red,#E1262B)}
+.nt-cm{display:inline-flex;gap:4px;align-items:center}.nt-cm input{width:64px;border:1.5px solid var(--line,#e4e0d8);border-radius:10px;padding:6px 8px;font:inherit;text-align:center;background:var(--card,#fff);color:inherit}
+.nt-it.own{opacity:.75}.nt-you{font-style:normal;background:var(--paper,#f1eee8);color:var(--mut);border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700}
+.nt-hb{display:flex;gap:6px;flex-wrap:wrap}.nt-pop-a .btn{flex:1;justify-content:center;text-align:center}
+.stg button.rq{border:0;cursor:pointer;font:inherit;font-family:Inter,sans-serif;font-weight:800;background:var(--paper,#f1eee8);color:inherit;text-decoration:underline dotted;text-underline-offset:3px}.stg button.rq:hover{outline:2px solid var(--red,#E1262B)}
+.tsk.st-done{background:#e7f7ee;color:#147a3d}.tsk.st-rej{background:#fdecec;color:#b42318}.tsk.st-fix,.tsk.st-docs{background:#fff4e0;color:#9a5b00}.tsk.st-hold{background:#eee;color:#555}
+.fl-q{margin:6px 0 12px}.fl-tabs{display:none;gap:6px;margin-bottom:10px;overflow-x:auto}.fl-tabs button{flex:none;border:1.5px solid var(--line);background:var(--card,#fff);border-radius:999px;padding:9px 14px;font-weight:800;font-size:13px;color:inherit;white-space:nowrap}.fl-tabs button.on{background:var(--ink,#16171A);color:#fff;border-color:var(--ink,#16171A)}.fl-tabs i{font-style:normal;font-size:11px;opacity:.8}
+.fl-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}.fl-col{background:var(--paper,#f3f1ec);border-radius:18px;padding:10px;min-height:120px}.fl-col h3{margin:4px 6px 10px;font-size:15px;display:flex;justify-content:space-between}.fl-col h3 i{font-style:normal;background:var(--card,#fff);border-radius:999px;padding:0 9px;font-size:12px}
+.fl-c{background:var(--card,#fff);border-radius:14px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);transition:opacity .25s,transform .25s;box-shadow:0 2px 8px -6px rgba(0,0,0,.25)}.fl-c.late{border-inline-start:4px solid var(--red,#E1262B)}.fl-c.out{opacity:0;transform:translateX(-30px)}
+.fl-m{display:grid;gap:3px;color:inherit;text-decoration:none}.fl-m b{font-size:14px}.fl-m span{font-size:12.5px;color:var(--mut)}.fl-m .cno{justify-self:start;font-size:11px}.fl-s em{color:var(--red,#E1262B);font-style:normal;font-weight:800}.fl-l{font-style:italic}
+.fl-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.fl-a .btn{font-size:12px;padding:6px 10px}
+#opL .fl-c{margin-bottom:8px}
+@media (max-width:900px){.fl-tabs{display:flex}.fl-board{grid-template-columns:1fr}.fl-col{display:none}.fl-col.on{display:block;animation:ntIn .2s ease}.fl-col h3{display:none}}
+.ph-gate{z-index:100000}

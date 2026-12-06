@@ -13,20 +13,21 @@ const norm = s => F.toEn(String(s || '')).replace(/\D/g, '').replace(/^966/, '0'
 
 /* الصفحة الرئيسية للإشراف: حسابات مستنية ربط + تعليقات جديدة */
 export async function homeExtras(host, toast) {
-  host.insertAdjacentHTML('beforeend', `<div class="grid2" style="margin-top:18px"><div class="card cx"><h3>👤 حسابات عملاء مستنية ربط <span class="chip" id="pc">…</span></h3><div id="pend"><p class="empty">جارٍ التحميل…</p></div></div><div class="card cx"><h3>💬 تعليقات العملاء الجديدة <span class="chip red" id="cc">…</span></h3><div id="ncm"><p class="empty">جارٍ التحميل…</p></div></div></div>`);
+  host.insertAdjacentHTML('beforeend', `<div class="grid2" id="hxG" style="margin-top:18px"><div class="card cx" id="hxP" hidden><h3>👤 حسابات عملاء مستنية ربط <span class="chip" id="pc">…</span></h3><div id="pend"><p class="empty">جارٍ التحميل…</p></div></div><div class="card cx" id="hxC" hidden><h3>💬 تعليقات العملاء الجديدة <span class="chip red" id="cc">…</span></h3><div id="ncm"><p class="empty">جارٍ التحميل…</p></div></div></div>`);
   try {
     const s = await F.getDocs(F.query(F.collection(db, 'customers'), F.where('clientNo', '==', null)));
     const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at));
-    $('#pc').textContent = L.length;
+    $('#pc').textContent = L.length; $('#hxP').hidden = !L.length; // v17.4: الخانة بتختفي لو فاضية
     $('#pend').innerHTML = L.length ? L.map(c => `<div class="li"><div class="main"><b>${esc(c.name || 'بدون اسم')} <small style="color:var(--mut)">· كود ${esc(c.id.slice(0, 6).toUpperCase())}</small></b><span dir="ltr" style="text-align:right">${esc(c.email || '')} ${c.phone ? '· ' + esc(c.phone) : ''}</span></div><a class="btn btn-ghost sm" href="#search" data-find="${esc(c.phone || c.name || '')}">ابحث عن ملفه</a></div>`).join('') : '<p class="empty" style="padding:10px">مفيش حسابات مستنية</p>';
     $$('[data-find]', host).forEach(a => a.onclick = () => { try { sessionStorage.setItem('sh.find', a.dataset.find); } catch (e) { } });
   } catch (e) { $('#pend').innerHTML = `<p class="empty" style="padding:10px">${esc(F.authMsg(e))}</p>`; $('#pc').textContent = '—'; }
   try {
     const s = await F.getDocs(F.query(F.collection(db, 'ccomments'), F.where('seen', '==', false)));
     const L = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.from === 'c').sort((a, b) => ms(b.at) - ms(a.at));
-    $('#cc').textContent = L.length;
+    $('#cc').textContent = L.length; $('#hxC').hidden = !L.length;
     $('#ncm').innerHTML = L.length ? L.map(c => `<a class="li" href="#c/${c.clientNo}"><span class="dot-new"></span><div class="main"><b>${esc(c.byName || 'عميل')} · ملف ${esc(c.clientNo)}</b><span>${esc(c.refTitle || '')} — ${esc(c.text.slice(0, 70))}</span></div></a>`).join('') : '<p class="empty" style="padding:10px">مفيش تعليقات جديدة</p>';
   } catch (e) { $('#ncm').innerHTML = `<p class="empty" style="padding:10px">${esc(F.authMsg(e))}</p>`; $('#cc').textContent = '—'; }
+  const g = $('#hxG'); if (g) { const vis = [$('#hxP'), $('#hxC')].filter(x => x && !x.hidden).length; g.hidden = !vis; g.style.gridTemplateColumns = vis === 1 ? '1fr' : ''; }
 }
 
 /* صفحة العميل: الحسابات + الملفات + التعليقات */

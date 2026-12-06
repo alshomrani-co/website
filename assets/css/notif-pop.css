@@ -8,3 +8,7 @@
 .nt-it{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;background:#fff3f3;box-shadow:inset 4px 0 0 #E1262B}.nt-tx{display:grid;gap:2px}.nt-tx b{font-size:14px}.nt-tx span,.nt-tx small{color:#6b6e76;font-size:12px}
 .nt-ac{display:flex;gap:6px}.nt-ac button,.nt-snz button{border:0;border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;cursor:pointer;background:#f1eee8}.nt-ac .btn-red{background:#E1262B;color:#fff}
 .nt-pop-a{justify-content:space-between;align-items:center}.nt-snz{display:flex;gap:4px;align-items:center;font-size:12px;color:#6b6e76;flex-wrap:wrap}
+.nt-snz2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#f4f2ee;border-radius:14px;padding:10px;margin:6px 0}.nt-snz2 button{border:1.5px solid #e4e0d8;background:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer}.nt-cm input{width:64px;border:1.5px solid #e4e0d8;border-radius:10px;padding:6px;text-align:center}
+.nt-pop-a a,.nt-pop-a button{flex:1;text-align:center;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:800;background:#f1eee8;color:#16171A;text-decoration:none}
+.ph-gate .fld{display:grid;gap:4px}.ph-gate input{border:1.5px solid #e4e0d8;border-radius:12px;padding:12px;font:inherit;font-size:16px}.ph-gate .err{color:#b42318;margin:0;min-height:1em}.ph-gate #pgGo{background:#E1262B;color:#fff}
+.ph-gate{z-index:100000!important}

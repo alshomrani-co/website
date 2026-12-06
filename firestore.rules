@@ -393,12 +393,12 @@ service cloud.firestore {
       allow list, create, update: if hasMod('report') || hasMod('reports');
       allow delete: if isOwner();
     }
-    // v17: تحويل رقم طلب لموظف — الموظف المحوّل له بيحدّث الحالة والسجل بس
+    // v17.4: متابعة رقم الطلب — الموظف المحوّل له أو موظفين الإنشائي/الإشراف بيحدّثوا الحالة والسجل بس
     match /tasks/{id} {
       allow read: if isOwner() || isActiveEmp();
       allow create: if (hasMod('report') || hasMod('reports')) && request.resource.data.from == request.auth.uid;
       allow update: if hasMod('report') || hasMod('reports')
-        || (isActiveEmp() && resource.data.to == request.auth.uid
+        || (isActiveEmp() && (resource.data.to == request.auth.uid || empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف'])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy'])
             && request.resource.data.status in ['work', 'up', 'fix', 'docs', 'done', 'rej', 'hold']
             && request.resource.data.log.size() <= 80);
