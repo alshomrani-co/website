@@ -1731,6 +1731,7 @@ async function finalize() {
   if (!confirm('تبعت التقرير نهائي؟\nبعد الإرسال مش هتقدر تعدّل فيه — التعديل للمالك بس.')) return;
   const f = $('#finBtn'); f.disabled = true;
   try { await save(); if (!window.CLOUD_ID) throw new Error('لازم يتحفظ الأول'); await F.updateDoc(F.doc(db, 'reports', window.CLOUD_ID), { draft: false, sentAt: F.serverTimestamp() }); meta.draft = false; readOnly = true;
+    try { const st = window.collectState ? window.collectState() : {}; await F.addDoc(F.collection(db, 'notifs'), { to: 'd:الإشراف', kind: 'act', title: `📄 تقرير إشراف جديد ${meta.irNo || ''}`.trim(), body: [st.clientName || st.project || '', st.type || ''].filter(Boolean).join(' · '), url: 'report/?id=' + window.CLOUD_ID, by: (F.auth.currentUser || {}).uid || '', at: F.serverTimestamp() }); } catch (e) { }
     btn.hidden = true; if (big) big.hidden = true; f.hidden = true; const b = document.createElement('div'); b.className = 'ro-banner'; b.textContent = 'اتبعت نهائي ✓ — التعديل دلوقتي للمالك بس.'; document.querySelector('.page-wrap').prepend(b); lockForm(); scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { alert('تعذّر الإرسال: ' + F.authMsg(e)); f.disabled = false; }
 }

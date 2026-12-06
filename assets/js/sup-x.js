@@ -1,5 +1,6 @@
 // الإشراف v5: ربط حساب العميل بملفه، ملفات المشروع (لينكات جوجل درايف)، وتعليقات العميل والرد عليها
 import * as F from './fb.js';
+import { ownerGuard } from './sup-task.js';
 const { db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -72,7 +73,7 @@ export async function clientExtras(host, c, ctx) {
   let files = [];
   const paintFiles = () => {
     $('#fl').innerHTML = files.length ? files.map(f => `<div class="li" style="cursor:default;${f.hidden ? 'opacity:.5' : ''}"><div class="main"><b>${esc(CATS[f.cat] || f.cat)} — ${esc(f.title)}</b><span>${f.note ? esc(f.note.slice(0, 80)) + ' · ' : ''}${fmt(f.at)} ${f.byName ? '· ' + esc(f.byName) : ''}${f.at && Date.now() - ms(f.at) > 365 * 864e5 ? ' · <b style="color:var(--red)">أكتر من سنة (مش ظاهر للعميل)</b>' : ''}</span></div><a class="btn btn-ghost sm" href="${esc(f.url)}" target="_blank" rel="noopener">فتح</a><button class="btn btn-ghost sm" data-hide="${esc(f.id)}" title="إخفاء/إظهار للعميل">${f.hidden ? '🙈' : '👁'}</button>${isOwner || f.by === me.uid ? `<button class="btn btn-ghost sm" data-del="${esc(f.id)}" style="color:var(--red)">حذف</button>` : ''}</div>`).join('') : '<p class="empty">مفيش ملفات لسه</p>';
-    $$('[data-del]', $('#fl')).forEach(b => b.onclick = async () => { if (!confirm('حذف الملف من صفحة العميل؟ (الملف نفسه على درايف مش هيتمسح)')) return; try { await F.deleteDoc(F.doc(db, 'cfiles', b.dataset.del)); files = files.filter(f => f.id !== b.dataset.del); paintFiles(); } catch (e) { toast(F.authMsg(e), 1); } });
+    $$('[data-del]', $('#fl')).forEach(b => b.onclick = async () => { if (!await ownerGuard({ F, toast, isOwner }, 'حذف الملف من صفحة العميل (الملف نفسه على درايف مش هيتمسح)')) return; try { await F.deleteDoc(F.doc(db, 'cfiles', b.dataset.del)); files = files.filter(f => f.id !== b.dataset.del); paintFiles(); } catch (e) { toast(F.authMsg(e), 1); } });
     $$('[data-hide]', $('#fl')).forEach(b => b.onclick = async () => { const f = files.find(x => x.id === b.dataset.hide); try { await F.updateDoc(F.doc(db, 'cfiles', f.id), { hidden: !f.hidden }); f.hidden = !f.hidden; paintFiles(); } catch (e) { toast(F.authMsg(e), 1); } });
   };
   try { files = (await F.getDocs(F.query(F.collection(db, 'cfiles'), F.where('clientNo', '==', c.no)))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at)); } catch (e) { $('#fl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; }

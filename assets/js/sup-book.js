@@ -66,6 +66,7 @@ export async function bookModal(c, ctx) {
     B.querySelector('#sbT').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; slot = b.dataset.v; B.querySelector('#sbT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
     B.querySelector('#sbGo').onclick = async () => { if (!pick) return; const d = B.querySelector('#sbD').value; if (!d) return toast('اختار اليوم', 1); const g = B.querySelector('#sbGo'); g.disabled = true;
       try { await F.addDoc(F.collection(db, 'bookings'), { clientNo: pick.no, code: CD.label(pick), name: pick.name || '', stage: B.querySelector('#sbS').value, date: d, slot, notes: B.querySelector('#sbN').value.trim(), phone: firstPhone(pick), status: 'ok', src: 'staff', by: me.uid, byName, at: F.serverTimestamp() });
+        TK.actNote(ctx, TK.SUP, `📅 ${byName} حجز زيارة إشراف`, `${CD.label(pick)} ${pick.name} · ${B.querySelector('#sbS').value} · ${d}`, 'supervision.html#bookings');
         toast('اتحجز ✓'); M.close(); ctx.done && ctx.done(); } catch (e) { toast(F.authMsg(e), 1); g.disabled = false; } };
   };
   // ٣) عميل جديد خالص: رابط تسجيل (مرة واحدة) — بيملا بياناته ويحجز، وبيتحوّل لعميل لوحده

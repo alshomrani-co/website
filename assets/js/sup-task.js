@@ -61,14 +61,19 @@ export function mountBell(slot, ctx) {
   const { F, db, me, emp, isOwner } = ctx; if (!slot || !me) return;
   const dept = (emp && emp.dept) || ''; const struct = isOwner || dept === STRUCT;
   slot.innerHTML = `<button class="bell" type="button" title="الإشعارات">🔔<i hidden></i></button>`; const btn = slot.querySelector('.bell'), badge = btn.querySelector('i');
-  let items = [];
-  const seenKey = 'sh.ntSeen.' + me.uid, seen = () => +ls(seenKey) || 0;
+  let items = [], first = true; const known = new Set();
+  // v17.3: الإشعار بيفضل منوّر (مقري/مش مقري) لحد ما تعمل «تجاهل» — زي الشات
+  const day = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), pid = x => x.kind === 'remind' ? x.id + '@' + day() : x.id;
+  const store = k => ({ get: () => { try { return JSON.parse(ls(k + me.uid) || '{}'); } catch (e) { return {}; } }, add: ids => { const P = store(k).get(), now = Date.now(); ids.forEach(i => P[i] = now); Object.keys(P).forEach(x => { if (now - P[x] > 30 * 864e5) delete P[x]; }); ls(k + me.uid, JSON.stringify(P)); } });
+  const DIS = store('sh.ntDis.'), POP = store('sh.ntPop.'), snoozed = () => (+ls('sh.ntSnooze.' + me.uid) || 0) > Date.now();
+  const unread = () => { const D = DIS.get(); return items.filter(x => !D[pid(x)]); };
+  const paintBadge = () => { const n = unread().length; badge.hidden = !n; badge.textContent = n > 9 ? '9+' : n; btn.classList.toggle('ring', !!n); };
   const load = async () => {
     const L = [];
-    // كل قسم بيوصله إشعارات قسمه بس — والمالك بيشوف كله
+    // كل قسم بيوصله إشعارات قسمه بس — والمالك بيشوف كله · واللي عمل الإجراء مايوصلوش
     try { const tos = ['u:' + me.uid]; if (dept) tos.push('d:' + dept);
       const s = await F.getDocs(isOwner ? F.query(F.collection(db, 'notifs'), F.orderBy('at', 'desc'), F.limit(80)) : F.query(F.collection(db, 'notifs'), F.where('to', 'in', [...new Set(tos)])));
-      s.docs.forEach(d => { const x = d.data(); L.push({ id: d.id, ...x, t: ms(x.at) || Date.now() }); }); } catch (e) { console.warn('notifs', e); }
+      s.docs.forEach(d => { const x = d.data(); if (x.by && x.by === me.uid) return; L.push({ id: d.id, ...x, t: ms(x.at) || Date.now() }); }); } catch (e) { console.warn('notifs', e); }
     // 📅 طلبات إشراف جديدة من العملاء ← قسم الإشراف (والمالك)
     if (isOwner || dept === SUP) { try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new')));
       s.docs.forEach(d => { const b = d.data(); if (b.src === 'staff') return; L.push({ id: 'b' + d.id, kind: 'booking', title: `📅 طلب إشراف جديد — ${b.code || 'عميل جديد'} ${b.name || ''}`, body: `${b.stage || ''} · ${b.date || ''} ${b.slot === 'pm' ? 'مسائي' : 'صباحي'}${b.src === 'new' ? ' · 👤 عميل جديد' : ''}`, url: 'supervision.html#bookings', t: ms(b.at) || Date.now() }); }); } catch (e) { } }
@@ -77,35 +82,60 @@ export function mountBell(slot, ctx) {
       const s = await F.getDocs(q); const now = Date.now(), td = today();
       s.docs.forEach(d => { const t = { id: d.id, ...d.data() }; if (!OPEN(t.status)) return; if (!struct && t.to !== me.uid) return; const last = ms(t.upd) || ms(t.at); const due = t.next && t.next <= td, old = now - last > REMIND_DAYS * 864e5;
         if (due || old) L.push({ id: 'r' + t.id, kind: 'remind', title: `⏰ ${due ? 'ميعاد متابعة' : `ماتحدّثش من ${Math.floor((now - last) / 864e5)} يوم`} — ${t.stage || ''}`, body: `${t.code || ''} ${t.clientName || ''} · طلب ${t.reqNo || ''} · مع ${t.toName || ''}`, url: `supervision.html#t/${t.id}`, t: due ? Date.parse(t.next) || last : last + REMIND_DAYS * 864e5 }); }); } catch (e) { }
-    items = L.sort((a, b) => b.t - a.t).slice(0, 60); const n = items.filter(x => x.t > seen()).length; badge.hidden = !n; badge.textContent = n > 9 ? '9+' : n;
-    popCheck();
+    items = L.filter(x => Date.now() - x.t < 21 * 864e5).sort((a, b) => b.t - a.t).slice(0, 60);
+    const D = DIS.get(), fresh = items.filter(x => !known.has(x.id) && !D[pid(x)]); items.forEach(x => known.add(x.id));
+    if (!first && fresh.length && !snoozed()) beep(); first = false;
+    paintBadge(); const box = document.querySelector('.nt-box'); if (box) paintBox(box); popCheck();
   };
-  // v17.2: لو الإشعار ما اتفتحش خلال دقيقتين ⇒ تنبيه في نص الصفحة (فتح / تجاهل)
-  const popKey = 'sh.ntPop.' + me.uid, day = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
-  const pid = x => x.kind === 'remind' ? x.id + '@' + day() : x.id;
-  const popped = () => { try { return JSON.parse(ls(popKey) || '{}'); } catch (e) { return {}; } };
-  const markPop = ids => { const P = popped(), now = Date.now(); ids.forEach(i => P[i] = now); Object.keys(P).forEach(k => { if (now - P[k] > 30 * 864e5) delete P[k]; }); ls(popKey, JSON.stringify(P)); };
-  function popCheck() {
-    if (document.querySelector('.nt-pop') || document.hidden) return; const P = popped(), now = Date.now(), s0 = seen();
-    const due = items.filter(x => x.t > s0 && !P[pid(x)] && now - x.t >= 120e3 && now - x.t < 14 * 864e5); if (!due.length) return;
-    let i = 0; const box = document.createElement('div'); box.className = 'nt-pop';
-    const paint = () => { const x = due[i]; box.innerHTML = `<div class="nt-pop-c" role="alertdialog" aria-live="assertive"><div class="nt-pop-h">🔔 تنبيه${due.length > 1 ? ` <small>${i + 1} من ${due.length}</small>` : ''}</div><b>${esc(x.title)}</b><p>${esc(x.body || '')}</p><small class="nt-pop-t">${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}</small>
-      <div class="nt-pop-a"><button class="btn btn-red" data-a="open">فتح</button>${due.length > 1 && i < due.length - 1 ? '<button class="btn btn-ghost" data-a="next">التالي ←</button>' : ''}<button class="btn btn-ghost" data-a="skip">تجاهل${due.length > 1 ? ' الكل' : ''}</button></div></div>`; };
-    paint(); document.body.appendChild(box); beep();
-    box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, x = due[i];
-      if (a === 'next') { markPop([pid(x)]); i++; return paint(); }
-      if (a === 'skip') { markPop(due.map(pid)); box.remove(); return; }
-      markPop([pid(x)]); box.remove(); const u = x.url || ''; if (!u) return; const full = abs(u), [pg, h] = full.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = full; };
-  }
-  function beep() { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A(), o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.18, c.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .45); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); setTimeout(() => c.close(), 800); } catch (e) { } }
-  btn.onclick = () => { const old = document.querySelector('.nt-box'); if (old) { old.remove(); return; } const s0 = seen(); const box = document.createElement('div'); box.className = 'nt-box';
-    box.innerHTML = `<h4>🔔 الإشعارات</h4>${items.length ? items.map(x => `<a href="${esc(abs(x.url))}" class="${x.t > s0 ? 'new' : ''}"><b>${esc(x.title)}</b>${esc(x.body || '')}<br><small>${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}</small></a>`).join('') : '<p class="empty">مفيش إشعارات</p>'}`;
-    document.body.appendChild(box); ls(seenKey, String(Date.now())); badge.hidden = true;
+  const go = x => { POP.add([pid(x)]); const full = abs(x.url), [pg, h] = full.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = full; };
+  const row = (x, D, withOpen = true) => `<div class="nt-it ${D[pid(x)] ? '' : 'new'}" data-id="${esc(x.id)}"><div class="nt-tx"><b>${esc(x.title)}</b><span>${esc(x.body || '')}</span><small>${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}</small></div><div class="nt-ac">${withOpen ? '<button class="btn btn-red sm" data-a="open">فتح</button>' : ''}${D[pid(x)] ? '' : '<button class="btn btn-ghost sm" data-a="dis">✓ تجاهل</button>'}</div></div>`;
+  function paintBox(box) { const D = DIS.get(), U = unread(); box.innerHTML = `<div class="nt-hd"><h4>🔔 الإشعارات${U.length ? ` <small>(${U.length} جديد)</small>` : ''}</h4>${U.length ? '<button class="btn btn-ghost sm" data-a="disall">✓ تجاهل الكل</button>' : ''}</div>${snoozed() ? `<p class="nt-sn">⏸ التنبيهات متوقفة لحد ${new Date(+ls('sh.ntSnooze.' + me.uid)).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' })} <button class="btn btn-ghost sm" data-a="unsnooze">رجّعها</button></p>` : ''}${items.length ? items.map(x => row(x, D)).join('') : '<p class="empty">مفيش إشعارات</p>'}`; }
+  const act = (e, box, onDone) => { const b = e.target.closest('[data-a]'); if (!b) return false; const a = b.dataset.a, it = b.closest('[data-id]'), x = it && items.find(y => y.id === it.dataset.id);
+    if (a === 'open' && x) { onDone && onDone(); go(x); } else if (a === 'dis' && x) DIS.add([pid(x)]); else if (a === 'disall') DIS.add(unread().map(pid)); else if (a === 'unsnooze') ls('sh.ntSnooze.' + me.uid, '0');
+    else if (a.startsWith('snz')) { const m = { snz15: 15 * 6e4, snz60: 36e5 }[a]; let t = Date.now() + (m || 0); if (a === 'snzT') { const d = new Date(Date.now() + 3 * 36e5); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(5, 0, 0, 0); t = d.getTime(); } ls('sh.ntSnooze.' + me.uid, String(t)); }
+    paintBadge(); if (box && document.body.contains(box)) paintBox(box); return true; };
+  btn.onclick = () => { const old = document.querySelector('.nt-box'); if (old) { old.remove(); return; } const box = document.createElement('div'); box.className = 'nt-box'; paintBox(box); document.body.appendChild(box);
     const off = e => { if (!box.contains(e.target) && !btn.contains(e.target)) { box.remove(); removeEventListener('pointerdown', off, true); } }; setTimeout(() => addEventListener('pointerdown', off, true), 0);
-    box.onclick = e => { if (e.target.closest('a')) box.remove(); }; };
+    box.onclick = e => act(e, box, () => box.remove()); };
+  // لو الإشعار ما اتفتحش خلال دقيقتين ⇒ قايمة في نص الصفحة (فتح / تجاهل لكل واحد · تجاهل الكل · إغلاق مؤقت)
+  function popCheck() {
+    if (document.querySelector('.nt-pop') || document.hidden || snoozed()) return; const D = DIS.get(), P = POP.get(), now = Date.now();
+    const due = items.filter(x => !D[pid(x)] && !P[pid(x)] && now - x.t >= 120e3); if (!due.length) return;
+    const box = document.createElement('div'); box.className = 'nt-pop';
+    const paint = () => { const D2 = DIS.get(), P2 = POP.get(), L2 = due.filter(x => !D2[pid(x)] && !P2[pid(x)]); if (!L2.length) { box.remove(); return; }
+      box.innerHTML = `<div class="nt-pop-c" role="alertdialog" aria-live="assertive"><div class="nt-pop-h">🔔 تنبيهات <small>${L2.length}</small></div><div class="nt-pl">${L2.map(x => row(x, D2)).join('')}</div>
+        <div class="nt-pop-a"><button class="btn btn-ghost" data-a="disall2">✓ تجاهل الكل</button><span class="nt-snz">⏸ إغلاق مؤقت: <button class="btn btn-ghost sm" data-a="snz15">15 د</button><button class="btn btn-ghost sm" data-a="snz60">ساعة</button><button class="btn btn-ghost sm" data-a="snzT">لبكره</button></span></div></div>`; };
+    paint(); document.body.appendChild(box); beep();
+    box.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) { if (e.target === box) { POP.add(due.map(pid)); box.remove(); } return; } const a = b.dataset.a;
+      if (a === 'disall2') { DIS.add(due.map(pid)); box.remove(); paintBadge(); return; }
+      if (a.startsWith('snz')) { act(e); POP.add(due.map(pid)); box.remove(); return; }
+      if (a === 'open') { act(e, null, () => box.remove()); return; }
+      act(e); paint(); };
+  }
   load(); const iv = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(iv); load(); }, 30e3);
   const pc = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(pc); popCheck(); }, 15e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.contains(btn)) load(); });
+}
+// صوت التنبيه (نغمتين خفاف)
+export function beep() { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A(); [[880, 0], [1175, .16]].forEach(([f, t0]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.2, c.currentTime + t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + .35); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + .4); }); setTimeout(() => c.close(), 1000); } catch (e) { } }
+try { const un = () => { try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const c = new A(); c.resume().then(() => c.close()); } } catch (e) { } removeEventListener('pointerdown', un, true); }; addEventListener('pointerdown', un, true); } catch (e) { }
+
+/* ---------- v17.3: إشعار لكل إجراء في القسم (للقسم كله ماعدا اللي عمله) ---------- */
+export const actNote = (ctx, deptName, title, body, url) => notify(ctx.F, ctx.db, { to: 'd:' + deptName, kind: 'act', title, body, url: url || '', by: ctx.me && ctx.me.uid });
+
+/* ---------- v17.3: أي حذف = المالك بس + باسورد حسابه ---------- */
+export function ownerGuard(ctx, what) {
+  const { F, toast } = ctx; if (!ctx.isOwner) { toast('الحذف للمالك بس 🔒', 1); return Promise.resolve(false); }
+  const u = F.auth && F.auth.currentUser; if (!u) return Promise.resolve(false);
+  const pwd = (u.providerData || []).some(p => p.providerId === 'password'), goog = (u.providerData || []).some(p => p.providerId === 'google.com');
+  return new Promise(res => { const M = modal(`<h3>🔒 تأكيد الحذف</h3><p class="hint">${esc(what)}</p>${pwd ? '<div class="fld"><label>باسورد حساب المالك</label><input class="in" type="password" id="ogP" autocomplete="current-password" dir="ltr"></div>' : ''}<p class="err" id="ogE"></p>
+      <div class="xl-acts">${pwd ? '<button class="btn btn-red" id="ogGo">🗑 حذف</button>' : ''}${goog ? '<button class="btn btn-ghost" id="ogG">تأكيد بحساب Google</button>' : ''}<button class="btn btn-ghost" data-close>إلغاء</button></div>`);
+    let done = false; const fin = v => { if (done) return; done = true; M.close(); res(v); }; M.ov.addEventListener('click', e => { if (e.target === M.ov || e.target.closest('[data-close]')) fin(false); });
+    const ok = () => fin(true), bad = e => { M.$('#ogE').textContent = /wrong-password|invalid-credential|invalid-login/.test(String(e && e.code)) ? 'الباسورد غلط' : (F.authMsg ? F.authMsg(e) : String(e)); };
+    const go = M.$('#ogGo'); if (go) { const P = M.$('#ogP'); setTimeout(() => P.focus(), 50); P.onkeydown = e => { if (e.key === 'Enter') go.click(); };
+      go.onclick = async () => { if (!P.value) return P.focus(); go.disabled = true; try { await F.reauthenticateWithCredential(u, F.EmailAuthProvider.credential(u.email, P.value)); ok(); } catch (e) { bad(e); go.disabled = false; } }; }
+    const g = M.$('#ogG'); if (g) g.onclick = async () => { try { await F.reauthenticateWithPopup(u, new F.GoogleAuthProvider()); ok(); } catch (e) { bad(e); } };
+  });
 }
 
 /* ---------- تحويل رقم طلب لموظف ---------- */
@@ -132,6 +162,7 @@ export async function forwardModal(c, stage, reqNo, ctx) {
       const url = new URL('supervision.html#t/' + ref.id, location.href).href;
       notify(F, db, { to: 'u:' + to.id, kind: 'task', title: `📌 طلب محوّل ليك — ${stage}`, body: `${code} ${c.name} · من ${from.name}`, url: 'supervision.html#t/' + ref.id, by: me.uid });
       const wa = `https://wa.me/${waNo(to.phone)}?text=${encodeURIComponent(msg(url))}`; if (w) w.location.href = wa; else location.href = wa;
+      actNote(ctx, SUP, `↪️ ${from.name} حوّل طلب «${stage}» لـ ${to.name}`, `${code} ${c.name}${reqNo ? ' · رقم ' + reqNo : ''}`, 'supervision.html#t/' + ref.id);
       toast('اتحوّل الطلب ✓'); M.close(); ctx.done && ctx.done();
     } catch (e) { if (w) w.close(); toast(F.authMsg ? F.authMsg(e) : String(e), 1); b.disabled = false; }
   };
@@ -160,6 +191,7 @@ export async function vTask(host, id, ctx) {
     try { const log = [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note, next }].slice(-80);
       await F.updateDoc(F.doc(db, 'tasks', id), { status: st, next, log, upd: F.serverTimestamp(), updBy: ctx.byName });
       if (t.from && t.from !== me.uid) notify(F, db, { to: 'u:' + t.from, kind: 'task', title: `${TST[st][0]} ${TST[st][1]} — ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''} · ${ctx.byName}${note ? ': ' + note : ''}`, url: 'supervision.html#t/' + id, by: me.uid });
+      actNote(ctx, SUP, `${TST[st][0]} ${ctx.byName}: ${TST[st][1]} — ${t.stage}`, `${t.code || ''} ${t.clientName || ''}${note ? ' · ' + note : ''}`, 'supervision.html#t/' + id);
       toast('اتحفظ ✓'); vTask(host, id, ctx); } catch (e) { toast(F.authMsg(e), 1); b.disabled = false; } };
 }
 

@@ -84,7 +84,7 @@ async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
   <div class="row-acts"><a class="btn btn-red" href="#bookings">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost" href="#sheet">➕ إضافة عملاء (إكسل)</a><a class="btn btn-ghost" href="#tasks">📌 الطلبات المحوّلة</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
-  <section id="repSec"><h3 class="sec-t">التقارير</h3><div class="rp-f"><div class="seg" id="rpF">${[['today', 'النهارده'], ['yest', 'امبارح'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل'], ['rg', '📅 من … لـ …']].map(([k, l]) => `<button data-k="${k}" class="${k === 'today' ? 'on' : ''}">${l} <i data-n="${k}"></i></button>`).join('')}</div>
+  <section id="repSec"><h3 class="sec-t">التقارير</h3><div class="rp-f"><div class="rp-b" id="rpF">${[['today', 'النهارده'], ['yest', 'امبارح'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل'], ['rg', '📅 من … لـ …']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === 'today' ? 'on' : ''}">${l}${k === 'rg' ? '' : ` <i data-n="${k}">0</i>`}</button>`).join('')}</div>
     <div class="st-rg" id="rpRg" hidden><label>من <input type="date" id="rpA"></label><label>لـ <input type="date" id="rpB"></label><button class="btn btn-red sm" id="rpGo">عرض</button></div></div>
   <div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div><button class="btn btn-ghost" id="rpMore" hidden style="margin:10px auto;display:block">عرض المزيد</button></section>`);
   const xl = $('#xl'); if (xl) xl.onclick = exportExcel;
@@ -100,10 +100,13 @@ async function vHome() {
   catch (e) { $('#rl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
   const dk = t => new Date((t && t.seconds ? t.seconds * 1000 : +t || 0) + 3 * 36e5).toISOString().slice(0, 10), T = dk(Date.now()), Yd = dk(Date.now() - 864e5), ago = n => dk(Date.now() - (n - 1) * 864e5);
   const test = { today: r => dk(r.at) === T, yest: r => dk(r.at) === Yd, 7: r => dk(r.at) >= ago(7), 30: r => dk(r.at) >= ago(30), all: () => true };
-  Object.keys(test).forEach(k => { const n = RL.filter(test[k]).length, i = $(`#rpF i[data-n="${k}"]`); if (i) i.textContent = k === 'all' ? `(${RL.length}${RL.length >= 400 ? '+' : ''})` : `(${n})`; });
+  const CNT = {}; Object.keys(test).forEach(k => { const n = CNT[k] = RL.filter(test[k]).length, i = $(`#rpF i[data-n="${k}"]`); if (i) { i.textContent = k === 'all' && RL.length >= 400 ? '400+' : n; i.classList.toggle('has', n > 0); } });
+  const LBL = { today: 'النهارده', yest: 'امبارح', 7: 'آخر ٧ أيام', 30: 'آخر ٣٠ يوم', all: 'الكل' };
   let cur = 'today', show = 20, rg = null;
   const paint = () => { const f = cur === 'rg' && rg ? (r => dk(r.at) >= rg[0] && dk(r.at) <= rg[1]) : test[cur] || test.all; const R = RL.filter(f);
-    $('#rl').innerHTML = R.length ? R.slice(0, show).map(repRow).join('') : `<p class="empty">${cur === 'today' ? 'مفيش تقارير النهارده' : 'مفيش تقارير في الفترة دي'}</p>`; $('#rpMore').hidden = R.length <= show; };
+    const nx = ['yest', '7', '30', 'all'].find(k => k !== cur && CNT[k] > 0 && (cur === 'today' || ['30', 'all'].includes(k)));
+    $('#rl').innerHTML = R.length ? R.slice(0, show).map(repRow).join('') : `<p class="empty">${cur === 'today' ? 'مفيش تقارير النهارده' : 'مفيش تقارير في الفترة دي'}${nx ? ` — <button type="button" class="lnk" data-go="${nx}">فيه ${CNT[nx]} ${LBL[nx]} ←</button>` : ''}</p>`; $('#rpMore').hidden = R.length <= show;
+    const g = $('#rl [data-go]'); if (g) g.onclick = () => $(`#rpF [data-k="${g.dataset.go}"]`).click(); };
   $('#rpF').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; $$('#rpF button').forEach(x => x.classList.toggle('on', x === b)); $('#rpRg').hidden = b.dataset.k !== 'rg'; if (b.dataset.k === 'rg') { if (!$('#rpA').value) { $('#rpA').value = ago(30); $('#rpB').value = T; } return; } cur = b.dataset.k; show = 20; paint(); };
   $('#rpGo').onclick = () => { const a = $('#rpA').value, b = $('#rpB').value || a; if (!a) return toast('اختار التاريخ', 1); rg = a <= b ? [a, b] : [b, a]; cur = 'rg'; show = 20; paint(); };
   $('#rpMore').onclick = () => { show += 20; paint(); };
@@ -166,13 +169,14 @@ async function vClient(no) {
   const by = byNm();
   const saveStage = async (k, n, d, del) => { const S = { ...(c.stages || {}) }, D = { ...(c.stageDates || {}) }, K = { ...(c.stageColors || {}) };
     if (del) { delete S[k]; delete D[k]; delete K[k]; } else { S[k] = SXL.stageType(k) === 2 && d ? `${n} — ${d}` : n; if (SXL.stageType(k) !== 2 && d) D[k] = d; else delete D[k]; }
-    await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stages: S, stageDates: D, stageColors: K, stagesBy: by, stagesAt: F.serverTimestamp() }); dropCache(); };
+    await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stages: S, stageDates: D, stageColors: K, stagesBy: by, stagesAt: F.serverTimestamp() }); dropCache();
+    TK.actNote(tctx(), TK.SUP, del ? `🗑 ${by} حذف رقم طلب «${k}»` : `📝 ${by} ${(c.stages || {})[k] ? 'عدّل' : 'رفع'} طلب «${k}» رقم ${n}`, `${CD.label(c)} ${c.name}${d ? ' · ' + d : ''}`, `supervision.html#c/${c.no}`); };
   $('#stAdd').onsubmit = async e => { e.preventDefault(); const k = $('#stK').value, n = F.toEn($('#stN').value).replace(/\s/g, ''), d = $('#stD').value; if (!n) { $('#stN').focus(); return toast('اكتب رقم الطلب', 1); }
     const old = (c.stages || {})[k]; if (old && !confirm(`«${k}» عليها رقم ${parts(k, old)[0]}\nتستبدله بـ ${n}؟`)) return;
     const b = $('#stAdd button'); b.disabled = true;
     try { await saveStage(k, n, d); toast('اتضاف رقم الطلب ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); b.disabled = false; } };
   const stT = $('#stT'); if (stT) stT.onclick = async e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; const k = tr.dataset.k, [n, d] = parts(k, (c.stages || {})[k]);
-    if (e.target.closest('[data-del]')) { if (!confirm(`تحذف رقم الطلب ${n} من «${k}»؟`)) return; try { await saveStage(k, '', '', true); toast('اتحذف ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); } return; }
+    if (e.target.closest('[data-del]')) { if (!await TK.ownerGuard(tctx(), `حذف رقم الطلب ${n} من «${k}» — ${CD.label(c)} ${c.name}`)) return; try { await saveStage(k, '', '', true); toast('اتحذف ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); } return; }
     if (e.target.closest('[data-fw]')) return TK.forwardModal(c, k, n, tctx({ code: CD.label(c), done: () => vClient(c.no) }));
     if (e.target.closest('[data-ed]')) { tr.classList.add('ste'); tr.innerHTML = `<td>${esc(k)}</td><td class="stv2"><input class="e-n" dir="ltr" inputmode="numeric" value="${esc(n)}"> <input class="e-d" type="date" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '')}"></td><td class="sta"><button type="button" data-sv title="حفظ">💾</button><button type="button" data-cx title="إلغاء">✕</button></td>`; tr.querySelector('.e-n').focus(); return; }
     if (e.target.closest('[data-cx]')) return vClient(c.no);
@@ -212,7 +216,7 @@ function vAdd() {
         c.search = [n, code, norm(name), lic].join(' ');
         tx.set(mref, { clientNo: n, ['y' + Y]: yn }, { merge: true }); tx.set(F.doc(db, 'clients', String(n)), c); return [n, code];
       });
-      dropCache(); TK.notifyNewClient(F, db, { no, code, name, type: $('#aType').value, district: $('#aDist').value.trim() }, me.uid); toast('اتضاف العميل رقم ' + code + ' ✓'); location.hash = '#c/' + no;
+      dropCache(); TK.notifyNewClient(F, db, { no, code, name, type: $('#aType').value, district: $('#aDist').value.trim() }, me.uid); TK.actNote(tctx(), TK.SUP, `🆕 ${byNm()} ضاف عميل جديد ${code}`, name, `supervision.html#c/${no}`); toast('اتضاف العميل رقم ' + code + ' ✓'); location.hash = '#c/' + no;
     } catch (x) { $('#aErr').textContent = F.authMsg(x); $('#aGo').disabled = false; $('#aGo').textContent = 'حفظ العميل'; }
   };
 }
@@ -239,7 +243,7 @@ async function exportExcel() {
 }
 async function importExcel(file, after) {
   const L = await loadClients(true); let plan = null;
-  SXL.importSheet(file, L, { F, db, toast, me, byName: byNm(), onPlan: p => plan = p, done: () => { dropCache(); if (plan && plan.add.length) TK.notify(F, db, { to: 'd:' + TK.STRUCT, kind: 'client', title: `🆕 ${plan.add.length} عميل جديد من شيت الإكسل`, body: plan.add.slice(0, 6).map(a => a.p.name).join('، '), url: 'supervision.html#search', by: me.uid }); after ? after() : vHome(); } });
+  SXL.importSheet(file, L, { F, db, toast, me, byName: byNm(), onPlan: p => plan = p, done: () => { dropCache(); if (plan) TK.actNote(tctx(), TK.SUP, `📊 ${byNm()} حفظ شيت الإكسل`, `${plan.add.length} عميل جديد · ${plan.upd.filter(u => !u.quiet).length} اتحدّث`, 'supervision.html#sheet'); if (plan && plan.add.length) TK.notify(F, db, { to: 'd:' + TK.STRUCT, kind: 'client', title: `🆕 ${plan.add.length} عميل جديد من شيت الإكسل`, body: plan.add.slice(0, 6).map(a => a.p.name).join('، '), url: 'supervision.html#search', by: me.uid }); after ? after() : vHome(); } });
 }
 
 /* ---------- router ---------- */
@@ -253,7 +257,7 @@ function route() {
   if (h === 'add') return vAdd();
   if (h === 'sheet') { frame(`${back('#')}<div id="shV"></div>`); $('main.shell').classList.add('xs-full');
     const fb = el => SHT.vSheet(el, { F, db, toast, loadClients, dropCache, me, byName: byNm(), canUpload: isOwner || seeAll(), onUpload: f => importExcel(f, () => route()), onAdded: L => TK.notify(F, db, { to: 'd:' + TK.STRUCT, kind: 'client', title: `🆕 ${L.length} عميل جديد`, body: L.slice(0, 6).join('، '), url: 'supervision.html#search', by: me.uid }) });
-    return SXE.vSheetX($('#shV'), { F, db, toast, loadClients, canUpload: isOwner || seeAll(), onUpload: f => importExcel(f, () => route()), importFile: (f, after) => importExcel(f, after), fallback: fb }); }
+    return SXE.vSheetX($('#shV'), { F, db, toast, loadClients, isOwner, me, emp, canUpload: isOwner || seeAll(), onUpload: f => importExcel(f, () => route()), importFile: (f, after) => importExcel(f, after), fallback: fb }); }
   if (h === 'bookings') { frame(`${back('#')}<div id="bkV"></div>`); return BK.vBookings($('#bkV'), tctx()); }
   if (h.startsWith('c/')) return vClient(+h.slice(2));
   vHome();
