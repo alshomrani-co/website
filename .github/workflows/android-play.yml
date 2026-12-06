@@ -254,9 +254,9 @@ jobs:
                   }
               }
               buildTypes {'''
+          b = b.replace('        release {\n', '        release {\n            signingConfig signingConfigs.release\n', 1)
           assert '    buildTypes {' in b, b
           b = b.replace('    buildTypes {', sc, 1)
-          b = b.replace('        release {\n', '        release {\n            signingConfig signingConfigs.release\n', 1)
           open(g, 'w', encoding='utf-8').write(b)
           PY
           grep -n -A3 "signingConfig" app/build.gradle | head -20
