@@ -213,6 +213,31 @@ export async function forwardModal(c, stage, reqNo, ctx) {
     } catch (e) { if (w) w.close(); toast(F.authMsg ? F.authMsg(e) : String(e), 1); b.disabled = false; }
   };
 }
+// v17.7: «اطلب من موظف» — قايمة موظفين الإنشائي/الإشراف + «الكل» + واتساب اختياري
+const fwMsg = (to, stage, reqNo, code, cname, note, url, from) => `السلام عليكم ${to ? eng(to.name) : ''}\n\nتم تحويل طلب لك:\nالمرحلة: *${stage}*${reqNo ? `\nرقم الطلب: *${reqNo}*` : ''}\nالعميل: *${code} ${cname}*${note ? '\nالمطلوب: ' + note : ''}\n\nتابع وحدّث الحالة من هنا:\n${url}\n\nمحوّل من: ${from ? eng(from.name) : ''}${from && from.phone ? ' (' + from.phone + ')' : ''}`;
+export async function askInline(host, c, ctx, get) {
+  const { F, db, me, toast } = ctx; if (!host) return; const P = (await loadPeople(F, db)).filter(p => p.id !== me.uid);
+  let G = DEPTS_NOTE.map(d => [d, P.filter(p => p.dept === d)]).filter(x => x[1].length); if (!G.length) G = [['الموظفين', P]];
+  const opts = G.map(([d, L]) => `<optgroup label="${esc(d)}">${L.map(p => `<option value="${esc(p.id)}">${esc(eng(p.name))}${p.phone ? '' : ' (من غير رقم)'}</option>`).join('')}</optgroup>`).join('');
+  host.innerHTML = `<select class="in" id="akTo" title="الطلب يظهر لمين"><option value="">👤 اختار الموظف…</option><option value="*">👥 الكل (الإنشائي والإشراف)</option>${opts}</select><label class="ak-wa" title="بعد ما الطلب يتبعت تتفتح رسالة واتساب"><input type="checkbox" id="akWa"> 📲 واتساب كمان</label><select class="in" id="akWaTo" hidden><option value="">📲 الواتساب لمين؟</option>${opts}</select><button type="button" class="btn btn-ghost sm" id="akGo">↪️ اطلب من موظف</button>`;
+  const $a = q => host.querySelector(q), byId = id => P.find(p => p.id === id);
+  const sync = () => { $a('#akWaTo').hidden = !($a('#akWa').checked && $a('#akTo').value === '*'); };
+  $a('#akTo').onchange = sync; $a('#akWa').onchange = sync;
+  $a('#akGo').onclick = async () => {
+    const v = $a('#akTo').value; if (!v) { $a('#akTo').focus(); return toast('اختار الموظف أو «الكل»', 1); }
+    const all = v === '*', to = all ? null : byId(v), wa = $a('#akWa').checked, waTo = all ? byId($a('#akWaTo').value) : to;
+    if (wa && all && !waTo) { $a('#akWaTo').focus(); return toast('اختار الموظف اللي هتبعتله على الواتساب', 1); }
+    const { k: stage, n: reqNo, taskId } = get(); const code = ctx.code || '', from = meP(ctx); const b = $a('#akGo'); b.disabled = true; const w = wa ? window.open('', WA_WIN) : null;
+    try {
+      const id = taskId || await trackReq(ctx, c, stage, reqNo, '', 'open'); const ref = F.doc(db, 'tasks', id); const s = await F.getDoc(ref), ex = s.exists() ? s.data() : {};
+      await F.updateDoc(ref, { to: all ? '' : to.id, toName: all ? 'القسم كله' : to.name, toPhone: all ? '' : to.phone || '', toDept: all ? 'الكل' : to.dept || '', from: me.uid, fromName: from.name, fromPhone: from.phone || '', note: '', ackAt: 0, log: [...(ex.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: ex.status || 'work', note: all ? 'اتبعت للقسم كله (الإنشائي والإشراف)' : `اتطلب من ${to.name}` }].slice(-80), upd: F.serverTimestamp() });
+      const url = 'supervision.html#t/' + id, title = `📌 طلب جديد${all ? ' للقسم' : ' ليك'} — ${stage}`, body = `${code} ${c.name} · من ${from.name}`;
+      if (all) DEPTS_NOTE.forEach(d => notify(F, db, { to: 'd:' + d, kind: 'task', title, body, url, by: me.uid })); else notify(F, db, { to: 'u:' + to.id, kind: 'task', title, body, url, by: me.uid });
+      if (w) { const L = `https://wa.me/${waTo && waTo.phone ? waNo(waTo.phone) : ''}?text=${encodeURIComponent(fwMsg(waTo, stage, reqNo, code, c.name, '', new URL(url, ROOT).href, from))}`; w.location.href = L; }
+      toast(all ? 'اتبعت للقسم كله ✓' : `اتبعت لـ ${eng(to.name)} ✓`); ctx.done && ctx.done();
+    } catch (e) { if (w) w.close(); toast(F.authMsg ? F.authMsg(e) : String(e), 1); b.disabled = false; }
+  };
+}
 // حالة كل طلب لعميل (للعرض جنب الرقم)
 export async function clientTasks(F, db, no) { try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.where('clientNo', '==', no))); const m = {}; s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived).sort((a, b) => ms(a.upd || a.at) - ms(b.upd || b.at)).forEach(t => m[t.stage] = t); return m; } catch (e) { return {}; } }
 export const taskChip = t => { if (!t) return ''; const s = STL(t); return `<a class="tsk st-${esc(t.status || 'work')}" href="#t/${esc(t.id)}" title="افتح متابعة الطلب">${s[0]} ${t.toName && OPEN(t.status) ? 'مع ' + esc(t.toName) : s[1]}</a>`; };
@@ -240,9 +265,9 @@ export async function vTask(host, id, ctx) {
   const { F, db, toast, me } = ctx;
   let t; try { const s = await F.getDoc(F.doc(db, 'tasks', id)); if (!s.exists()) { host.innerHTML = '<p class="empty">الطلب ده مش موجود أو اتمسح.</p>'; return; } t = { id, ...s.data() }; } catch (e) { host.innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
   const mine = t.to === me.uid, canEdit = mine || canWork(ctx); let st = t.status || 'work';
-  host.innerHTML = `<div class="hello"><div><h1>📌 ${esc(t.stage)}</h1><p>طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b>${t.date ? ` · رفع ${esc(t.date)}` : ''} · ${esc(t.code || '')} ${esc(t.clientName || '')}</p></div><div class="row-acts">${ctx.canSup ? `<a class="btn btn-ghost" href="#c/${t.clientNo}">📂 ملف العميل</a><button class="btn btn-ghost" id="tkFw">↪️ ${t.to ? 'تحويل تاني' : 'تحويل لموظف'}</button>` : ''}${needConfirm(t) && ctx.canSup ? '<button class="btn btn-ok" id="tkOk">✅ تأكيد واعتماد</button><button class="btn btn-ghost" id="tkBack">🔁 رجّعه للموظف</button>' : ''}${st === 'done' && t.confirmed && ctx.canSup ? `<button class="btn btn-ok" id="tkCl">📤 ${t.sentAt ? 'ابعت للعميل تاني' : 'ابعت للعميل'}</button>` : ''}</div></div>
+  host.innerHTML = `<div class="hello"><div><h1>📌 ${esc(t.stage)}</h1><p>طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b>${t.date ? ` · رفع ${esc(t.date)}` : ''} · ${esc(t.code || '')} ${esc(t.clientName || '')}</p></div><div class="row-acts">${ctx.canSup ? `<a class="btn btn-ghost" href="#c/${t.clientNo}">📂 ملف العميل</a><button class="btn btn-ghost" id="tkFw">↪️ ${t.to ? 'تحويل تاني' : 'تحويل لموظف'}</button>` : ''}${needConfirm(t) && ctx.canSup ? '<button class="btn btn-ok" id="tkOk">✅ تأكيد واعتماد</button><button class="btn btn-ghost" id="tkBack">🔁 رجّعه للموظف</button>' : ''}${ctx.canSup && !needConfirm(t) ? `<button class="btn ${st === 'done' ? 'btn-ok' : 'btn-ghost'}" id="tkCl">📤 ${st === 'done' ? (t.sentAt ? 'ابعت للعميل تاني' : 'ابعت للعميل') : 'بلّغ العميل بالحالة'}</button>` : ''}</div></div>
     ${t.archived ? '<p class="err">⚠️ رقم الطلب ده اتحذف من صفحة العميل.</p>' : ''}
-    <div class="grid2"><div class="card"><h3>📋 الطلب</h3><dl class="kv"><dt>الحالة</dt><dd><b>${STL(t)[0]} ${STL(t)[1]}</b>${t.confirmed ? ' <span class="chip ok">اتأكد</span>' : ''}${late(t) ? ' <span class="chip warn">⏰ محتاج متابعة</span>' : ''}</dd><dt>مع</dt><dd>${t.to ? `<b>${esc(t.toName)}</b>${t.toPhone ? ` <a dir="ltr" href="tel:${esc(t.toPhone)}">${esc(t.toPhone)}</a>` : ''}` : 'القسم (مش متحوّل لحد)'}</dd><dt>رفعه</dt><dd>${esc(t.fromName || '')}${t.fromPhone ? ` <a dir="ltr" href="tel:${esc(t.fromPhone)}">${esc(t.fromPhone)}</a>` : ''}</dd>${t.note ? `<dt>المطلوب</dt><dd>${esc(t.note)}</dd>` : ''}${t.next ? `<dt>المتابعة الجاية</dt><dd dir="ltr">${esc(t.next)}</dd>` : ''}<dt>آخر تحديث</dt><dd>${ago(t)}</dd>${t.sentAt ? `<dt>للعميل</dt><dd>✓ اتبعت ${new Date(ms(t.sentAt)).toLocaleDateString('ar-SA')}</dd>` : ''}</dl>
+    <div class="grid2"><div class="card"><h3>📋 الطلب</h3><dl class="kv"><dt>الحالة</dt><dd><b>${STL(t)[0]} ${STL(t)[1]}</b>${t.confirmed ? ' <span class="chip ok">اتأكد</span>' : ''}${late(t) ? ' <span class="chip warn">⏰ محتاج متابعة</span>' : ''}</dd><dt>مع</dt><dd>${t.to ? `<b>${esc(t.toName)}</b>${t.toPhone ? ` <a dir="ltr" href="tel:${esc(t.toPhone)}">${esc(t.toPhone)}</a>` : ''}` : t.toName ? `<b>👥 ${esc(t.toName)}</b> <small>— أول موظف يحدّثه يبقى باسمه</small>` : 'القسم (مش متحوّل لحد)'}</dd><dt>رفعه</dt><dd>${esc(t.fromName || '')}${t.fromPhone ? ` <a dir="ltr" href="tel:${esc(t.fromPhone)}">${esc(t.fromPhone)}</a>` : ''}</dd>${t.note ? `<dt>المطلوب</dt><dd>${esc(t.note)}</dd>` : ''}${t.next ? `<dt>المتابعة الجاية</dt><dd dir="ltr">${esc(t.next)}</dd>` : ''}<dt>آخر تحديث</dt><dd>${ago(t)}</dd>${t.sentAt ? `<dt>للعميل</dt><dd>✓ اتبعت ${new Date(ms(t.sentAt)).toLocaleDateString('ar-SA')}</dd>` : ''}</dl>
       ${t.fromPhone && t.from !== me.uid ? `<a class="btn btn-ok sm" target="shamrani_wa" rel="noopener" href="https://wa.me/${waNo(t.fromPhone)}?text=${encodeURIComponent(`السلام عليكم ${eng(t.fromName)}\n\nبخصوص طلب: *${t.stage}*${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nالعميل: *${t.code || ''} ${t.clientName || ''}*\nالحالة: *${TST[st][1]}*\n\n${eng(ctx.byName)}`)}">💬 واتساب لـ ${esc(t.fromName || 'المرسل')}</a>` : ''}</div>
     <div class="card"><h3>✏️ تحديث / رد</h3>${canEdit ? `<div class="tk-st" id="tkS">${Object.entries(TST).map(([k, [i, l]]) => `<button type="button" data-k="${k}" class="${k === st ? 'on' : ''}">${i} ${l}</button>`).join('')}</div>
       <div class="row2" style="margin-top:12px"><div class="fld"><label>رقم الطلب</label><input class="in" id="tkR" dir="ltr" inputmode="numeric" value="${esc(t.reqNo || '')}" placeholder="لسه مافيش رقم"></div><div class="fld"><label>📅 تاريخ الرفع</label><input class="in" type="date" id="tkRD" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : '')}"></div></div>
@@ -261,21 +286,33 @@ export async function vTask(host, id, ctx) {
     const b = host.querySelector('#tkGo'); b.disabled = true;
     try { if (rqCh && rn) await setClientStage(ctx, t, rn, rd);
       const log = [...(t.log || []), ...(rqCh && rn ? [{ at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note: `${t.reqNo ? 'اتعدّل رقم الطلب ' + t.reqNo + ' ← ' : 'اتكتب رقم الطلب '}${rn}${rd ? ' · ' + rd : ''}` }] : []), ...(note || st !== (t.status || 'work') || next !== (t.next || '') ? [{ at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note, next }] : [])].slice(-80);
-      const up = { status: st, next, log, upd: F.serverTimestamp(), updBy: ctx.byName }; if (rqCh && rn) { up.reqNo = rn; up.date = rd; } if (st === 'done' && (t.status || 'work') !== 'done') up.confirmed = false;
+      const up = { status: st, next, log, upd: F.serverTimestamp(), updBy: ctx.byName }; if (rqCh && rn) { up.reqNo = rn; up.date = rd; } if (st === 'done' && (t.status || 'work') !== 'done') up.confirmed = false; if (!t.to && ctx.emp && !ctx.isOwner && t.from !== me.uid) { const mp = meP(ctx); Object.assign(up, { to: me.uid, toName: ctx.byName, toPhone: mp.phone || '', toDept: mp.dept || '' }); }
       await F.updateDoc(F.doc(db, 'tasks', id), up);
       if (t.from && t.from !== me.uid) notify(F, db, { to: 'u:' + t.from, kind: 'task', title: st === 'done' ? `✅ ${ctx.byName} خلص طلب ${t.stage} — مستني تأكيدك` : rqCh && rn && st === (t.status || 'work') ? `📝 ${ctx.byName} كتب رقم الطلب ${rn} — ${t.stage}` : `${TST[st][0]} ${TST[st][1]} — ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''} · ${ctx.byName}${note ? ': ' + note : ''}`, url: 'supervision.html#t/' + id, by: me.uid });
       if (t.to && t.to !== me.uid) notify(F, db, { to: 'u:' + t.to, kind: 'task', title: `💬 ${ctx.byName} ردّ على طلب ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''}${note ? ' · ' + note : ''}`, url: 'supervision.html#t/' + id, by: me.uid });
       noteDepts(ctx, `${TST[st][0]} ${ctx.byName}: ${TST[st][1]} — ${t.stage}`, `${t.code || ''} ${t.clientName || ''}${note ? ' · ' + note : ''}`, 'supervision.html#t/' + id);
       toast('اتحفظ ✓'); vTask(host, id, ctx); } catch (e) { toast(F.authMsg(e), 1); b.disabled = false; } };
 }
-// ✅ الطلب خلص ⇒ رسالة واتساب للعميل
+// v17.7: رسالة العميل على حسب حالة الطلب — وبتتعدّل قبل الإرسال
+const reqName = s => /^طلب/.test(String(s || '').trim()) ? String(s).trim() : 'طلب ' + String(s || '').trim();
+const CLINE = { done: s => `نفيدكم بأنه تم رفع *${s}*`, up: s => `نفيدكم بأنه تم رفع *${s}* وجاري المراجعة`, fix: s => `نفيدكم بورود ملاحظات على *${s}* وجاري التعديل`, docs: s => `نفيدكم بأن *${s}* يحتاج استكمال مستندات`, work: s => `نفيدكم بأنه جاري العمل على *${s}*`, hold: s => `نفيدكم بأن *${s}* معلّق حالياً`, rej: s => `نفيدكم بأن *${s}* تم رفضه وجاري المعالجة` };
+export const clientMsg = t => `السلام عليكم ورحمة الله\nالأستاذ/ ${t.clientName || ''}\n\n${(CLINE[t.status || 'work'] || CLINE.done)(reqName(t.stage))}${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nرقم المشروع: *${t.code || ''}*\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${OFFICE_NAME}*`;
 export async function sendClient(t, ctx, done) {
-  const { F, db, toast, me } = ctx; let ph = ''; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; } catch (e) { }
-  if (!ph) { ph = prompt('رقم واتساب العميل (هيتحفظ في ملفه)', '05') || ''; ph = toEn(ph).replace(/\D/g, ''); if (ph.length < 9) return; try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: ph }); } catch (e) { } }
-  const msg = `السلام عليكم ورحمة الله\nالأستاذ/ ${t.clientName || ''}\n\nنفيدكم بأنه تم *اعتماد ${t.stage}*${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nرقم المشروع: *${t.code || ''}*\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${OFFICE_NAME}*`;
-  const w = window.open(`https://wa.me/${waNo(ph)}?text=${encodeURIComponent(msg)}`, WA_WIN); if (!w) location.href = `https://wa.me/${waNo(ph)}?text=${encodeURIComponent(msg)}`;
-  try { await F.updateDoc(F.doc(db, 'tasks', t.id), { sentAt: F.serverTimestamp(), sentBy: ctx.byName, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: t.status || 'done', note: '📤 اتبعت للعميل على واتساب' }].slice(-80), upd: F.serverTimestamp() }); toast('اتسجّل إنه اتبعت للعميل ✓'); } catch (e) { toast(F.authMsg(e), 1); }
-  done && done();
+  const { F, db, toast, me } = ctx; let ph = '', had = false; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; had = !!ph; } catch (e) { }
+  const orig = clientMsg(t), st = TST[t.status || 'work'];
+  const M = modal(`<h3>📤 رسالة للعميل</h3><p class="hint"><b>${esc(t.stage)}</b>${t.reqNo ? ` · طلب <b dir="ltr">${esc(t.reqNo)}</b>` : ''} · ${esc(t.code || '')} ${esc(t.clientName || '')} · الحالة: ${st[0]} ${esc(st[1])}</p>
+    <div class="fld"><label>📱 رقم واتساب العميل${had ? '' : ' (هيتحفظ في ملفه)'}</label><input class="in" id="scP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(ph)}"></div>
+    <div class="fld"><label>✏️ الرسالة — عدّل فيها زي ما تحب</label><textarea class="in sc-msg" id="scM" rows="11" maxlength="1500">${esc(orig)}</textarea></div><p class="err" id="scE"></p>
+    <div class="xl-acts"><button class="btn btn-ok" id="scGo">💬 إرسال واتساب</button><button class="btn btn-ghost" id="scR">↺ رجّع النص الأصلي</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
+  const T = M.$('#scM'); setTimeout(() => { T.focus(); T.setSelectionRange(0, 0); T.scrollTop = 0; }, 60);
+  M.$('#scR').onclick = () => { T.value = orig; T.focus(); };
+  M.$('#scGo').onclick = async () => {
+    const p = toEn(M.$('#scP').value).replace(/\D/g, ''), txt = T.value.trim(); if (p.length < 9) { M.$('#scE').textContent = 'اكتب رقم واتساب العميل'; return M.$('#scP').focus(); } if (!txt) return T.focus();
+    const L = `https://wa.me/${waNo(p)}?text=${encodeURIComponent(txt)}`; const w = window.open(L, WA_WIN); M.close(); if (!w) location.href = L;
+    if (!had || toEn(ph).replace(/\D/g, '') !== p) { try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: had ? `${ph}, ${p}` : p }); } catch (e) { } }
+    try { await F.updateDoc(F.doc(db, 'tasks', t.id), { sentAt: F.serverTimestamp(), sentBy: ctx.byName, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: t.status || 'done', note: `📤 اتبعت للعميل على واتساب${txt !== orig ? ' (رسالة متعدّلة)' : ''} — ${st[1]}` }].slice(-80), upd: F.serverTimestamp() }); toast('اتسجّل إنه اتبعت للعميل ✓'); } catch (e) { toast(F.authMsg(e), 1); }
+    done && done();
+  };
 }
 
 /* ---------- 📋 متابعة الطلبات: اللي عملته · ردود الموظفين · مكتملة ابعتها للعميل ---------- */

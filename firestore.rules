@@ -402,7 +402,10 @@ service cloud.firestore {
       allow create: if (hasMod('report') || hasMod('reports')) && request.resource.data.from == request.auth.uid;
       allow update: if hasMod('report') || hasMod('reports')
         || (isActiveEmp() && (resource.data.to == request.auth.uid || empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف'])
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'to', 'toName', 'toPhone', 'toDept'])
+            // v17.7: طلب «للقسم كله» ⇒ أول موظف يحدّثه بياخده باسمه (لنفسه بس)
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['to', 'toName', 'toPhone', 'toDept'])
+                || (resource.data.get('to', '') == '' && request.resource.data.to == request.auth.uid))
             && request.resource.data.get('confirmed', false) == false
             && request.resource.data.status in ['work', 'up', 'fix', 'docs', 'done', 'rej', 'hold']
             && request.resource.data.log.size() <= 80);

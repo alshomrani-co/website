@@ -804,3 +804,12 @@ html[data-theme=dark] .nt-it.new{background:#3a1f20;border-color:#6b2a2c}
 .stg a.rq-none{display:inline-block;color:var(--mut);font-size:12.5px;text-decoration:underline dotted}.fl-nr{color:var(--mut);font-weight:500;font-size:11.5px}
 .chip.ok{background:#e7f7ee;color:#147a3d}
 @media (max-width:800px){.bs-f{grid-template-columns:1fr 1fr}.bs-f .fld:first-child{grid-column:1/-1}}
+/* v17.7: اطلب من موظف (قايمة) + رسالة العميل قابلة للتعديل */
+.st-ask{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.st-ask select{flex:1 1 210px;min-width:0}
+.st-ask .ak-wa{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;white-space:nowrap}
+.st-ask .ak-wa input{width:16px;height:16px;accent-color:#16a34a}
+.st-ask .ak-wa:has(input:checked){border-color:#16a34a;background:#ecfdf3;color:#166534}
+textarea.sc-msg{font-family:inherit;line-height:1.75;font-size:14px;min-height:240px;resize:vertical;white-space:pre-wrap}
+.st-ask select.in{height:auto;padding:10px 12px;border:1px solid #e4e0d8;border-radius:12px;background:#f4f2ee;font:inherit;font-size:15px;color:inherit}
+.st-ask .btn{flex:0 0 auto}

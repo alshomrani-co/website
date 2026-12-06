@@ -159,7 +159,7 @@ async function vClient(no) {
     ${c.createdAt ? `<dt>اتضاف</dt><dd>${fmt(c.createdAt)} ${c.createdByName ? '— ' + esc(c.createdByName) : ''}</dd>` : ''}</dl>
     ${phones.length ? `<div class="ph">${phones.map(p => `<a class="btn btn-ghost sm" href="tel:${esc(p)}" dir="ltr">📞 ${esc(p)}</a><a class="btn btn-ok sm" target="shamrani_wa" rel="noopener" href="${waL(p)}">واتساب</a>`).join('')}</div>` : ''}</div>
   <div class="card"><h3>🏗 مراحل التنفيذ (أرقام الطلبات)</h3>${st.length ? `<table class="stg" id="stT">${st.map(([k, v]) => stRow(k, v)).join('')}</table>` : '<p class="empty" style="padding:10px">لسه مفيش مراحل مسجلة</p>'}
-    <form class="st-add" id="stAdd"><select id="stK" class="in">${allStages.map(k => `<option value="${esc(k)}" ${k === nextStage ? 'selected' : ''}>${esc(k)}${(c.stages || {})[k] ? ' ✓' : ''}</option>`).join('')}</select><input id="stN" class="in" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" autocomplete="off"><input id="stD" class="in" type="date" value="${TK.today()}" title="📅 تاريخ الرفع"><button class="btn btn-red sm">➕ إضافة</button><button type="button" class="btn btn-ghost sm" id="stAsk" title="ابعت المرحلة دي لموظف يشتغل عليها — رقم الطلب مش لازم">↪️ اطلب من موظف</button></form></div></div>
+    <form class="st-add" id="stAdd"><select id="stK" class="in">${allStages.map(k => `<option value="${esc(k)}" ${k === nextStage ? 'selected' : ''}>${esc(k)}${(c.stages || {})[k] ? ' ✓' : ''}</option>`).join('')}</select><input id="stN" class="in" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" autocomplete="off"><input id="stD" class="in" type="date" value="${TK.today()}" title="📅 تاريخ الرفع"><button class="btn btn-red sm">➕ إضافة</button></form><div class="st-ask" id="stAskBox" title="ابعت المرحلة دي لموظف يشتغل عليها — رقم الطلب مش لازم"></div></div></div>
   <h3 class="sec-t">التقارير <span class="chip" id="rc">…</span></h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
   try {
     // v16.7: كل تقارير العميل لأي حد معاه صلاحية الإشراف (التعديل للمالك بس)
@@ -184,7 +184,7 @@ async function vClient(no) {
     if (e.target.closest('[data-cx]')) return vClient(c.no);
     if (e.target.closest('[data-sv]')) { const nn = F.toEn(tr.querySelector('.e-n').value).replace(/\s/g, ''), dd = tr.querySelector('.e-d').value; if (!nn) return toast('اكتب رقم الطلب', 1); try { await saveStage(k, nn, dd); toast('اتعدّل ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); } } };
   const stT = $('#stT'); if (stT) stT.onclick = stClick;
-  const ask = $('#stAsk'); if (ask) ask.onclick = () => { const k = $('#stK').value; TK.forwardModal(c, k, F.toEn($('#stN').value).replace(/\s/g, '') || (c.stages || {})[k] && parts(k, c.stages[k])[0] || '', tctx({ code: CD.label(c), taskId: TM[k] && TM[k].id, done: () => vClient(c.no) })); };
+  TK.askInline($('#stAskBox'), c, tctx({ code: CD.label(c), done: () => vClient(c.no) }), () => { const k = $('#stK').value; return { k, n: F.toEn($('#stN').value).replace(/\s/g, '') || (c.stages || {})[k] && parts(k, c.stages[k])[0] || '', taskId: TM[k] && TM[k].id }; });
   let TM = {}; TK.clientTasks(F, db, c.no).then(M => { TM = M;
     // v17.6: مراحل اتطلبت من موظف ولسه مالهاش رقم
     const miss = Object.values(M).filter(t => !(c.stages || {})[t.stage]); if (miss.length) { let T = $('#stT'); if (!T) { const e = $('#stAdd').previousElementSibling; if (e && e.classList.contains('empty')) e.remove(); $('#stAdd').insertAdjacentHTML('beforebegin', '<table class="stg" id="stT"></table>'); T = $('#stT'); T.onclick = stClick; }
