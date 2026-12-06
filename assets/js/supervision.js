@@ -84,7 +84,7 @@ const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno yc${ccls(
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
-  <div class="row-acts"><a class="btn btn-red" href="#bookings">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost" href="#sheet">➕ إضافة عملاء (إكسل)</a><a class="btn btn-red" href="#follow">📋 متابعة الطلبات</a><a class="btn btn-ghost" href="#open">📌 المهام اللي لسه ماخلصتش</a><a class="btn btn-ghost" href="#bystage">📊 حسب المرحلة</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
+  <div class="row-acts"><a class="btn btn-red" href="#bookings">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost" href="#sheet">➕ إضافة عملاء (إكسل)</a><a class="btn btn-red" href="#follow">📋 متابعة الطلبات</a><a class="btn btn-ghost" href="#bystage">📊 حسب المرحلة</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
   <section id="repSec"><h3 class="sec-t">التقارير</h3><div class="rp-f"><div class="rp-b" id="rpF">${[['today', 'النهارده'], ['yest', 'امبارح'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل'], ['rg', '📅 من … لـ …']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === 'today' ? 'on' : ''}">${l}${k === 'rg' ? '' : ` <i data-n="${k}">0</i>`}</button>`).join('')}</div>
     <div class="st-rg" id="rpRg" hidden><label>من <input type="date" id="rpA"></label><label>لـ <input type="date" id="rpB"></label><button class="btn btn-red sm" id="rpGo">عرض</button></div></div>
   <div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div><button class="btn btn-ghost" id="rpMore" hidden style="margin:10px auto;display:block">عرض المزيد</button></section>`);
@@ -257,10 +257,10 @@ async function importExcel(file, after) {
 /* ---------- router ---------- */
 function route() {
   if (!me) return; let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { }
-  if (h.startsWith('t/')) { frame(`${back(canSup() ? '#tasks' : 'portal.html', canSup() ? 'الطلبات المحوّلة' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
+  if (h.startsWith('t/')) { frame(`${back(canSup() ? '#follow' : 'portal.html', canSup() ? 'متابعة الطلبات' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
   if (h === 'tasks' || h === 'follow') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx()); }
   if (h === 'bystage') { if (!canSup()) return; frame(`${back('#')}<div id="tkV"></div>`); $('main.shell').classList.add('xs-full'); return BS.vByStage($('#tkV'), tctx()); }
-  if (h === 'open') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vOpen($('#tkV'), tctx()); }
+  if (h === 'open') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), 'open'); }
   if (!canSup()) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">الإشراف محتاج صلاحية من المالك.</p><a class="btn btn-ghost" href="#tasks" style="margin-top:14px">📌 الطلبات المحوّلة ليا</a></div>`); return; }
   if (h === 'search') return vSearch(false);
   if (h === 'new') return vSearch(true);

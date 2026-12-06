@@ -1,8 +1,8 @@
-const CACHE = 'shamrani-basma-v47';
+const CACHE = 'shamrani-basma-v48';
 const SHELL = [
   './',
   './index.html',
-  './app.js?v=47',
+  './app.js?v=48',
   './config.js?v=38',
   './manifest.json',
   './logo-180.png',

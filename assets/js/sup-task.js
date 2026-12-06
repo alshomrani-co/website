@@ -83,12 +83,18 @@ export function mountBell(slot, ctx) {
     // 📅 طلبات إشراف جديدة من العملاء ← قسم الإشراف (والمالك)
     if (isOwner || dept === SUP) { try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new')));
       s.docs.forEach(d => { const b = d.data(); if (b.src === 'staff') return; L.push({ id: 'b' + d.id, kind: 'booking', title: `📅 طلب إشراف جديد — ${b.code || 'عميل جديد'} ${b.name || ''}`, body: `${b.stage || ''} · ${b.date || ''} ${b.slot === 'pm' ? 'مسائي' : 'صباحي'}${b.src === 'new' ? ' · 👤 عميل جديد' : ''}`, url: 'supervision.html#bookings', t: ms(b.at) || Date.now() }); }); } catch (e) { } }
+    // v17.8: الدعم والمحادثات (للي معاه صلاحية الدعم) — طلبات خدمة جديدة ورسايل العملاء
+    if (ctx.support) { try { const s = await F.getDocs(F.query(F.collection(db, 'tickets'), F.where('status', '==', 'new'), F.limit(30)));
+        s.docs.forEach(d => { const t = d.data(); if (t.seen) return; L.push({ id: 'k' + d.id, kind: 'ticket', title: `📩 طلب خدمة جديد${t.dept ? ' — ' + t.dept : ''}`, body: [t.name, t.phone].filter(Boolean).join(' · '), url: 'portal.html#support', t: ms(t.at) || Date.now() }); }); } catch (e) { }
+      try { const s = await F.getDocs(F.query(F.collection(db, 'chats'), F.orderBy('upd', 'desc'), F.limit(40)));
+        s.docs.forEach(d => { const c = d.data(); if (!(c.unread > 0)) return; const m = (c.msgs || []).filter(x => x.from === 'c').slice(-1)[0] || {}; const at = +m.at || ms(c.upd) || Date.now();
+          L.push({ id: 'h' + d.id + '@' + at, kind: 'chat', title: `💬 رسالة من ${c.name || 'عميل'}`, body: m.text || (m.file ? '📎 مرفق' : ''), url: 'portal.html#chats', t: at }); }); } catch (e) { } }
     // ⏰ تذكير: طلب ماتحدّثش من ٣ أيام أو جه ميعاد المتابعة
     try { const q = struct ? F.query(F.collection(db, 'tasks'), F.limit(300)) : F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(100));
       const s = await F.getDocs(q); const now = Date.now(), td = today();
       s.docs.forEach(d => { const t = { id: d.id, ...d.data() }; if (!OPEN(t.status)) return; if (!struct && t.to !== me.uid) return; const last = ms(t.upd) || ms(t.at); const due = t.next && t.next <= td, old = now - last > REMIND_DAYS * 864e5;
         if (due || old) L.push({ id: 'r' + t.id, kind: 'remind', title: `⏰ ${due ? 'ميعاد متابعة' : `ماتحدّثش من ${Math.floor((now - last) / 864e5)} يوم`} — ${t.stage || ''}`, body: `${t.code || ''} ${t.clientName || ''} · طلب ${t.reqNo || ''} · مع ${t.toName || ''}`, url: `supervision.html#t/${t.id}`, t: due ? Date.parse(t.next) || last : last + REMIND_DAYS * 864e5 }); }); } catch (e) { }
-    items = L.filter(x => Date.now() - x.t < 21 * 864e5).sort((a, b) => b.t - a.t).slice(0, 60);
+    const seen = new Set(); items = L.filter(x => Date.now() - x.t < 21 * 864e5).sort((a, b) => b.t - a.t).filter(x => { const k = (x.title || '') + '|' + (x.body || ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 60);
     const D = DIS.get(), fresh = items.filter(x => !x.own && !known.has(x.id) && !D[pid(x)]); items.forEach(x => known.add(x.id));
     if (!first && fresh.length && !snoozed()) beep(); first = false;
     paintBadge(); const box = document.querySelector('.nt-box'); if (box) paintBox(box); popCheck();
@@ -98,30 +104,60 @@ export function mountBell(slot, ctx) {
   const row = (x, D, pop) => { const on = !x.own && !D[pid(x)], sz = snzAt(x) > Date.now(); return `<div class="nt-it ${on ? 'new' : ''} ${x.own ? 'own' : ''}" data-id="${esc(x.id)}"><div class="nt-tx"><b>${x.own ? '<em class="nt-you">انت</em> ' : ''}${esc(x.title)}</b><span>${esc(x.body || '')}</span><small>${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}${sz ? ` · ⏰ هيرجع ${hm(snzAt(x))}` : ''}</small></div><div class="nt-ac"><button class="btn btn-red sm" data-a="open">فتح</button>${on ? `${pop ? '<button class="btn btn-ghost sm" data-a="snz1" title="فكّرني بالإشعار ده بعدين">⏰</button>' : ''}<button class="btn btn-ghost sm" data-a="dis">✓ تجاهل</button>` : ''}</div></div>`; };
   const SNZ_BAR = (one) => `<div class="nt-snz2"${one ? ' data-one="' + esc(one) + '"' : ''}><span>⏰ فكّرني بعد:</span><button class="btn btn-ghost sm" data-m="5">5 د</button><button class="btn btn-ghost sm" data-m="15">15 د</button><button class="btn btn-ghost sm" data-m="30">30 د</button><button class="btn btn-ghost sm" data-m="60">ساعة</button><button class="btn btn-ghost sm" data-m="T">لبكره 9 الصبح</button><span class="nt-cm"><input type="number" min="1" max="1440" placeholder="…" aria-label="دقايق"><button class="btn btn-ghost sm" data-m="C">دقيقة ✓</button></span></div>`;
   const untilOf = (m, box) => { if (m === 'T') { const d = new Date(Date.now() + 3 * 36e5); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(6, 0, 0, 0); return d.getTime(); } if (m === 'C') { const v = +(box.querySelector('.nt-cm input') || {}).value; return v > 0 ? Date.now() + Math.min(1440, v) * 6e4 : 0; } return Date.now() + +m * 6e4; };
-  function paintBox(box) { const D = DIS.get(), U = unread(); box.innerHTML = `<div class="nt-hd"><h4>🔔 الإشعارات${U.length ? ` <small>(${U.length} جديد)</small>` : ''}</h4><div class="nt-hb"><a class="btn btn-ghost sm" href="${esc(abs('supervision.html#open'))}">📌 المهام المفتوحة</a>${U.length ? '<button class="btn btn-ghost sm" data-a="disall">✓ تجاهل الكل</button>' : ''}</div></div>${items.length ? items.map(x => row(x, D)).join('') : '<p class="empty">مفيش إشعارات</p>'}`; }
+  function paintBox(box) { const D = DIS.get(), U = unread(); box.innerHTML = `<div class="nt-hd"><h4>🔔 الإشعارات${U.length ? ` <small>(${U.length} جديد)</small>` : ''}</h4><div class="nt-hb"><a class="btn btn-ghost sm" href="${esc(abs('supervision.html#follow'))}">📋 متابعة الطلبات</a>${U.length ? '<button class="btn btn-ghost sm" data-a="disall">✓ تجاهل الكل</button>' : ''}</div></div>${items.length ? items.map(x => row(x, D)).join('') : '<p class="empty">مفيش إشعارات</p>'}`; }
   const act = (e, box, onDone) => { const b = e.target.closest('[data-a]'); if (!b) return false; const a = b.dataset.a, it = b.closest('[data-id]'), x = it && items.find(y => y.id === it.dataset.id);
     if (a === 'open' && x) { onDone && onDone(); go(x); } else if (a === 'dis' && x) DIS.add([pid(x)]); else if (a === 'disall') DIS.add(unread().map(pid));
-    paintBadge(); if (box && document.body.contains(box)) paintBox(box); return true; };
+    paintBadge(); if (box && document.body.contains(box)) paintBox(box); try { paintDock(); } catch (x) { } return true; };
   btn.onclick = () => { const old = document.querySelector('.nt-box'); if (old) { old.remove(); return; } const box = document.createElement('div'); box.className = 'nt-box'; paintBox(box); document.body.appendChild(box);
     const off = e => { if (!box.contains(e.target) && !btn.contains(e.target)) { box.remove(); removeEventListener('pointerdown', off, true); } }; setTimeout(() => addEventListener('pointerdown', off, true), 0);
     box.onclick = e => act(e, box, () => box.remove()); };
-  // لو الإشعار ما اتفتحش خلال دقيقتين ⇒ قايمة في نص الصفحة (فتح · ⏰ فكّرني بعدين · تجاهل) — والمتأجّل بيرجع في ميعاده
+  // v17.8: التنبيه بيظهر في نص الصفحة مرة واحدة — ✕ أو «فتح» ⇒ بيصغر لزرار تحت (زي الشات) بينوّر لحد ما تفتحهم
+  const MINK = 'sh.ntMin.' + me.uid, isMin = () => { try { return Date.now() - (+localStorage.getItem(MINK) || 0) < 12 * 36e5; } catch (e) { return false; } };
+  const setMin = () => { try { localStorage.setItem(MINK, String(Date.now())); } catch (e) { } };
+  const pending = () => { const D = DIS.get(), P = POP.get(), now = Date.now(); return items.filter(x => !x.own && !D[pid(x)] && !P[pid(x)] && snzAt(x) <= now); };
+  if (!document.getElementById('ntDockCss')) { const st = document.createElement('style'); st.id = 'ntDockCss'; st.textContent = `
+.nt-pop-h{align-items:center;gap:10px}.nt-pop-h .nt-x{margin-inline-start:auto;width:38px;height:38px;border-radius:12px;border:1px solid #e4e0d8;background:#f4f2ee;font:inherit;font-size:17px;font-weight:800;cursor:pointer;color:#333;display:grid;place-items:center}
+.nt-dock{position:fixed;bottom:18px;left:18px;z-index:8990;display:flex;flex-direction:column;align-items:flex-start;gap:10px;direction:rtl;font-family:inherit;max-width:calc(100vw - 36px)}
+.nt-pill{display:flex;align-items:center;gap:9px;border:0;cursor:pointer;background:#E1262B;color:#fff;border-radius:99px;padding:11px 16px 11px 12px;font:inherit;font-weight:800;font-size:15px;animation:ntGlow 1.8s ease-in-out infinite}
+.nt-pill i{background:#fff;color:#E1262B;border-radius:99px;min-width:25px;height:25px;display:grid;place-items:center;font-style:normal;font-size:13.5px;padding:0 6px}
+@keyframes ntGlow{0%,100%{box-shadow:0 0 0 4px rgba(225,38,43,.16),0 10px 26px rgba(225,38,43,.3)}50%{box-shadow:0 0 0 9px rgba(225,38,43,.24),0 12px 30px rgba(225,38,43,.42)}}
+.nt-panel{width:min(400px,calc(100vw - 36px));max-height:min(62vh,560px);background:#fff;color:#16171A;border-radius:20px;box-shadow:0 22px 60px rgba(0,0,0,.28);padding:12px;display:flex;flex-direction:column;gap:8px;text-align:start}
+.nt-panel .nt-ph{display:flex;align-items:center;gap:8px;font-weight:800;color:#E1262B}.nt-panel .nt-ph small{background:#fee2e2;color:#b91c1c;border-radius:99px;padding:1px 8px;font-size:12.5px}
+.nt-panel .nt-ph button{margin-inline-start:auto;width:34px;height:34px;border-radius:10px;border:1px solid #e4e0d8;background:#f4f2ee;font:inherit;font-weight:800;cursor:pointer}
+.nt-panel .nt-pl{overflow:auto;display:grid;gap:6px;max-height:none}.nt-panel .nt-it{flex-direction:row}.nt-panel .nt-it.done{opacity:.6;background:#fafafa;border-color:#eee}
+.nt-panel .nt-pf{display:flex;gap:8px}.nt-panel .nt-pf>*{flex:1;text-align:center;justify-content:center}
+@media (max-width:560px){.nt-panel .nt-it{flex-direction:column;align-items:stretch}}
+html[data-theme=dark] .nt-panel{background:#1d1e22;color:#eee}`; document.head.appendChild(st); }
+  let dock = null, panelOpen = false;
+  function paintDock() {
+    const L = pending(); if (!L.length && !panelOpen) { if (dock) { dock.remove(); dock = null; } return; }
+    if (!dock) { dock = document.createElement('div'); dock.className = 'nt-dock'; document.body.appendChild(dock);
+      dock.onclick = e => { const m = e.target.closest('[data-d]'); if (m) { const a = m.dataset.d; if (a === 'pill') panelOpen = !panelOpen; else if (a === 'min') panelOpen = false; else if (a === 'disall') { DIS.add(pending().map(pid)); panelOpen = false; } paintDock(); paintBadge(); return; }
+        const b = e.target.closest('[data-a]'); if (!b) return; const it = b.closest('[data-id]'), x = it && items.find(y => y.id === it.dataset.id); if (!x) return;
+        if (b.dataset.a === 'open') { panelOpen = false; paintDock(); go(x); } else if (b.dataset.a === 'dis') { DIS.add([pid(x)]); paintDock(); paintBadge(); } }; }
+    const D = DIS.get(), P = POP.get(), shown = items.filter(x => !x.own && !D[pid(x)]).slice(0, 25);
+    dock.innerHTML = `${panelOpen ? `<div class="nt-panel"><div class="nt-ph">🔔 تنبيهات <small>${L.length}</small><button type="button" data-d="min" title="صغّرها">–</button></div><div class="nt-pl">${shown.length ? shown.map(x => { const opened = !!P[pid(x)]; return `<div class="nt-it ${opened ? 'done' : 'new'}" data-id="${esc(x.id)}"><div class="nt-tx"><b>${esc(x.title)}</b><span>${esc(x.body || '')}</span><small>${new Date(x.t).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}${opened ? ' · ✓ اتفتح' : ''}</small></div><div class="nt-ac"><button class="btn btn-red sm" data-a="open">فتح</button>${opened ? '' : '<button class="btn btn-ghost sm" data-a="dis">✓ تجاهل</button>'}</div></div>`; }).join('') : '<p class="empty">مفيش تنبيهات</p>'}</div><div class="nt-pf"><a class="btn btn-ghost sm" href="${esc(abs('supervision.html#follow'))}">📋 متابعة الطلبات</a>${L.length ? '<button class="btn btn-ghost sm" data-d="disall">✓ تجاهل الكل</button>' : ''}</div></div>` : ''}${L.length ? `<button class="nt-pill" type="button" data-d="pill">🔔 تنبيهات <i>${L.length > 99 ? '99+' : L.length}</i></button>` : ''}`;
+  }
+  addEventListener('hashchange', () => { if (panelOpen) { panelOpen = false; paintDock(); } });
   function popCheck() {
+    if (isMin()) { if (!document.querySelector('.nt-pop')) paintDock(); return; }
     if (document.querySelector('.nt-pop') || document.hidden) return; const D = DIS.get(), P = POP.get(), now = Date.now();
     const due = items.filter(x => !x.own && !D[pid(x)] && !P[pid(x)] && now - x.t >= 120e3 && snzAt(x) <= now); if (!due.length) return;
     const box = document.createElement('div'); box.className = 'nt-pop';
     const live = () => { const D2 = DIS.get(), P2 = POP.get(), n2 = Date.now(); return due.filter(x => !D2[pid(x)] && !P2[pid(x)] && snzAt(x) <= n2); };
-    const paint = (one) => { const L2 = live(); if (!L2.length) { box.remove(); paintBadge(); return; } const D2 = DIS.get();
-      box.innerHTML = `<div class="nt-pop-c" role="alertdialog" aria-live="assertive"><div class="nt-pop-h">🔔 تنبيهات <small>${L2.length}</small></div><div class="nt-pl">${L2.map(x => row(x, D2, true) + (one === x.id ? SNZ_BAR(x.id) : '')).join('')}</div>
-        ${one ? '' : SNZ_BAR('')}<div class="nt-pop-a"><a class="btn btn-ghost" href="${esc(abs('supervision.html#open'))}" data-a="tasks">📌 المهام اللي لسه ماخلصتش</a><button class="btn btn-ghost" data-a="disall2">✓ تجاهل الكل</button></div></div>`; };
+    const minimize = () => { setMin(); box.remove(); paintBadge(); paintDock(); };
+    const paint = (one) => { const L2 = live(); if (!L2.length) { box.remove(); paintBadge(); paintDock(); return; } const D2 = DIS.get();
+      box.innerHTML = `<div class="nt-pop-c" role="alertdialog" aria-live="assertive"><div class="nt-pop-h">🔔 تنبيهات <small>${L2.length}</small><button type="button" class="nt-x" data-a="min" title="صغّرها تحت" aria-label="صغّرها">✕</button></div><div class="nt-pl">${L2.map(x => row(x, D2, true) + (one === x.id ? SNZ_BAR(x.id) : '')).join('')}</div>
+        ${one ? '' : SNZ_BAR('')}<div class="nt-pop-a"><a class="btn btn-ghost" href="${esc(abs('supervision.html#follow'))}" data-a="tasks">📋 متابعة الطلبات</a><button class="btn btn-ghost" data-a="disall2">✓ تجاهل الكل</button></div></div>`; };
     paint(); document.body.appendChild(box); beep();
-    box.onclick = e => { if (e.target === box) { box.remove(); return; } const m = e.target.closest('[data-m]'); if (m) { const bar = m.closest('.nt-snz2'), t = untilOf(m.dataset.m, bar); if (!t) { const i = bar.querySelector('input'); if (i) i.focus(); return; }
+    box.onclick = e => { if (e.target === box) { minimize(); return; } const m = e.target.closest('[data-m]'); if (m) { const bar = m.closest('.nt-snz2'), t = untilOf(m.dataset.m, bar); if (!t) { const i = bar.querySelector('input'); if (i) i.focus(); return; }
         const one = bar.dataset.one, L2 = live(); snooze(one ? L2.filter(x => x.id === one) : L2, t); paint(); paintBadge(); return; }
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, it = b.closest('[data-id]');
-      if (a === 'tasks') { box.remove(); return; }
-      if (a === 'disall2') { DIS.add(live().map(pid)); box.remove(); paintBadge(); return; }
+      if (a === 'min') return minimize();
+      if (a === 'tasks') { setMin(); box.remove(); return; }
+      if (a === 'disall2') { DIS.add(live().map(pid)); box.remove(); paintBadge(); paintDock(); return; }
       if (a === 'snz1' && it) return paint(it.dataset.id);
-      if (a === 'open') { act(e, null, () => box.remove()); return; }
+      if (a === 'open') { setMin(); act(e, null, () => box.remove()); paintDock(); return; }
       act(e); paint(); };
   }
   load(); const iv = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(iv); load(); }, 30e3);
@@ -215,18 +251,37 @@ export async function forwardModal(c, stage, reqNo, ctx) {
 }
 // v17.7: «اطلب من موظف» — قايمة موظفين الإنشائي/الإشراف + «الكل» + واتساب اختياري
 const fwMsg = (to, stage, reqNo, code, cname, note, url, from) => `السلام عليكم ${to ? eng(to.name) : ''}\n\nتم تحويل طلب لك:\nالمرحلة: *${stage}*${reqNo ? `\nرقم الطلب: *${reqNo}*` : ''}\nالعميل: *${code} ${cname}*${note ? '\nالمطلوب: ' + note : ''}\n\nتابع وحدّث الحالة من هنا:\n${url}\n\nمحوّل من: ${from ? eng(from.name) : ''}${from && from.phone ? ' (' + from.phone + ')' : ''}`;
+// v17.8: قايمة موظفين مخصوصة (بحث + سكرول بالماوس) بدل قايمة المتصفح اللي بتتلخبط مع تكبير الصفحة
+function ddPick(host, { groups, ph, all, onPick }) {
+  host.classList.add('dd'); let cur = null, open = false;
+  const lab = p => p === '*' ? '👥 الكل (الإنشائي والإشراف)' : p ? eng(p.name) : ph;
+  host.innerHTML = `<button type="button" class="dd-b in"><span></span><i>▾</i></button><div class="dd-p" hidden><input class="in dd-q" placeholder="🔍 ابحث بالاسم أو القسم أو الرقم" autocomplete="off"><div class="dd-l"></div></div>`;
+  const B = host.querySelector('.dd-b'), P = host.querySelector('.dd-p'), Q = host.querySelector('.dd-q'), L = host.querySelector('.dd-l');
+  const setB = () => { B.querySelector('span').textContent = lab(cur); B.classList.toggle('ph', !cur); };
+  const row = p => `<button type="button" class="dd-i${cur === p ? ' on' : ''}" data-id="${esc(p.id)}"><b>${esc(eng(p.name))}</b><small class="${p.phone ? '' : 'np'}">${p.phone ? esc(p.phone) : '📵 من غير رقم — الواتساب مش هيوصله'}</small></button>`;
+  const paint = () => { const q = norm(Q.value); const ok = p => !q || q.split(' ').every(w => norm(`${p.name} ${p.dept || ''} ${p.phone || ''}`).includes(w));
+    const G = groups.map(([d, Ls]) => [d, Ls.filter(ok)]).filter(x => x[1].length);
+    L.innerHTML = (all && !q ? `<button type="button" class="dd-i dd-all${cur === '*' ? ' on' : ''}" data-id="*"><b>👥 الكل (الإنشائي والإشراف)</b><small>الإشعار يوصل للقسمين، وأول واحد يحدّثه ياخده</small></button>` : '') + (G.length ? G.map(([d, Ls]) => `<div class="dd-g">${esc(d)}</div>${Ls.map(row).join('')}`).join('') : '<p class="dd-e">مفيش موظف بالاسم ده</p>'); };
+  const show = v => { open = v; P.hidden = !v; host.classList.toggle('on', v); if (v) { Q.value = ''; paint(); setTimeout(() => Q.focus(), 30); const on = L.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); } };
+  B.onclick = () => show(!open); Q.oninput = paint;
+  Q.onkeydown = e => { if (e.key === 'Escape') show(false); if (e.key === 'Enter') { e.preventDefault(); const f = L.querySelector('.dd-i'); if (f) f.click(); } };
+  L.onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; const id = b.dataset.id; cur = id === '*' ? '*' : groups.flatMap(g => g[1]).find(p => p.id === id) || null; setB(); show(false); onPick && onPick(cur); };
+  document.addEventListener('pointerdown', e => { if (open && !host.contains(e.target)) show(false); }, true);
+  setB(); return { get: () => cur, focus: () => show(true) };
+}
 export async function askInline(host, c, ctx, get) {
   const { F, db, me, toast } = ctx; if (!host) return; const P = (await loadPeople(F, db)).filter(p => p.id !== me.uid);
   let G = DEPTS_NOTE.map(d => [d, P.filter(p => p.dept === d)]).filter(x => x[1].length); if (!G.length) G = [['الموظفين', P]];
-  const opts = G.map(([d, L]) => `<optgroup label="${esc(d)}">${L.map(p => `<option value="${esc(p.id)}">${esc(eng(p.name))}${p.phone ? '' : ' (من غير رقم)'}</option>`).join('')}</optgroup>`).join('');
-  host.innerHTML = `<select class="in" id="akTo" title="الطلب يظهر لمين"><option value="">👤 اختار الموظف…</option><option value="*">👥 الكل (الإنشائي والإشراف)</option>${opts}</select><label class="ak-wa" title="بعد ما الطلب يتبعت تتفتح رسالة واتساب"><input type="checkbox" id="akWa"> 📲 واتساب كمان</label><select class="in" id="akWaTo" hidden><option value="">📲 الواتساب لمين؟</option>${opts}</select><button type="button" class="btn btn-ghost sm" id="akGo">↪️ اطلب من موظف</button>`;
-  const $a = q => host.querySelector(q), byId = id => P.find(p => p.id === id);
-  const sync = () => { $a('#akWaTo').hidden = !($a('#akWa').checked && $a('#akTo').value === '*'); };
-  $a('#akTo').onchange = sync; $a('#akWa').onchange = sync;
+  host.innerHTML = `<div id="akTo"></div><label class="ak-wa" title="بعد ما الطلب يتبعت تتفتح رسالة واتساب"><input type="checkbox" id="akWa"> 📲 واتساب كمان</label><div id="akWaTo" hidden></div><button type="button" class="btn btn-ghost sm" id="akGo">↪️ اطلب من موظف</button>`;
+  const $a = q => host.querySelector(q);
+  const sync = () => { $a('#akWaTo').hidden = !($a('#akWa').checked && TO.get() === '*'); };
+  const TO = ddPick($a('#akTo'), { groups: G, ph: '👤 اختار الموظف…', all: true, onPick: sync });
+  const WT = ddPick($a('#akWaTo'), { groups: G, ph: '📲 الواتساب لمين؟' });
+  $a('#akWa').onchange = sync;
   $a('#akGo').onclick = async () => {
-    const v = $a('#akTo').value; if (!v) { $a('#akTo').focus(); return toast('اختار الموظف أو «الكل»', 1); }
-    const all = v === '*', to = all ? null : byId(v), wa = $a('#akWa').checked, waTo = all ? byId($a('#akWaTo').value) : to;
-    if (wa && all && !waTo) { $a('#akWaTo').focus(); return toast('اختار الموظف اللي هتبعتله على الواتساب', 1); }
+    const v = TO.get(); if (!v) { TO.focus(); return toast('اختار الموظف أو «الكل»', 1); }
+    const all = v === '*', to = all ? null : v, wa = $a('#akWa').checked, waTo = all ? WT.get() : to;
+    if (wa && all && !waTo) { WT.focus(); return toast('اختار الموظف اللي هتبعتله على الواتساب', 1); }
     const { k: stage, n: reqNo, taskId } = get(); const code = ctx.code || '', from = meP(ctx); const b = $a('#akGo'); b.disabled = true; const w = wa ? window.open('', WA_WIN) : null;
     try {
       const id = taskId || await trackReq(ctx, c, stage, reqNo, '', 'open'); const ref = F.doc(db, 'tasks', id); const s = await F.getDoc(ref), ex = s.exists() ? s.data() : {};
@@ -322,17 +377,18 @@ const card = (t, extra = '') => { const s = STL(t), l = lastLog(t); return `<div
   <span class="fl-s">${s[0]} ${s[1]}${t.toName ? ' · مع ' + esc(t.toName) : ''} · ${ago(t)}${late(t) ? ' · <em>⏰ متأخر</em>' : ''}</span>${l.note ? `<span class="fl-l">«${esc(String(l.note).slice(0, 90))}» — ${esc(l.byName || '')}</span>` : ''}</a>${extra}</div>`; };
 export async function vFollow(host, ctx, tab = 'mine') {
   const { F, db, me, toast } = ctx;
-  host.innerHTML = `<div class="hello"><div><h1>📋 متابعة الطلبات</h1><p>اللي رفعته أو حوّلته، وردود الموظفين، واللي خلص وجاهز يتبعت للعميل.</p></div><a class="btn btn-ghost" href="#open">📌 المهام اللي لسه ماخلصتش</a></div>
+  host.innerHTML = `<div class="hello"><div><h1>📋 متابعة الطلبات</h1><p>${canWork(ctx) ? 'كل الطلبات في مكان واحد: اللي بعته، وردود الموظفين، وكل المفتوح، واللي خلص وجاهز يتبعت للعميل.' : 'الطلبات اللي معاك أو مع قسمك.'}</p></div></div>
     <div class="fl-q"><input class="in" id="flQ" placeholder="🔍 بحث (عميل، رقم طلب، مرحلة، موظف)"></div>
-    <div class="fl-tabs" id="flT"><button data-t="mine">📤 اللي عملته <i></i></button><button data-t="rep">📥 ردود الموظفين <i></i></button><button data-t="done">✅ مكتملة — ابعتها للعميل <i></i></button></div>
+    <div class="fl-tabs" id="flT"><button data-t="mine">📤 اللي عملته <i></i></button><button data-t="rep">📥 ردود الموظفين <i></i></button><button data-t="open">📌 كل المفتوح <i></i></button><button data-t="done">✅ مكتملة — ابعتها للعميل <i></i></button></div>
     <div class="fl-board" id="flB"><p class="empty">جارٍ التحميل…</p></div>`;
   let L = []; try { L = await loadTasks(ctx); } catch (e) { host.querySelector('#flB').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
   const isRep = t => { if ((t.from === me.uid || ctx.isOwner) && needConfirm(t)) return true; const l = lastLog(t); return (t.from === me.uid || ctx.isOwner) && l.by && l.by !== me.uid && (l.at || 0) > (ms(t.ackAt) || +t.ackAt || 0); };
   const COLS = { mine: { t: '📤 اللي عملته', f: t => t.from === me.uid && OPEN(t.status), x: () => '' },
     rep: { t: '📥 ردود الموظفين', f: isRep, x: t => needConfirm(t) && ctx.canSup ? '<div class="fl-a"><button class="btn btn-ok sm" data-a="ok">✅ تأكيد واعتماد</button><button class="btn btn-ghost sm" data-a="back">🔁 رجّعه</button><a class="btn btn-ghost sm" data-a="rep">💬 رد</a></div>' : '<div class="fl-a"><a class="btn btn-ghost sm" data-a="rep">💬 رد</a><button class="btn btn-ghost sm" data-a="fw">↪️ تحويل تاني</button><button class="btn btn-ghost sm" data-a="ack">✓ تمام</button></div>' },
+    open: { t: '📌 كل المفتوح', f: t => OPEN(t.status) || (needConfirm(t) && ctx.canSup), sort: (a, b) => (ms(a.upd) || ms(a.at)) - (ms(b.upd) || ms(b.at)), x: t => needConfirm(t) && ctx.canSup ? '<div class="fl-a"><button class="btn btn-ok sm" data-a="ok">✅ تأكيد واعتماد</button><button class="btn btn-ghost sm" data-a="back">🔁 رجّعه</button></div>' : '' },
     done: { t: '✅ مكتملة — ابعتها للعميل', f: t => t.status === 'done' && t.confirmed && !t.doneHidden && (t.from === me.uid || ctx.canSup), x: t => `<div class="fl-a">${t.sentAt ? `<span class="chip ok">✓ اتبعت للعميل ${new Date(ms(t.sentAt) || +t.sentAt).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long' })}</span>` : ''}<button class="btn btn-ok sm" data-a="send">📤 ${t.sentAt ? 'ابعت تاني' : 'ابعت للعميل'}</button><button class="btn btn-ghost sm" data-a="hide">🗂 إزالة من القايمة</button></div>` } };
   const paint = () => { const q = norm(host.querySelector('#flQ').value); const ok = t => !q || q.split(' ').every(w => norm(`${t.code} ${t.clientName} ${t.stage} ${t.reqNo} ${t.toName} ${t.fromName}`).includes(w));
-    host.querySelector('#flB').innerHTML = Object.entries(COLS).map(([k, c]) => { const R = L.filter(c.f).filter(ok); host.querySelector(`#flT [data-t="${k}"] i`).textContent = R.length; return `<section class="fl-col ${k === tab ? 'on' : ''}" data-col="${k}"><h3>${c.t} <i>${R.length}</i></h3>${R.length ? R.map(t => card(t, c.x(t))).join('') : '<p class="empty">مفيش</p>'}</section>`; }).join('');
+    host.querySelector('#flB').innerHTML = Object.entries(COLS).map(([k, c]) => { const R = L.filter(c.f).filter(ok); if (c.sort) R.sort(c.sort); host.querySelector(`#flT [data-t="${k}"] i`).textContent = R.length; return `<section class="fl-col ${k === tab ? 'on' : ''}" data-col="${k}"><h3>${c.t} <i>${R.length}</i></h3>${R.length ? R.map(t => card(t, c.x(t))).join('') : '<p class="empty">مفيش</p>'}</section>`; }).join('');
     host.querySelectorAll('#flT button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); };
   host.querySelector('#flT').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; paint(); } };
   host.querySelector('#flQ').oninput = paint;

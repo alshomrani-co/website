@@ -813,3 +813,34 @@ html[data-theme=dark] .nt-it.new{background:#3a1f20;border-color:#6b2a2c}
 textarea.sc-msg{font-family:inherit;line-height:1.75;font-size:14px;min-height:240px;resize:vertical;white-space:pre-wrap}
 .st-ask select.in{height:auto;padding:10px 12px;border:1px solid #e4e0d8;border-radius:12px;background:#f4f2ee;font:inherit;font-size:15px;color:inherit}
 .st-ask .btn{flex:0 0 auto}
+/* v17.8: متابعة الطلبات = صفحة واحدة بالتابات (كمبيوتر وموبايل) */
+.fl-tabs{display:flex;flex-wrap:wrap;overflow:visible}.fl-tabs button{font-size:14px;padding:10px 16px;cursor:pointer}
+.fl-tabs button i{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;background:var(--paper,#f3f1ec);color:var(--ink,#16171A);margin-inline-start:4px;padding:0 6px;opacity:1}
+.fl-tabs button.on i{background:#fff;color:var(--ink,#16171A)}
+.fl-board{grid-template-columns:1fr}.fl-col{display:none}.fl-col h3{display:none}
+.fl-col.on{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;align-items:start;animation:ntIn .2s ease}
+.fl-col.on .fl-c{margin:0}.fl-col.on>.empty{grid-column:1/-1}
+/* v17.8: قايمة الموظفين المخصوصة */
+.st-ask .dd{position:relative;flex:1 1 230px;min-width:0}
+.dd-b{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #e4e0d8;border-radius:12px;background:#f4f2ee;font:inherit;font-size:15px;color:inherit;cursor:pointer;text-align:start}
+.dd-b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd-b.ph span{color:var(--mut)}.dd-b i{font-style:normal;color:var(--mut);transition:transform .2s}.dd.on .dd-b i{transform:rotate(180deg)}.dd.on .dd-b{border-color:var(--red,#E1262B)}
+.dd-p{position:absolute;top:calc(100% + 6px);inset-inline:0;min-width:260px;z-index:60;background:var(--card,#fff);border:1px solid var(--line,#e4e0d8);border-radius:14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.28);padding:8px;display:grid;gap:6px}
+.dd-p .dd-q{width:100%;padding:9px 12px;font-size:14px}
+.dd-l{max-height:300px;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:2px}
+.dd-g{font-weight:800;font-size:12.5px;color:var(--red,#E1262B);padding:8px 8px 2px;position:sticky;top:0;background:var(--card,#fff)}
+.dd-i{display:grid;gap:1px;text-align:start;border:0;background:none;border-radius:10px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer}
+.dd-i:hover,.dd-i:focus-visible{background:var(--paper,#f4f2ee);outline:none}.dd-i.on{background:#fdecec}
+.dd-i b{font-size:14px}.dd-i small{font-size:12px;color:var(--mut)}.dd-i small.np{color:#b45309}.dd-all{border:1px dashed var(--line,#e4e0d8)}
+.dd-e{padding:10px;color:var(--mut);font-size:13px;margin:0}
+/* v17.8: كارت الدعم والمحادثات لما يكون فيه جديد + التنبيه اللي تحت */
+.tile.t-new{border-color:#f3a3a3;animation:tPulse 1.8s ease-in-out infinite}
+@keyframes tPulse{0%,100%{box-shadow:0 0 0 3px rgba(225,38,43,.10),0 10px 30px rgba(225,38,43,.10)}50%{box-shadow:0 0 0 7px rgba(225,38,43,.18),0 12px 34px rgba(225,38,43,.22)}}
+.tile.t-new .badge{min-width:30px;height:30px;font-size:15px;border-radius:99px;box-shadow:0 4px 12px rgba(225,38,43,.4);z-index:2}
+.tile .nline{display:flex;gap:6px;flex-wrap:wrap;position:relative;z-index:1}.tile .nline span{font-size:12.5px;font-weight:700;background:#fee2e2;color:#b91c1c;border-radius:99px;padding:3px 10px}
+#supToasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9500;display:grid;gap:8px;width:min(440px,calc(100vw - 24px))}
+.sup-toast{display:flex;align-items:center;gap:12px;background:#16171A;color:#fff;border-radius:16px;padding:11px 12px;box-shadow:0 14px 40px rgba(0,0,0,.32);animation:ntIn .25s ease;transition:opacity .25s,transform .25s;direction:rtl}
+.sup-toast.out{opacity:0;transform:translateY(10px)}.sup-toast .st-ic{font-size:24px}.sup-toast .st-tx{flex:1;min-width:0;display:grid}
+.sup-toast .st-tx small{color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sup-toast .st-go{border:0;background:#E1262B;color:#fff;border-radius:10px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
+.sup-toast .st-x{border:0;background:none;color:#aaa;font-size:17px;cursor:pointer;padding:4px}
+.fl-q .in{width:100%;max-width:520px;padding:11px 14px;border:1px solid var(--line,#e4e0d8);border-radius:12px;background:var(--card,#fff);font:inherit;font-size:15px;color:inherit}

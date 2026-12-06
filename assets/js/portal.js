@@ -107,12 +107,31 @@ let counts = { tickets: 0, chats: 0, reviews: 0 };
 function viewHome() {
   if (!can('report') && can('reports') && !mods().includes('report')) { /* يشوف تقارير الكل */ }
   const h = new Date().getHours(), gr = h < 12 ? 'صباح الخير' : 'مساء الخير';
-  const tiles = mods().map((k, i) => { const m = MODULES[k]; if (!m || m.tile === false || (k === 'report' && false)) return ''; const b = k === 'support' && (counts.tickets + counts.chats) ? `<span class="badge">${counts.tickets + counts.chats}</span>` : ''; return `<a class="tile t-${esc(m.ic)}" style="animation-delay:${i * 60}ms;--ti:${i}" href="${m.href}" data-k="${k}">${b}<span class="ic">${IC[m.ic]}</span><h3>${esc(m.t)}</h3><p>${esc(m.d)}</p></a>`; }).join('');
-  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div><div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#tasks">📌 الطلبات المحوّلة</a><a class="btn btn-ghost" href="#perms">🔐 الصلاحيات</a><a class="btn btn-ghost" href="index.html">${IC.globe} الموقع</a></div></div>
+  const tiles = mods().map((k, i) => { const m = MODULES[k]; if (!m || m.tile === false || (k === 'report' && false)) return ''; const b = ''; return `<a class="tile t-${esc(m.ic)}" style="animation-delay:${i * 60}ms;--ti:${i}" href="${m.href}" data-k="${k}">${b}<span class="ic">${IC[m.ic]}</span><h3>${esc(m.t)}</h3><p>${esc(m.d)}</p></a>`; }).join('');
+  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div><div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#follow">📋 متابعة الطلبات</a><a class="btn btn-ghost" href="#perms">🔐 الصلاحيات</a><a class="btn btn-ghost" href="index.html">${IC.globe} الموقع</a></div></div>
     <div class="tiles">${tiles || '<p class="empty">لسه مفيش أقسام متحددة لحسابك — كلّم الإدارة.</p>'}</div></main>`;
   $('#lo').onclick = logout;
   $$('.tile[data-k=support],.tile[data-k=reports]').forEach(t => t.onclick = e => { e.preventDefault(); location.hash = t.dataset.k; });
+  paintSupTile();
 }
+// v17.8: كارت «الدعم والمحادثات» بينوّر ويبيّن العدد لو فيه طلب أو رسالة جديدة
+function paintSupTile() {
+  const b = $('.tile[data-k=support]'); if (!b) return; const nt = counts.tickets || 0, nc = counts.chats || 0, nr = isOwner ? counts.reviews || 0 : 0, n = nt + nc + nr;
+  b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
+  let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); }
+  ln.innerHTML = [nt ? `<span>📩 ${nt} طلب جديد</span>` : '', nc ? `<span>💬 ${nc} محادثة</span>` : '', nr ? `<span>⭐ ${nr} رأي</span>` : ''].join('');
+}
+// تنبيه صغير تحت الشاشة (بصوت) + زرار «فتح»
+function supToast(ic, title, body, open) {
+  let w = $('#supToasts'); if (!w) { w = document.createElement('div'); w.id = 'supToasts'; document.body.appendChild(w); }
+  const t = document.createElement('div'); t.className = 'sup-toast'; t.innerHTML = `<span class="st-ic">${ic}</span><div class="st-tx"><b>${esc(title)}</b>${body ? `<small>${esc(String(body).slice(0, 90))}</small>` : ''}</div><button type="button" class="st-go">فتح</button><button type="button" class="st-x" aria-label="إغلاق">✕</button>`;
+  w.appendChild(t); while (w.children.length > 3) w.firstChild.remove(); beep();
+  const bye = () => { t.classList.add('out'); setTimeout(() => t.remove(), 250); }; const tm = setTimeout(bye, 15000);
+  t.querySelector('.st-x').onclick = () => { clearTimeout(tm); bye(); }; t.querySelector('.st-go').onclick = () => { clearTimeout(tm); bye(); open(); };
+}
+const lastC = c => Math.max(0, ...(c.msgs || []).filter(m => m.from === 'c').map(m => +m.at || 0));
+const msgTxt = m => m ? (m.text || (m.file ? (/^audio/.test(m.file.type || '') || m.file.name === 'voice' ? '🎤 رسالة صوتية' : /^image/.test(m.file.type || '') ? '📷 صورة' : '📎 ملف') : '')) : '';
+let seenC = null, seenT = null;
 
 /* support inbox */
 const STS = { new: ['جديد', 'red'], open: ['قيد المتابعة', 'warn'], wait: ['بانتظار العميل', ''], done: ['تم الحل', 'ok'] };
@@ -199,7 +218,7 @@ function beep() { if (localStorage.getItem('sh.pmute') === '1') return; try { co
 function notify(what) {
   const n = tickets.filter(t => !t.seen && t.status === 'new').length + counts.chats;
   if (lastN >= 0 && n > lastN) {
-    beep(); try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) { }
+    try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) { }
     if ('Notification' in window && Notification.permission === 'granted' && document.hidden) { try { new Notification('شركة سعد الشمراني', { body: what, icon: 'assets/img/icon-192.png', tag: 'sh-support' }); } catch (e) { } }
   }
   lastN = n; clearInterval(blink);
@@ -371,19 +390,23 @@ function startLive() {
     if (openChat) { const oc = chats.find(x => x.id === openChat); const n = oc ? (oc.msgs || []).filter(m => m.from === 'c').length : 0; if (window._ocN != null && window._ocKey === openChat && n > window._ocN) snd('recv'); window._ocN = n; window._ocKey = openChat; }
     if (location.hash === '#chats') paintChats(); else if (openChat) renderChatSheet();
     notify('رسالة جديدة في المحادثات المباشرة');
-    PERM.badge(counts.tickets + counts.chats); const b = $('.tile[data-k=support]'); if (b) { let bd = b.querySelector('.badge'); const n = counts.tickets + counts.chats; if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n; } else if (bd) bd.remove(); }
+    PERM.badge(counts.tickets + counts.chats); paintSupTile();
+    const fresh = seenC ? chats.filter(c => lastC(c) > (seenC[c.id] || 0) && c.id !== openChat) : []; seenC = {}; chats.forEach(c => seenC[c.id] = lastC(c));
+    fresh.slice(0, 3).forEach(c => { const m = (c.msgs || []).filter(x => x.from === 'c').slice(-1)[0]; supToast('💬', `رسالة جديدة من ${c.name || 'عميل'}`, msgTxt(m), () => { location.hash = '#chats'; setTimeout(() => openChatSheet(c.id), 250); }); });
   }, () => { }));
   if (isOwner) unsubs.push(F.onSnapshot(F.query(F.collection(db, 'reviews'), F.orderBy('at', 'desc'), F.limit(300)), s => {
     const before = counts.reviews; reviews = s.docs.map(d => ({ id: d.id, ...d.data() })); counts.reviews = reviews.filter(r => (r.status || 'pending') === 'pending').length;
     if (before !== undefined && counts.reviews > before && lastN >= 0) { beep(); if ('Notification' in window && Notification.permission === 'granted' && document.hidden) { try { new Notification('رأي عميل جديد', { body: 'مستني موافقتك قبل النشر', icon: 'assets/img/icon-192.png', tag: 'sh-review' }); } catch (e) { } } }
     if (location.hash === '#reviews') paintReviews();
     const tb = document.querySelector('.seg a[href="#reviews"]'); if (tb) { let c = tb.querySelector('.chip'); if (counts.reviews) { if (!c) { c = document.createElement('span'); c.className = 'chip red'; tb.appendChild(c); } c.textContent = counts.reviews; } else if (c) c.remove(); }
-    const b = $('.tile[data-k=support]'); if (b && counts.reviews) { let bd = b.querySelector('.badge'); if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = counts.tickets + counts.chats + counts.reviews; }
+    paintSupTile();
   }, () => { }));
   if (can('support')) unsubs.push(F.onSnapshot(F.query(F.collection(db, 'tickets'), F.orderBy('at', 'desc'), F.limit(300)), s => {
     tickets = s.docs.map(d => ({ id: d.id, ...d.data() })); counts.tickets = tickets.filter(t => t.status === 'new' && !t.seen).length; if (location.hash === '#support' || location.hash === '#chats' || location.hash === '#botlogs') { const tb = document.querySelector('.seg a[href="#support"] .chip'); if (tb) { if (counts.tickets) tb.textContent = counts.tickets; else tb.remove(); } }
     notify('طلب خدمة جديد من الموقع');
-    if (location.hash === '#support') paintTickets(); else if (!location.hash || location.hash === '#') { const b = $('.tile[data-k=support]'); if (b) { let bd = b.querySelector('.badge'); if (counts.tickets) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = counts.tickets; } else if (bd) bd.remove(); } }
+    if (location.hash === '#support') paintTickets(); paintSupTile();
+    const freshT = seenT ? tickets.filter(t => t.status === 'new' && !t.seen && !seenT.has(t.id)) : []; seenT = new Set(tickets.map(t => t.id));
+    freshT.slice(0, 3).forEach(t => supToast('📩', `طلب خدمة جديد${t.dept ? ' — ' + t.dept : ''}`, [t.name, t.phone].filter(Boolean).join(' · '), () => { location.hash = '#support'; }));
   }, () => { }));
 }
 
@@ -396,4 +419,4 @@ function softResize(im, max) {
 function shrinkTo(f) { return new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const c = softResize(im, 1280); URL.revokeObjectURL(u); let o = c.toDataURL('image/webp', .86); if (!o.startsWith('data:image/webp')) o = c.toDataURL('image/jpeg', .86); if (o.length > 900000) o = c.toDataURL('image/jpeg', .6); res(o); }; im.onerror = rej; im.src = u; }); }
 
 // v17: جرس الإشعارات في البوابة (طلب محوّل · عميل جديد · تذكير)
-new MutationObserver(() => { const sl = document.getElementById('bellS'); if (sl && !sl.firstChild && me && (isOwner || emp)) TK.mountBell(sl, { F, db: F.db, me, emp, isOwner }); }).observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
+new MutationObserver(() => { const sl = document.getElementById('bellS'); if (sl && !sl.firstChild && me && (isOwner || emp)) TK.mountBell(sl, { F, db: F.db, me, emp, isOwner, support: can('support') }); }).observe(document.getElementById('root') || document.body, { childList: true, subtree: true });

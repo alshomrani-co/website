@@ -265,16 +265,19 @@ jobs:
         run: |
           cd app/android
           chmod +x gradlew
-          ./gradlew bundleRelease --no-daemon
-          if [ "$KS_REAL" = "1" ]; then N=shamrani-play.aab; else N=TEST-ONLY-not-for-play.aab; fi
+          ./gradlew bundleRelease assembleRelease --no-daemon
+          if [ "$KS_REAL" = "1" ]; then N=shamrani-play.aab; A=shamrani-play-test.apk; else N=TEST-ONLY-not-for-play.aab; A=TEST-ONLY-shamrani-play-test.apk; fi
           cp app/build/outputs/bundle/release/app-release.aab ../../$N
-          echo "AAB=$N" >> $GITHUB_ENV
-          ls -la ../../*.aab
+          cp app/build/outputs/apk/release/app-release.apk ../../$A
+          echo "AAB=$N" >> $GITHUB_ENV; echo "APK=$A" >> $GITHUB_ENV
+          ls -la ../../*.aab ../../*.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: shamrani-play-aab
-          path: ${{ env.AAB }}
+          name: shamrani-play
+          path: |
+            ${{ env.AAB }}
+            ${{ env.APK }}
 
       - name: Publish to Releases
         uses: softprops/action-gh-release@v2
@@ -283,8 +286,24 @@ jobs:
           name: Google Play ${{ github.run_number }}
           make_latest: false
           prerelease: true
-          files: ${{ env.AAB }}
+          files: |
+            ${{ env.AAB }}
+            ${{ env.APK }}
           body: |
             ملف جوجل بلاي (AAB) — versionCode ${{ github.run_number }}0 · Android 16 (API 36).
             ارفعه من Play Console ← Testing ← Closed testing ← Create new release.
+            shamrani-play-test.apk = نفس النسخة بالظبط للتجربة على موبايلك (امسح نسخة الـ APK القديمة الأول).
             لو اسم الملف TEST-ONLY يبقى السر PLAY_KEY_PASS لسه ما اتضافش، وماينفعش يترفع.
+
+      - name: Fixed test link (always the latest test APK)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: play-test
+          name: Google Play — نسخة التجربة (آخر بناء)
+          make_latest: false
+          prerelease: true
+          files: ${{ env.APK }}
+          body: |
+            آخر نسخة تجربة من بناء جوجل بلاي.
+            لينك ثابت: https://github.com/${{ github.repository }}/releases/download/play-test/shamrani-play-test.apk
+            امسح نسخة الـ APK القديمة الأول قبل التثبيت.

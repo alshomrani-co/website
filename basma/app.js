@@ -380,6 +380,7 @@ async function permFlow(force) {
       await new Promise(r => setTimeout(r, 1300));
       try {
         if (k === 'notif') { const r = LNot ? await LNot.requestPermissions() : null; if (!r || r.display !== 'granted') await SPerm.notif(); }
+        else if (k === 'bgLoc') { if (await bgDisclose()) await SPerm.bgLoc(); }
         else await SPerm[k]();
       } catch (e) { }
       await new Promise(r => setTimeout(r, 500));
@@ -387,6 +388,20 @@ async function permFlow(force) {
     const st = await permStatus();
     if (st && permSteps().every(([k]) => st[k])) { if (force) toast('ok', 'التطبيق جاهز ✅', 'كل الأذونات متفعّلة', 'تجهيز التطبيق'); if (LNot) nativeSchedule(); }
   } finally { permBusy = false; paintPerms(); }
+}
+// v17.8: إفصاح واضح قبل طلب «الموقع طوال الوقت» (شرط جوجل بلاي) — الموظف لازم يوافق بنفسه
+function bgDisclose() {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'bgd-ov';
+    o.innerHTML = `<div class="bgd" role="dialog" aria-modal="true" aria-labelledby="bgdT"><div class="bgd-ic">📍</div><h3 id="bgdT">مشاركة موقعك المباشر</h3>
+      <p>يجمع تطبيق الشمراني بيانات موقعك لمتابعة زياراتك الميدانية طوال ما «مشاركة الموقع المباشر» شغّالة، <b>حتى عندما يكون التطبيق مغلقاً أو غير مستخدم</b>.</p>
+      <ul><li>يظهر لك إشعار دائم طول مدة المشاركة.</li><li>تقدر توقفها في أي وقت بزر «إيقاف مشاركة الموقع».</li><li>موقعك ما بيتشاركش مع أي جهة برّه الشركة.</li></ul>
+      <p class="bgd-n">في الخطوة الجاية اختار «السماح طوال الوقت».</p>
+      <div class="bgd-a"><button class="bgd-ok" type="button">موافق</button><button class="bgd-no" type="button">ليس الآن</button></div></div>`;
+    document.body.appendChild(o);
+    const done = v => { o.remove(); try { localStorage.setItem('sh-bgd', v ? 'ok' : String(Date.now())); } catch (e) { } res(v); };
+    o.querySelector('.bgd-ok').onclick = () => done(true); o.querySelector('.bgd-no').onclick = () => done(false);
+  });
 }
 async function paintPerms() {
   const el = $('pmList'); if (!el) return; const st = await permStatus();
@@ -1897,6 +1912,7 @@ async function startLive(resume) {
   const er = $('lvErr'); if (er) er.textContent = '';
   if (!navigator.geolocation) { if (er) er.textContent = 'الجوال لا يدعم تحديد الموقع'; return; }
   let st = null, mid = null;
+  if (NATIVE && !resume) { let ok = false; try { ok = localStorage.getItem('sh-bgd') === 'ok'; } catch (e) { } if (!ok && !(await bgDisclose())) { if (er) er.textContent = 'لازم توافق على مشاركة الموقع عشان يبدأ اللايف'; return; } }
   if (!resume && siteRule(meEmp, 'liveSite')) {
     st = await siteCapture('بدء اللايف'); if (!st) { const e2 = $('lvErr'); if (e2) e2.textContent = 'لازم صورة الموقع واسم الحي عشان يبدأ اللايف'; return; }
     try { mid = await saveSiteMedia(st); } catch (e) { const e2 = $('lvErr'); if (e2) e2.textContent = 'تعذّر رفع صورة الموقع، حاول مرة أخرى'; return; }
@@ -3415,7 +3431,7 @@ onAuthStateChanged(auth, u => {
 function startSession(u) {
   setTimeout(() => { paintBell(); paintPray(); nativeSchedule(); }, 0);
   // v17.2: تنبيهات الشركة (طلب محوّل · عميل جديد · طلب إشراف) — التنبيه بيطلع في نص الصفحة لو ما اتفتحش خلال دقيقتين
-  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=17.7'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
+  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=17.8'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
     if (!document.getElementById('shNtCss')) { const l = document.createElement('link'); l.id = 'shNtCss'; l.rel = 'stylesheet'; l.href = '../assets/css/notif-pop.css?v=17.4'; document.head.appendChild(l); }
     sl.innerHTML = ''; const go = () => { if (me !== u) return; if (!isOwner && !meEmp) return setTimeout(go, 2000); TK.mountBell(sl, { F: { getDocs, query, collection, where, orderBy, limit, getDoc, doc, updateDoc }, db, me: u, emp: meEmp, isOwner }); }; go(); } catch (e) { console.warn('notif', e); } }, 4000);
   if (isViewer) $('userChip').textContent = viewerName + ' · متابعة';
