@@ -5,6 +5,9 @@ const norm = s => toEn(String(s || '')).replace(/[أإآٱ]/g, 'ا').replace(/ة
 const ms = x => x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : +x || 0;
 export const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
 export const waNo = p => { const d = toEn(p).replace(/\D/g, ''); return d ? '966' + d.replace(/^966/, '').replace(/^0/, '') : ''; };
+// v17.5: «م/ الاسم» للموظفين في رسايل الواتساب (من غير تكرار) — والمالك = اسم الشركة
+export const OFFICE_NAME = 'شركة سعد الشمراني للاستشارات الهندسية';
+export const eng = n => { n = String(n || '').trim(); if (!n) return ''; if (n === 'المالك' || n === 'الإدارة') return OFFICE_NAME; return /^(م\s*[\/.]|مهندس|المهندس|eng)/i.test(n) ? n : 'م/ ' + n; };
 export const STRUCT = 'الإنشائي';
 export const SUP = 'الإشراف';
 export const REMIND_DAYS = 3;
@@ -191,7 +194,7 @@ export async function forwardModal(c, stage, reqNo, ctx) {
     <div class="bk-msg" id="fwMsg"></div>
     <div class="xl-acts"><button class="btn btn-ok" id="fwGo">↪️ تحويل وإرسال واتساب</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
   const P = await loadPeople(F, db); let to = null, from = null;
-  const msg = (url = '…') => `السلام عليكم ${to ? to.name : ''} 👋\nمحوّل لك طلب: ${stage}${reqNo ? ' — رقم ' + reqNo : ''}\nالعميل: ${code} ${c.name}${M.$('#fwN').value.trim() ? '\nالمطلوب: ' + M.$('#fwN').value.trim() : ''}\nتابع وحدّث الحالة من هنا:\n${url}\n— محوّل من: ${from ? from.name : ''}${from && from.phone ? ' (' + from.phone + ')' : ''}`;
+  const msg = (url = '…') => { const n = M.$('#fwN').value.trim(); return `السلام عليكم ${to ? eng(to.name) : ''}\n\nتم تحويل طلب لك:\nالمرحلة: *${stage}*${reqNo ? `\nرقم الطلب: *${reqNo}*` : ''}\nالعميل: *${code} ${c.name}*${n ? '\nالمطلوب: ' + n : ''}\n\nتابع وحدّث الحالة من هنا:\n${url}\n\nمحوّل من: ${from ? eng(from.name) : ''}${from && from.phone ? ' (' + from.phone + ')' : ''}`; };
   const pv = () => M.$('#fwMsg').textContent = msg();
   picker(M.$('#fwTo'), { list: P.filter(p => p.id !== me.uid), onPick: p => { to = p; pv(); } });
   const sp = await senderPicker(M.$('#fwFrom'), ctx, p => { from = p; pv(); }); from = sp.get(); M.$('#fwN').oninput = pv; pv();
@@ -224,7 +227,7 @@ export async function vTask(host, id, ctx) {
   host.innerHTML = `<div class="hello"><div><h1>📌 ${esc(t.stage)}</h1><p>طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b>${t.date ? ` · رفع ${esc(t.date)}` : ''} · ${esc(t.code || '')} ${esc(t.clientName || '')}</p></div><div class="row-acts">${ctx.canSup ? `<a class="btn btn-ghost" href="#c/${t.clientNo}">📂 ملف العميل</a><button class="btn btn-ghost" id="tkFw">↪️ ${t.to ? 'تحويل تاني' : 'تحويل لموظف'}</button>` : ''}${st === 'done' && ctx.canSup ? `<button class="btn btn-ok" id="tkCl">📤 ${t.sentAt ? 'ابعت للعميل تاني' : 'ابعت للعميل'}</button>` : ''}</div></div>
     ${t.archived ? '<p class="err">⚠️ رقم الطلب ده اتحذف من صفحة العميل.</p>' : ''}
     <div class="grid2"><div class="card"><h3>📋 الطلب</h3><dl class="kv"><dt>الحالة</dt><dd><b>${TST[st][0]} ${TST[st][1]}</b>${late(t) ? ' <span class="chip warn">⏰ محتاج متابعة</span>' : ''}</dd><dt>مع</dt><dd>${t.to ? `<b>${esc(t.toName)}</b>${t.toPhone ? ` <a dir="ltr" href="tel:${esc(t.toPhone)}">${esc(t.toPhone)}</a>` : ''}` : 'القسم (مش متحوّل لحد)'}</dd><dt>رفعه</dt><dd>${esc(t.fromName || '')}${t.fromPhone ? ` <a dir="ltr" href="tel:${esc(t.fromPhone)}">${esc(t.fromPhone)}</a>` : ''}</dd>${t.note ? `<dt>المطلوب</dt><dd>${esc(t.note)}</dd>` : ''}${t.next ? `<dt>المتابعة الجاية</dt><dd dir="ltr">${esc(t.next)}</dd>` : ''}<dt>آخر تحديث</dt><dd>${ago(t)}</dd>${t.sentAt ? `<dt>للعميل</dt><dd>✓ اتبعت ${new Date(ms(t.sentAt)).toLocaleDateString('ar-SA')}</dd>` : ''}</dl>
-      ${t.fromPhone && t.from !== me.uid ? `<a class="btn btn-ok sm" target="_blank" rel="noopener" href="https://wa.me/${waNo(t.fromPhone)}?text=${encodeURIComponent(`بخصوص طلب ${t.stage} — رقم ${t.reqNo || ''} (${t.code || ''} ${t.clientName || ''})\nالحالة: ${TST[st][1]}`)}">💬 واتساب لـ ${esc(t.fromName || 'المرسل')}</a>` : ''}</div>
+      ${t.fromPhone && t.from !== me.uid ? `<a class="btn btn-ok sm" target="_blank" rel="noopener" href="https://wa.me/${waNo(t.fromPhone)}?text=${encodeURIComponent(`السلام عليكم ${eng(t.fromName)}\n\nبخصوص طلب: *${t.stage}*${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nالعميل: *${t.code || ''} ${t.clientName || ''}*\nالحالة: *${TST[st][1]}*\n\n${eng(ctx.byName)}`)}">💬 واتساب لـ ${esc(t.fromName || 'المرسل')}</a>` : ''}</div>
     <div class="card"><h3>✏️ تحديث / رد</h3>${canEdit ? `<div class="tk-st" id="tkS">${Object.entries(TST).map(([k, [i, l]]) => `<button type="button" data-k="${k}" class="${k === st ? 'on' : ''}">${i} ${l}</button>`).join('')}</div>
       <div class="fld" style="margin-top:12px"><label>ملاحظة / رد</label><textarea class="in" id="tkN" rows="3" maxlength="500" placeholder="اكتب اللي حصل أو ردّك…"></textarea></div>
       <div class="fld"><label>📅 المتابعة الجاية (اختياري)</label><input class="in" type="date" id="tkD" value="${esc(t.next || '')}"></div>
@@ -247,7 +250,7 @@ export async function vTask(host, id, ctx) {
 export async function sendClient(t, ctx, done) {
   const { F, db, toast, me } = ctx; let ph = ''; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; } catch (e) { }
   if (!ph) { ph = prompt('رقم واتساب العميل (هيتحفظ في ملفه)', '05') || ''; ph = toEn(ph).replace(/\D/g, ''); if (ph.length < 9) return; try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: ph }); } catch (e) { } }
-  const msg = `السلام عليكم ${t.clientName || ''} 👋\nتم اعتماد طلب «${t.stage}»${t.reqNo ? ' رقم ' + t.reqNo : ''} لمشروعكم (${t.code || ''}) ✅\nلأي استفسار إحنا في الخدمة.\n\nشركة سعد الشمراني للاستشارات الهندسية`;
+  const msg = `السلام عليكم ورحمة الله\nالأستاذ/ ${t.clientName || ''}\n\nنفيدكم بأنه تم *اعتماد ${t.stage}*${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nرقم المشروع: *${t.code || ''}*\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${OFFICE_NAME}*`;
   const w = window.open(`https://wa.me/${waNo(ph)}?text=${encodeURIComponent(msg)}`, '_blank'); if (!w) location.href = `https://wa.me/${waNo(ph)}?text=${encodeURIComponent(msg)}`;
   try { await F.updateDoc(F.doc(db, 'tasks', t.id), { sentAt: F.serverTimestamp(), sentBy: ctx.byName, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: t.status || 'done', note: '📤 اتبعت للعميل على واتساب' }].slice(-80), upd: F.serverTimestamp() }); toast('اتسجّل إنه اتبعت للعميل ✓'); } catch (e) { toast(F.authMsg(e), 1); }
   done && done();

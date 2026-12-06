@@ -19,7 +19,7 @@ function modal(html) { const ov = document.createElement('div'); ov.className = 
 /* ---------- v17: «➕ حجز لعميل» — ٣ تابات: رابط لعميل مسجّل · أحجز أنا · عميل جديد ---------- */
 export const newUrl = t => new URL('book.html?n=' + t, location.href).href;
 const OFFICE = 'شركة سعد الشمراني للاستشارات الهندسية';
-const engLine = p => p && p.phone ? `\n\nللتواصل مع المهندس ${p.name}: ${p.phone}` : '';
+const engLine = p => p && p.phone ? `\n\nللتواصل مع ${TK.eng(p.name)}: ${p.phone}` : '';
 export async function bookModal(c, ctx) {
   const { F, db, toast, me, byName } = ctx; let C = ctx.C;
   const M = modal(`<h3>📅 حجز إشراف${c ? ' — ' + esc(c.name) : ''}</h3><div class="bk-tabs" id="bkT"><button data-t="link" class="on">🔗 رابط لعميل مسجّل</button><button data-t="me">📅 أحجز أنا</button><button data-t="new">🆕 عميل جديد</button></div><div id="bkB"></div>`);
@@ -44,7 +44,7 @@ export async function bookModal(c, ctx) {
       <div class="fld" ${ph ? 'hidden' : ''} id="lkPhF"><label>📥 رقم واتساب العميل (مش متسجّل — هيتحفظ في ملفه)</label><input class="in" id="lkPh" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div>
       <div class="fld"><label>📤 رقم المهندس (المرسل)</label><div id="lkEng"></div></div><div class="bk-msg" id="lkMsg"></div>
       <div class="xl-acts"><button class="btn btn-ok" id="lkWa">💬 إرسال واتساب${ph ? ' لـ ' + esc(ph) : ''}</button><a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(linkUrl(t))}">👁 افتح الصفحة</a><button class="btn btn-ghost sm" id="bkNew" title="الرابط القديم يقف ويتعمل واحد جديد">🔄 رابط جديد</button><button class="btn btn-ghost sm" data-close>قفل</button></div>`;
-    const msg = () => `أهلاً ${x.name || ''} 👋\nتقدر تحجز موعد زيارة الإشراف لمشروعك من الرابط ده:\n${linkUrl(t)}${engLine(eng)}\n\n${OFFICE}`;
+    const msg = () => `السلام عليكم ورحمة الله\nالأستاذ/ ${x.name || ''}\n\nتقدر تحجز موعد *زيارة الإشراف* لمشروعك (*${CD.label(x)}*) من الرابط ده:\n${linkUrl(t)}${engLine(eng)}\n\n*${OFFICE}*`;
     const pv = () => H.querySelector('#lkMsg').textContent = msg();
     const sp = await TK.senderPicker(H.querySelector('#lkEng'), ctx, p => { eng = p; pv(); }); eng = sp.get(); pv();
     const ch = H.querySelector('#lkCh'); if (ch) ch.onclick = () => { pick = null; tabLink(); };
@@ -77,7 +77,7 @@ export async function bookModal(c, ctx) {
       <div class="bk-msg" id="nwMsg"></div>
       <div class="xl-acts"><button class="btn btn-ok" id="nwGo">💬 إنشاء الرابط وإرسال واتساب</button><button class="btn btn-ghost sm" id="nwCp">📋 إنشاء ونسخ الرابط</button><button class="btn btn-ghost sm" data-close>قفل</button></div>`;
     let eng = null, t = null;
-    const msg = () => `أهلاً بيك 👋\nعلشان نحجز لك زيارة الإشراف، سجّل بياناتك واختار الميعاد من الرابط ده:\n${t ? newUrl(t) : '(الرابط بيتعمل لما تضغط إرسال)'}${engLine(eng)}\n\n${OFFICE}`;
+    const msg = () => `السلام عليكم ورحمة الله\n\nعلشان نحجز لك *زيارة الإشراف*، سجّل بياناتك واختار الميعاد من الرابط ده:\n${t ? newUrl(t) : '(الرابط بيتعمل لما تضغط إرسال)'}${engLine(eng)}\n\n*${OFFICE}*`;
     const pv = () => B.querySelector('#nwMsg').textContent = msg();
     const sp = await TK.senderPicker(B.querySelector('#nwEng'), ctx, p => { eng = p; pv(); }); eng = sp.get(); pv();
     const make = async () => { if (t) return t; const k = tok(); await F.setDoc(F.doc(db, 'newLinks', k), { active: true, at: F.serverTimestamp(), by: me.uid, byName, engName: (eng && eng.name) || byName, engPhone: (eng && eng.phone) || '', to: F.toEn(B.querySelector('#nwTo').value).replace(/\D/g, '') }); t = k; pv(); return k; };
@@ -131,7 +131,7 @@ export async function vBookings(host, ctx) {
     const L = B.filter(b => !ty || (b.status || 'new') === ty).sort((a, b) => ty === 'new' || ty === 'ok' ? String(a.date).localeCompare(String(b.date)) : 0);
     host.querySelectorAll('#bkF button').forEach(x => { const k = x.dataset.t, n = B.filter(b => !k || (b.status || 'new') === k).length; x.innerHTML = x.textContent.replace(/ \(\d+\)$/, '') + ` (${n})`; });
     host.querySelector('#bkList').innerHTML = L.length ? L.map(b => { const c = byNo[b.clientNo], st = STS[b.status || 'new'] || STS.new, ph = b.phone || firstPhone(c), past = b.date && b.date < today() && (b.status === 'new' || b.status === 'ok');
-      const wa = `أهلاً ${b.name || ''}، معاك شركة سعد الشمراني للاستشارات الهندسية بخصوص حجز زيارة الإشراف (${b.stage}) يوم ${dayL(b.date)} — ${SLOTS[b.slot] || ''}.`;
+      const wa = `السلام عليكم ورحمة الله\nالأستاذ/ ${b.name || ''}\n\nبخصوص حجز *زيارة الإشراف*:\nالمرحلة: *${b.stage}*\nالموعد: *${dayL(b.date)} — ${SLOTS[b.slot] || ''}*\n\n*${OFFICE}*`;
       return `<div class="li bk-i" data-id="${esc(b.id)}"><div class="bk-d"><b>${esc(dayL(b.date))}</b><small>${esc(SLOTS[b.slot] || '')}</small></div><div class="main"><b>${b.clientNo != null ? `<a href="#c/${b.clientNo}" class="cno yc sm">${esc(b.code || (c ? CD.label(c) : '#' + b.clientNo))}</a>` : '<span class="cno yc sm">جديد</span>'} ${esc(b.name || (c && c.name) || '')} <span class="chip ${st[1]}">${st[0]}</span>${past ? ' <span class="chip warn">⏰ الميعاد عدّى</span>' : ''}</b><span>🏗 ${esc(b.stage || '')}${b.notes ? ' · 📝 ' + esc(b.notes) : ''}</span><span class="bk-m">${b.src === 'staff' ? '🏢 اتحجز من المكتب' + (b.byName ? ' — ' + esc(b.byName) : '') : b.src === 'new' ? '👤 عميل جديد — اتسجّل لوحده' + (b.engName ? ' (مع ' + esc(b.engName) + ')' : '') : '🔗 من رابط العميل'} · ${ms(b.at) ? new Date(ms(b.at)).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' }) : ''}${ph ? ` · <span dir="ltr">${esc(ph)}</span>` : ''}</span></div>
         <div class="bk-a">${b.status !== 'ok' && b.status !== 'done' ? '<button class="btn btn-ok sm" data-s="ok">✓ تأكيد</button>' : ''}<button class="btn btn-ghost sm" data-mv>🗓 تغيير الموعد</button>${b.status !== 'done' ? '<button class="btn btn-ghost sm" data-s="done">✔ تم</button>' : ''}${b.status !== 'cancel' ? '<button class="btn btn-ghost sm" data-s="cancel">✕ إلغاء</button>' : ''}${ph ? `<a class="btn btn-ghost sm" target="_blank" rel="noopener" href="https://wa.me/${waNo(ph)}?text=${encodeURIComponent(wa)}">💬 واتساب</a>` : ''}${b.clientNo != null ? `<a class="btn btn-ghost sm" href="#c/${b.clientNo}">📂 ملف العميل</a>` : ''}</div></div>`; }).join('') : '<p class="empty">مفيش حجوزات هنا.</p>';
   };
