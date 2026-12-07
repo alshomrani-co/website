@@ -2,6 +2,8 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+// v18.2: رسالة «تابع مشروعك» (pm1) بقت تظهر في الموقع والأبلكيشن — لحد ما تغيّرها بإيدك
+const pmW = x => x.id === 'pm1' && !x.wv ? 'both' : (x.where || 'app');
 export function emptyWarnings(D) {
   const w = [];
   if (D.announce && D.announce.on && !String(D.announce.text || '').trim()) w.push('• شريط الإعلان مفعّل بس مفيش نص مكتوب، فمش هيظهر.');
@@ -386,7 +388,7 @@ async function vDevices(host, c, L, online, days) {
     const d8 = ms => ms ? new Date(ms).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) : '';
     const rows = [['الاسم', 'رقم الجوال', 'واتساب', 'جديد / رجع', 'الجهاز', 'النظام', 'المتصفح', 'الدولة', 'المدينة', 'المنطقة', 'مزوّد الإنترنت', 'جه منين (أول مرة)', 'جه منين (آخر مرة)', 'آخر صفحة', 'عدد الزيارات', 'محادثات', 'أول زيارة', 'آخر زيارة']];
     R.forEach(v => rows.push([v.name || '', v.phone || '', v.phone ? 'https://wa.me/' + waNum(v.phone) : '', isNew(v) ? 'جديد' : 'رجع', devL(v).replace(/^\S+\s/, ''), v.os || '', v.br || '', v.country || ccName(v.cc), v.city || '', v.region || '', v.org || '', SRC[v.src0] || v.src0 || '', SRC[v.src] || v.src || '', pageL(v.page), +v.visits || 1, (Array.isArray(v.chats) ? v.chats : []).length, d8(tsMs(v.first)), d8(tsMs(v.last))]));
-    const { xlsx, download } = await import('./xlsx.js?v=18.1');
+    const { xlsx, download } = await import('./xlsx.js?v=18.2');
     download(xlsx(rows, { sheet: 'الزوار', widths: [20, 14, 26, 10, 14, 14, 12, 12, 14, 16, 24, 16, 16, 16, 10, 9, 19, 19] }), `Alshomrani-Visitors-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
   $('#dvClean', box).onclick = async () => {
@@ -474,7 +476,7 @@ async function vLeads(mp, c) {
   $$('#lq,#lsv,#lct,#lpd', mp).forEach(e => e.oninput = e.onchange = paint);
   $('#ll', mp).onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('.cu-r[data-i]'); if (r) cuDetail(c, R[+r.dataset.i], fdate); };
   $('#lx', mp).onclick = async () => {
-    const { xlsx, download } = await import('./xlsx.js?v=18.1');
+    const { xlsx, download } = await import('./xlsx.js?v=18.2');
     const rows = [['الاسم', 'الجوال', 'واتساب', 'المدينة', 'الدولة', 'الإيميل', 'الخدمات اللي مهتم بيها', 'جه منين', 'أول تواصل', 'آخر تواصل', 'عدد الزيارات', 'عدد المحادثات', 'عدد طلبات الخدمة', 'آخر طلب', 'المهندس اللي رد', 'عنده حساب', 'كل الأسماء اللي كتبها']];
     R.forEach(x => { const tk = x.tickets.sort((a, b) => b.at - a.at)[0], ch = x.chats.sort((a, b) => b.at - a.at)[0]; rows.push([x.name, x.phone, 'https://wa.me/966' + x.k, x.city, x.country, x.email, x.svcL.join('، '), [...x.src].join('، '), x.first ? new Date(x.first).toLocaleDateString('en-GB') : '', x.last ? new Date(x.last).toLocaleDateString('en-GB') : '', x.visits, x.chats.length, x.tickets.length, tk ? [tk.dept, tk.msg].filter(Boolean).join(' — ').slice(0, 300) : (ch ? ch.first.slice(0, 300) : ''), ch ? ch.by : '', x.acct ? 'نعم' : '', [...x.names.keys()].join(' / ')]); });
     download(xlsx(rows, { sheet: 'العملاء', widths: [22, 14, 26, 14, 14, 24, 34, 22, 13, 13, 11, 11, 13, 50, 18, 10, 30] }), `Alshomrani-Customers-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -533,9 +535,9 @@ function vPromos(mp0, c) {
     const p = L[sel];
     mp.innerHTML = `<h2>📣 رسائل العملاء الجدد</h2><p class="desc">رسالة بتظهر للعميل أول ما يفتح الأبلكيشن (أو الموقع لو اخترت). العميل بيشوف رسالة واحدة في كل مرة: أول رسالة شغّالة في الترتيب وتنطبق عليه. الموظفين مش بيشوفوها، ورسالة «تسجيل الدخول» مش بتظهر للعميل المسجّل.</p>
     <section class="card pmx-list"><div class="pmx-new">${PM_TYPES.map(([k, l]) => `<button type="button" class="btn btn-ghost sm" data-add="${k}">➕ ${l}</button>`).join('')}</div>
-      ${L.length ? L.map((x, i) => `<div class="pmx-row ${i === sel ? 'on' : ''}" data-i="${i}"><label class="pmx-sw" title="تشغيل/إيقاف"><input type="checkbox" data-on="${i}" ${x.on ? 'checked' : ''}><i></i></label><button type="button" class="pmx-t" data-sel="${i}"><b>${esc(x.title || '(من غير عنوان)')}</b><small>${(PM_TYPES.find(t => t[0] === x.type) || PM_TYPES[2])[1]} · ${{ app: '📱 الأبلكيشن', site: '🌐 الموقع', both: '📱🌐 الاتنين' }[x.where || 'app']} · 👁 ${st(x.id, 's')} · 👆 ${st(x.id, 'c')}</small></button><span class="pmx-ops"><button type="button" class="btn btn-ghost sm" data-mv="${i}|-1" ${i ? '' : 'disabled'}>↑</button><button type="button" class="btn btn-ghost sm" data-mv="${i}|1" ${i < L.length - 1 ? '' : 'disabled'}>↓</button></span></div>`).join('') : '<p class="empty">مفيش رسائل — اختار نوع من فوق</p>'}</section>
+      ${L.length ? L.map((x, i) => `<div class="pmx-row ${i === sel ? 'on' : ''}" data-i="${i}"><label class="pmx-sw" title="تشغيل/إيقاف"><input type="checkbox" data-on="${i}" ${x.on ? 'checked' : ''}><i></i></label><button type="button" class="pmx-t" data-sel="${i}"><b>${esc(x.title || '(من غير عنوان)')}</b><small>${(PM_TYPES.find(t => t[0] === x.type) || PM_TYPES[2])[1]} · ${{ app: '📱 الأبلكيشن', site: '🌐 الموقع', both: '📱🌐 الاتنين' }[pmW(x)]} · 👁 ${st(x.id, 's')} · 👆 ${st(x.id, 'c')}</small></button><span class="pmx-ops"><button type="button" class="btn btn-ghost sm" data-mv="${i}|-1" ${i ? '' : 'disabled'}>↑</button><button type="button" class="btn btn-ghost sm" data-mv="${i}|1" ${i < L.length - 1 ? '' : 'disabled'}>↓</button></span></div>`).join('') : '<p class="empty">مفيش رسائل — اختار نوع من فوق</p>'}</section>
     ${p ? `<div class="pmx-ed"><section class="card" style="display:grid;gap:12px">
-      <div class="pmx-2"><div class="fld"><label>النوع</label><select class="in" data-f="type">${opt(PM_TYPES.map(t => [t[0], t[1]]), p.type)}</select></div><div class="fld"><label>تظهر في</label><select class="in" data-f="where">${opt([['app', '📱 الأبلكيشن بس'], ['site', '🌐 الموقع بس'], ['both', '📱🌐 الأبلكيشن والموقع']], p.where || 'app')}</select></div></div>
+      <div class="pmx-2"><div class="fld"><label>النوع</label><select class="in" data-f="type">${opt(PM_TYPES.map(t => [t[0], t[1]]), p.type)}</select></div><div class="fld"><label>تظهر في</label><select class="in" data-f="where">${opt([['app', '📱 الأبلكيشن بس'], ['site', '🌐 الموقع بس'], ['both', '📱🌐 الأبلكيشن والموقع']], pmW(p))}</select></div></div>
       <div class="pmx-2" style="grid-template-columns:120px 1fr"><div class="fld"><label>الإيموجي</label><input class="in pmx-emo" data-f="ic" maxlength="8" value="${esc(pmIc(p))}" placeholder="فاضي = من غير"></div><div class="fld"><label>العنوان</label><input class="in" data-f="title" maxlength="80" value="${esc(p.title || '')}"></div></div>
       <div class="fld"><label>الكلام</label><textarea class="in" data-f="text" rows="4" maxlength="500">${esc(p.text || '')}</textarea></div>
       <div class="fld"><label>صورة (اختياري)</label><div class="pmx-img">${p.img ? `<img data-pmimg="${esc(p.img)}" alt=""><button type="button" class="btn btn-ghost sm" data-noimg>🗑 شيل الصورة</button>` : ''}<label class="btn btn-ghost sm">📷 ${p.img ? 'غيّر' : 'ارفع'} صورة<input type="file" accept="image/*" data-up hidden></label></div></div>
@@ -561,7 +563,7 @@ function vPromos(mp0, c) {
   mp.addEventListener('change', async e => {
     const t = e.target; if (t.dataset.on != null) { L[+t.dataset.on].on = t.checked; ch(); return paint(); }
     if (t.hasAttribute('data-up') && t.files[0]) { try { c.toast('جاري رفع الصورة…'); L[sel].img = await c.upload(t.files[0]); ch(); paint(); } catch (er) { c.toast('تعذّر رفع الصورة'); } return; }
-    const f = t.dataset.f; if (!f || !L[sel]) return; L[sel][f] = f === 'days' ? Math.max(1, +t.value || 1) : t.value; ch();
+    const f = t.dataset.f; if (!f || !L[sel]) return; L[sel][f] = f === 'days' ? Math.max(1, +t.value || 1) : t.value; if (f === 'where') L[sel].wv = 1; ch();
     if (['type', 'act', 'freq', 'where'].includes(f)) paint();
   });
   mp.addEventListener('input', e => { const t = e.target, f = t.dataset.f; if (!f || !L[sel] || t.tagName === 'SELECT') return; L[sel][f] = f === 'days' ? Math.max(1, +t.value || 1) : t.value; ch();

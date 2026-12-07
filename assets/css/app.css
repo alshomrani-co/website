@@ -911,3 +911,24 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);bac
 /* v18.1: مجموعات التابات (مهامي / المتابعة) */
 .fl-tabs .fl-gl{flex-basis:100%;font-size:12.5px;font-weight:800;color:var(--mut);margin:6px 2px -2px}
 .fl-tabs .fl-gl:first-child{margin-top:0}
+/* v18.2: شُفت التحديث · شريط الموظف · الكارت المنوّر · قائمة الاسم */
+.btn-blue{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.btn-blue:hover{background:#1e40af}
+.sb-bar{display:flex;align-items:center;gap:8px;margin-top:8px;border-radius:12px;padding:8px 12px;font-weight:800;font-size:13px;line-height:1.5}
+.sb-bar small{margin-inline-start:auto;font-weight:600;opacity:.85}
+.sb-bar.wait{background:#f1f0ec;color:#3f4148;border:1px dashed #a9a399}
+.sb-bar.seen{background:#dcfce7;color:#14532d;border:1.5px solid #22c55e}
+.sb-bar.seen.on{animation:sbGlow 1.8s ease-in-out infinite}
+.sb-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;flex:none;box-shadow:0 0 0 4px rgba(34,197,94,.3)}
+@keyframes sbGlow{0%,100%{box-shadow:0 0 0 2px rgba(34,197,94,.2),0 0 10px rgba(34,197,94,.3)}50%{box-shadow:0 0 0 5px rgba(34,197,94,.28),0 0 22px rgba(34,197,94,.55)}}
+.fl-c.glow{border-color:#22c55e!important;animation:sbGlow 1.8s ease-in-out infinite}
+.fl-c.glow-r{animation:rGlow 1.8s ease-in-out infinite}
+@keyframes rGlow{0%,100%{box-shadow:0 0 0 2px rgba(225,38,43,.12),0 0 10px rgba(225,38,43,.2)}50%{box-shadow:0 0 0 5px rgba(225,38,43,.2),0 0 20px rgba(225,38,43,.35)}}
+.fl-dp{font-size:.55em;background:var(--paper2,#efece6);border-radius:99px;padding:2px 12px;vertical-align:middle;font-weight:700}
+.nt-hb .nt-cx{width:34px;padding:0;justify-content:center;font-weight:800}
+.um{position:relative}.um-b{display:inline-flex;align-items:center;gap:6px;background:none;border:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:4px 6px;border-radius:10px}.um-b:hover{background:rgba(0,0,0,.05)}
+.um-m{position:absolute;top:calc(100% + 6px);inset-inline-end:0;min-width:170px;background:#fff;color:#16171A;border:1px solid #e7e2da;border-radius:14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.35);padding:6px;z-index:60;display:grid}
+.um-m[hidden]{display:none}.um-m a,.um-m button{display:flex;gap:8px;align-items:center;padding:9px 10px;border-radius:10px;font:inherit;font-weight:700;font-size:14px;color:inherit;background:none;border:0;text-align:start;cursor:pointer;text-decoration:none}
+.um-m a:hover,.um-m button:hover{background:#f4f2ee}
+html[data-theme=dark] .um-m{background:#1d1e22;color:#eee;border-color:#333}html[data-theme=dark] .um-m a:hover{background:#2a2b30}
+html[data-theme=dark] .sb-bar.wait{background:#2a2b30;color:#ddd}html[data-theme=dark] .sb-bar.seen{background:#123222;color:#bbf7d0}
+.my-big{display:flex;justify-content:center;width:100%;padding:14px;font-size:17px;margin:4px 0 12px;border-radius:16px}.my-big .nbadge{position:static;margin-inline-start:6px}

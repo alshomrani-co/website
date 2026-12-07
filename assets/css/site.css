@@ -1638,3 +1638,4 @@ html.is-phone main>section:nth-child(n+3){content-visibility:auto;contain-intrin
 #popup.pm .pm-a{display:grid;grid-template-columns:2fr 1fr;gap:8px;width:100%;margin-top:8px}
 #popup.pm .pm-a .btn{justify-content:center;width:100%}
 html.m-desk{--sat:calc(env(safe-area-inset-top,0px) * var(--mk,1));--sab:calc(env(safe-area-inset-bottom,0px) * var(--mk,1))}
+@media (max-width:560px){.hdr-act .acc-btn:not(.on){width:auto!important;padding:0 10px!important}.hdr-act .acc-btn:not(.on) span{display:inline!important;font-size:12px}.hdr-act .acc-btn:not(.on) svg{display:none}}

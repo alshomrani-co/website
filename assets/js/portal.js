@@ -102,22 +102,22 @@ function viewBlocked() {
 /* ---------- app ---------- */
 function top() {
   const name = isOwner ? 'المالك' : (emp && emp.name) || '';
-  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span id="bellS"></span><span class="av">${esc(name.slice(0, 1))}</span><span>${esc(name)}</span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
+  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span id="bellS"></span><span class="av">${esc(name.slice(0, 1))}</span><span class="um"><button type="button" class="um-b" id="umB" aria-haspopup="menu">${esc(name)} ▾</button><span class="um-m" id="umM" role="menu" hidden><a href="#perms">🔐 الصلاحيات</a>${isOwner ? '<a href="index.html">🌐 الموقع</a>' : ''}<button type="button" data-lo>↩ خروج</button></span></span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
 }
 let counts = { tickets: 0, chats: 0, reviews: 0 };
 function viewHome() {
   if (!can('report') && can('reports') && !mods().includes('report')) { /* يشوف تقارير الكل */ }
   const h = new Date().getHours(), gr = h < 12 ? 'صباح الخير' : 'مساء الخير';
   const tiles = mods().map((k, i) => { const m = MODULES[k]; if (!m || m.tile === false || (k === 'report' && false)) return ''; const b = ''; return `<a class="tile t-${esc(m.ic)}" style="animation-delay:${i * 60}ms;--ti:${i}" href="${m.href}" data-k="${k}">${b}<span class="ic">${IC[m.ic]}</span><h3>${esc(m.t)}</h3><p>${esc(m.d)}</p></a>`; }).join('');
-  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div><div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#follow">📋 متابعة الطلبات</a><a class="btn btn-ghost" href="#perms">🔐 الصلاحيات</a><a class="btn btn-ghost" href="index.html">${IC.globe} الموقع</a></div></div>
+  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div>${isOwner || (emp && emp.mgr) ? `<div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#follow">📋 متابعة الطلبات</a>${isOwner ? `<a class="btn btn-ghost" href="index.html">${IC.globe} الموقع</a>` : ''}</div>` : ''}</div>
     <div class="tiles">${tiles || '<p class="empty">لسه مفيش أقسام متحددة لحسابك — كلّم الإدارة.</p>'}</div></main>`;
   $('#lo').onclick = logout;
   $$('.tile[data-k=support],.tile[data-k=reports]').forEach(t => t.onclick = e => { e.preventDefault(); location.hash = t.dataset.k; });
-  paintSupTile(); paintStructTile();
+  paintSupTile(); paintStructTile(); paintStructTile('report', 'الإشراف', 'my');
   const stt = $('.tile[data-k=struct]'); if (stt) stt.addEventListener('click', () => markSeen('struct'));
 }
 // v18: كارت «قسم الإنشائي» بينوّر بعدد الطلبات الجديدة
-async function paintStructTile() { const b = $('.tile[data-k=struct]'); if (!b) return; try { const TK = await import('./sup-task.js'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, undefined, seenAt('struct'));
+async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
   b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
   let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); } ln.innerHTML = `<span>📩 ${n} جديد</span>`; } catch (e) { } }
 // v17.8: كارت «الدعم والمحادثات» بينوّر ويبيّن العدد لو فيه طلب أو رسالة جديدة
@@ -433,3 +433,6 @@ function shrinkTo(f) { return new Promise((res, rej) => { const u = URL.createOb
 
 // v17: جرس الإشعارات في البوابة (طلب محوّل · عميل جديد · تذكير)
 new MutationObserver(() => { const sl = document.getElementById('bellS'); if (sl && !sl.firstChild && me && (isOwner || emp)) TK.mountBell(sl, { F, db: F.db, me, emp, isOwner, support: can('support') }); }).observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
+
+// v18.2: قائمة الاسم فوق (الصلاحيات · الموقع · خروج)
+document.addEventListener('click', e => { const m = document.getElementById('umM'); if (!m) return; if (e.target.closest('#umB')) { m.hidden = !m.hidden; return; } if (e.target.closest('[data-lo]')) { m.hidden = true; const lo = document.getElementById('lo'); if (lo) lo.click(); return; } if (!e.target.closest('#umM')) m.hidden = true; else if (e.target.closest('a')) m.hidden = true; });

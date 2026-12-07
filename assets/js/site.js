@@ -58,7 +58,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=18.1' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=18.2' : u;
 const vidTag = (u, poster) => slowNet() ? `<img class="poster" src="${esc(poster)}" alt="" fetchpriority="high">` : `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -208,7 +208,7 @@ function seoMeta(v) {
   j.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'ProfessionalService', additionalType: 'https://schema.org/EngineeringService', name: v.brand.name, alternateName: v.brand.short, url, logo: url.replace(/[^/]*$/, '') + 'assets/img/icon-512.png', image: url.replace(/[^/]*$/, '') + 'assets/video/hero-poster.jpg', description: v.seo.desc, telephone: '+966' + String(c.phone || '').replace(/\D/g, '').replace(/^0/, ''), email: c.email, foundingDate: String(v.brand.founded || ''), address: { '@type': 'PostalAddress', streetAddress: c.address, addressLocality: 'Riyadh', addressCountry: 'SA' }, areaServed: 'SA', keywords: v.seo.keywords, sameAs: Object.values(v.socials || {}).filter(x => /^https?:/.test(x)), makesOffer: v.services.map(x => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: x.title, description: x.short } })) });
 }
 function paintAcc() {
-  { const ab = $('#accBtn'); if (ab) { ab.href = '#/' + (ACC.signedIn() ? 'my' : 'account'); ab.title = ACC.signedIn() ? t('myProject') : t('myAccount'); ab.classList.toggle('on', ACC.signedIn()); ab.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>${ACC.signedIn() ? (LANG === 'en' ? 'My project' : 'مشروعي') : (LANG === 'en' ? 'Sign in' : 'دخول')}</span>`; } }
+  { const ab = $('#accBtn'); if (ab) { ab.href = '#/' + (ACC.signedIn() ? 'my' : 'account'); ab.title = ACC.signedIn() ? t('myProject') : t('myAccount'); ab.classList.toggle('on', ACC.signedIn()); ab.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>${ACC.signedIn() ? (LANG === 'en' ? 'My project' : 'مشروعي') : (LANG === 'en' ? 'Follow your project' : '📋 تابع مشروعك')}</span>`; } }
 }
 function toggleMore(on) {
   const m = $('#more'), open = on === undefined ? m.hidden : on;
@@ -246,7 +246,7 @@ function promoPick() {
   const now = Date.now(), d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, app = isApp();
   return (V().promos || []).filter(p => {
     if (!p || !p.on || !p.id || !(p.title || p.text)) return false;
-    const w = p.where || 'app'; if (w === 'app' && !app) return false; if (w === 'site' && app) return false;
+    const w = p.id === 'pm1' && !p.wv ? 'both' : (p.where || 'app'); if (w === 'app' && !app) return false; if (w === 'site' && app) return false;
     if (p.from && today < p.from) return false; if (p.to && today > p.to) return false;
     if (p.type === 'login' && ACC.signedIn()) return false;
     let st = {}; try { st = JSON.parse(store('sh.pm.' + p.id) || '{}'); } catch (e) { }

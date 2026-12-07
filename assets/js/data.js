@@ -232,7 +232,7 @@ export const DEFAULT = {
   cta: { title: 'جاهز تبدأ مشروعك أو معاملتك؟', text: 'أرسل لنا صورة الصك وموقع الأرض، وفريقنا الهندسي يرد عليك بمسار فني واضح وجدول زمني وسعر مكتوب — مجاناً وبدون أي التزام.' },
   popup: { on: false, title: '', text: '', btn: 'تواصل الآن', link: '', img: '', delay: 6 },
   // v17.9: رسائل العملاء الجدد (بتتعدّل من لوحة التحكم ← 📣 رسائل العملاء الجدد)
-  promos: [{ id: 'pm1', on: true, type: 'login', title: 'تابع مشروعك مع المهندس', text: 'سجّل دلوقتي وتابع طلبات مشروعك وتقارير الإشراف أول بأول، وكلّم مهندسك مباشرة.', img: '', btn: 'سجّل الآن', act: 'login', val: '', where: 'app', freq: 'untilAct', days: 3, from: '', to: '' }],
+  promos: [{ id: 'pm1', on: true, type: 'login', title: 'تابع مشروعك مع المهندس', text: 'سجّل دلوقتي وتابع طلبات مشروعك وتقارير الإشراف أول بأول، وكلّم مهندسك مباشرة.', img: '', btn: 'سجّل الآن', act: 'login', val: '', where: 'both', freq: 'untilAct', days: 3, from: '', to: '' }],
   support: { on: true, depts: ['استفسار عام', 'التصميم', 'الرخص والمعاملات', 'المساحة', 'الإشراف', 'السلامة', 'إدارة المشاريع', 'تصميم 3D', 'شكوى أو ملاحظة'] },
   offer: { on: false, title: 'عرض خاص لفترة محدودة', text: 'خصم على باقات الإشراف للعقود الموقعة هذا الشهر.', badge: 'عرض', img: '', until: '', btn: 'استفد من العرض', link: '#/request' },
   design: { logo: '', font: 'kufi', logoSize: 100, heroLogo: true, heroLogoSize: 100, fontScale: 100, red: '#E1262B', gold: '#C9A24B', glass: true, cursorGlow: true, sections: ['offer', 'trust', 'services', 'packages', 'feature', 'aboutH', 'reviews', 'steps', 'portal', 'faq', 'social', 'cta'], homeStyle: 'v7' },
