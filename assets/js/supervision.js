@@ -80,17 +80,32 @@ function match(c, qNo, qName, qDoc) {
 const isDup = c => CD.codesOf(c).some(k => (DUP[k] || []).length > 1);
 const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno yc${ccls(c)}" ${SXL.clientColor(c) ? `title="${esc(SXL.COLOR_L[SXL.clientColor(c)])}"` : ''}>${esc(CD.label(c))}</span><div class="main"><b>${esc(c.name)}${isDup(c) ? ` <em class="dupw" data-dup="${c.no}" role="button" title="دوس تشوف مين عليه نفس الرقم">⚠️ رقم مكرر</em>` : ''}${CD.codesOf(c).length > 1 ? ` <small class="alt">(${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''}</b><span>${esc([c.type, c.district, (c.licenses || []).length ? 'رخصة ' + c.licenses.map(l => l.no).join('، ') : ''].filter(Boolean).join(' · '))}</span></div>${c.reportsCount ? `<span class="chip">${c.reportsCount} تقرير</span>` : ''}</a>`;
 
+/* ---------- v18: أرقام «الجديد» فوق زراير الإشراف — بتختفي أول ما تفتح الزرار ---------- */
+const tms = v => v && v.toMillis ? v.toMillis() : v && v.seconds ? v.seconds * 1000 : +v || 0;
+const seenK = k => 'sh.seen.' + (me ? me.uid : '') + '.' + k;
+const seenAt = k => { try { const v = +localStorage.getItem(seenK(k)); if (v) return v; const d = Date.now() - 3 * 864e5; localStorage.setItem(seenK(k), d); return d; } catch (e) { return Date.now(); } };
+const markSeen = k => { try { sessionStorage.setItem('sh.prevSeen.' + k, String(seenAt(k))); localStorage.setItem(seenK(k), String(Date.now())); } catch (e) { } };
+async function homeBadges() {
+  const put = (k, n) => { const b = document.querySelector(`[data-nb="${k}"]`); if (!b) return; let i = b.querySelector('.nbadge'); b.classList.toggle('nb-on', n > 0); if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement('span'); i.className = 'nbadge'; b.appendChild(i); } i.textContent = n > 99 ? '99+' : n; };
+  try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new'))); put('bk', s.docs.filter(d => tms(d.data().at) > seenAt('bk')).length); } catch (e) { }
+  try { const L = await loadClients(); put('add', L.filter(c => tms(c.createdAt) > seenAt('add') && c.createdByName && !String(c.createdByName).startsWith(byNm())).length); } catch (e) { }
+  try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(800))); const T = s.docs.map(d => d.data()).filter(t => !t.archived && t.updBy && t.updBy !== byNm());
+    put('fl', T.filter(t => tms(t.upd) > seenAt('fl')).length); put('bs', T.filter(t => tms(t.upd) > seenAt('bs')).length); } catch (e) { }
+}
+setInterval(() => { if (document.querySelector('[data-nb]')) homeBadges(); }, 90e3);
+
 /* ---------- الصفحة الأولى ---------- */
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
-  <div class="row-acts"><a class="btn btn-red" href="#bookings">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost" href="#sheet">➕ إضافة عملاء (إكسل)</a><a class="btn btn-red" href="#follow">📋 متابعة الطلبات</a><a class="btn btn-ghost" href="#bystage">📊 حسب المرحلة</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
+  <div class="row-acts"><a class="btn btn-red nb-h" href="#bookings" data-nb="bk">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost nb-h" href="#sheet" data-nb="add">➕ إضافة عملاء (إكسل)</a><a class="btn btn-red nb-h" href="#follow" data-nb="fl">📋 متابعة الطلبات</a><a class="btn btn-ghost nb-h" href="#bystage" data-nb="bs">📊 حسب المرحلة</a><button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
   <section id="repSec"><h3 class="sec-t">التقارير</h3><div class="rp-f"><div class="rp-b" id="rpF">${[['today', 'النهارده'], ['yest', 'امبارح'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل'], ['rg', '📅 من … لـ …']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === 'today' ? 'on' : ''}">${l}${k === 'rg' ? '' : ` <i data-n="${k}">0</i>`}</button>`).join('')}</div>
     <div class="st-rg" id="rpRg" hidden><label>من <input type="date" id="rpA"></label><label>لـ <input type="date" id="rpB"></label><button class="btn btn-red sm" id="rpGo">عرض</button></div></div>
   <div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div><button class="btn btn-ghost" id="rpMore" hidden style="margin:10px auto;display:block">عرض المزيد</button></section>`);
   const xl = $('#xl'); if (xl) xl.onclick = exportExcel;
   SX.homeExtras($('main.shell'), toast); $('main.shell').appendChild($('#repSec')); // v17.2: التقارير تحت
   BK.convertNew(tctx()).then(() => BK.newCount(F, db)).then(n => { const b = $('#bkN'); if (b && n) { b.hidden = false; b.textContent = n + ' جديد'; } });
+  homeBadges();
   try {
     const cl = setDup(await loadClients());
     if (cl.length && await ensureCodes(cl)) { setDup(clients = await fetchClients()); }
@@ -258,9 +273,12 @@ async function importExcel(file, after) {
 function route() {
   if (!me) return; let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { }
   if (h.startsWith('t/')) { frame(`${back(canSup() ? '#follow' : 'portal.html', canSup() ? 'متابعة الطلبات' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
+  if (h === 'follow' || h === 'tasks' || h === 'open') markSeen('fl'); if (h === 'bystage') markSeen('bs'); if (h === 'bookings') markSeen('bk'); if (h === 'sheet') markSeen('add');
+  if (h === 'struct') { frame(`${back('portal.html', 'البوابة')}<div class="hello dept-h"><div><h1>🏛️ قسم الإنشائي</h1><p>طلبات المراحل ومتابعتها — المهام المسندة للقسم وحالتها.</p></div>${canSup() || can('struct') ? '<a class="btn btn-ghost" href="#search">🔍 ابحث عن عميل</a>' : ''}</div><div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx()); }
   if (h === 'tasks' || h === 'follow') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx()); }
   if (h === 'bystage') { if (!canSup()) return; frame(`${back('#')}<div id="tkV"></div>`); $('main.shell').classList.add('xs-full'); return BS.vByStage($('#tkV'), tctx()); }
   if (h === 'open') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), 'open'); }
+  if (!canSup() && can('struct') && (h === 'search' || h.startsWith('c/'))) { if (h === 'search') return vSearch(false); return vClient(+h.slice(2)); }
   if (!canSup()) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">الإشراف محتاج صلاحية من المالك.</p><a class="btn btn-ghost" href="#tasks" style="margin-top:14px">📌 الطلبات المحوّلة ليا</a></div>`); return; }
   if (h === 'search') return vSearch(false);
   if (h === 'new') return vSearch(true);

@@ -58,7 +58,7 @@ function src(s) {
   return s;
 }
 // v16: فيديو مرفوع من لوحة التحكم (v:<id>) — أجزاء في siteMedia، وبيتحفظ في كاش المتصفح بعد أول مرة
-const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=17.9' : u;
+const vidSrc = u => !u || /^v:/.test(u) ? '' : /^assets\//.test(u) ? u + '?v=18.0' : u;
 const vidTag = (u, poster) => slowNet() ? `<img class="poster" src="${esc(poster)}" alt="" fetchpriority="high">` : `<video autoplay muted loop playsinline preload="auto" poster="${esc(poster)}"${/^v:/.test(u || '') ? ` data-v="${esc(u.slice(2))}"` : ''}>${vidSrc(u) ? `<source src="${esc(vidSrc(u))}" type="video/mp4">` : ''}</video>`;
 async function vidBlob(id) {
   const key = 'https://vid.local/' + id; let c = null; try { c = await caches.open('sh-vid'); const hit = await c.match(key); if (hit) return URL.createObjectURL(await hit.blob()); } catch (e) { }
@@ -256,9 +256,9 @@ function promoPick() {
   })[0] || null;
 }
 function promoShow(p, prev) {
-  const ic = { login: '📋', offer: '🎁', msg: '📢' }[p.type] || '📢', k = 'sh.pm.' + p.id;
+  const ic = 'ic' in p ? String(p.ic || '') : ({ login: '📋', offer: '🎁', msg: '📢' }[p.type] || '📢'), k = 'sh.pm.' + p.id;
   const save = o => { if (prev) return; let st = {}; try { st = JSON.parse(store(k) || '{}'); } catch (e) { } storeSet(k, JSON.stringify(Object.assign(st, o))); };
-  $('#popBody').innerHTML = `${p.img ? img(p.img) : ''}<div class="in pm-in"><span class="pm-ic">${ic}</span><h3>${esc(p.title || '')}</h3>${p.text ? `<p>${nl(p.text)}</p>` : ''}${p.type === 'offer' && p.to ? `<p class="pm-to">⏳ ${LANG === 'en' ? 'Until' : 'العرض لحد'} ${esc(p.to)}</p>` : ''}<div class="pm-a">${p.btn ? `<button type="button" class="btn btn-red" id="pmGo">${esc(p.btn)}</button>` : ''}<button type="button" class="btn btn-ghost" id="pmLater">${LANG === 'en' ? 'Later' : 'بعدين'}</button></div></div>`;
+  $('#popBody').innerHTML = `${p.img ? img(p.img) : ''}<div class="in pm-in">${ic ? `<span class="pm-ic">${esc(ic)}</span>` : ''}<h3>${esc(p.title || '')}</h3>${p.text ? `<p>${nl(p.text)}</p>` : ''}${p.type === 'offer' && p.to ? `<p class="pm-to">⏳ ${LANG === 'en' ? 'Until' : 'العرض لحد'} ${esc(p.to)}</p>` : ''}<div class="pm-a">${p.btn ? `<button type="button" class="btn btn-red" id="pmGo">${esc(p.btn)}</button>` : ''}<button type="button" class="btn btn-ghost" id="pmLater">${LANG === 'en' ? 'Later' : 'بعدين'}</button></div></div>`;
   const box = $('#popup'); box.hidden = false; box.classList.add('pm');
   const close = () => { box.hidden = true; box.classList.remove('pm'); };
   save({ n: 1 + (() => { try { return JSON.parse(store(k) || '{}').n || 0; } catch (e) { return 0; } })(), last: Date.now() }); if (!prev) bump({ ev: ('pm:' + p.id + ':s').slice(0, 30) });

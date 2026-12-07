@@ -20,6 +20,7 @@ const nl = s => esc(s).replace(/\n/g, '<br>');
 const root = $('#root');
 const DEPTS = ['المساحة', 'المعماري', 'الإنشائي', 'الإشراف', 'السلامة / الدفاع المدني', 'الإلكتروميكانيك', 'المحاسبة', 'الإدارة'];
 const IC = {
+  beam: '<svg viewBox="0 0 24 24"><path d="M3 7h18M3 17h18M7 7v10M17 7v10M7 12l5-5 5 5M7 12l5 5 5-5"/></svg>',
   finger: '<svg viewBox="0 0 24 24"><path d="M12 11v3a8 8 0 0 1-1.5 4.6M8 9.5a4 4 0 0 1 8 0V14a12 12 0 0 1-.7 4M5.5 8A7 7 0 0 1 18.4 7M4.2 13a7 7 0 0 0 .3-2M19.6 11v2.5"/></svg>',
   clip: '<svg viewBox="0 0 24 24"><path d="M9 4h6v3H9z"/><path d="M9 5H6v16h12V5h-3M9 12h6M9 16h4"/></svg>',
   compass: '<svg viewBox="0 0 24 24"><path d="M12 3v3M8.5 21 12 6l3.5 15M9.7 15.5h4.6"/><circle cx="12" cy="4.5" r="1.5"/></svg>',
@@ -34,7 +35,7 @@ const IC = {
 function toast(t, bad) { const e = $('#toast'); e.textContent = t; e.className = 'toast on' + (bad ? ' bad' : ''); clearTimeout(e._t); e._t = setTimeout(() => e.className = 'toast', 2600); }
 let me = null, emp = null, isOwner = false, unsubs = [];
 const clearSubs = () => { unsubs.forEach(u => { try { u(); } catch (e) { } }); unsubs = []; };
-const mods = () => isOwner ? Object.keys(MODULES) : (emp && Array.isArray(emp.mods) ? emp.mods : (emp ? ['basma'] : []));
+const mods = () => { const m = isOwner ? Object.keys(MODULES) : (emp && Array.isArray(emp.mods) ? [...emp.mods] : (emp ? ['basma'] : [])); if (emp && emp.mgr === 'الإنشائي' && !m.includes('struct')) m.push('struct'); return m; };
 const can = m => mods().includes(m);
 
 /* ---------- auth screens ---------- */
@@ -112,8 +113,12 @@ function viewHome() {
     <div class="tiles">${tiles || '<p class="empty">لسه مفيش أقسام متحددة لحسابك — كلّم الإدارة.</p>'}</div></main>`;
   $('#lo').onclick = logout;
   $$('.tile[data-k=support],.tile[data-k=reports]').forEach(t => t.onclick = e => { e.preventDefault(); location.hash = t.dataset.k; });
-  paintSupTile();
+  paintSupTile(); paintStructTile();
 }
+// v18: كارت «قسم الإنشائي» بينوّر بعدد الطلبات الجديدة
+async function paintStructTile() { const b = $('.tile[data-k=struct]'); if (!b) return; try { const TK = await import('./sup-task.js'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' });
+  b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
+  let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); } ln.innerHTML = `<span>📩 ${n} جديد</span>`; } catch (e) { } }
 // v17.8: كارت «الدعم والمحادثات» بينوّر ويبيّن العدد لو فيه طلب أو رسالة جديدة
 function paintSupTile() {
   const b = $('.tile[data-k=support]'); if (!b) return; const nt = counts.tickets || 0, nc = counts.chats || 0, nr = isOwner ? counts.reviews || 0 : 0, n = nt + nc + nr;

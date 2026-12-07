@@ -875,3 +875,36 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);bac
 .pmx-ic{width:46px;height:46px;border-radius:14px;background:#fdecec;display:grid;place-items:center;font-size:22px}
 .pmx-card b{font-size:16px}.pmx-card p{margin:0;color:#444}.pmx-card small{color:#E1262B;font-weight:800}
 .pmx-a{display:grid;grid-template-columns:2fr 1fr;gap:6px;width:100%;margin-top:4px}.pmx-a span{border-radius:10px;padding:8px;background:#f1efea;font-weight:700}.pmx-a .r{background:#E1262B;color:#fff}
+.mgr-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 10px}
+.mgr-row select{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);font:inherit}.mgr-row small{flex-basis:100%;font-size:12px}
+/* v18: حالات الطلب + مهم + المشاهدة + خطاب PDF */
+.tk-st.tk-dn{margin-top:8px;align-items:center}.tk-dl{font-size:12.5px;color:var(--mut);font-weight:700}
+.tk-st button.dn{border-color:#86efac;color:#166534;background:#f0fdf4}.tk-st button.dn.on{background:#16a34a;color:#fff;border-color:#16a34a}
+.tk-st button.dn.rj{border-color:#fca5a5;color:#b91c1c;background:#fef2f2}.tk-st button.dn.rj.on{background:#dc2626;color:#fff}
+.imp-b{display:inline-block;background:#fee2e2;color:#b91c1c;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:800;vertical-align:middle}
+.chip.seen-b,.seen-b{background:#dcfce7;color:#166534}.chip.new-b,.new-b{background:#dbeafe;color:#1e40af}
+.in.bad{border-color:var(--red,#E1262B)!important;background:#fff5f5!important;box-shadow:0 0 0 3px rgba(225,38,43,.12)}
+.fl-c.imp{border-inline-start:4px solid var(--red,#E1262B)}
+.sc-mode{display:flex;gap:8px;margin:4px 0 8px}.sc-mode button{flex:1;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px;font:inherit;font-weight:700;cursor:pointer}.sc-mode button.on{background:#16171A;color:#fff;border-color:#16171A}
+.sc-pv{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#e9e6e0;padding:10px;margin:8px 0}
+.sc-pv .lt-page{transform:scale(.62);transform-origin:top right;margin-bottom:-300px}
+.lt-page{width:794px;min-height:1123px;background:#fff;color:#16171A;padding:56px 64px;font-family:inherit;font-size:17px;line-height:2;box-sizing:border-box;position:relative;display:flex;flex-direction:column}
+.lt-off{position:fixed;left:-10000px;top:0}
+.lt-hd{display:flex;align-items:center;gap:14px;border-bottom:4px solid #E1262B;padding-bottom:14px;margin-bottom:26px}.lt-hd img{width:70px;height:70px;object-fit:contain}
+.lt-hd b{display:block;font-size:22px}.lt-hd small{color:#E1262B;font-size:16px;font-weight:700}.lt-dt{margin-inline-start:auto;color:#555;font-size:15px}
+.lt-to{font-weight:800;font-size:18px}.lt-body{margin:10px 0 18px}
+.lt-t{width:100%;border-collapse:collapse;margin:6px 0 22px}.lt-t td{border:1px solid #e5e1da;padding:8px 14px}.lt-t td:first-child{background:#f7f5f1;width:34%;font-weight:700}
+.lt-sg{margin-top:30px}.lt-ft{margin-top:auto;border-top:1px solid #e5e1da;padding-top:12px;color:#666;font-size:13px;text-align:center}
+.st-ask .ak-imp:has(input:checked){border-color:#E1262B;background:#fee2e2;color:#b91c1c}.st-ask .ak-imp input{accent-color:#E1262B}
+.fl-bd{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;background:var(--paper);margin-top:4px}
+/* v18: أرقام الجديد فوق زراير الإشراف */
+.nb-h{position:relative}.nb-h .nbadge{position:absolute;top:-9px;inset-inline-start:-9px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#E1262B;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 3px 8px rgba(225,38,43,.45);border:2px solid #fff}
+.nb-h.btn-red .nbadge{background:#fff;color:#E1262B;border-color:#E1262B}
+.nb-h.nb-on{box-shadow:0 0 0 4px rgba(225,38,43,.14)}
+.dept-h{align-items:center}
+/* v18: «⏰ فكّرني كل» */
+.nt-rem{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--paper,#f4f2ee);border-radius:12px;padding:8px 10px;margin-top:10px;font-size:13px}
+.nt-rem span{font-weight:700;color:var(--mut)}.nt-rem button{border:1px solid var(--line,#e4e0d8);background:#fff;border-radius:99px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:#16171A}
+.nt-rem button.on{background:#16171A;color:#fff;border-color:#16171A}
+.nt-it.done{opacity:.6}.nt-it.done b{font-weight:600}
+.pmx-emo{font-size:22px;text-align:center}

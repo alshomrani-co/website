@@ -331,11 +331,11 @@ service cloud.firestore {
             && request.resource.data.msgs.size() == resource.data.msgs.size());
     }
     match /clients/{no} {
-      allow read: if hasMod('report') || hasMod('reports');
+      allow read: if hasMod('report') || hasMod('reports') || hasMod('struct') || (isActiveEmp() && empDoc().data.get('mgr', '') != '');
       allow get: if isCust() && custNo() != null && string(custNo()) == no;
       allow create, update: if hasMod('report') || hasMod('reports');
       // v17.6: موظفين الإنشائي/الإشراف بيكتبوا رقم الطلب وتاريخه بس
-      allow update: if isActiveEmp() && empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف']
+      allow update: if isActiveEmp() && (empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف'] || empDoc().data.get('mgr', '') != '' || 'struct' in empDoc().data.get('mods', []))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stages', 'stageDates', 'stagesBy', 'stagesAt']);
       allow delete: if isOwner();
     }
@@ -398,16 +398,22 @@ service cloud.firestore {
     }
     // v17.4: متابعة رقم الطلب — الموظف المحوّل له أو موظفين الإنشائي/الإشراف بيحدّثوا الحالة والسجل بس
     match /tasks/{id} {
+      // v18: مدير القسم (employees.mgr) بيدير طلبات قسمه: يأكّد/يرجّع، «تم المشاهدة»، «مهم»، ويبعت للعميل
+      function isTaskMgr() { return isActiveEmp() && empDoc().data.get('mgr', '') != ''
+        && resource.data.get('toDept', '') in [empDoc().data.get('mgr', ''), 'الكل', '']; }
+      function okStatus() { return request.resource.data.get('status', 'new') in ['new', 'nstart', 'cont', 'study', 'docs', 'att', 'visit', 'loc', 'up', 'rep', 'occ', 'rej', 'work', 'fix', 'done', 'hold']; }
       allow read: if isOwner() || isActiveEmp();
-      allow create: if (hasMod('report') || hasMod('reports')) && request.resource.data.from == request.auth.uid;
+      allow create: if (hasMod('report') || hasMod('reports') || (isActiveEmp() && empDoc().data.get('mgr', '') != '')) && request.resource.data.from == request.auth.uid;
       allow update: if hasMod('report') || hasMod('reports')
+        || (isTaskMgr() && okStatus() && request.resource.data.get('log', []).size() <= 80
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'confirmedAt', 'confirmedBy', 'ackAt', 'seenAt', 'seenBy', 'imp', 'sentAt', 'sentBy', 'doneHidden', 'to', 'toName', 'toPhone', 'toDept', 'from', 'fromName', 'fromPhone', 'note', 'archived']))
         || (isActiveEmp() && (resource.data.to == request.auth.uid || empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف'])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'to', 'toName', 'toPhone', 'toDept'])
             // v17.7: طلب «للقسم كله» ⇒ أول موظف يحدّثه بياخده باسمه (لنفسه بس)
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['to', 'toName', 'toPhone', 'toDept'])
                 || (resource.data.get('to', '') == '' && request.resource.data.to == request.auth.uid))
             && request.resource.data.get('confirmed', false) == false
-            && request.resource.data.status in ['work', 'up', 'fix', 'docs', 'done', 'rej', 'hold']
+            && okStatus()
             && request.resource.data.log.size() <= 80);
       allow delete: if isOwner();
     }
