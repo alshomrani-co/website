@@ -92,7 +92,7 @@ async function homeBadges() {
   try { const L = await loadClients(); put('add', L.filter(c => tms(c.createdAt) > seenAt('add') && c.createdByName && !String(c.createdByName).startsWith(byNm())).length); } catch (e) { }
   try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(800))); const T = s.docs.map(d => d.data()).filter(t => !t.archived && t.updBy && t.updBy !== byNm());
     put('fl', T.filter(t => tms(t.upd) > seenAt('fl')).length);
-    const sm = seenAt('my'); put('my', s.docs.map(d => d.data()).filter(t => !t.archived && t.to === me.uid && (!t.toDept || ['الإشراف', 'الكل'].includes(t.toDept)) && ((!TK.isDone(t.status) && tms(t.upd || t.at) > sm && t.updBy !== byNm()) || +t.seenAt > sm)).length); put('bs', T.filter(t => tms(t.upd) > seenAt('bs')).length); } catch (e) { }
+    const sm = seenAt('my'); put('my', s.docs.map(d => d.data()).filter(t => !t.archived && t.to === me.uid && t.toDept !== 'الإنشائي' && ((!TK.isDone(t.status) && tms(t.upd || t.at) > sm && t.updBy !== byNm()) || +t.seenAt > sm)).length); put('bs', T.filter(t => tms(t.upd) > seenAt('bs')).length); } catch (e) { }
 }
 setInterval(() => { if (document.querySelector('[data-nb]')) homeBadges(); }, 90e3);
 

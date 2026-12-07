@@ -447,8 +447,11 @@ export async function sendClient(t, ctx, done) {
 }
 
 /* ---------- 📋 متابعة الطلبات: اللي عملته · ردود الموظفين · مكتملة ابعتها للعميل ---------- */
-async function loadTasks(ctx) { const { F, db, me } = ctx; const all = canWork(ctx); const q = all ? F.query(F.collection(db, 'tasks'), F.limit(600)) : F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(200));
-  return (await F.getDocs(q)).docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))); }
+async function loadTasks(ctx) { const { F, db, me } = ctx; const all = canWork(ctx), mq = F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(300));
+  // v18.3: طلباتي اللي باسمي بتيجي في طلب لوحدها — علشان ماتقعش من الحد لو الطلبات كتير
+  const [a, b] = await Promise.all([all ? F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(600))) : null, F.getDocs(mq).catch(e => { if (!all) throw e; return null; })]);
+  const M = new Map(); [a, b].forEach(s => s && s.docs.forEach(d => M.set(d.id, { id: d.id, ...d.data() })));
+  return [...M.values()].filter(t => !t.archived).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))); }
 let FL_PREV = 0, FL_ME = '';
 const isNewC = t => FL_PREV && (ms(t.upd) || 0) > FL_PREV && t.updBy && t.updBy !== FL_ME;
 // v18.2: شريط «المدير شاف» عند الموظف — رمادي لحد ما المدير يدوس «شُفت»، وبعدها أخضر منوّر لحد ما الموظف يفتح الطلب
@@ -461,7 +464,7 @@ const byImp = (a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0);
 export async function vFollow(host, ctx, tab, dept) {
   const { F, db, me, toast } = ctx; const emp = !isBoss(ctx), myDept = (ctx.emp && ctx.emp.dept) || '';
   const mine = t => t.to === me.uid || (!t.to && DEPTS_NOTE.includes(myDept) && [myDept, 'الكل'].includes(t.toDept || ''));
-  const scope = t => mgrOf(ctx, t) || t.to === me.uid; const inDept = t => !dept || [dept, 'الكل'].includes(t.toDept || '') || (!t.toDept && dept === SUP);
+  const scope = t => mgrOf(ctx, t) || t.to === me.uid; const inDept = t => !dept || (dept === STRUCT ? [STRUCT, 'الكل'].includes(t.toDept || '') : t.toDept !== STRUCT); // v18.3: الإشراف = كل طلباتي ما عدا اللي للإنشائي
   const seenB = t => newUpd(t) && t.to !== me.uid ? '<button class="btn btn-blue sm" data-a="seen">👁 شُفت التحديث</button>' : '';
   const mgrX = t => mgrOf(ctx, t) && needConfirm(t) ? '<div class="fl-a">' + (newUpd(t) && t.to !== me.uid ? '<span class="fl-bd new-b">🆕 تحديث جديد من الموظف</span>' : '') + seenB(t) + '<button class="btn btn-ok sm" data-a="ok">✅ تأكيد</button><button class="btn btn-ghost sm" data-a="back">🔁 رجّعه</button><a class="btn btn-ghost sm" data-a="rep">💬 رد</a></div>' : mgrOf(ctx, t) && newUpd(t) && t.to !== me.uid ? '<div class="fl-a"><span class="fl-bd new-b">🆕 تحديث جديد من الموظف</span>' + seenB(t) + '<a class="btn btn-ghost sm" data-a="rep">💬 رد</a></div>' : '';
   // v18.1: «📋 مهامي» (الطلبات اللي اتبعتتلي): المهام ← المنجزة (لما أخلّص) ← المعلّقة (لما المدير يشوف) ← تختفي لما يعتمد
@@ -507,7 +510,7 @@ export async function vFollow(host, ctx, tab, dept) {
 }
 // v18: عدد الجديد على كارت «قسم الإنشائي» في البوابة
 export async function deptCount(ctx, dept = STRUCT, since = 0) { const { F, db, me } = ctx; try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(800))); const boss = !!ctx.isOwner || mgrDept(ctx) === dept;
-  const inD = t => [dept, 'الكل'].includes(t.toDept || '') || (!t.toDept && dept === SUP && t.to === me.uid);
+  const inD = t => dept === STRUCT ? [STRUCT, 'الكل'].includes(t.toDept || '') : (t.to === me.uid ? t.toDept !== STRUCT : [dept, 'الكل'].includes(t.toDept || ''));
   return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived && inD(t)).filter(t => { const tm = ms(t.upd) || ms(t.at);
     if (!boss && t.to === me.uid && +t.seenAt > since && empLast(t) && !newUpd(t)) return true; // المدير شاف تحديثي
     return (((t.to === me.uid || (!t.to && !boss)) && OPEN(t.status) && !empLast(t)) || (boss && t.to !== me.uid && (needConfirm(t) || newUpd(t)))) && (!since || tm > since); }).length; } catch (e) { return 0; } }
