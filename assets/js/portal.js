@@ -114,14 +114,21 @@ function viewHome() {
   $('#lo').onclick = logout;
   $$('.tile[data-k=support],.tile[data-k=reports]').forEach(t => t.onclick = e => { e.preventDefault(); location.hash = t.dataset.k; });
   paintSupTile(); paintStructTile();
+  const stt = $('.tile[data-k=struct]'); if (stt) stt.addEventListener('click', () => markSeen('struct'));
 }
 // v18: كارت «قسم الإنشائي» بينوّر بعدد الطلبات الجديدة
-async function paintStructTile() { const b = $('.tile[data-k=struct]'); if (!b) return; try { const TK = await import('./sup-task.js'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' });
+async function paintStructTile() { const b = $('.tile[data-k=struct]'); if (!b) return; try { const TK = await import('./sup-task.js'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, undefined, seenAt('struct'));
   b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
   let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); } ln.innerHTML = `<span>📩 ${n} جديد</span>`; } catch (e) { } }
 // v17.8: كارت «الدعم والمحادثات» بينوّر ويبيّن العدد لو فيه طلب أو رسالة جديدة
+// v18.1: أرقام الكروت بتحسب الجديد من آخر مرة دخلت بس — وبتختفي أول ما تدخل
+const tms = v => v && v.toMillis ? v.toMillis() : v && v.seconds ? v.seconds * 1000 : +v || 0;
+const seenK = k => 'sh.seen.' + (me ? me.uid : '') + '.' + k;
+const seenAt = k => { try { const v = +localStorage.getItem(seenK(k)); if (v) return v; const d = Date.now() - 3 * 864e5; localStorage.setItem(seenK(k), d); return d; } catch (e) { return Date.now(); } };
+const markSeen = k => { try { localStorage.setItem(seenK(k), String(Date.now())); } catch (e) { } };
 function paintSupTile() {
-  const b = $('.tile[data-k=support]'); if (!b) return; const nt = counts.tickets || 0, nc = counts.chats || 0, nr = isOwner ? counts.reviews || 0 : 0, n = nt + nc + nr;
+  const b = $('.tile[data-k=support]'); if (!b) return; const sa = seenAt('sup');
+  const nt = tickets.filter(t => t.status === 'new' && !t.seen && tms(t.at) > sa).length, nc = chats.filter(c => c.unread > 0 && lastC(c) > sa).length, nr = isOwner ? reviews.filter(r => (r.status || 'pending') === 'pending' && tms(r.at) > sa).length : 0, n = nt + nc + nr;
   b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
   let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); }
   ln.innerHTML = [nt ? `<span>📩 ${nt} طلب جديد</span>` : '', nc ? `<span>💬 ${nc} محادثة</span>` : '', nr ? `<span>⭐ ${nr} رأي</span>` : ''].join('');
@@ -351,6 +358,7 @@ function paintReports() {
 function route() {
   if (!me) return;
   const h = location.hash.slice(1);
+  if (['support', 'chats', 'reviews'].includes(h)) markSeen('sup');
   if (h === 'support') return viewSupport();
   if (h === 'chats') return viewChats();
   if (h === 'botlogs') return viewBotlogs();

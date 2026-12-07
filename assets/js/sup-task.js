@@ -453,19 +453,29 @@ export async function vFollow(host, ctx, tab) {
   const mine = t => t.to === me.uid || (!t.to && DEPTS_NOTE.includes(myDept) && [myDept, 'الكل'].includes(t.toDept || ''));
   const scope = t => isBoss(ctx) || mgrOf(ctx, t) || t.to === me.uid;
   const mgrX = t => mgrOf(ctx, t) && needConfirm(t) ? '<div class="fl-a"><button class="btn btn-ok sm" data-a="ok">✅ تأكيد</button><button class="btn btn-ghost sm" data-a="back">🔁 رجّعه</button><a class="btn btn-ghost sm" data-a="rep">💬 رد</a></div>' : mgrOf(ctx, t) && newUpd(t) && t.to !== me.uid ? '<div class="fl-a"><span class="fl-bd new-b">🆕 تحديث جديد</span><button class="btn btn-ok sm" data-a="seen">👁 تم المشاهدة</button><a class="btn btn-ghost sm" data-a="rep">💬 رد</a></div>' : '';
-  const COLS = emp ? {
-    my: { t: '📌 المهام', f: t => mine(t) && OPEN(t.status), sort: (a, b) => byImp(a, b) || (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at)), x: () => '' },
-    mydone: { t: '✅ المهام المنجزة', f: t => (mine(t) || t.updBy === ctx.byName) && needConfirm(t), x: t => `<div class="fl-a"><span class="fl-bd">${stOf(t)[0]} ${esc(stOf(t)[1])} · ⏳ مستني تأكيد مدير القسم</span></div>` } } : {
-    new: { t: '🆕 طلبات جديدة', f: t => scope(t) && OPEN(t.status) && !empLast(t) && (t.from === me.uid || !isBoss(ctx) || ctx.isOwner), sort: byImp, x: () => '' },
-    rep: { t: '📥 ردود الموظفين', f: t => scope(t) && (needConfirm(t) || (newUpd(t) && t.to !== me.uid)), sort: byImp, x: mgrX },
-    open: { t: '📌 كل المفتوح', f: t => scope(t) && (OPEN(t.status) || needConfirm(t)), sort: (a, b) => byImp(a, b) || (ms(a.upd) || ms(a.at)) - (ms(b.upd) || ms(b.at)), x: mgrX },
-    done: { t: '✅ مكتملة — ابعتها للعميل', f: t => isDone(t.status) && t.confirmed && !t.doneHidden && (t.from === me.uid || mgrOf(ctx, t)), x: t => `<div class="fl-a">${t.sentAt ? `<span class="chip ok">✓ اتبعت للعميل ${new Date(ms(t.sentAt) || +t.sentAt).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long' })}</span>` : ''}<button class="btn btn-ok sm" data-a="send">📤 ${t.sentAt ? 'ابعت تاني' : 'ابعت للعميل'}</button><button class="btn btn-ghost sm" data-a="hide">🗂 إزالة من القايمة</button></div>` } };
-  const keys = Object.keys(COLS); if (!tab || !COLS[tab]) tab = keys[0]; try { FL_PREV = +sessionStorage.getItem('sh.prevSeen.fl') || 0; } catch (e) { } FL_ME = ctx.byName || '';
+  // v18.1: «📋 مهامي» (الطلبات اللي اتبعتتلي): المهام ← المنجزة (لما أخلّص) ← المعلّقة (لما المدير يشوف) ← تختفي لما يعتمد
+  const MY = {
+    mt: { g: 'my', t: '📌 المهام', f: t => mine(t) && OPEN(t.status), sort: (a, b) => byImp(a, b) || (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at)), x: t => !empLast(t) ? '<div class="fl-a"><span class="fl-bd new-b">🆕 جديد — لسه ما بدأتش</span></div>' : '' },
+    md: { g: 'my', t: '✅ المهام المنجزة', f: t => mine(t) && needConfirm(t) && newUpd(t), sort: byImp, x: t => `<div class="fl-a"><span class="fl-bd">${stOf(t)[0]} ${esc(stOf(t)[1])} · ⏳ لسه المدير ما شافهاش</span></div>` },
+    mp: { g: 'my', t: '⏸ المهام المعلّقة', f: t => mine(t) && needConfirm(t) && !newUpd(t), sort: byImp, x: t => `<div class="fl-a"><span class="fl-bd">${stOf(t)[0]} ${esc(stOf(t)[1])} · ⏳ مستنية الاعتماد${t.seenBy ? ' من ' + esc(t.seenBy) : ''}</span></div>` } };
+  const BOSS = {
+    sent: { g: 'boss', t: '📤 اللي بعته', f: t => scope(t) && OPEN(t.status) && !empLast(t) && t.to !== me.uid && (t.from === me.uid || !isBoss(ctx) || ctx.isOwner), sort: byImp, x: () => '' },
+    rep: { g: 'boss', t: '📥 ردود الموظفين', f: t => scope(t) && t.to !== me.uid && (needConfirm(t) || newUpd(t)), sort: byImp, x: mgrX },
+    open: { g: 'boss', t: '📌 كل المفتوح', f: t => scope(t) && (OPEN(t.status) || needConfirm(t)), sort: (a, b) => byImp(a, b) || (ms(a.upd) || ms(a.at)) - (ms(b.upd) || ms(b.at)), x: mgrX },
+    done: { g: 'boss', t: '✅ مكتملة — ابعتها للعميل', f: t => isDone(t.status) && t.confirmed && !t.doneHidden && (t.from === me.uid || mgrOf(ctx, t)), x: t => `<div class="fl-a">${t.sentAt ? `<span class="chip ok">✓ اتبعت للعميل ${new Date(ms(t.sentAt) || +t.sentAt).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long' })}</span>` : ''}<button class="btn btn-ok sm" data-a="send">📤 ${t.sentAt ? 'ابعت تاني' : 'ابعت للعميل'}</button><button class="btn btn-ghost sm" data-a="hide">🗂 إزالة من القايمة</button></div>` } };
+  let COLS = emp ? MY : { ...MY, ...BOSS };
+  let keys = Object.keys(COLS); try { FL_PREV = +sessionStorage.getItem('sh.prevSeen.fl') || 0; } catch (e) { } FL_ME = ctx.byName || '';
   host.innerHTML = `<div class="hello"><div><h1>📋 ${emp ? 'مهامي' : 'متابعة الطلبات'}</h1><p>${emp ? 'الطلبات اللي معاك أو مع قسمك — المهم فوق. لما تخلّص مهمة بتتنقل لـ«المهام المنجزة» لحد ما مدير القسم يأكّدها.' : 'كل الطلبات في مكان واحد: الجديدة، وردود الموظفين، وكل المفتوح، واللي اتأكد وجاهز يتبعت للعميل.'}</p></div></div>
     <div class="fl-q"><input class="in" id="flQ" placeholder="🔍 بحث (عميل، رقم طلب، مرحلة، موظف)"></div>
-    <div class="fl-tabs" id="flT">${keys.map(k => `<button data-t="${k}">${COLS[k].t} <i></i></button>`).join('')}</div>
+    <div class="fl-tabs" id="flT"></div>
     <div class="fl-board" id="flB"><p class="empty">جارٍ التحميل…</p></div>`;
   let L = []; try { L = await loadTasks(ctx); } catch (e) { host.querySelector('#flB').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+  // «مهامي» بتظهر للمدير/الإشراف بس لو فيه طلبات اتبعتتله
+  if (!emp && !L.some(t => mine(t))) COLS = BOSS; keys = Object.keys(COLS);
+  if (!tab || !COLS[tab] || tab === 'mine') { const nz = keys.find(k => L.some(COLS[k].f)); tab = (COLS.mt && L.some(COLS.mt.f)) ? 'mt' : nz || keys[0]; }
+  else if (!L.some(COLS[tab].f)) { const g = COLS[tab].g, nz = keys.find(k => COLS[k].g === g && L.some(COLS[k].f)); if (nz) tab = nz; } // التاب فاضي ⇒ روح على اللي فيه طلبات في نفس المجموعة
+  const grpL = { my: '📋 مهامي', boss: '📊 المتابعة' }; let lastG = '';
+  host.querySelector('#flT').innerHTML = keys.map(k => { const g = COLS[k].g, lab = g !== lastG && Object.keys(COLS).some(x => COLS[x].g !== g) ? `<span class="fl-gl">${grpL[g]}</span>` : ''; lastG = g; return lab + `<button data-t="${k}">${COLS[k].t} <i></i></button>`; }).join('');
   const paint = () => { const q = norm(host.querySelector('#flQ').value); const ok = t => !q || q.split(' ').every(w => norm(`${t.code} ${t.clientName} ${t.stage} ${t.reqNo} ${t.toName} ${t.fromName}`).includes(w));
     host.querySelector('#flB').innerHTML = Object.entries(COLS).map(([k, c]) => { const R = L.filter(c.f).filter(ok); if (c.sort) R.sort(c.sort); host.querySelector(`#flT [data-t="${k}"] i`).textContent = R.length; return `<section class="fl-col ${k === tab ? 'on' : ''}" data-col="${k}"><h3>${c.t} <i>${R.length}</i></h3>${R.length ? R.map(t => card(t, c.x(t))).join('') : '<p class="empty">مفيش</p>'}</section>`; }).join('');
     host.querySelectorAll('#flT button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); };
@@ -485,8 +495,8 @@ export async function vFollow(host, ctx, tab) {
   paint();
 }
 // v18: عدد الجديد على كارت «قسم الإنشائي» في البوابة
-export async function deptCount(ctx, dept = STRUCT) { const { F, db, me } = ctx; try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(800))); const boss = isBoss(ctx) || mgrDept(ctx) === dept;
-  return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived && ((t.toDept || '') === dept || t.toDept === 'الكل' || t.to === me.uid)).filter(t => boss ? needConfirm(t) || (newUpd(t) && t.to !== me.uid) : (t.to === me.uid || !t.to) && OPEN(t.status) && !empLast(t)).length; } catch (e) { return 0; } }
+export async function deptCount(ctx, dept = STRUCT, since = 0) { const { F, db, me } = ctx; try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(800))); const boss = isBoss(ctx) || mgrDept(ctx) === dept;
+  return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived && ((t.toDept || '') === dept || t.toDept === 'الكل' || t.to === me.uid)).filter(t => ((t.to === me.uid || (!t.to && !boss)) && OPEN(t.status) && !empLast(t)) || (boss && t.to !== me.uid && (needConfirm(t) || newUpd(t)))).filter(t => !since || (ms(t.upd) || ms(t.at)) > since).length; } catch (e) { return 0; } }
 /* ---------- 📌 المهام اللي لسه ماخلصتش ---------- */
 export async function vOpen(host, ctx) {
   const { F, me } = ctx; host.innerHTML = `<div class="hello"><div><h1>📌 المهام اللي لسه ماخلصتش</h1><p>${canWork(ctx) ? 'كل الطلبات المفتوحة — الأقدم فوق، واللي فات عليها 3 أيام من غير تحديث بالأحمر.' : 'الطلبات اللي معاك.'}</p></div><a class="btn btn-ghost" href="#follow">📋 متابعة الطلبات</a></div><div class="fl-q"><input class="in" id="opQ" placeholder="🔍 بحث"></div><div class="list" id="opL"><p class="empty">جارٍ التحميل…</p></div>`;

@@ -908,3 +908,6 @@ body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);bac
 .nt-rem button.on{background:#16171A;color:#fff;border-color:#16171A}
 .nt-it.done{opacity:.6}.nt-it.done b{font-weight:600}
 .pmx-emo{font-size:22px;text-align:center}
+/* v18.1: مجموعات التابات (مهامي / المتابعة) */
+.fl-tabs .fl-gl{flex-basis:100%;font-size:12.5px;font-weight:800;color:var(--mut);margin:6px 2px -2px}
+.fl-tabs .fl-gl:first-child{margin-top:0}
