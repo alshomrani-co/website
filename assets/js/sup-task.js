@@ -306,6 +306,22 @@ function ddPick(host, { groups, ph, all, onPick }) {
 }
 // v19.8: تحويل لموظف جوه البرنامج (الواتساب اختياري) — من «ردود الموظفين» و«كل المفتوح» وصفحة الطلب و«انتظار رد البلدية»
 // الطلب العادي بيرجع «🆕 جديد» عند الموظف الجديد · طلب «انتظار رد البلدية» بيفضل على حالته والمهندس يكتب الرد
+// v19.9: قايمة موظفين ظاهرة جوه النافذة (مش منسدلة) + بحث بأي حرف أو جزء من الاسم
+const nrmS = x => norm(x).replace(/[ً-ْٰـ]/g, '').replace(/[\/\\.\-_,،:()«»"']/g, ' ').replace(/\s+/g, ' ').trim();
+function inlinePick(host, { groups, onPick }) {
+  host.classList.add('ip'); let cur = null;
+  host.innerHTML = `<div class="ip-sel" hidden></div><input class="in ip-q" placeholder="🔍 اكتب أي حرف أو جزء من الاسم أو القسم أو الرقم" autocomplete="off"><div class="ip-l"></div>`;
+  const Q = host.querySelector('.ip-q'), L = host.querySelector('.ip-l'), SL = host.querySelector('.ip-sel'), all = groups.flatMap(g => g[1]);
+  const row = p => `<button type="button" class="ip-i${cur === p ? ' on' : ''}" data-id="${esc(p.id)}"><b>${esc(eng(p.name))}</b><small class="${p.phone ? '' : 'np'}">${p.phone ? esc(p.phone) : '📵 من غير رقم'}</small></button>`;
+  const paint = () => { const q = nrmS(Q.value); const ok = p => !q || q.split(' ').every(w => nrmS(`${p.name} ${p.dept || ''} ${DNAME(p.dept || '')} ${p.phone || ''}`).includes(w));
+    const G = groups.map(([d, Ls]) => [d, Ls.filter(ok)]).filter(x => x[1].length);
+    L.innerHTML = G.length ? G.map(([d, Ls]) => `<div class="ip-g">${esc(DNAME(d))} <i>${Ls.length}</i></div>${Ls.map(row).join('')}`).join('') : '<p class="ip-e">مفيش موظف بالاسم ده</p>'; };
+  const pick = p => { cur = p; SL.hidden = !p; SL.innerHTML = p ? `✅ هيتحوّل لـ: <b>${esc(eng(p.name))}</b>${p.dept ? ` <small>· ${esc(DNAME(p.dept))}</small>` : ''}` : ''; host.classList.remove('bad'); paint(); onPick && onPick(p); };
+  Q.oninput = paint; Q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const f = L.querySelector('.ip-i'); if (f) f.click(); } };
+  L.onclick = e => { const b = e.target.closest('[data-id]'); if (b) pick(all.find(p => p.id === b.dataset.id) || null); };
+  paint(); setTimeout(() => Q.focus(), 60);
+  return { get: () => cur, focus: () => { host.classList.add('bad'); Q.focus(); host.scrollIntoView({ block: 'nearest' }); } };
+}
 export async function munFwModal(t, ctx, done) {
   const { F, db, toast, me } = ctx; const mun = isMun(t); const P = (await loadPeople(F, db)).filter(p => p.id !== me.uid && p.id !== t.to);
   const DL = [...new Set([...DEPTS_NOTE, ...P.map(p => p.dept || '').filter(Boolean)])]; const G = DL.map(d => [d, P.filter(p => p.dept === d)]).filter(x => x[1].length); const nd = P.filter(p => !p.dept); if (nd.length) G.push(['بدون قسم', nd]);
@@ -316,7 +332,7 @@ export async function munFwModal(t, ctx, done) {
     <label class="ak-wa"><input type="checkbox" id="mfWa"> 📲 واتساب كمان</label>
     <p class="hint">${mun ? 'الطلب هيظهر في «مهامي» عند المهندس ويوصله إشعار. يكتب رد البلدية ويختار «✅ تم الإصدار» أو الحالة المناسبة.' : 'الطلب هيظهر في «📌 المهام» عند الموظف الجديد بحالة «🆕 جديد» ويوصله إشعار. رد الموظف الأول فاضل في السجل.'}</p>
     <div class="xl-acts"><button class="btn btn-ok" id="mfGo">↪️ تحويل</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
-  const TO = ddPick(M.$('#mfTo'), { groups: G, ph: mun ? '👤 اختار المهندس…' : '👤 اختار الموظف…' });
+  const TO = inlinePick(M.$('#mfTo'), { groups: G });
   M.$('#mfGo').onclick = async () => { const to = TO.get(); if (!to || to === '*') { TO.focus(); return toast('اختار الموظف', 1); } const b = M.$('#mfGo'); b.disabled = true; const note = M.$('#mfN').value.trim(), wa = M.$('#mfWa').checked;
     const w = wa ? window.open('', WA_WIN) : null;
     try { const lnote = mun ? `🏛 اتحوّل لـ ${to.name} يجيب رد البلدية${note ? ' — ' + note : ''}` : `↪️ اتحوّل${t.toName ? ' من ' + t.toName : ''} لـ ${to.name} بعد «${cur[1]}»${note ? ' — المطلوب: ' + note : ''}`;
