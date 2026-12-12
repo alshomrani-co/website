@@ -48,6 +48,14 @@ export async function vMap(host, ctx) {
     if (q && V.length === 1) { map.setView(V[0].getLatLng(), 16); V[0].openPopup(); } };
   host.querySelector('#mpQ').oninput = list; list();
   host.querySelector('#mpL').onclick = e => { const r = e.target.closest('[data-go]'); if (!r) return; const m = M.find(y => y._x.id === r.dataset.go); if (m) { host.querySelector('#mpBox').scrollIntoView({ behavior: 'smooth' }); map.setView(m.getLatLng(), 17); m.openPopup(); } };
-  host.querySelector('#mpFs').onclick = () => { host.querySelector('#mpBox').classList.toggle('fs'); document.body.classList.toggle('mp-lock'); setTimeout(() => map.invalidateSize(), 250); };
+  // ملء الشاشة: Fullscreen API الحقيقي (التصغير بـ zoom على <html> كان بيبوّظ position:fixed)، والكلاس احتياطي للمتصفحات اللي ما بتدعمهوش
+  const box = host.querySelector('#mpBox'), fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const fit = () => setTimeout(() => map.invalidateSize(), 200);
+  host.querySelector('#mpFs').onclick = async () => {
+    const req = box.requestFullscreen || box.webkitRequestFullscreen, ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (req) { try { if (fsEl()) await ex.call(document); else await req.call(box); return; } catch (e) { } }
+    box.classList.toggle('fs'); document.body.classList.toggle('mp-lock'); fit();
+  };
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { box.classList.toggle('is-fs', fsEl() === box); fit(); }));
   setTimeout(() => map.invalidateSize(), 300);
 }

@@ -7,6 +7,9 @@ import * as PERM from './perms.js';
 import './uizoom.js';
 import * as TK from './sup-task.js';
 // تذكّرني + الخروج + الخلفية (نجدي افتراضي للبوابة)
+// v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
+const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
+
 const logout = () => { try { localStorage.removeItem('sh.staff'); localStorage.setItem('sh.rem', '0'); } catch (e) { } return F.signOut(auth); };
 const decoNow = () => { const c = DECO.cached(); const t = Object.assign({}, c.theme || {}); if (!t.bg) t.bg = 'najdi'; DECO.apply({ ...c, theme: t }); };
 try { decoNow(); } catch (e) { }
@@ -102,7 +105,7 @@ function viewBlocked() {
 /* ---------- app ---------- */
 function top() {
   const name = isOwner ? 'المالك' : (emp && emp.name) || '';
-  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span id="bellS"></span><span class="av">${esc(name.slice(0, 1))}</span><span class="um"><button type="button" class="um-b" id="umB" aria-haspopup="menu">${esc(name)} ▾</button><span class="um-m" id="umM" role="menu" hidden><a href="#perms">🔐 الصلاحيات</a>${isOwner ? '<a href="index.html">🌐 الموقع</a>' : ''}<button type="button" data-lo>↩ خروج</button></span></span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
+  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span id="bellS"></span>${AVN(name, emp, true)}<span class="um"><button type="button" class="um-b" id="umB" aria-haspopup="menu">${esc(String(name || '').trim().split(/\s+/)[0])} ▾</button><span class="um-m" id="umM" role="menu" hidden><a href="#perms">🔐 الصلاحيات</a>${isOwner ? '<a href="index.html">🌐 الموقع</a>' : ''}<button type="button" data-lo>↩ خروج</button></span></span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
 }
 let counts = { tickets: 0, chats: 0, reviews: 0 };
 function viewHome() {

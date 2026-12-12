@@ -38,7 +38,10 @@ const byNm = () => isOwner ? 'المالك' : (emp && emp.name) || '';
 const tctx = (x = {}) => ({ F, db, toast, me, emp, isOwner, byName: byNm(), canSup: canSup(), loadClients, dropCache, ...x });
 const ccls = c => { const k = SXL.clientColor(c); return k ? ' cc-' + k : ''; };
 
-const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">الإشراف</a><div class="who"><span id="bellS"></span><span class="av">${esc(((isOwner ? 'المالك' : (emp && emp.name)) || '').slice(0, 1))}</span><button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
+// v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
+const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
+
+const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">الإشراف</a><div class="who"><span id="bellS"></span>${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
 const back = (href, label = 'رجوع') => `<a class="glass-back" href="${href}" data-back>→ ${label}</a>`;
 function frame(html) { root.innerHTML = top() + `<main class="shell sup">${html}</main>`; $('#lo').onclick = () => F.signOut(auth); TK.mountBell($('#bellS'), tctx()); }
 
@@ -187,14 +190,16 @@ async function vClient(no) {
   } catch (e) { $('#rl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; }
   // v17: رقم الطلب + تاريخ الرفع · تعديل · حذف · تحويل لموظف
   const by = byNm();
-  const saveStage = async (k, n, d, del) => { const S = { ...(c.stages || {}) }, D = { ...(c.stageDates || {}) }, K = { ...(c.stageColors || {}) };
+  const saveStage = async (k, n, d, del, quiet) => { const S = { ...(c.stages || {}) }, D = { ...(c.stageDates || {}) }, K = { ...(c.stageColors || {}) };
     if (del) { delete S[k]; delete D[k]; delete K[k]; } else { S[k] = SXL.stageType(k) === 2 && d ? `${n} — ${d}` : n; if (SXL.stageType(k) !== 2 && d) D[k] = d; else delete D[k]; }
     await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stages: S, stageDates: D, stageColors: K, stagesBy: by, stagesAt: F.serverTimestamp() }); dropCache();
-    TK.trackReq(tctx({ code: CD.label(c) }), c, k, n, d, del ? 'del' : 'new'); };
+    return TK.trackReq(tctx({ code: CD.label(c) }), c, k, n, d, del ? 'del' : quiet ? 'quiet' : 'new'); };
   $('#stAdd').onsubmit = async e => { e.preventDefault(); const k = $('#stK').value, n = F.toEn($('#stN').value).replace(/\s/g, ''), d = $('#stD').value; if (!n) { $('#stN').focus(); return toast('اكتب رقم الطلب', 1); }
     const old = (c.stages || {})[k]; if (old && !confirm(`«${k}» عليها رقم ${parts(k, old)[0]}\nتستبدله بـ ${n}؟`)) return;
-    const b = $('#stAdd button'); b.disabled = true;
-    try { await saveStage(k, n, d); toast('اتضاف رقم الطلب ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); b.disabled = false; } };
+    const b = $('#stAdd button'); b.disabled = true; const AB = $('#stAskBox'), pick = AB && AB._pick && AB._pick();
+    // v19.1: لو فيه موظف متحدد في «اطلب من موظف» ⇒ الرقم يتسجل ويروح للموظف ده (مهامه + إشعاره) من غير إشعار للقسمين
+    const w = pick && AB._wa() ? window.open('', TK.WA_WIN) : null;
+    try { await saveStage(k, n, d, false, !!pick); if (pick) { await AB._send(w); } else { toast('اتضاف رقم الطلب ✓'); vClient(c.no); } } catch (x) { if (w) w.close(); toast(F.authMsg(x), 1); b.disabled = false; } };
   const stClick = async e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; const k = tr.dataset.k, [n, d] = parts(k, (c.stages || {})[k]);
     if (e.target.closest('[data-del]')) { if (!await TK.ownerGuard(tctx(), `حذف رقم الطلب ${n} من «${k}» — ${CD.label(c)} ${c.name}`)) return; try { await saveStage(k, '', '', true); toast('اتحذف ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); } return; }
     if (e.target.closest('[data-open]')) return TK.openReq(tctx({ code: CD.label(c) }), c, k, n, d, TM[k]);

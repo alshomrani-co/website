@@ -237,14 +237,16 @@ export const reqId = (no, stage) => { let h = 5381; for (const ch of String(stag
 const DEPTS_NOTE = [SUP, STRUCT];
 const noteDepts = (ctx, title, body, url) => DEPTS_NOTE.forEach(d => actNote(ctx, d, title, body, url));
 const lastLog = t => (t.log || [])[(t.log || []).length - 1] || {};
+// v19.1: الطلب اللي اترفع (رقم طلب) ومش محوّل لحد = للقسمين — بيظهر في «مهامي» عند الإنشائي والإشراف، وأول واحد يحدّثه ياخده (القديمة كانت toDept فاضي)
+export const deptAll = t => !t.to && ((t.toDept || '') === 'الكل' || (!t.toDept && /رفع الطلب/.test(String(((t.log || [])[0] || {}).note || ''))));
 // بيتنادى لما رقم طلب يتضاف/يتعدّل/يتحذف من صفحة العميل
 export async function trackReq(ctx, c, stage, reqNo, date, mode) {
   const { F, db, me } = ctx; const id = reqId(c.no, stage), ref = F.doc(db, 'tasks', id), code = ctx.code || '';
   try { const s = await F.getDoc(ref), ex = s.exists() ? s.data() : null; const ent = { at: Date.now(), by: me.uid, byName: ctx.byName, status: ex ? ex.status || 'new' : 'new' };
     if (mode === 'del') { if (ex) await F.updateDoc(ref, { archived: true, log: [...(ex.log || []), { ...ent, note: `اتحذف رقم الطلب ${ex.reqNo || ''}` }].slice(-80), upd: F.serverTimestamp() }); return id; }
-    if (!ex) { await F.setDoc(ref, { clientNo: c.no, code, clientName: c.name || '', stage, reqNo: reqNo || '', date: date || '', to: '', toName: '', toPhone: '', toDept: '', from: me.uid, fromName: ctx.byName, fromPhone: (meP(ctx).phone) || '', note: '', status: 'new', next: '', archived: false, log: [{ ...ent, note: mode === 'open' ? `اتفتحت صفحة المتابعة لطلب رقم ${reqNo || ''}` : `${ctx.byName} رفع الطلب رقم ${reqNo || ''}${date ? ' بتاريخ ' + date : ''}` }], at: F.serverTimestamp(), upd: F.serverTimestamp() }); }
-    else if (mode !== 'open') await F.updateDoc(ref, { reqNo: reqNo || '', date: date || ex.date || '', archived: false, log: [...(ex.log || []), { ...ent, note: `اتعدّل رقم الطلب ${ex.reqNo || ''} ← ${reqNo || ''}${date ? ' · ' + date : ''}` }].slice(-80), upd: F.serverTimestamp() });
-    if (mode !== 'open') noteDepts(ctx, `📝 ${ctx.byName} ${ex && !ex.archived ? 'عدّل' : 'رفع'} طلب «${stage}» رقم ${reqNo}`, `${code} ${c.name}${date ? ' · ' + date : ''}`, 'supervision.html#t/' + id);
+    if (!ex) { await F.setDoc(ref, { clientNo: c.no, code, clientName: c.name || '', stage, reqNo: reqNo || '', date: date || '', to: '', toName: '', toPhone: '', toDept: mode === 'open' ? '' : 'الكل', from: me.uid, fromName: ctx.byName, fromPhone: (meP(ctx).phone) || '', note: '', status: 'new', next: '', archived: false, log: [{ ...ent, note: mode === 'open' ? `اتفتحت صفحة المتابعة لطلب رقم ${reqNo || ''}` : `${ctx.byName} رفع الطلب رقم ${reqNo || ''}${date ? ' بتاريخ ' + date : ''}` }], at: F.serverTimestamp(), upd: F.serverTimestamp() }); }
+    else if (mode !== 'open') await F.updateDoc(ref, { reqNo: reqNo || '', date: date || ex.date || '', archived: false, ...(!ex.to && !ex.toDept ? { toDept: 'الكل' } : {}), log: [...(ex.log || []), { ...ent, note: `اتعدّل رقم الطلب ${ex.reqNo || ''} ← ${reqNo || ''}${date ? ' · ' + date : ''}` }].slice(-80), upd: F.serverTimestamp() });
+    if (mode !== 'open' && mode !== 'quiet') noteDepts(ctx, `📝 ${ctx.byName} ${ex && !ex.archived ? 'عدّل' : 'رفع'} طلب «${stage}» رقم ${reqNo}`, `${code} ${c.name}${date ? ' · ' + date : ''}`, 'supervision.html#t/' + id);
   } catch (e) { console.warn('trackReq', e); }
   return id;
 }
@@ -308,20 +310,23 @@ export async function askInline(host, c, ctx, get) {
   const TO = ddPick($a('#akTo'), { groups: G, ph: '👤 اختار الموظف…', all: true, onPick: sync });
   const WT = ddPick($a('#akWaTo'), { groups: G, ph: '📲 الواتساب لمين؟' });
   $a('#akWa').onchange = sync;
-  $a('#akGo').onclick = async () => {
+  // v19.1: «➕ إضافة» رقم الطلب وفيه موظف متحدد ⇒ الطلب يروح للموظف ده بس (مهامه + إشعاره) مش للقسمين
+  host._pick = () => TO.get(); host._wa = () => $a('#akWa').checked;
+  const send = async (pre) => {
     const v = TO.get(); if (!v) { TO.focus(); return toast('اختار الموظف أو «الكل»', 1); }
     const all = v === '*', to = all ? null : v, wa = $a('#akWa').checked, waTo = all ? WT.get() : to, imp = $a('#akImp').checked;
     if (wa && all && !waTo) { WT.focus(); return toast('اختار الموظف اللي هتبعتله على الواتساب', 1); }
-    const { k: stage, n: reqNo, taskId } = get(); const code = ctx.code || '', from = meP(ctx); const b = $a('#akGo'); b.disabled = true; const w = wa ? window.open('', WA_WIN) : null;
+    const { k: stage, n: reqNo, taskId } = get(); const code = ctx.code || '', from = meP(ctx); const b = $a('#akGo'); b.disabled = true; const w = pre !== undefined ? pre : wa ? window.open('', WA_WIN) : null;
     try {
       const id = taskId || await trackReq(ctx, c, stage, reqNo, '', 'open'); const ref = F.doc(db, 'tasks', id); const s = await F.getDoc(ref), ex = s.exists() ? s.data() : {};
       await F.updateDoc(ref, { to: all ? '' : to.id, toName: all ? 'القسم كله' : to.name, toPhone: all ? '' : to.phone || '', toDept: all ? 'الكل' : to.dept || '', from: me.uid, fromName: from.name, fromPhone: from.phone || '', note: '', ackAt: 0, imp, status: ex.status || 'new', log: [...(ex.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: ex.status || 'work', note: all ? 'اتبعت للقسم كله (الإنشائي والإشراف)' : `اتطلب من ${to.name}` }].slice(-80), upd: F.serverTimestamp() });
       const url = 'supervision.html#t/' + id, title = `${imp ? '⭐ مهم — ' : '📌 '}طلب جديد${all ? ' للقسم' : ' ليك'} — ${stage}`, body = `${code} ${c.name} · من ${from.name}`;
       if (all) DEPTS_NOTE.forEach(d => notify(F, db, { to: 'd:' + d, kind: 'task', title, body, url, by: me.uid })); else notify(F, db, { to: 'u:' + to.id, kind: 'task', title, body, url, by: me.uid });
       if (w) { const L = `https://wa.me/${waTo && waTo.phone ? waNo(waTo.phone) : ''}?text=${encodeURIComponent(fwMsg(waTo, stage, reqNo, code, c.name, '', new URL(url, ROOT).href, from))}`; w.location.href = L; }
-      toast(all ? 'اتبعت للقسم كله ✓' : `اتبعت لـ ${eng(to.name)} ✓`); ctx.done && ctx.done();
+      toast(all ? 'اتبعت للقسم كله ✓' : `اتبعت لـ ${eng(to.name)} ✓`); ctx.done && ctx.done(); return true;
     } catch (e) { if (w) w.close(); toast(F.authMsg ? F.authMsg(e) : String(e), 1); b.disabled = false; }
   };
+  host._send = send; $a('#akGo').onclick = () => send();
 }
 // حالة كل طلب لعميل (للعرض جنب الرقم)
 export async function clientTasks(F, db, no) { try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.where('clientNo', '==', no))); const m = {}; s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived).sort((a, b) => ms(a.upd || a.at) - ms(b.upd || b.at)).forEach(t => m[t.stage] = t); return m; } catch (e) { return {}; } }
@@ -478,8 +483,8 @@ async function loadNotes(ctx) { const { F, db, me } = ctx; try { const s = await
 const noteCard = t => `<div class="fl-c nt-card" data-id="${esc(t.id)}"><a class="fl-m" href="${esc(t.url || '#')}"><b>📝 ${esc(String(t.title || '').replace(/^📝\s*/, ''))}</b><span class="fl-s">${esc(ago(t))}</span><span class="nt-q">«${esc(t.text || '')}»</span></a><div class="fl-a"><a class="btn btn-ghost sm" href="${esc(t.url || '#')}">فتح التقرير</a><button class="btn btn-ok sm" data-a="nok">✅ تمام</button></div></div>`;
 export async function vFollow(host, ctx, tab, dept) {
   const { F, db, me, toast } = ctx; const emp = !isBoss(ctx), myDept = (ctx.emp && ctx.emp.dept) || '';
-  const mine = t => t.to === me.uid || (!t.to && DEPTS_NOTE.includes(myDept) && [myDept, 'الكل'].includes(t.toDept || ''));
-  const scope = t => mgrOf(ctx, t) || t.to === me.uid; const inDept = t => !dept || (dept === STRUCT ? [STRUCT, 'الكل'].includes(t.toDept || '') : t.toDept !== STRUCT); // v18.3: الإشراف = كل طلباتي ما عدا اللي للإنشائي
+  const mine = t => t.to === me.uid || (!t.to && DEPTS_NOTE.includes(myDept) && ([myDept, 'الكل'].includes(t.toDept || '') || deptAll(t)));
+  const scope = t => mgrOf(ctx, t) || t.to === me.uid; const inDept = t => !dept || (dept === STRUCT ? [STRUCT, 'الكل'].includes(t.toDept || '') || deptAll(t) : t.toDept !== STRUCT); // v18.3: الإشراف = كل طلباتي ما عدا اللي للإنشائي
   const seenB = t => newUpd(t) && t.to !== me.uid ? '<button class="btn btn-blue sm" data-a="seen">👁 شُفت التحديث</button>' : '';
   const mgrX = t => mgrOf(ctx, t) && needConfirm(t) ? '<div class="fl-a">' + (newUpd(t) && t.to !== me.uid ? '<span class="fl-bd new-b">🆕 تحديث جديد من الموظف</span>' : '') + seenB(t) + '<button class="btn btn-ok sm" data-a="ok">✅ تأكيد</button><button class="btn btn-ghost sm" data-a="back">🔁 رجّعه</button><a class="btn btn-ghost sm" data-a="rep">💬 رد</a></div>' : mgrOf(ctx, t) && newUpd(t) && t.to !== me.uid ? '<div class="fl-a"><span class="fl-bd new-b">🆕 تحديث جديد من الموظف</span>' + seenB(t) + '<a class="btn btn-ghost sm" data-a="rep">💬 رد</a></div>' : '';
   // v18.1: «📋 مهامي» (الطلبات اللي اتبعتتلي): المهام ← المنجزة (لما أخلّص) ← المعلّقة (لما المدير يشوف) ← تختفي لما يعتمد
@@ -497,7 +502,7 @@ export async function vFollow(host, ctx, tab, dept) {
   let COLS = emp ? MY : { ...MY, ...BOSS };
   let keys = Object.keys(COLS); try { FL_PREV = +sessionStorage.getItem('sh.prevSeen.fl') || 0; } catch (e) { } FL_ME = ctx.byName || '';
   host.innerHTML = `<div class="hello"><div><h1>📋 ${emp ? 'مهامي' : 'متابعة الطلبات'}${dept ? ` <small class="fl-dp">${dept === STRUCT ? '🏛️ قسم الإنشائي' : '📋 الإشراف'}</small>` : ''}</h1><p>${emp ? 'الطلبات اللي معاك أو مع قسمك — المهم فوق. لما تخلّص مهمة بتتنقل لـ«المهام المنجزة» لحد ما مدير القسم يأكّدها.' : 'كل الطلبات في مكان واحد: الجديدة، وردود الموظفين، وكل المفتوح، واللي اتأكد وجاهز يتبعت للعميل.'}</p></div></div>
-    <div class="fl-q"><input class="in" id="flQ" placeholder="🔍 بحث (عميل، رقم طلب، مرحلة، موظف)"><select class="in fl-f" id="flF" aria-label="نوع المعاملة"><option value="">🔎 الكل</option></select><button class="btn btn-ghost sm" id="flAll" type="button">☑️ تحديد الكل</button><span class="live-dot" title="بيتحدّث لوحده"><i></i>مباشر</span></div>
+    <div class="fl-q"><input class="in" id="flQ" placeholder="🔍 بحث (عميل، رقم طلب، مرحلة، موظف)"><select class="in fl-f" id="flF" aria-label="نوع المعاملة"><option value="">🔎 الكل</option></select><button class="btn btn-ghost sm" id="flAll" type="button">☑️ تحديد الكل</button></div>
     <div class="fl-tabs" id="flT"></div>
     <div class="fl-board" id="flB"><p class="empty">جارٍ التحميل…</p></div>
     <div class="fl-sel" id="flSel" hidden><b id="flSN"></b><span style="flex:1"></span><button class="btn btn-ok" id="flSheet" type="button">📊 افتح في شيت</button><button class="btn btn-ghost" id="flSX" type="button">✕</button></div>`;
@@ -551,7 +556,7 @@ export async function vFollow(host, ctx, tab, dept) {
 }
 // v18: عدد الجديد على كارت «قسم الإنشائي» في البوابة
 export async function deptCount(ctx, dept = STRUCT, since = 0) { const { F, db, me } = ctx; try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(800))); const boss = !!ctx.isOwner || mgrDept(ctx) === dept;
-  const inD = t => dept === STRUCT ? [STRUCT, 'الكل'].includes(t.toDept || '') : (t.to === me.uid ? t.toDept !== STRUCT : [dept, 'الكل'].includes(t.toDept || ''));
+  const inD = t => deptAll(t) || (dept === STRUCT ? [STRUCT, 'الكل'].includes(t.toDept || '') : (t.to === me.uid ? t.toDept !== STRUCT : [dept, 'الكل'].includes(t.toDept || '')));
   return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived && inD(t)).filter(t => { const tm = ms(t.upd) || ms(t.at);
     if (!boss && t.to === me.uid && +t.seenAt > since && empLast(t) && !newUpd(t)) return true; // المدير شاف تحديثي
     return (((t.to === me.uid || (!t.to && !boss)) && OPEN(t.status) && !empLast(t)) || (boss && t.to !== me.uid && (needConfirm(t) || newUpd(t)))) && (!since || tm > since); }).length; } catch (e) { return 0; } }
