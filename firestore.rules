@@ -497,6 +497,14 @@ service cloud.firestore {
         && request.resource.data.get('thumb', '') is string && request.resource.data.get('thumb', '').size() < 120000;
       allow delete: if isOwner();
     }
+    // v19.5: «📝 نوتتي» — كل حساب بيقرا ويكتب نوتته هو بس (حتى المالك مش بيشوف نوتة غيره)
+    match /pnotes/{id} {
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+    }
     match /cfiles/{id} {
       allow read: if hasMod('report') || hasMod('reports') || myClient(resource.data.clientNo);
       allow create: if (hasMod('report') || hasMod('reports')) && request.resource.data.by == request.auth.uid

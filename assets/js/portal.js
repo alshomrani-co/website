@@ -2,6 +2,7 @@ import './click.js';
 // بوابة الموظفين: دخول، تسجيل بكود دعوة، انتظار موافقة، الأقسام، الدعم الفني، أرشيف التقارير
 import * as F from './fb.js';
 import * as VA from './viewas.js';
+import * as PN from './pnotes.js';
 import { micButton, voiceHTML, wireVoices } from './voice.js';
 import * as DECO from './deco.js';
 import * as PERM from './perms.js';
@@ -437,7 +438,7 @@ function softResize(im, max) {
 function shrinkTo(f) { return new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const c = softResize(im, 1280); URL.revokeObjectURL(u); let o = c.toDataURL('image/webp', .86); if (!o.startsWith('data:image/webp')) o = c.toDataURL('image/jpeg', .86); if (o.length > 900000) o = c.toDataURL('image/jpeg', .6); res(o); }; im.onerror = rej; im.src = u; }); }
 
 // v17: جرس الإشعارات في البوابة (طلب محوّل · عميل جديد · تذكير)
-new MutationObserver(() => { const sl = document.getElementById('bellS'); if (sl && !sl.firstChild && me && (isOwner || emp)) TK.mountBell(sl, { F, db: F.db, me, emp, isOwner, support: can('support') }); }).observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
+new MutationObserver(() => { const sl = document.getElementById('bellS'); if (sl && !sl.firstChild && me && (isOwner || emp)) { TK.mountBell(sl, { F, db: F.db, me, emp, isOwner, support: can('support') }); PN.mountNotes(sl, { F, db: F.db, me }); } }).observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
 
 // v18.2: قائمة الاسم فوق (الصلاحيات · الموقع · خروج)
 document.addEventListener('click', e => { if (e.target.closest('[data-vapick]')) { const m0 = document.getElementById('umM'); if (m0) m0.hidden = true; return VA.pick(); } const m = document.getElementById('umM'); if (!m) return; if (e.target.closest('#umB')) { m.hidden = !m.hidden; return; } if (e.target.closest('[data-lo]')) { m.hidden = true; const lo = document.getElementById('lo'); if (lo) lo.click(); return; } if (!e.target.closest('#umM')) m.hidden = true; else if (e.target.closest('a')) m.hidden = true; });

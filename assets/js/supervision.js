@@ -16,6 +16,7 @@ import * as BS from './sup-stage.js';
 import * as DECO from './deco.js';
 import * as GR from './sup-grid.js';
 import * as MP from './sup-map.js';
+import * as PN from './pnotes.js';
 import './uizoom.js';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
@@ -47,7 +48,7 @@ const top = () => `<header class="top"><div class="top-in"><a class="brand" href
 const SEC = () => { try { return sessionStorage.getItem('sh.sec') || 'sup'; } catch (e) { return 'sup'; } };
 const setSec = v => { try { sessionStorage.setItem('sh.sec', v); } catch (e) { } };
 const back = (href, label = 'رجوع') => `<a class="glass-back" href="${href}" data-back>→ ${label}</a>`;
-function frame(html) { root.innerHTML = top() + `<main class="shell sup">${html}</main>`; $('#lo').onclick = () => F.signOut(auth); TK.mountBell($('#bellS'), tctx()); }
+function frame(html) { root.innerHTML = top() + `<main class="shell sup">${html}</main>`; $('#lo').onclick = () => F.signOut(auth); TK.mountBell($('#bellS'), tctx()); PN.mountNotes($('#bellS'), tctx()); }
 
 /* ---------- العملاء ---------- */
 // العملاء بيتحفظوا على الجهاز: الصفحة بتفتح فوراً بالنسخة المحفوظة، وفي الخلفية بتتحدّث
