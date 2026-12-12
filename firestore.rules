@@ -337,6 +337,8 @@ service cloud.firestore {
       allow read: if hasMod('report') || hasMod('reports') || hasMod('struct') || (isActiveEmp() && empDoc().data.get('mgr', '') != '');
       allow get: if isCust() && custNo() != null && string(custNo()) == no;
       allow create, update: if hasMod('report') || hasMod('reports');
+      // v19.7: قسم الإتمام (الإنشائي) يضيف عميل جديد بس — من غير تعديل أو مسح
+      allow create: if hasMod('struct') || (isActiveEmp() && (empDoc().data.get('dept', '') == 'الإنشائي' || empDoc().data.get('mgr', '') == 'الإنشائي'));
       // v17.6: موظفين الإنشائي/الإشراف بيكتبوا رقم الطلب وتاريخه بس
       allow update: if isActiveEmp() && (empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف'] || empDoc().data.get('mgr', '') != '' || 'struct' in empDoc().data.get('mods', []))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stages', 'stageDates', 'stagesBy', 'stagesAt']);
@@ -345,6 +347,8 @@ service cloud.firestore {
     match /meta/{id} {
       allow read: if hasMod('report') || hasMod('reports');
       allow write: if hasMod('report') || hasMod('reports');
+      // v19.7: عدّاد أرقام العملاء لقسم الإتمام (علشان «➕ إضافة عميل»)
+      allow read, write: if id == 'counters' && (hasMod('struct') || (isActiveEmp() && (empDoc().data.get('dept', '') == 'الإنشائي' || empDoc().data.get('mgr', '') == 'الإنشائي')));
     }
     // ===== v16.9: حجز الإشراف — رابط خاص لكل عميل (العميل بيقرا رابطه بس بالكود)، والحجز من الرابط أو من المكتب =====
     match /bookLinks/{t} {

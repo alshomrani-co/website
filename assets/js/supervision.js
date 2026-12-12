@@ -43,7 +43,7 @@ const ccls = c => { const k = SXL.clientColor(c); return k ? ' cc-' + k : ''; };
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
 
-const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">${SEC() === 'struct' ? 'قسم الإنشائي' : 'الإشراف'}</a><div class="who"><span id="bellS"></span>${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
+const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">${SEC() === 'struct' ? 'قسم الإتمام' : 'الإشراف'}</a><div class="who"><span id="bellS"></span>${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
 // v19.3: الإنشائي معزول عن الإشراف — بنفتكر القسم اللي دخلت منه علشان «رجوع» والعنوان
 const SEC = () => { try { return sessionStorage.getItem('sh.sec') || 'sup'; } catch (e) { return 'sup'; } };
 const setSec = v => { try { sessionStorage.setItem('sh.sec', v); } catch (e) { } };
@@ -146,7 +146,7 @@ const repRow = r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"
 
 /* ---------- البحث (٣ خانات مستقلة) ---------- */
 async function vSearch(forNew) {
-  const inS = SEC() === 'struct' && !forNew; frame(`${inS ? back('#struct', 'قسم الإنشائي') : back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}${inS ? ' <small class="fl-dp">🏛️ قسم الإنشائي</small>' : ''}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${(isOwner || seeAll()) && Object.values(DUP).some(v => v.length > 1) ? '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>' : ''}<a class="btn btn-red" href="#add">➕ عميل جديد</a></div></div>
+  const inS = SEC() === 'struct' && !forNew; frame(`${inS ? back('#struct', 'قسم الإتمام') : back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}${inS ? ' <small class="fl-dp">🏛️ قسم الإتمام</small>' : ''}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${(isOwner || seeAll()) && Object.values(DUP).some(v => v.length > 1) ? '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>' : ''}<a class="btn btn-red" href="#add">➕ عميل جديد</a></div></div>
   <div class="s3 card"><div class="fld"><label>١. رقم العميل (السنة/الرقم)</label><input id="qNo" inputmode="text" dir="ltr" placeholder="مثلاً 2026/55 أو 55" autocomplete="off"></div>
   <div class="fld"><label>٢. الاسم (أو جزء منه)</label><input id="qName" placeholder="مثلاً الصانع" autocomplete="off"></div>
   <div class="fld"><label>٣. رقم الرخصة أو الوثيقة</label><input id="qDoc" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة / الخدمة / الطلب" autocomplete="off"></div></div>
@@ -232,11 +232,12 @@ async function vClient(no) {
 
 /* ---------- عميل جديد (رقم مسلسل) ---------- */
 function vAdd() {
-  frame(`${back('#search')}<div class="hello"><div><h1>➕ عميل جديد</h1><p>بياخد رقم السنة الحالية بعد آخر عميل فيها (زي <b dir="ltr" id="nxt">…</b>).</p></div><a class="btn btn-ghost" href="#sheet">＋ شيت إكسل</a></div>
+  frame(`${SEC() === 'struct' ? back('#struct', 'قسم الإتمام') : back('#search')}<div class="hello"><div><h1>➕ عميل جديد</h1><p>بياخد رقم السنة الحالية بعد آخر عميل فيها (زي <b dir="ltr" id="nxt">…</b>).</p></div><a class="btn btn-ghost" href="#sheet">＋ شيت إكسل</a></div>
   <form class="card form" id="af" style="display:grid;gap:14px;max-width:720px">
     <div class="fld"><label>اسم العميل / المشروع *</label><input id="aName" maxlength="120" required></div>
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="aPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div><div class="fld"><label>الحي</label><input id="aDist"></div></div>
-    <div class="row2"><div class="fld"><label>نوع المشروع</label><select id="aType"><option>فيلا سكنية</option><option>دوبلكس</option><option>فلل متلاصقة</option><option>عمارة سكنية</option><option>مجمع تجاري سكني</option><option>مبنى تجاري</option><option>استراحة</option><option>أخرى</option></select></div><div class="fld"><label>رقم الرخصة</label><input id="aLic" inputmode="numeric" dir="ltr"></div></div>
+    <div class="fld"><label>وصف المشروع</label><input id="aType" list="aTypeL" maxlength="160" placeholder="مثلاً: فيلا سكنية دورين وملحق" autocomplete="off"><datalist id="aTypeL"><option value="فيلا سكنية"><option value="دوبلكس"><option value="فلل متلاصقة"><option value="عمارة سكنية"><option value="مجمع تجاري سكني"><option value="مبنى تجاري"><option value="استراحة"></datalist></div>
+    <div class="row2"><div class="fld"><label>رقم الرخصة</label><input id="aLic" inputmode="numeric" dir="ltr"></div><div class="fld"><label>تاريخ الرخصة</label><input id="aLicD" dir="ltr" maxlength="20" placeholder="1446/05/12"></div></div>
     <div class="fld"><label>ملاحظات</label><textarea id="aNotes" rows="3"></textarea></div>
     <button class="btn btn-red" id="aGo">حفظ العميل</button><p class="err" id="aErr"></p></form>`);
   loadClients().then(L => { const y = CD.nowYear(); $('#nxt').textContent = `${y}/${CD.maxInYear(L, y) + 1}`; }).catch(() => { });
@@ -251,11 +252,11 @@ function vAdd() {
       const [no, code] = await F.runTransaction(db, async tx => {
         const mref = F.doc(db, 'meta', 'counters'); const m = await tx.get(mref); const md = m.exists() ? m.data() : {}; const n = (md.clientNo || 0) + 1;
         const yn = Math.max(md['y' + Y] || 0, CD.maxInYear(L0, Y)) + 1, code = `${Y}/${yn}`;
-        const c = { no: n, codes: [code], year: Y, name, type: $('#aType').value, district: $('#aDist').value.trim(), licenses: lic ? [{ no: lic, date: '' }] : [], service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
+        const c = { no: n, codes: [code], year: Y, name, type: $('#aType').value.trim(), district: $('#aDist').value.trim(), licenses: lic ? [{ no: lic, date: F.toEn($('#aLicD').value).trim() }] : [], service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
         c.search = [n, code, norm(name), lic].join(' ');
         tx.set(mref, { clientNo: n, ['y' + Y]: yn }, { merge: true }); tx.set(F.doc(db, 'clients', String(n)), c); return [n, code];
       });
-      dropCache(); TK.notifyNewClient(F, db, { no, code, name, type: $('#aType').value, district: $('#aDist').value.trim() }, me.uid); TK.actNote(tctx(), TK.SUP, `🆕 ${byNm()} ضاف عميل جديد ${code}`, name, `supervision.html#c/${no}`); toast('اتضاف العميل رقم ' + code + ' ✓'); location.hash = '#c/' + no;
+      dropCache(); TK.notifyNewClient(F, db, { no, code, name, type: $('#aType').value.trim(), district: $('#aDist').value.trim() }, me.uid); TK.actNote(tctx(), TK.SUP, `🆕 ${byNm()} ضاف عميل جديد ${code}`, name, `supervision.html#c/${no}`); toast('اتضاف العميل رقم ' + code + ' ✓'); location.hash = '#c/' + no;
     } catch (x) { $('#aErr').textContent = F.authMsg(x); $('#aGo').disabled = false; $('#aGo').textContent = 'حفظ العميل'; }
   };
 }
@@ -289,12 +290,12 @@ async function importExcel(file, after) {
 function route() {
   if (!me) return; let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { }
   if (['', 'my', 'follow', 'tasks', 'open', 'bystage', 'bookings', 'new', 'add', 'sheet', 'map'].includes(h)) setSec('sup'); if (h === 'struct') setSec('struct');
-  if (h.startsWith('t/')) { const sS = SEC() === 'struct'; frame(`${sS ? back('#struct', 'قسم الإنشائي') : back(canSup() ? '#follow' : 'portal.html', canSup() ? 'متابعة الطلبات' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
+  if (h.startsWith('t/')) { const sS = SEC() === 'struct'; frame(`${sS ? back('#struct', 'قسم الإتمام') : back(canSup() ? '#follow' : 'portal.html', canSup() ? 'متابعة الطلبات' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
   if (h === 'grid') { frame(`<div id="grV"></div>`); $('main.shell').classList.add('xs-full'); return GR.vGrid($('#grV'), tctx()); }
   if (h === 'map' && (canSup() || isMgr())) { frame(`<div id="mpV"></div>`); $('main.shell').classList.add('xs-full'); return MP.vMap($('#mpV'), tctx()); }
   if (h === 'follow' || h === 'tasks' || h === 'open') markSeen('fl'); if (h === 'my') markSeen('my'); if (h === 'struct') markSeen('struct');
   if (h === 'my') { frame(`${back(canSup() ? '#' : 'portal.html', canSup() ? 'الإشراف' : 'البوابة')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), 'mt', TK.SUP); } if (h === 'bystage') markSeen('bs'); if (h === 'bookings') markSeen('bk'); if (h === 'sheet') markSeen('add');
-  if (h === 'struct') { frame(`${back('portal.html', 'البوابة')}<div class="hello dept-h"><div><h1>🏛️ قسم الإنشائي</h1><p>طلبات المراحل ومتابعتها — المهام المسندة للقسم وحالتها.</p></div></div>${canSup() || can('struct') ? '<div class="big2 one"><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>' : ''}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), isMgr() ? undefined : 'mt', TK.STRUCT); }
+  if (h === 'struct') { frame(`${back('portal.html', 'البوابة')}<div class="hello dept-h"><div><h1>🏛️ قسم الإتمام</h1><p>طلبات المراحل ومتابعتها — المهام المسندة للقسم وحالتها.</p></div></div>${canSup() || can('struct') ? '<div class="big2"><a class="bigbtn red" href="#add"><span>➕</span><b>إضافة عميل</b><small>رقم مسلسل جديد للسنة</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>' : ''}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), isMgr() ? undefined : 'mt', TK.STRUCT); }
   if (h === 'tasks' || h === 'follow') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx()); }
   if (h === 'bystage') { if (!canSup()) return; frame(`${back('#')}<div id="tkV"></div>`); $('main.shell').classList.add('xs-full'); return BS.vByStage($('#tkV'), tctx()); }
   if (h === 'open') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), 'open'); }

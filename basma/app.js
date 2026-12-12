@@ -18,6 +18,7 @@ catch (e) { db = initializeFirestore(app, { experimentalAutoDetectLongPolling: t
 /* ========== constants ========== */
 let COMPANY = 'شركة سعد مفرح الشمراني للاستشارات الهندسية';
 const DEPTS0 = ['المساحة', 'المعماري', 'الإنشائي', 'السلامة', 'الثلاثي الأبعاد', 'المحاسب', 'الإشراف'];
+const DN = d => d === 'الإنشائي' ? 'الإتمام' : d; // v19.7: الاسم على الشاشة
 const deptList = () => (typeof settings !== 'undefined' && Array.isArray(settings.depts) && settings.depts.length) ? settings.depts : DEPTS0;
 // قواعد كل قسم: صورة مع الحضور، صورة مع اللايف، تسجيل من أي مكان
 // الافتراضي لو المدير ما حددش للموظف: الإشراف بصورة ومن أي مكان، والباقي من غير
@@ -2622,7 +2623,7 @@ function renderOwnerInner() {
   <div class="card reveal" style="margin-bottom:16px;animation-delay:.06s" ${stFilter !== 'all' ? 'hidden' : ''}><h2>دوام اليوم <span class="muted small" style="font-family:var(--f-body)">${DAYS[fromKey(key).getDay()]} · فترة السماح ${ar(grace())} د</span></h2>${bandHTML(P)}</div>
   <div class="depts reveal" role="group" aria-label="الأقسام">
    <button data-dept="all" aria-pressed="${deptFilter === 'all'}">الكل <i>${ar(emps.filter(e => e.active).length)}</i></button>
-   ${deptList().map(d => `<button data-dept="${d}" aria-pressed="${deptFilter === d}">${d} <i>${ar(dCount(d))}</i></button>`).join('')}
+   ${deptList().map(d => `<button data-dept="${d}" aria-pressed="${deptFilter === d}">${DN(d)} <i>${ar(dCount(d))}</i></button>`).join('')}
   </div>
   <div class="grid two ${stFilter !== 'all' ? 'filtering' : ''}">
    <section class="card reveal" style="animation-delay:.1s">
@@ -2638,7 +2639,7 @@ function renderOwnerInner() {
     ${isViewer ? '' : `<form class="form addform" id="addForm" novalidate>
      <div class="fl"><label for="nName">اسم الموظف</label><input id="nName" autocomplete="off" placeholder="أحمد محمد"></div>
      <div class="fl"><label for="nNum">اسم المستخدم (حروف وأرقام)</label><input id="nNum" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ahmed1 أو أحمد1"></div>
-     <div class="fl"><label for="nDept">القسم</label><select id="nDept"><option value="">اختر القسم</option>${deptList().map(d => `<option ${deptFilter === d ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
+     <div class="fl"><label for="nDept">القسم</label><select id="nDept"><option value="">اختر القسم</option>${deptList().map(d => `<option value="${d}" ${deptFilter === d ? 'selected' : ''}>${DN(d)}</option>`).join('')}</select></div>
      <div class="fl"><label for="nPass">كلمة سر مؤقتة</label><input id="nPass" autocomplete="new-password" placeholder="٦ أرقام على الأقل"></div>
      <button class="btn primary" type="submit" id="addBtn">${ic('userplus', 16)} إضافة موظف</button>
      <div class="err" id="addErr"></div>
@@ -2734,7 +2735,7 @@ function openSheet(id) {
     <button class="navb" id="shClose" aria-label="إغلاق">${ic('x', 16)}</button></div>
     <div class="shgrid">
      <div class="fl"><label for="shName">الاسم</label><input id="shName" value="${esc(emp.name)}" maxlength="60"></div>
-     <div class="fl"><label for="shDept">القسم</label><select id="shDept">${(deptList().includes(emp.dept) || !emp.dept ? deptList() : [...deptList(), emp.dept]).map(d => `<option ${emp.dept === d ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
+     <div class="fl"><label for="shDept">القسم</label><select id="shDept">${(deptList().includes(emp.dept) || !emp.dept ? deptList() : [...deptList(), emp.dept]).map(d => `<option value="${d}" ${emp.dept === d ? 'selected' : ''}>${DN(d)}</option>`).join('')}</select></div>
      ${lv && lv.lat != null ? `<div class="fl"><label>الموقع المباشر</label><button class="btn ghost" id="shLive" type="button">${ic('map', 14)} ${fresh(lv) ? 'مباشر الآن' : 'آخر مكان'} · ${ago(lv.atMs)}</button></div>` : ''}
     </div>
     <div class="card geobox" style="padding:14px;margin:12px 0">

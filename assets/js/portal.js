@@ -67,7 +67,7 @@ function viewRegister() {
   root.innerHTML = shell(`${logo}<h1>تسجيل حساب موظف</h1><p class="sub">محتاج <b>كود الدعوة</b> من الإدارة. بعد التسجيل حسابك هيستنى موافقة المالك.</p>
     <form id="f"><div class="fld"><label>الاسم الكامل</label><input id="n" maxlength="60" autocomplete="name"></div>
     <div class="row2"><div class="fld"><label>اسم المستخدم</label><input id="u" maxlength="24" autocomplete="username"><span class="hint">حروف وأرقام بدون مسافات</span></div>
-    <div class="fld"><label>القسم</label><select id="d"><option value="">اختر…</option>${DEPTS.map(d => `<option>${d}</option>`).join('')}</select></div></div>
+    <div class="fld"><label>القسم</label><select id="d"><option value="">اختر…</option>${DEPTS.map(d => `<option value="${d}">${d === 'الإنشائي' ? 'الإتمام' : d}</option>`).join('')}</select></div></div>
     <div class="row2"><div class="fld"><label>كلمة السر</label><input id="p" type="password" autocomplete="new-password"></div><div class="fld"><label>تأكيد كلمة السر</label><input id="p2" type="password" autocomplete="new-password"></div></div>
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="ph" dir="ltr" inputmode="tel" maxlength="15"></div><div class="fld"><label>كود الدعوة</label><input id="c" dir="ltr" autocomplete="off" style="text-transform:uppercase"></div></div>
     <button class="btn btn-red" id="b">إنشاء الحساب</button><p class="err" id="er"></p></form>

@@ -1047,3 +1047,21 @@ body.va-on{padding-top:52px}.va-bar{position:fixed;top:0;left:0;right:0;z-index:
 .pn-c{background:#ede9fe;color:#5b21b6;border-radius:99px;padding:0 8px;font-weight:800;font-size:12px;text-decoration:none}
 .pn-ac{display:flex;gap:2px}.pn-ac button{border:0;background:none;font-size:16px;cursor:pointer;padding:4px;border-radius:8px}.pn-ac button:hover{background:rgba(0,0,0,.06)}
 html[data-theme=dark] .pn-it.late{background:#3a1d1d}
+
+/* v19.7: السجل — خط زمني بنقط ملوّنة وشارة حالة بتنوّر وكلام أكبر */
+.tk-log.tl2{gap:0;position:relative;padding-inline-start:26px}
+.tk-log.tl2::before{content:"";position:absolute;inset-inline-start:9px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--line)}
+.tk-log.tl2 li{position:relative;border:0;padding:14px 16px;margin:0 0 10px;border-radius:14px;background:var(--paper,#f7f5f1);font-size:15px}
+.tk-log.tl2 li::before{content:"";position:absolute;inset-inline-start:-23px;top:20px;width:13px;height:13px;border-radius:50%;background:var(--c,#3b82f6);box-shadow:0 0 0 4px var(--card,#fff),0 0 12px var(--c,#3b82f6)}
+.tk-log.tl2 li.lg-r{--c:#dc2626}.tk-log.tl2 li.lg-g{--c:#16a34a}.tk-log.tl2 li.lg-y{--c:#d97706}.tk-log.tl2 li.lg-o{--c:#ea580c}.tk-log.tl2 li.lg-b{--c:#2563eb}
+.tk-log.tl2 li.lg-last{background:var(--card,#fff);box-shadow:0 10px 28px -18px rgba(0,0,0,.45);outline:2px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.tk-log.tl2 li.lg-mun{background:#fffbeb;outline:2px solid #fcd34d}
+.tk-log.tl2 .lg-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tk-log.tl2 .lg-h .st-b{font-size:14px;padding:4px 12px;display:inline-flex}
+.tk-log.tl2 .lg-new{font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;background:var(--ink,#16171A);color:#fff}
+.tk-log.tl2 .lg-n{margin:8px 0 6px;font-size:16px;font-weight:600;line-height:1.7;color:var(--ink,#16171A);white-space:pre-wrap}
+.tk-log.tl2 .lg-m{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
+.tk-log.tl2 b{display:inline-flex}
+html[data-theme=dark] .tk-log.tl2 li{background:rgba(255,255,255,.04)}html[data-theme=dark] .tk-log.tl2 li.lg-last{background:var(--card)}html[data-theme=dark] .tk-log.tl2 li.lg-mun{background:#3a2e0f;outline-color:#a16207}html[data-theme=dark] .tk-log.tl2 .lg-n{color:inherit}html[data-theme=dark] .tk-log.tl2 .lg-new{background:#fff;color:#111}
+/* v19.7: فلتر الكتابة الحرة */
+.fl-q .fl-ft{flex:1 1 200px;min-width:180px;border-color:#fcd34d}
