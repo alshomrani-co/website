@@ -309,18 +309,21 @@ function ddPick(host, { groups, ph, all, onPick }) {
 // v19.9: قايمة موظفين ظاهرة جوه النافذة (مش منسدلة) + بحث بأي حرف أو جزء من الاسم
 const nrmS = x => norm(x).replace(/[ً-ْٰـ]/g, '').replace(/[\/\\.\-_,،:()«»"']/g, ' ').replace(/\s+/g, ' ').trim();
 function inlinePick(host, { groups, onPick }) {
-  host.classList.add('ip'); let cur = null;
-  host.innerHTML = `<div class="ip-sel" hidden></div><input class="in ip-q" placeholder="🔍 اكتب أي حرف أو جزء من الاسم أو القسم أو الرقم" autocomplete="off"><div class="ip-l"></div>`;
-  const Q = host.querySelector('.ip-q'), L = host.querySelector('.ip-l'), SL = host.querySelector('.ip-sel'), all = groups.flatMap(g => g[1]);
+  // v19.10: مقفولة بسهم ▾ وبتفتح جوه النافذة نفسها (مش منسدلة فوق الحاجات فمش بتتقصّ)
+  host.classList.add('ip'); let cur = null, open = false;
+  host.innerHTML = `<button type="button" class="in ip-b"><span>👤 اختار الموظف…</span><i>▾</i></button><div class="ip-p" hidden><input class="in ip-q" placeholder="🔍 اكتب أي حرف أو جزء من الاسم أو القسم أو الرقم" autocomplete="off"><div class="ip-l"></div></div>`;
+  const B = host.querySelector('.ip-b'), P = host.querySelector('.ip-p'), Q = host.querySelector('.ip-q'), L = host.querySelector('.ip-l'), all = groups.flatMap(g => g[1]);
   const row = p => `<button type="button" class="ip-i${cur === p ? ' on' : ''}" data-id="${esc(p.id)}"><b>${esc(eng(p.name))}</b><small class="${p.phone ? '' : 'np'}">${p.phone ? esc(p.phone) : '📵 من غير رقم'}</small></button>`;
   const paint = () => { const q = nrmS(Q.value); const ok = p => !q || q.split(' ').every(w => nrmS(`${p.name} ${p.dept || ''} ${DNAME(p.dept || '')} ${p.phone || ''}`).includes(w));
     const G = groups.map(([d, Ls]) => [d, Ls.filter(ok)]).filter(x => x[1].length);
     L.innerHTML = G.length ? G.map(([d, Ls]) => `<div class="ip-g">${esc(DNAME(d))} <i>${Ls.length}</i></div>${Ls.map(row).join('')}`).join('') : '<p class="ip-e">مفيش موظف بالاسم ده</p>'; };
-  const pick = p => { cur = p; SL.hidden = !p; SL.innerHTML = p ? `✅ هيتحوّل لـ: <b>${esc(eng(p.name))}</b>${p.dept ? ` <small>· ${esc(DNAME(p.dept))}</small>` : ''}` : ''; host.classList.remove('bad'); paint(); onPick && onPick(p); };
-  Q.oninput = paint; Q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const f = L.querySelector('.ip-i'); if (f) f.click(); } };
-  L.onclick = e => { const b = e.target.closest('[data-id]'); if (b) pick(all.find(p => p.id === b.dataset.id) || null); };
-  paint(); setTimeout(() => Q.focus(), 60);
-  return { get: () => cur, focus: () => { host.classList.add('bad'); Q.focus(); host.scrollIntoView({ block: 'nearest' }); } };
+  const setB = () => { B.querySelector('span').innerHTML = cur ? `✅ ${esc(eng(cur.name))}${cur.dept ? ` <small>· ${esc(DNAME(cur.dept))}</small>` : ''}` : '👤 اختار الموظف…'; B.classList.toggle('ok', !!cur); };
+  const show = v => { open = v; P.hidden = !v; host.classList.toggle('on', v); B.querySelector('i').textContent = v ? '▴' : '▾'; if (v) { Q.value = ''; paint(); setTimeout(() => { Q.focus(); const on = L.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }, 30); } };
+  B.onclick = () => show(!open); Q.oninput = paint;
+  Q.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); show(false); B.focus(); } if (e.key === 'Enter') { e.preventDefault(); const f = L.querySelector('.ip-i'); if (f) f.click(); } };
+  L.onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; cur = all.find(p => p.id === b.dataset.id) || null; host.classList.remove('bad'); setB(); show(false); onPick && onPick(cur); };
+  const out = e => { if (!host.isConnected) return document.removeEventListener('pointerdown', out, true); if (open && !host.contains(e.target)) show(false); }; document.addEventListener('pointerdown', out, true);
+  setB(); return { get: () => cur, focus: () => { host.classList.add('bad'); show(true); } };
 }
 export async function munFwModal(t, ctx, done) {
   const { F, db, toast, me } = ctx; const mun = isMun(t); const P = (await loadPeople(F, db)).filter(p => p.id !== me.uid && p.id !== t.to);

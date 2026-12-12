@@ -1075,3 +1075,11 @@ html[data-theme=dark] .tk-log.tl2 li{background:rgba(255,255,255,.04)}html[data-
 .ip-i:hover{background:var(--paper,#f3f1ec)}.ip-i.on{background:#16a34a;color:#fff}.ip-i small{color:var(--mut);direction:ltr}.ip-i.on small{color:#e7ffe9}.ip-i small.np{direction:rtl}
 .ip-e{padding:12px;color:var(--mut);text-align:center;margin:0}
 html[data-theme=dark] .ip-sel{background:#123322;color:#bbf7d0}
+
+/* v19.10: قايمة الموظفين مقفولة بسهم */
+.ip-b{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;cursor:pointer;text-align:start;font:inherit;font-weight:700;color:var(--mut)}
+.ip-b i{font-style:normal;font-size:12px;color:var(--mut)}.ip-b.ok{background:#dcfce7;border-color:#86efac;color:#14532d}.ip-b small{opacity:.75}
+.ip.bad .ip-b{border-color:var(--red,#E1262B);box-shadow:0 0 0 3px rgba(225,38,43,.15)}
+.ip-p{display:grid;gap:8px;padding:8px;border:1px solid var(--line,#e4e0d8);border-radius:14px;background:var(--card,#fff);box-shadow:0 14px 30px -18px rgba(0,0,0,.35)}
+.ip-p .ip-l{max-height:230px;border:0;padding:0}
+html[data-theme=dark] .ip-b.ok{background:#123322;border-color:#166534;color:#bbf7d0}
