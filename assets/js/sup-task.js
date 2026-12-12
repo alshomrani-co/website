@@ -14,12 +14,14 @@ export const SUP = 'الإشراف';
 export const REMIND_DAYS = 3;
 // v18: الحالات الـ 12 — الأربعة الأخيرة «منجزة» (بتتحوّل لمدير القسم للتأكيد)
 export const TST = { new: ['🆕', 'جديد'], nstart: ['⏸', 'لم يبدأ'], cont: ['🔄', 'استمرار في العمل'], study: ['🔍', 'تحت الدراسة'], docs: ['📄', 'ناقص مستندات'], att: ['📎', 'استكمال المرفقات'], visit: ['🚧', 'انتظار زيارة الموقع'], loc: ['📍', 'تحديد موقع من المراقب'],
-  up: ['⬆️', 'تم الرفع'], rep: ['📝', 'تم تحرير تقرير فني'], occ: ['🏁', 'تم إصدار شهادة الإشغال'], rej: ['❌', 'مرفوض'] };
-export const DONE_ST = ['up', 'rep', 'occ', 'rej'];
+  up: ['⬆️', 'تم الرفع'], mun: ['🏛', 'انتظار رد البلدية'], rep: ['📝', 'تم تحرير تقرير فني'], occ: ['🏁', 'تم إصدار شهادة الإشغال'], iss: ['✅', 'تم الإصدار'], rej: ['❌', 'مرفوض'] };
+export const DONE_ST = ['up', 'rep', 'occ', 'iss', 'rej'];
 const LEG = { work: 'cont', fix: 'study', hold: 'nstart', done: 'up' }; // الحالات القديمة ⇒ أقرب حالة جديدة
 export const nst = s => LEG[s] || (TST[s] ? s : 'new');
 export const isDone = s => DONE_ST.includes(nst(s));
 const OPEN = s => !isDone(s);
+// v19.6: «انتظار رد البلدية» — مفتوحة لحد ما المدير يحوّلها لمهندس (munFw) والمهندس يكتب الرد · «تم الإصدار» بتروح «مكتملة» على طول
+const isMun = t => nst(t && t.status) === 'mun', munWait = t => isMun(t) && !t.munFw;
 export const stOf = t => TST[nst(t && t.status)];
 const ROOT = new URL('../../', import.meta.url).href, abs = u => u ? new URL(u, ROOT).href : '#';
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } };
@@ -300,6 +302,23 @@ function ddPick(host, { groups, ph, all, onPick }) {
   document.addEventListener('pointerdown', e => { if (open && !host.contains(e.target)) show(false); }, true);
   setB(); return { get: () => cur, focus: () => show(true) };
 }
+// v19.6: تحويل «انتظار رد البلدية» لمهندس جوه البرنامج (من غير واتساب) ⇒ يظهر في «📌 المهام» عنده + إشعار
+export async function munFwModal(t, ctx, done) {
+  const { F, db, toast, me } = ctx; const P = (await loadPeople(F, db)).filter(p => p.id !== me.uid);
+  const DL = [...new Set([...DEPTS_NOTE, ...P.map(p => p.dept || '').filter(Boolean)])]; const G = DL.map(d => [d, P.filter(p => p.dept === d)]).filter(x => x[1].length); const nd = P.filter(p => !p.dept); if (nd.length) G.push(['بدون قسم', nd]);
+  const M = modal(`<h3>🏛 تحويل لمهندس — رد البلدية</h3><p class="hint"><b>${esc(t.stage)}</b> · طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b> · ${esc(t.code || '')} ${esc(t.clientName || '')}</p>
+    <div class="fld"><label>📥 المهندس اللي هيروح البلدية</label><div id="mfTo"></div></div>
+    <div class="fld"><label>المطلوب (اختياري)</label><textarea class="in" id="mfN" rows="3" maxlength="500" placeholder="مثلاً: روح البلدية وهات ردهم على الطلب"></textarea></div>
+    <p class="hint">الطلب هيظهر في «📌 المهام» عند المهندس جوه البرنامج ويوصله إشعار. يكتب رد البلدية ويختار «✅ تم الإصدار» أو الحالة المناسبة.</p>
+    <div class="xl-acts"><button class="btn btn-ok" id="mfGo">↪️ تحويل</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
+  const TO = ddPick(M.$('#mfTo'), { groups: G, ph: '👤 اختار المهندس…' });
+  M.$('#mfGo').onclick = async () => { const to = TO.get(); if (!to || to === '*') { TO.focus(); return toast('اختار المهندس', 1); } const b = M.$('#mfGo'); b.disabled = true; const note = M.$('#mfN').value.trim();
+    try { const log = [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: 'mun', note: `🏛 اتحوّل لـ ${to.name} يجيب رد البلدية${note ? ' — ' + note : ''}` }].slice(-80);
+      await F.updateDoc(F.doc(db, 'tasks', t.id), { to: to.id, toName: to.name, toPhone: to.phone || '', munFw: true, note, ackAt: 0, log, upd: F.serverTimestamp() });
+      notify(F, db, { to: 'u:' + to.id, kind: 'task', title: `🏛 روح البلدية وهات الرد — ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''} · من ${ctx.byName}${note ? ' · ' + note : ''}`, url: 'supervision.html#t/' + t.id, by: me.uid });
+      Object.assign(t, { to: to.id, toName: to.name, toPhone: to.phone || '', munFw: true, note, log }); toast(`اتحوّل لـ ${eng(to.name)} ✓`); M.close(); done && done();
+    } catch (e) { toast(F.authMsg ? F.authMsg(e) : String(e), 1); b.disabled = false; } };
+}
 export async function askInline(host, c, ctx, get) {
   const { F, db, me, toast } = ctx; if (!host) return; const P = (await loadPeople(F, db)).filter(p => p.id !== me.uid);
   // v18: كل الموظفين، متقسّمين بالقسم (الإشراف والإنشائي الأول)
@@ -342,7 +361,7 @@ export async function setClientStage(ctx, t, n, date) {
   const args = [new F.FieldPath('stages', t.stage), v]; if (!pair) args.push(new F.FieldPath('stageDates', t.stage), date || ''); args.push('stagesBy', ctx.byName, 'stagesAt', F.serverTimestamp());
   await F.updateDoc(ref, ...args);
 }
-const needConfirm = t => isDone(t.status) && !t.confirmed;
+const needConfirm = t => isDone(t.status) && !t.confirmed && nst(t.status) !== 'iss';
 const STL = t => needConfirm(t) ? [stOf(t)[0], stOf(t)[1] + ' — مستني تأكيد المدير'] : stOf(t);
 const empLast = t => [...(t.log || [])].reverse().find(l => l.by && l.by === t.to) || null; // آخر تحديث من الموظف المستلم
 const newUpd = t => { const l = empLast(t); return !!(l && (l.at || 0) > (+t.seenAt || 0)); };   // فيه تحديث من الموظف لسه المدير ما شافوش
@@ -359,20 +378,21 @@ async function confirmTask(ctx, t, ok, why) { const { F, db, me } = ctx; const s
 async function notifyMgrs(ctx, t, title, body, url) { const { F, db, me } = ctx; const P = await loadPeople(F, db); const dept = t.toDept && t.toDept !== 'الكل' ? t.toDept : '';
   const M = P.filter(p => p.mgr && p.id !== me.uid && (dept ? p.mgr === dept : DEPTS_NOTE.includes(p.mgr)));
   M.forEach(p => notify(F, db, { to: 'u:' + p.id, kind: 'task', title, body, url, by: me.uid })); return M.length; }
-const stBtns = (st) => `<div class="tk-st" id="tkS">${Object.entries(TST).filter(([k]) => !DONE_ST.includes(k)).map(([k, [i, l]]) => `<button type="button" data-k="${k}" class="${k === st ? 'on' : ''}">${i} ${l}</button>`).join('')}</div>
-  <div class="tk-st tk-dn"><span class="tk-dl">منجزة ⬅</span>${DONE_ST.map(k => `<button type="button" data-k="${k}" class="dn ${k === 'rej' ? 'rj' : ''} ${k === st ? 'on' : ''}">${TST[k][0]} ${TST[k][1]}</button>`).join('')}</div>`;
+const stBtns = (st, iss) => `<div class="tk-st" id="tkS">${Object.entries(TST).filter(([k]) => !DONE_ST.includes(k) && k !== 'mun').map(([k, [i, l]]) => `<button type="button" data-k="${k}" class="${k === st ? 'on' : ''}">${i} ${l}</button>`).join('')}</div>
+  <div class="tk-st tk-dn"><span class="tk-dl">منجزة ⬅</span>${['up', 'mun', 'rep', 'occ', 'iss', 'rej'].filter(k => k !== 'iss' || iss).map(k => `<button type="button" data-k="${k}" class="dn ${k === 'rej' ? 'rj' : k === 'mun' ? 'mn' : ''} ${k === st ? 'on' : ''}">${TST[k][0]} ${TST[k][1]}</button>`).join('')}</div>`;
 export async function vTask(host, id, ctx) {
   const { F, db, toast, me } = ctx;
   let t; try { const s = await F.getDoc(F.doc(db, 'tasks', id)); if (!s.exists()) { host.innerHTML = '<p class="empty">الطلب ده مش موجود أو اتمسح.</p>'; return; } t = { id, ...s.data() }; } catch (e) { host.innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
   const myDept = (ctx.emp && ctx.emp.dept) || '', mine = t.to === me.uid, boss = isBoss(ctx), mgr = mgrOf(ctx, t);
   const canEdit = mine || mgr || (!t.to && (DEPTS_NOTE.includes(myDept) || t.toDept === myDept)); let st = nst(t.status);
   const needRq = isEmpRole(ctx) && !mgr, showSeen = mgr && !mine && newUpd(t); if (mine && +t.seenAt) ls('sh.sack.' + id, String(Date.now()));
-  host.innerHTML = `<div class="hello"><div><h1>📌 ${esc(t.stage)}${impB(t)}</h1><p>طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b>${t.date ? ` · رفع ${esc(t.date)}` : ''} · ${esc(t.code || '')} ${esc(t.clientName || '')}</p></div><div class="row-acts">${boss ? `<a class="btn btn-ghost" href="#c/${t.clientNo}">📂 ملف العميل</a><button class="btn btn-ghost" id="tkFw">↪️ ${t.to ? 'تحويل تاني' : 'تحويل لموظف'}</button>` : ''}${showSeen ? '<button class="btn btn-blue" id="tkSeen">👁 شُفت التحديث</button>' : ''}${mgr ? `<button class="btn btn-ghost" id="tkImp">${t.imp ? '☆ شيل «مهم»' : '⭐ مهم'}</button>` : ''}${needConfirm(t) && mgr ? '<button class="btn btn-ok" id="tkOk">✅ تأكيد</button><button class="btn btn-ghost" id="tkBack">🔁 رجّعه للموظف</button>' : ''}${mgr && ((isDone(t.status) && t.confirmed) || (boss && !needConfirm(t))) ? `<button class="btn ${isDone(t.status) ? 'btn-ok' : 'btn-ghost'}" id="tkCl">📤 ${isDone(t.status) ? (t.sentAt ? 'ابعت للعميل تاني' : 'ابعت للعميل') : 'بلّغ العميل بالحالة'}</button>` : ''}</div></div>
+  host.innerHTML = `<div class="hello"><div><h1>📌 ${esc(t.stage)}${impB(t)}</h1><p>طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b>${t.date ? ` · رفع ${esc(t.date)}` : ''} · ${esc(t.code || '')} ${esc(t.clientName || '')}</p></div><div class="row-acts">${boss ? `<a class="btn btn-ghost" href="#c/${t.clientNo}">📂 ملف العميل</a><button class="btn btn-ghost" id="tkFw">↪️ ${t.to ? 'تحويل تاني' : 'تحويل لموظف'}</button>` : ''}${mgr && munWait(t) ? '<button class="btn btn-blue" id="tkMun">🏛 حوّل لمهندس يجيب رد البلدية</button>' : ''}${showSeen ? '<button class="btn btn-blue" id="tkSeen">👁 شُفت التحديث</button>' : ''}${mgr ? `<button class="btn btn-ghost" id="tkImp">${t.imp ? '☆ شيل «مهم»' : '⭐ مهم'}</button>` : ''}${needConfirm(t) && mgr ? '<button class="btn btn-ok" id="tkOk">✅ تأكيد</button><button class="btn btn-ghost" id="tkBack">🔁 رجّعه للموظف</button>' : ''}${mgr && ((isDone(t.status) && (t.confirmed || st === 'iss')) || (boss && !needConfirm(t))) ? `<button class="btn ${isDone(t.status) ? 'btn-ok' : 'btn-ghost'}" id="tkCl">📤 ${isDone(t.status) ? (t.sentAt ? 'ابعت للعميل تاني' : 'ابعت للعميل') : 'بلّغ العميل بالحالة'}</button>` : ''}</div></div>
     ${t.archived ? '<p class="err">⚠️ رقم الطلب ده اتحذف من صفحة العميل.</p>' : ''}
-    <div class="grid2"><div class="card"><h3>📋 الطلب</h3><dl class="kv"><dt>الحالة</dt><dd><b>${STL(t)[0]} ${STL(t)[1]}</b>${t.confirmed ? ' <span class="chip ok">✅ اتأكد</span>' : ''}${late(t) ? ' <span class="chip warn">⏰ محتاج متابعة</span>' : ''}${!mine && wasSeen(t) ? ` <span class="chip seen-b">👁 اتشاف${t.seenBy ? ' — ' + esc(t.seenBy) : ''}</span>` : ''}${showSeen ? ' <span class="chip new-b">🆕 تحديث جديد من الموظف</span>' : ''}${mine ? seenBar(t, true) : ''}</dd><dt>مع</dt><dd>${t.to ? `<b>${esc(t.toName)}</b>${t.toPhone ? ` <a dir="ltr" href="tel:${esc(t.toPhone)}">${esc(t.toPhone)}</a>` : ''}` : t.toName ? `<b>👥 ${esc(t.toName)}</b> <small>— أول موظف يحدّثه يبقى باسمه</small>` : 'القسم (مش متحوّل لحد)'}</dd><dt>رفعه</dt><dd>${esc(t.fromName || '')}${t.fromPhone ? ` <a dir="ltr" href="tel:${esc(t.fromPhone)}">${esc(t.fromPhone)}</a>` : ''}</dd>${t.note ? `<dt>المطلوب</dt><dd>${esc(t.note)}</dd>` : ''}${t.next ? `<dt>المتابعة الجاية</dt><dd dir="ltr">${esc(t.next)}</dd>` : ''}<dt>آخر تحديث</dt><dd>${ago(t)}</dd>${t.sentAt ? `<dt>للعميل</dt><dd>✓ اتبعت ${new Date(ms(t.sentAt) || +t.sentAt).toLocaleDateString('ar-SA')}</dd>` : ''}</dl>
+    <div class="grid2"><div class="card"><h3>📋 الطلب</h3><dl class="kv"><dt>الحالة</dt><dd><b>${STL(t)[0]} ${STL(t)[1]}</b>${t.confirmed ? ' <span class="chip ok">✅ اتأكد</span>' : ''}${late(t) ? ' <span class="chip warn">⏰ محتاج متابعة</span>' : ''}${!mine && wasSeen(t) ? ` <span class="chip seen-b">👁 اتشاف${t.seenBy ? ' — ' + esc(t.seenBy) : ''}</span>` : ''}${showSeen ? ' <span class="chip new-b">🆕 تحديث جديد من الموظف</span>' : ''}${mine ? seenBar(t, true) : ''}</dd>${t.munReply ? `<dt>🏛 رد البلدية</dt><dd><b>${esc(t.munReply)}</b></dd>` : ''}<dt>مع</dt><dd>${t.to ? `<b>${esc(t.toName)}</b>${t.toPhone ? ` <a dir="ltr" href="tel:${esc(t.toPhone)}">${esc(t.toPhone)}</a>` : ''}` : t.toName ? `<b>👥 ${esc(t.toName)}</b> <small>— أول موظف يحدّثه يبقى باسمه</small>` : 'القسم (مش متحوّل لحد)'}</dd><dt>رفعه</dt><dd>${esc(t.fromName || '')}${t.fromPhone ? ` <a dir="ltr" href="tel:${esc(t.fromPhone)}">${esc(t.fromPhone)}</a>` : ''}</dd>${t.note ? `<dt>المطلوب</dt><dd>${esc(t.note)}</dd>` : ''}${t.next ? `<dt>المتابعة الجاية</dt><dd dir="ltr">${esc(t.next)}</dd>` : ''}<dt>آخر تحديث</dt><dd>${ago(t)}</dd>${t.sentAt ? `<dt>للعميل</dt><dd>✓ اتبعت ${new Date(ms(t.sentAt) || +t.sentAt).toLocaleDateString('ar-SA')}</dd>` : ''}</dl>
       ${t.fromPhone && t.from !== me.uid ? `<a class="btn btn-ok sm" target="shamrani_wa" rel="noopener" href="https://wa.me/${waNo(t.fromPhone)}?text=${encodeURIComponent(`السلام عليكم ${eng(t.fromName)}\n\nبخصوص طلب: *${t.stage}*${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nالعميل: *${t.code || ''} ${t.clientName || ''}*\nالحالة: *${TST[st][1]}*\n\n${eng(ctx.byName)}`)}">💬 واتساب لـ ${esc(t.fromName || 'المرسل')}</a>` : ''}</div>
-    <div class="card"><h3>✏️ تحديث / رد</h3>${canEdit ? `${stBtns(st)}
+    <div class="card"><h3>✏️ تحديث / رد</h3>${canEdit ? `${stBtns(st, isMun(t) || st === 'iss')}
       <div class="row2" style="margin-top:12px"><div class="fld"><label>رقم الطلب${needRq ? ' <b style="color:var(--red)">*</b>' : ''}</label><input class="in" id="tkR" dir="ltr" inputmode="numeric" value="${esc(t.reqNo || '')}" placeholder="${needRq ? 'لازم تكتب رقم الطلب' : 'لسه مافيش رقم'}"></div><div class="fld"><label>📅 تاريخ الرفع</label><input class="in" type="date" id="tkRD" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : '')}"></div></div>
+      ${isMun(t) && t.munFw ? `<div class="fld mun-f"><label>🏛 رد البلدية <b style="color:var(--red)">*</b></label><textarea class="in" id="tkM" rows="3" maxlength="500" placeholder="اكتب رد البلدية، وبعدين اختار «✅ تم الإصدار» أو الحالة المناسبة">${esc(t.munReply || '')}</textarea></div>` : ''}
       <div class="fld"><label>ملاحظة / رد</label><textarea class="in" id="tkN" rows="3" maxlength="500" placeholder="اكتب اللي حصل أو ردّك…"></textarea></div>
       <div class="fld"><label>📅 المتابعة الجاية (اختياري)</label><input class="in" type="date" id="tkD" value="${esc(t.next || '')}"></div>
       <p class="err" id="tkE"></p><div class="row-acts" style="justify-content:flex-start"><button class="btn btn-red" id="tkGo">💾 حفظ</button></div>` : '<p class="hint">الطلب ده مش محوّل ليك.</p>'}</div></div>
@@ -383,6 +403,7 @@ export async function vTask(host, id, ctx) {
   host.addEventListener('input', need); host.addEventListener('click', () => setTimeout(need, 0)); setTimeout(need, 0);
   const fw = host.querySelector('#tkFw'); if (fw) fw.onclick = () => forwardModal({ no: t.clientNo, name: t.clientName }, t.stage, t.reqNo, { ...ctx, code: t.code, taskId: id, done: re });
   const cl = host.querySelector('#tkCl'); if (cl) cl.onclick = () => sendClient(t, ctx, re);
+  const mb = host.querySelector('#tkMun'); if (mb) mb.onclick = () => munFwModal(t, ctx, re);
   const okB = host.querySelector('#tkOk'); if (okB) okB.onclick = async () => { okB.disabled = true; try { await confirmTask(ctx, t, true); toast('اتأكد ✓ — تقدر تبعته للعميل دلوقتي'); re(); } catch (e) { toast(F.authMsg(e), 1); okB.disabled = false; } };
   const bk = host.querySelector('#tkBack'); if (bk) bk.onclick = async () => { const why = prompt('ليه راجع؟ (هيوصل للموظف)', ''); if (why === null) return; try { await confirmTask(ctx, t, false, why.trim()); toast('رجع للموظف ✓'); re(); } catch (e) { toast(F.authMsg(e), 1); } };
   const ib = host.querySelector('#tkImp'); if (ib) ib.onclick = async () => { try { await F.updateDoc(F.doc(db, 'tasks', id), { imp: !t.imp, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note: t.imp ? 'اتشالت علامة «مهم»' : '⭐ اتعلّم «مهم»' }].slice(-80), upd: F.serverTimestamp() });
@@ -394,25 +415,28 @@ export async function vTask(host, id, ctx) {
   host.querySelector('#tkGo').onclick = async () => { const note = host.querySelector('#tkN').value.trim(), next = host.querySelector('#tkD').value, rn = toEn(host.querySelector('#tkR').value).replace(/\s/g, ''), rd = host.querySelector('#tkRD').value; const rqCh = rn !== (t.reqNo || '') || (rn && rd !== (t.date || '')); const old = nst(t.status);
     const E = host.querySelector('#tkE'); E.textContent = ''; host.querySelector('#tkR').classList.remove('bad');
     if (needRq && !rn) { E.textContent = 'اكتب رقم الطلب الأول'; const r = host.querySelector('#tkR'); r.classList.add('bad'); r.focus(); return; }
-    if (st === old && !note && next === (t.next || '') && !rqCh) return toast('مفيش تغيير', 1);
+    const mEl = host.querySelector('#tkM'), mr = mEl ? mEl.value.trim() : '', mrCh = !!mr && mr !== (t.munReply || '');
+    if (mEl && st !== 'mun' && !mr) { E.textContent = 'اكتب رد البلدية الأول'; mEl.classList.add('bad'); mEl.focus(); return; }
+    if (st === old && !note && next === (t.next || '') && !rqCh && !mrCh) return toast('مفيش تغيير', 1);
     const b = host.querySelector('#tkGo'); b.disabled = true;
     try { if (rqCh && rn) { try { await setClientStage(ctx, t, rn, rd); } catch (x) { console.warn('stage', x); } }
-      const log = [...(t.log || []), ...(rqCh && rn ? [{ at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note: `${t.reqNo ? 'اتعدّل رقم الطلب ' + t.reqNo + ' ← ' : 'اتكتب رقم الطلب '}${rn}${rd ? ' · ' + rd : ''}` }] : []), ...(note || st !== old || next !== (t.next || '') ? [{ at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note, next }] : [])].slice(-80);
-      const up = { status: st, next, log, upd: F.serverTimestamp(), updBy: ctx.byName }; if (rqCh && rn) { up.reqNo = rn; up.date = rd; } if (isDone(st) && !isDone(old)) up.confirmed = false; if (!t.to && ctx.emp && !ctx.isOwner && t.from !== me.uid && !mgr) { const mp = meP(ctx); Object.assign(up, { to: me.uid, toName: ctx.byName, toPhone: mp.phone || '', toDept: mp.dept || '' }); }
+      const log = [...(t.log || []), ...(rqCh && rn ? [{ at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note: `${t.reqNo ? 'اتعدّل رقم الطلب ' + t.reqNo + ' ← ' : 'اتكتب رقم الطلب '}${rn}${rd ? ' · ' + rd : ''}` }] : []), ...(mrCh ? [{ at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note: '🏛 رد البلدية: ' + mr }] : []), ...(note || st !== old || next !== (t.next || '') ? [{ at: Date.now(), by: me.uid, byName: ctx.byName, status: st, note, next }] : [])].slice(-80);
+      const up = { status: st, next, log, upd: F.serverTimestamp(), updBy: ctx.byName }; if (rqCh && rn) { up.reqNo = rn; up.date = rd; } if (mrCh) up.munReply = mr; if (st === 'mun' && old !== 'mun') up.munFw = false; if (isDone(st) && !isDone(old)) up.confirmed = false; if (!t.to && ctx.emp && !ctx.isOwner && t.from !== me.uid && !mgr) { const mp = meP(ctx); Object.assign(up, { to: me.uid, toName: ctx.byName, toPhone: mp.phone || '', toDept: mp.dept || '' }); }
       await F.updateDoc(F.doc(db, 'tasks', id), up);
-      const url = 'supervision.html#t/' + id, body = `${t.code || ''} ${t.clientName || ''} · ${ctx.byName}${note ? ': ' + note : ''}`;
-      const ttl = isDone(st) && !isDone(old) ? `${TST[st][0]} ${ctx.byName}: ${TST[st][1]} — ${t.stage} · مستني تأكيدك` : rqCh && rn && st === old ? `📝 ${ctx.byName} كتب رقم الطلب ${rn} — ${t.stage}` : `${TST[st][0]} ${TST[st][1]} — ${t.stage}`;
+      const url = 'supervision.html#t/' + id, body = `${t.code || ''} ${t.clientName || ''} · ${ctx.byName}${mrCh ? ' · 🏛 ' + mr : ''}${note ? ': ' + note : ''}`;
+      const toMun = st === 'mun' && old !== 'mun', toIss = st === 'iss' && old !== 'iss';
+      const ttl = toIss ? `✅ ${ctx.byName}: تم الإصدار — ${t.stage} · جاهز يتبعت للعميل` : toMun ? `🏛 ${ctx.byName}: تم الرفع — ${t.stage} · مستني رد البلدية` : isDone(st) && !isDone(old) ? `${TST[st][0]} ${ctx.byName}: ${TST[st][1]} — ${t.stage} · مستني تأكيدك` : rqCh && rn && st === old ? `📝 ${ctx.byName} كتب رقم الطلب ${rn} — ${t.stage}` : `${TST[st][0]} ${TST[st][1]} — ${t.stage}`;
       if (t.from && t.from !== me.uid) notify(F, db, { to: 'u:' + t.from, kind: 'task', title: ttl, body, url, by: me.uid });
-      if (isDone(st) && !isDone(old)) notifyMgrs(ctx, t, ttl, body, url);
+      if ((isDone(st) && !isDone(old)) || toMun) notifyMgrs(ctx, t, ttl, body, url);
       if (t.to && t.to !== me.uid) notify(F, db, { to: 'u:' + t.to, kind: 'task', title: `💬 ${ctx.byName} ردّ على طلب ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''}${note ? ' · ' + note : ''}`, url, by: me.uid });
       noteDepts(ctx, `${TST[st][0]} ${ctx.byName}: ${TST[st][1]} — ${t.stage}`, `${t.code || ''} ${t.clientName || ''}${note ? ' · ' + note : ''}`, url);
-      toast(isDone(st) && !isDone(old) && !mgr ? 'اتحفظ ✓ — اتبعت لمدير القسم للتأكيد' : 'اتحفظ ✓'); re(); } catch (e) { toast(F.authMsg(e), 1); b.disabled = false; } };
+      toast(toIss ? 'اتحفظ ✓ — راح للمدير في «مكتملة — ابعتها للعميل»' : toMun ? 'اتحفظ ✓ — راح للمدير في «انتظار رد البلدية»' : isDone(st) && !isDone(old) && !mgr ? 'اتحفظ ✓ — اتبعت لمدير القسم للتأكيد' : 'اتحفظ ✓'); re(); } catch (e) { toast(F.authMsg(e), 1); b.disabled = false; } };
 }
 // v18: رسالة العميل على حسب الحالة — بتتعدّل قبل الإرسال، وتتبعت رسالة واتساب أو خطاب PDF بلوجو الشركة
 const reqName = s => /^طلب/.test(String(s || '').trim()) ? String(s).trim() : 'طلب ' + String(s || '').trim();
 const CLINE = { new: s => `نفيدكم بأنه تم استلام *${s}* وسيتم البدء فيه`, nstart: s => `نفيدكم بأن *${s}* لم يبدأ بعد وسيتم البدء فيه قريباً`, cont: s => `نفيدكم بأنه جاري العمل على *${s}*`, study: s => `نفيدكم بأن *${s}* تحت الدراسة`,
   docs: s => `نفيدكم بأن *${s}* يحتاج استكمال بعض المستندات`, att: s => `نفيدكم بأن *${s}* يحتاج استكمال المرفقات`, visit: s => `نفيدكم بأن *${s}* بانتظار زيارة الموقع`, loc: s => `نفيدكم بأن *${s}* بانتظار تحديد الموقع من المراقب`,
-  up: s => `نفيدكم بأنه تم رفع *${s}* على منصة بلدي`, rep: s => `نفيدكم بأنه تم تحرير التقرير الفني الخاص بـ *${s}*`, occ: s => `نفيدكم بأنه تم إصدار شهادة الإشغال الخاصة بـ *${s}*`, rej: s => `نفيدكم بأن *${s}* تم رفضه وجاري المعالجة` };
+  up: s => `نفيدكم بأنه تم رفع *${s}* على منصة بلدي`, mun: s => `نفيدكم بأنه تم رفع *${s}* على منصة بلدي وبانتظار رد البلدية`, iss: s => `نفيدكم بأنه تم إصدار *${s}*`, rep: s => `نفيدكم بأنه تم تحرير التقرير الفني الخاص بـ *${s}*`, occ: s => `نفيدكم بأنه تم إصدار شهادة الإشغال الخاصة بـ *${s}*`, rej: s => `نفيدكم بأن *${s}* تم رفضه وجاري المعالجة` };
 export const clientMsg = t => `السلام عليكم ورحمة الله\nالأستاذ/ ${t.clientName || ''}\n\n${(CLINE[nst(t.status)] || CLINE.up)(reqName(t.stage))}${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nرقم المشروع: *${t.code || ''}*\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${OFFICE_NAME}*`;
 const plain = x => String(x || '').replace(/\*/g, '');
 // الخطاب: ترويسة بلوجو الشركة + الكلام + جدول البيانات (بيتحوّل لصورة ثم PDF A4 بالطول)
@@ -487,7 +511,7 @@ const card = (t, extra = '', cls = '', my = false, ck = false) => { const s = ST
   <span class="fl-s"><b class="st-b sb-${stG(t)}">${s[0]} ${esc(s[1])}</b>${t.toName ? ' · مع ' + esc(t.toName) : ''} · ${ago(t)}${late(t) ? ' · <em>⏰ متأخر</em>' : ''}</span>${my ? '' : wasSeen(t) ? `<span class="fl-bd seen-b">👁 اتشاف${t.seenBy ? ' — ' + esc(t.seenBy) : ''} · ${hmT(t.seenAt)}</span>` : ''}${l.note ? `<span class="fl-l">«${esc(String(l.note).slice(0, 90))}» — ${esc(l.byName || '')}</span>` : ''}${my ? seenBar(t) : ''}</a>${extra}</div>`; };
 const byImp = (a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0);
 // v19.3: لون الحالة — أحمر مرفوض · أخضر منجز · أصفر مستني حاجة · برتقالي شغّال · أزرق جديد
-const stG = t => { const k = nst(t.status); return k === 'rej' ? 'r' : DONE_ST.includes(k) ? 'g' : ['docs', 'att', 'visit', 'loc'].includes(k) ? 'y' : ['cont', 'study'].includes(k) ? 'o' : 'b'; };
+const stG = t => { const k = nst(t.status); return k === 'rej' ? 'r' : DONE_ST.includes(k) ? 'g' : ['docs', 'att', 'visit', 'loc', 'mun'].includes(k) ? 'y' : ['cont', 'study'].includes(k) ? 'o' : 'b'; };
 const noteDone = (uid, id) => { try { return !!JSON.parse(ls('sh.noteDone.' + uid) || '{}')[id]; } catch (e) { return false; } };
 const setNoteDone = (uid, id) => { let P = {}; try { P = JSON.parse(ls('sh.noteDone.' + uid) || '{}'); } catch (e) { } P[id] = Date.now(); ls('sh.noteDone.' + uid, JSON.stringify(P)); };
 async function loadNotes(ctx) { const { F, db, me } = ctx; try { const s = await F.getDocs(F.query(F.collection(db, 'notifs'), F.where('to', '==', 'u:' + me.uid)));
@@ -501,14 +525,15 @@ export async function vFollow(host, ctx, tab, dept) {
   const mgrX = t => mgrOf(ctx, t) && needConfirm(t) ? '<div class="fl-a">' + (newUpd(t) && t.to !== me.uid ? '<span class="fl-bd new-b">🆕 تحديث جديد من الموظف</span>' : '') + seenB(t) + '<button class="btn btn-ok sm" data-a="ok">✅ تأكيد</button><button class="btn btn-ghost sm" data-a="back">🔁 رجّعه</button><a class="btn btn-ghost sm" data-a="rep">💬 رد</a></div>' : mgrOf(ctx, t) && newUpd(t) && t.to !== me.uid ? '<div class="fl-a"><span class="fl-bd new-b">🆕 تحديث جديد من الموظف</span>' + seenB(t) + '<a class="btn btn-ghost sm" data-a="rep">💬 رد</a></div>' : '';
   // v18.1: «📋 مهامي» (الطلبات اللي اتبعتتلي): المهام ← المنجزة (لما أخلّص) ← المعلّقة (لما المدير يشوف) ← تختفي لما يعتمد
   const MY = {
-    mt: { g: 'my', t: '📌 المهام', f: t => mine(t) && OPEN(t.status), sort: (a, b) => byImp(a, b) || (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at)), x: t => !empLast(t) ? '<div class="fl-a"><span class="fl-bd new-b">🆕 جديد — لسه ما بدأتش</span></div>' : '' },
+    mt: { g: 'my', t: '📌 المهام', f: t => mine(t) && OPEN(t.status) && !munWait(t), sort: (a, b) => byImp(a, b) || (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at)), x: t => isMun(t) ? `<div class="fl-a"><span class="fl-bd mun-b">🏛 روح البلدية وهات الرد${t.fromName ? '' : ''}</span></div>` : !empLast(t) ? '<div class="fl-a"><span class="fl-bd new-b">🆕 جديد — لسه ما بدأتش</span></div>' : '' },
     md: { g: 'my', t: '✅ المهام المنجزة', f: t => mine(t) && needConfirm(t) && newUpd(t), sort: byImp, x: t => `<div class="fl-a"><span class="fl-bd">${stOf(t)[0]} ${esc(stOf(t)[1])} · مستني مدير القسم</span></div>` },
     mp: { g: 'my', t: '⏸ المهام المعلّقة', f: t => mine(t) && needConfirm(t) && !newUpd(t), sort: byImp, x: t => `<div class="fl-a"><span class="fl-bd">${stOf(t)[0]} ${esc(stOf(t)[1])} · ⏳ مستنية الاعتماد${t.seenBy ? ' من ' + esc(t.seenBy) : ''}</span></div>` } };
   const BOSS = {
     sent: { g: 'boss', t: '📤 اللي بعته', f: t => scope(t) && OPEN(t.status) && !empLast(t) && t.to !== me.uid && (t.from === me.uid || mgrOf(ctx, t)), sort: byImp, x: () => '' },
-    rep: { g: 'boss', t: '📥 ردود الموظفين', f: t => scope(t) && t.to !== me.uid && (needConfirm(t) || newUpd(t)), sort: byImp, x: mgrX },
+    rep: { g: 'boss', t: '📥 ردود الموظفين', f: t => scope(t) && t.to !== me.uid && !munWait(t) && (needConfirm(t) || newUpd(t)), sort: byImp, x: mgrX },
     open: { g: 'boss', t: '📌 كل المفتوح', f: t => scope(t) && (OPEN(t.status) || needConfirm(t)), sort: (a, b) => byImp(a, b) || (ms(a.upd) || ms(a.at)) - (ms(b.upd) || ms(b.at)), x: mgrX },
-    done: { g: 'boss', t: '✅ مكتملة — ابعتها للعميل', f: t => isDone(t.status) && t.confirmed && !t.doneHidden && (t.from === me.uid || mgrOf(ctx, t)), x: t => `<div class="fl-a">${t.sentAt ? `<span class="chip ok">✓ اتبعت للعميل ${new Date(ms(t.sentAt) || +t.sentAt).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long' })}</span>` : ''}<button class="btn btn-ok sm" data-a="send">📤 ${t.sentAt ? 'ابعت تاني' : 'ابعت للعميل'}</button><button class="btn btn-ghost sm" data-a="hide">🗂 إزالة من القايمة</button></div>` } };
+    done: { g: 'boss', t: '✅ مكتملة — ابعتها للعميل', f: t => isDone(t.status) && (t.confirmed || nst(t.status) === 'iss') && !t.doneHidden && (t.from === me.uid || mgrOf(ctx, t)), x: t => `<div class="fl-a">${t.sentAt ? `<span class="chip ok">✓ اتبعت للعميل ${new Date(ms(t.sentAt) || +t.sentAt).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long' })}</span>` : ''}<button class="btn btn-ok sm" data-a="send">📤 ${t.sentAt ? 'ابعت تاني' : 'ابعت للعميل'}</button><button class="btn btn-ghost sm" data-a="hide">🗂 إزالة من القايمة</button></div>` } };
+  BOSS.mun = { g: 'boss', t: '🏛 انتظار رد البلدية', f: t => munWait(t) && (t.from === me.uid || mgrOf(ctx, t)), sort: byImp, x: t => `<div class="fl-a">${newUpd(t) && t.to !== me.uid ? '<span class="fl-bd new-b">🆕 اترفع — مستني رد البلدية</span>' : ''}<button class="btn btn-blue sm" data-a="munfw">↪️ حوّل لمهندس</button><button class="btn btn-ghost sm" data-a="send">📤 بلّغ العميل</button></div>` };
   MY.mn = { g: 'my', t: '📝 الملحوظات', f: t => t._note && !noteDone(me.uid, t.id), x: () => '' };
   Object.values({ ...MY, ...BOSS }).forEach(c => { if (c === MY.mn) return; const f = c.f; c.f = t => !t._note && f(t); });
   let COLS = emp ? MY : { ...MY, ...BOSS };
@@ -559,6 +584,7 @@ export async function vFollow(host, ctx, tab, dept) {
     if (b.dataset.a === 'seen') { try { await F.updateDoc(F.doc(db, 'tasks', id), { seenAt: Date.now(), seenBy: ctx.byName, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: nst(t.status), note: '👁 تمت المشاهدة' }].slice(-80) }); t.seenAt = Date.now(); t.seenBy = ctx.byName;
         if (t.to && t.to !== me.uid) notify(F, db, { to: 'u:' + t.to, kind: 'task', title: `👁 المدير شاف تحديثك — ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''} · ${ctx.byName}`, url: 'supervision.html#t/' + id, by: me.uid }); toast('اتبعت للموظف إنك شفت ✓'); paint(); } catch (x) { toast(F.authMsg(x), 1); } return; }
     if (b.dataset.a === 'send') return sendClient(t, ctx, () => { t.sentAt = Date.now(); paint(); });
+    if (b.dataset.a === 'munfw') return munFwModal(t, ctx, () => { toastLite('🏛 اتنقل لمهام المهندس'); paint(); });
     if (b.dataset.a === 'hide') { if (!confirm('تشيل الطلب ده من قايمة «مكتملة»؟ (الطلب نفسه مش هيتمسح)')) return; try { await F.updateDoc(F.doc(db, 'tasks', id), { doneHidden: true }); t.doneHidden = true; out(b); } catch (x) { toast(F.authMsg(x), 1); } return; }
     if (b.dataset.a === 'ok') { try { await confirmTask(ctx, t, true); t.confirmed = true; t.ackAt = Date.now(); toast('اتأكد ✓ — اتنقل لـ «مكتملة»'); out(b); } catch (x) { toast(F.authMsg(x), 1); } return; }
     if (b.dataset.a === 'back') { const why = prompt('ليه راجع؟ (هيوصل للموظف)', ''); if (why === null) return; try { await confirmTask(ctx, t, false, why.trim()); t.status = 'study'; t.ackAt = Date.now(); paint(); toast('رجع للموظف ✓'); } catch (x) { toast(F.authMsg(x), 1); } return; } };

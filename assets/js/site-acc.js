@@ -160,7 +160,7 @@ async function out(F) { await F.signOut(F.auth); st('sh.cust', null); st('sh.cus
 let MY = { client: null, reports: [], files: [], comments: [], tasks: [] }, MY_ST = 'p';
 // v19: العميل بيشوف الأقسام اللي ربطته بس (الحسابات القديمة = الإشراف)
 const myDepts = () => (ctx && ctx.cu && Array.isArray(ctx.cu.depts)) ? ctx.cu.depts : ['الإشراف'];
-const ST_DONE = ['up', 'rep', 'occ', 'done'], ST_LBL = { up: '⬆️ تم الرفع', rep: '📄 تم تحرير التقرير الفني', occ: '🏠 تم إصدار شهادة الإشغال', done: '✅ تم الإنجاز' };
+const ST_DONE = ['up', 'rep', 'occ', 'iss', 'done'], ST_LBL = { up: '⬆️ تم الرفع', iss: '✅ تم الإصدار', rep: '📄 تم تحرير التقرير الفني', occ: '🏠 تم إصدار شهادة الإشغال', done: '✅ تم الإنجاز' };
 async function loadMy() {
   const { F, no } = ctx; const since = Date.now() - YEAR;
   const q = (c) => F.getDocs(F.query(F.collection(F.db, c), F.where('clientNo', '==', no))).then(s => s.docs.map(d => ({ id: d.id, ...d.data() }))).catch(e => { console.warn(c, e); return []; });

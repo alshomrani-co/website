@@ -404,14 +404,14 @@ service cloud.firestore {
       // v18: مدير القسم (employees.mgr) بيدير طلبات قسمه: يأكّد/يرجّع، «تم المشاهدة»، «مهم»، ويبعت للعميل
       function isTaskMgr() { return isActiveEmp() && empDoc().data.get('mgr', '') != ''
         && resource.data.get('toDept', '') in [empDoc().data.get('mgr', ''), 'الكل', '']; }
-      function okStatus() { return request.resource.data.get('status', 'new') in ['new', 'nstart', 'cont', 'study', 'docs', 'att', 'visit', 'loc', 'up', 'rep', 'occ', 'rej', 'work', 'fix', 'done', 'hold']; }
+      function okStatus() { return request.resource.data.get('status', 'new') in ['new', 'nstart', 'cont', 'study', 'docs', 'att', 'visit', 'loc', 'up', 'mun', 'rep', 'occ', 'iss', 'rej', 'work', 'fix', 'done', 'hold']; }
       allow read: if isOwner() || isActiveEmp() || myClientDept(resource.data.get('clientNo', null), 'الإنشائي');
       allow create: if (hasMod('report') || hasMod('reports') || (isActiveEmp() && empDoc().data.get('mgr', '') != '')) && request.resource.data.from == request.auth.uid;
       allow update: if hasMod('report') || hasMod('reports')
         || (isTaskMgr() && okStatus() && request.resource.data.get('log', []).size() <= 80
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'confirmedAt', 'confirmedBy', 'ackAt', 'seenAt', 'seenBy', 'imp', 'sentAt', 'sentBy', 'doneHidden', 'to', 'toName', 'toPhone', 'toDept', 'from', 'fromName', 'fromPhone', 'note', 'archived']))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'confirmedAt', 'confirmedBy', 'ackAt', 'seenAt', 'seenBy', 'imp', 'sentAt', 'sentBy', 'doneHidden', 'munFw', 'munReply', 'to', 'toName', 'toPhone', 'toDept', 'from', 'fromName', 'fromPhone', 'note', 'archived']))
         || (isActiveEmp() && (resource.data.to == request.auth.uid || empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف'])
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'to', 'toName', 'toPhone', 'toDept'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'munFw', 'munReply', 'to', 'toName', 'toPhone', 'toDept'])
             // v17.7: طلب «للقسم كله» ⇒ أول موظف يحدّثه بياخده باسمه (لنفسه بس)
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['to', 'toName', 'toPhone', 'toDept'])
                 || (resource.data.get('to', '') == '' && request.resource.data.to == request.auth.uid))
