@@ -1,13 +1,13 @@
-import { setCfg as sndCfg } from './click.js';
+import { setCfg as sndCfg } from './click.js?v=19.11';
 // لوحة التحكم الكاملة: كل محتوى الموقع + الصور + الموظفين + كود الدعوة + النسخ الاحتياطي
-import * as F from './fb.js';
-import { DEFAULT, migrate } from './data.js';
-import * as V5 from './admin-v5.js';
-import { EN } from './data-en.js';
-import * as X from './admin-x.js';
-import * as V15 from './admin-v15.js';
-import * as DECO from './deco.js';
-import './uizoom.js';
+import * as F from './fb.js?v=19.11';
+import { DEFAULT, migrate } from './data.js?v=19.11';
+import * as V5 from './admin-v5.js?v=19.11';
+import { EN } from './data-en.js?v=19.11';
+import * as X from './admin-x.js?v=19.11';
+import * as V15 from './admin-v15.js?v=19.11';
+import * as DECO from './deco.js?v=19.11';
+import './uizoom.js?v=19.11';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db, MODULES } = F;
 const $ = (s, r = document) => r.querySelector(s);

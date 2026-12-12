@@ -1659,8 +1659,8 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js';
-import * as CD from '../assets/js/sup-codes.js';
+import * as F from '../assets/js/fb.js?v=19.11';
+import * as CD from '../assets/js/sup-codes.js?v=19.11';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1882,6 +1882,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=19.10"></script>
+<script src="../assets/js/autoupd.js?v=19.11"></script>
 </body>
 </html>

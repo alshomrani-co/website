@@ -1,6 +1,6 @@
 // v16.8: شيت الإكسل الأصلي كقالب — التنزيل بيكتب البيانات جوه شيت الشركة نفسه فيفضل بنفس التنسيق والألوان بالظبط
 // + قراية ألوان الخلايا (أصفر/أزرق/أحمر/برتقالي) كحالة لكل مرحلة
-import * as CD from './sup-codes.js';
+import * as CD from './sup-codes.js?v=19.11';
 
 /* ---------------- ZIP: قراية بالتفاصيل + كتابة (مع ضغط) ---------------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -111,20 +111,60 @@ export async function exportFromTemplate({ buf, clients, X }) {
   const fillFor = rgb => { if (fillCache[rgb] != null) return fillCache[rgb]; const i = SI.fills.findIndex(f => f === rgb); if (i >= 0) return fillCache[rgb] = i; const f = stDoc.createElementNS(NS, 'fill'), p = stDoc.createElementNS(NS, 'patternFill'); p.setAttribute('patternType', 'solid'); const fg = stDoc.createElementNS(NS, 'fgColor'); fg.setAttribute('rgb', rgb); const bg = stDoc.createElementNS(NS, 'bgColor'); bg.setAttribute('indexed', '64'); p.appendChild(fg); p.appendChild(bg); f.appendChild(p); fillsEl.appendChild(f); const id = fillsEl.getElementsByTagNameNS(NS, 'fill').length - 1; fillsEl.setAttribute('count', id + 1); SI.fills.push(rgb); return fillCache[rgb] = id; };
   const xfWithFill = (s, fid) => { const k = (s || 0) + '|' + fid; if (xfCache[k] != null) return xfCache[k]; const all = xfsEl.getElementsByTagNameNS(NS, 'xf'); const nx = all[+s || 0].cloneNode(true); nx.setAttribute('fillId', fid); nx.setAttribute('applyFill', '1'); xfsEl.appendChild(nx); const id = xfsEl.getElementsByTagNameNS(NS, 'xf').length - 1; xfsEl.setAttribute('count', id + 1); SI.xfs.push(fid); return xfCache[k] = id; };
   const ss = []; const sst = await z.text('xl/sharedStrings.xml'); if (sst) [...new DOMParser().parseFromString(sst, 'application/xml').getElementsByTagNameNS(NS, 'si')].forEach(si => ss.push([...si.getElementsByTagNameNS(NS, 't')].map(t => t.textContent).join('')));
+  // v19.11: سنة جديدة (عميل برقم 2027 أو دخلنا سنة جديدة) ومفيش ليها شيت ⇒ نعمل شيت جديد بنفس عناوين وتنسيق آخر سنة، جنبها على طول
+  const extra = {}, txt = async p => extra[p] != null ? extra[p] : z.text(p); let ctAdd = '', relAdd = '', wbChanged = false;
+  { const RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const shEls = () => [...wbx.getElementsByTagNameNS(NS, 'sheet')]; const yOf = e => { const m = /(20\d\d)/.exec(e.getAttribute('name') || ''); return m ? +m[1] : 0; };
+    const pathOf = e => { let p = (rmap[e.getAttributeNS(RNS, 'id') || e.getAttribute('r:id')] || '').replace(/^\//, ''); return p.startsWith('xl/') ? p : 'xl/' + p; };
+    const maxY = Math.max(0, ...shEls().map(yOf));
+    if (maxY) {
+      const need = new Set([new Date().getFullYear()]); (clients || []).forEach(c => CD.codesOf(c).forEach(k => need.add(+String(k).split('/')[0])));
+      const ys = [...need].filter(y => y > maxY && y < maxY + 5).sort((a, b) => a - b);
+      let src = shEls().find(e => yOf(e) === maxY);
+      for (const Y of ys) {
+        const oY = String(yOf(src)), sx = new DOMParser().parseFromString(await txt(pathOf(src)), 'application/xml');
+        const sd = sx.getElementsByTagNameNS(NS, 'sheetData')[0];
+        [...sd.getElementsByTagNameNS(NS, 'row')].forEach(r => { const n = +r.getAttribute('r');
+          if (n > 5) { sd.removeChild(r); return; }
+          [...r.getElementsByTagNameNS(NS, 'c')].forEach(c => {
+            if (n === 5) { [...c.childNodes].forEach(ch => { if (ch.localName === 'f' && !(ch.getAttribute('t') === 'shared' && !ch.textContent)) { ['t', 'ref', 'si'].forEach(a => ch.removeAttribute(a)); } else c.removeChild(ch); }); c.removeAttribute('t'); return; }
+            const t = c.getAttribute('t'), v = c.getElementsByTagNameNS(NS, 'v')[0]; let str = null;
+            if (t === 's') str = v ? ss[+v.textContent] : null; else if (t === 'inlineStr') str = [...c.getElementsByTagNameNS(NS, 't')].map(x => x.textContent).join('');
+            if (str && str.includes(oY)) { while (c.firstChild) c.removeChild(c.firstChild); c.setAttribute('t', 'inlineStr'); const is = sx.createElementNS(NS, 'is'), te = sx.createElementNS(NS, 't'); te.setAttribute('xml:space', 'preserve'); te.textContent = str.split(oY).join(String(Y)); is.appendChild(te); c.appendChild(is); } });
+        });
+        const mc = sx.getElementsByTagNameNS(NS, 'mergeCells')[0];
+        if (mc) { [...mc.getElementsByTagNameNS(NS, 'mergeCell')].forEach(m => { const b = /:[A-Z]+(\d+)$/.exec(m.getAttribute('ref') || ''); if (b && +b[1] > 5) mc.removeChild(m); }); const k = mc.getElementsByTagNameNS(NS, 'mergeCell').length; if (k) mc.setAttribute('count', k); else mc.parentNode.removeChild(mc); }
+        ['drawing', 'legacyDrawing', 'legacyDrawingHF', 'tableParts', 'hyperlinks', 'picture', 'oleObjects', 'controls'].forEach(nm => [...sx.getElementsByTagNameNS(NS, nm)].forEach(e => e.parentNode.removeChild(e)));
+        [...sx.getElementsByTagName('*')].forEach(e => [...e.attributes].forEach(a => { if (a.namespaceURI === RNS) e.removeAttributeNode(a); }));
+        [...sx.getElementsByTagNameNS(NS, 'sheetView')].forEach(v => v.removeAttribute('tabSelected'));
+        const dim = sx.getElementsByTagNameNS(NS, 'dimension')[0]; if (dim) dim.setAttribute('ref', (dim.getAttribute('ref') || 'A1:AK5').replace(/\d+$/, '5'));
+        const nums = [...z.list.map(e => e.name), ...Object.keys(extra)].map(n => +((/^xl\/worksheets\/sheet(\d+)\.xml$/.exec(n) || [])[1] || 0));
+        const N = Math.max(0, ...nums) + 1, path = `xl/worksheets/sheet${N}.xml`; let rid = 'rIdY' + Y; while (rmap[rid]) rid += 'x';
+        extra[path] = new XMLSerializer().serializeToString(sx); rmap[rid] = `worksheets/sheet${N}.xml`;
+        relAdd += `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${N}.xml"/>`;
+        ctAdd += `<Override PartName="/${path}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`;
+        const el = wbx.createElementNS(NS, 'sheet'); el.setAttribute('name', (src.getAttribute('name') || '').split(oY).join(String(Y)).slice(0, 31)); el.setAttribute('sheetId', Math.max(0, ...shEls().map(e => +e.getAttribute('sheetId') || 0)) + 1); el.setAttributeNS(RNS, 'r:id', rid);
+        src.parentNode.insertBefore(el, src.nextSibling); const idx = shEls().indexOf(el);
+        [...wbx.getElementsByTagNameNS(NS, 'definedName')].forEach(d => { const l = d.getAttribute('localSheetId'); if (l != null && +l >= idx) d.setAttribute('localSheetId', +l + 1); });
+        [...wbx.getElementsByTagNameNS(NS, 'workbookView')].forEach(v => ['activeTab', 'firstSheet'].forEach(a => { const x = v.getAttribute(a); if (x != null && +x >= idx) v.setAttribute(a, +x + 1); }));
+        wbChanged = true; src = el;
+      }
+    }
+  }
   const changed = {}; let nNew = 0, nUpd = 0;
   for (const sh of [...wbx.getElementsByTagNameNS(NS, 'sheet')]) {
     const m = /(20\d\d)/.exec(sh.getAttribute('name') || ''); if (!m) continue; const Y = +m[1];
     const rid = sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sh.getAttribute('r:id'); let path = (rmap[rid] || '').replace(/^\//, ''); if (!path.startsWith('xl/')) path = 'xl/' + path;
-    const doc = new DOMParser().parseFromString(await z.text(path), 'application/xml'); const E = sheetEditor(doc);
+    const fresh = extra[path] != null; const doc = new DOMParser().parseFromString(await txt(path), 'application/xml'); const E = sheetEditor(doc);
     // قراية الشيت الحالي (القيم + الستايل) علشان نكتب الفرق بس
     const cur = {}, sty = {}; [...doc.getElementsByTagNameNS(NS, 'c')].forEach(c => { const ref = c.getAttribute('r'); if (!ref) return; const r = +ref.replace(/[A-Z]+/g, ''), col = colN(ref); if (col > 40) return; const t = c.getAttribute('t'), v = c.getElementsByTagNameNS(NS, 'v')[0]; let val = null; if (t === 's') val = v ? ss[+v.textContent] : null; else if (t === 'inlineStr') val = [...c.getElementsByTagNameNS(NS, 't')].map(x => x.textContent).join(''); else if (v) { const x = v.textContent; val = t === 'str' ? x : (isNaN(+x) ? x : +x); } (sty[r] = sty[r] || {})[col] = c.getAttribute('s'); if (val != null && val !== '') (cur[r] = cur[r] || {})[col] = val; });
     const P = X.parseYearSheet({ name: sh.getAttribute('name'), rows: cur }); const byRow = {}; (P ? P.projects : []).forEach(p => byRow[p.row] = p);
-    const lastRow = Math.max(5, ...(P ? P.projects : []).flatMap(p => [p.row, ...p.lics.map(l => l.row || p.row), p.endRow || p.row]));
+    const lastRow = fresh ? 4 : Math.max(5, ...(P ? P.projects : []).flatMap(p => [p.row, ...p.lics.map(l => l.row || p.row), p.endRow || p.row]));
     const isFree = r => { const v = cur[r] || {}; for (let col = 2; col <= 37; col++) if (v[col] != null && v[col] !== '' && v[col] !== 0) return false; return true; };
     const used = new Set(); const slotFor = num => { // صف متجهّز برقم المشروع ومن غير اسم؟ وإلا أول صف فاضي بعد آخر مشروع
       const pre = Object.keys(cur).map(Number).find(r => r > 4 && !used.has(r) && +cur[r][1] === num && !cur[r][2]); if (pre) return pre;
       let r = next; while (used.has(r) || !isFree(r) || ((cur[r] || {})[1] != null && (cur[r] || {})[1] !== '')) r++; return r; };
-    let next = lastRow + 1; const tplRow = (P && P.projects.length) ? P.projects[P.projects.length - 1].row : 6;
+    let next = lastRow + 1; const tplRow = fresh ? 5 : (P && P.projects.length) ? P.projects[P.projects.length - 1].row : 6;
     const put = (r, c, v, isDate) => { E.set(r, c, v, { date: isDate }); changed[path] = 1; };
     const want = c => X.clientRows(c); // [{lic, fields}] — نفس شكل البيانات اللي بتتقري من الشيت
     const applyStatus = (r, col, st) => { const s0 = (sty[r] || {})[col] ?? E.style(r, col); const curSt = statusOfRgb(SI.rgbOf(s0)); if ((st || '') === curSt) return; let fid;
@@ -164,13 +204,16 @@ export async function exportFromTemplate({ buf, clients, X }) {
   // نشيل calcChain علشان Excel يحسبها من جديد من غير رسالة إصلاح
   const out = []; let ct = await z.text('[Content_Types].xml'), wr = await z.text('xl/_rels/workbook.xml.rels');
   ct = ct.replace(/<Override[^>]*calcChain[^>]*\/>/g, ''); wr = wr.replace(/<Relationship[^>]*calcChain[^>]*\/>/g, '');
+  if (ctAdd) ct = ct.replace('</Types>', ctAdd + '</Types>'); if (relAdd) wr = wr.replace('</Relationships>', relAdd + '</Relationships>');
   for (const e of z.list) {
     if (e.name === 'xl/calcChain.xml') continue;
     if (e.name === '[Content_Types].xml') out.push({ name: e.name, data: ct });
     else if (e.name === 'xl/_rels/workbook.xml.rels') out.push({ name: e.name, data: wr });
+    else if (e.name === 'xl/workbook.xml' && wbChanged) out.push({ name: e.name, data: new XMLSerializer().serializeToString(wbx) });
     else if (e.name === 'xl/styles.xml') out.push({ name: e.name, data: new XMLSerializer().serializeToString(stDoc) });
     else if (typeof changed[e.name] === 'string') out.push({ name: e.name, data: changed[e.name] });
     else out.push({ name: e.name, keep: e });
   }
+  for (const p of Object.keys(extra)) out.push({ name: p, data: typeof changed[p] === 'string' ? changed[p] : extra[p] });
   return { blob: await zipWrite(out), nNew, nUpd };
 }

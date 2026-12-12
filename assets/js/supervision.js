@@ -1,23 +1,23 @@
-import './click.js';
+import './click.js?v=19.11';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js';
-import * as VA from './viewas.js';
-import { xlsx } from './xlsx-lite.js';
+import * as F from './fb.js?v=19.11';
+import * as VA from './viewas.js?v=19.11';
+import { xlsx } from './xlsx-lite.js?v=19.11';
 const { auth, db } = F;
-import * as SX from './sup-x.js';
-import * as CD from './sup-codes.js';
-import * as SXL from './sup-xl.js';
-import * as SHT from './sup-sheet.js';
-import * as BK from './sup-book.js';
-import * as SXE from './sup-xled.js';
-import * as TK from './sup-task.js';
-import * as DP from './sup-dup.js';
-import * as BS from './sup-stage.js';
-import * as DECO from './deco.js';
-import * as GR from './sup-grid.js';
-import * as MP from './sup-map.js';
-import * as PN from './pnotes.js';
-import './uizoom.js';
+import * as SX from './sup-x.js?v=19.11';
+import * as CD from './sup-codes.js?v=19.11';
+import * as SXL from './sup-xl.js?v=19.11';
+import * as SHT from './sup-sheet.js?v=19.11';
+import * as BK from './sup-book.js?v=19.11';
+import * as SXE from './sup-xled.js?v=19.11';
+import * as TK from './sup-task.js?v=19.11';
+import * as DP from './sup-dup.js?v=19.11';
+import * as BS from './sup-stage.js?v=19.11';
+import * as DECO from './deco.js?v=19.11';
+import * as GR from './sup-grid.js?v=19.11';
+import * as MP from './sup-map.js?v=19.11';
+import * as PN from './pnotes.js?v=19.11';
+import './uizoom.js?v=19.11';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -181,6 +181,7 @@ async function vClient(no) {
   <div class="client-hero card"><span class="cno big yc${ccls(c)}">${esc(CD.label(c))}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p>${SXL.clientColor(c) ? `<span class="cc-tag cc-${SXL.clientColor(c)}">${esc(SXL.COLOR_L[SXL.clientColor(c)])}</span>` : ''}</div><button class="btn btn-ghost" id="bkLink">📅 حجز إشراف</button><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${esc(CD.repLabel(c, (c.reportsCount || 0) + 1))}</small></a></div>
   <div class="grid2"><div class="card"><h3>📋 البيانات</h3><dl class="kv">
     <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}
+    ${canSup() || c.supType ? `<dt>🛡 الإشراف</dt><dd>${canSup() ? `<div class="seg sup-seg" id="supT"><button type="button" data-v="" class="${c.supType ? '' : 'on'}">—</button><button type="button" data-v="normal" class="${c.supType === 'normal' ? 'on' : ''}">عادي</button><button type="button" data-v="full" class="${c.supType === 'full' ? 'on' : ''}">شامل</button></div><small class="sup-h">بنود الحجز اللي بتظهر للعميل على حسب النوع</small>` : esc(BK.SUP_L[c.supType] || '')}</dd>` : ''}
     ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.superYear ? `<dt>طلب الإشراف</dt><dd>${esc(c.superYear)}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
     ${c.notes ? `<dt>ملاحظات</dt><dd>${esc(c.notes)}</dd>` : ''}<dt>المرجع في الإكسل</dt><dd>${(c.refs || []).length ? esc([...new Set((c.refs || []).map(r => { const m = /^(\d{4})(?:-[A-Z])?#(\d*)$/.exec(r); return m ? `شيت ${m[1]} · مشروع ${m[2] || '—'}` : r; }))].join('، ')) : 'اتضاف من الإشراف'}</dd>
     ${c.createdAt ? `<dt>اتضاف</dt><dd>${fmt(c.createdAt)} ${c.createdByName ? '— ' + esc(c.createdByName) : ''}</dd>` : ''}</dl>
@@ -222,6 +223,8 @@ async function vClient(no) {
       miss.forEach(t => T.insertAdjacentHTML('beforeend', `<tr data-k="${esc(t.stage)}" data-tk="${esc(t.id)}"><td>${esc(t.stage)}<span class="tk-slot"></span></td><td class="stv2"><a class="rq rq-none ${t.reqNo ? '' : 'nr-w'}" href="#t/${esc(t.id)}">${t.reqNo ? esc(t.reqNo) : '⏳ رقم الطلب لسه متسجلش'}</a></td><td class="sta"><button type="button" data-fw title="تحويل لموظف">↪️</button></td></tr>`)); }
     $$('#stT tr[data-k]').forEach(tr => { const t = M[tr.dataset.k]; const sl = tr.querySelector('.tk-slot'); if (t && sl) sl.innerHTML = TK.taskChip(t); }); });
   $('#bkLink').onclick = () => BK.bookModal(c, tctx());
+  const sT = $('#supT'); if (sT) sT.onclick = async e => { const b = e.target.closest('[data-v]'); if (!b || b.classList.contains('on')) return; const v = b.dataset.v; // v19.11: نوع الإشراف (عادي/شامل)
+    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { supType: v }); c.supType = v; dropCache(); sT.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); try { await BK.syncLinks(tctx(), c.no, v); } catch (x) { } toast(v ? `اتسجّل ${BK.SUP_L[v]} ✓` : 'اتشال نوع الإشراف ✓'); } catch (x) { toast(F.authMsg(x), 1); } };
   const ec = $('#edCode'); if (ec) ec.onclick = async () => {
     const v = prompt('الرقم الجديد (السنة/الرقم) — مثلاً 2026/55', CD.primary(c) || `${CD.nowYear()}/`); if (v == null) return; const q = CD.parseNo(v);
     if (!q || !q.y || q.n == null) return toast('اكتبه كده: 2026/55', 1); const k = `${q.y}/${q.n}`;
@@ -238,8 +241,11 @@ function vAdd() {
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="aPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div><div class="fld"><label>الحي</label><input id="aDist"></div></div>
     <div class="fld"><label>وصف المشروع</label><input id="aType" list="aTypeL" maxlength="160" placeholder="مثلاً: فيلا سكنية دورين وملحق" autocomplete="off"><datalist id="aTypeL"><option value="فيلا سكنية"><option value="دوبلكس"><option value="فلل متلاصقة"><option value="عمارة سكنية"><option value="مجمع تجاري سكني"><option value="مبنى تجاري"><option value="استراحة"></datalist></div>
     <div class="row2"><div class="fld"><label>رقم الرخصة</label><input id="aLic" inputmode="numeric" dir="ltr"></div><div class="fld"><label>تاريخ الرخصة</label><input id="aLicD" dir="ltr" maxlength="20" placeholder="1446/05/12"></div></div>
+    <div class="fld sup-add"><label class="ak-wa"><input type="checkbox" id="aSup"> 🛡 إضافة إشراف</label><div class="seg sup-seg" id="aSupT" hidden><button type="button" data-v="normal" class="on">عادي</button><button type="button" data-v="full">شامل</button></div><p class="hint" id="aSupH" hidden>العميل لما يحجز من الرابط بيظهرله بنود الإشراف على حسب النوع ده (من غير ما يظهرله اسم النوع).</p></div>
     <div class="fld"><label>ملاحظات</label><textarea id="aNotes" rows="3"></textarea></div>
     <button class="btn btn-red" id="aGo">حفظ العميل</button><p class="err" id="aErr"></p></form>`);
+  let aSup = 'normal'; $('#aSup').onchange = () => { $('#aSupT').hidden = $('#aSupH').hidden = !$('#aSup').checked; };
+  $('#aSupT').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; aSup = b.dataset.v; $('#aSupT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   loadClients().then(L => { const y = CD.nowYear(); $('#nxt').textContent = `${y}/${CD.maxInYear(L, y) + 1}`; }).catch(() => { });
   $('#af').onsubmit = async e => {
     e.preventDefault(); const name = $('#aName').value.trim(); if (name.length < 2) return $('#aErr').textContent = 'اكتب اسم العميل';
@@ -252,7 +258,7 @@ function vAdd() {
       const [no, code] = await F.runTransaction(db, async tx => {
         const mref = F.doc(db, 'meta', 'counters'); const m = await tx.get(mref); const md = m.exists() ? m.data() : {}; const n = (md.clientNo || 0) + 1;
         const yn = Math.max(md['y' + Y] || 0, CD.maxInYear(L0, Y)) + 1, code = `${Y}/${yn}`;
-        const c = { no: n, codes: [code], year: Y, name, type: $('#aType').value.trim(), district: $('#aDist').value.trim(), licenses: lic ? [{ no: lic, date: F.toEn($('#aLicD').value).trim() }] : [], service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
+        const c = { no: n, codes: [code], year: Y, name, type: $('#aType').value.trim(), district: $('#aDist').value.trim(), licenses: lic ? [{ no: lic, date: F.toEn($('#aLicD').value).trim() }] : [], service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, ...($('#aSup').checked ? { supType: aSup } : {}), createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
         c.search = [n, code, norm(name), lic].join(' ');
         tx.set(mref, { clientNo: n, ['y' + Y]: yn }, { merge: true }); tx.set(F.doc(db, 'clients', String(n)), c); return [n, code];
       });

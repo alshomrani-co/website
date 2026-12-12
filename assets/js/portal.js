@@ -1,13 +1,13 @@
-import './click.js';
+import './click.js?v=19.11';
 // بوابة الموظفين: دخول، تسجيل بكود دعوة، انتظار موافقة، الأقسام، الدعم الفني، أرشيف التقارير
-import * as F from './fb.js';
-import * as VA from './viewas.js';
-import * as PN from './pnotes.js';
-import { micButton, voiceHTML, wireVoices } from './voice.js';
-import * as DECO from './deco.js';
-import * as PERM from './perms.js';
-import './uizoom.js';
-import * as TK from './sup-task.js';
+import * as F from './fb.js?v=19.11';
+import * as VA from './viewas.js?v=19.11';
+import * as PN from './pnotes.js?v=19.11';
+import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.11';
+import * as DECO from './deco.js?v=19.11';
+import * as PERM from './perms.js?v=19.11';
+import './uizoom.js?v=19.11';
+import * as TK from './sup-task.js?v=19.11';
 // تذكّرني + الخروج + الخلفية (نجدي افتراضي للبوابة)
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
@@ -107,14 +107,18 @@ function viewBlocked() {
 /* ---------- app ---------- */
 function top() {
   const name = isOwner ? 'المالك' : (emp && emp.name) || '';
-  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span id="bellS"></span>${AVN(name, emp, true)}<span class="um"><button type="button" class="um-b" id="umB" aria-haspopup="menu">${esc(String(name || '').trim().split(/\s+/)[0])} ▾</button><span class="um-m" id="umM" role="menu" hidden><a href="#perms">🔐 الصلاحيات</a>${isOwner ? '<a href="index.html">🌐 الموقع</a><button type="button" data-vapick>👁 شوف كموظف</button>' : ''}<button type="button" data-lo>↩ خروج</button></span></span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
+  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span id="bellS"></span>${AVN(name, emp, true)}<span class="um"><button type="button" class="um-b" id="umB" aria-haspopup="menu">${esc(String(name || '').trim().split(/\s+/)[0])} ▾</button><span class="um-m" id="umM" role="menu" hidden><a href="#perms">🔐 الصلاحيات</a><a href="index.html#/">🌐 الموقع</a>${isOwner ? '<button type="button" data-vapick>👁 شوف كموظف</button>' : ''}<button type="button" data-lo>↩ خروج</button></span></span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
 }
 let counts = { tickets: 0, chats: 0, reviews: 0 };
 function viewHome() {
   if (!can('report') && can('reports') && !mods().includes('report')) { /* يشوف تقارير الكل */ }
   const h = new Date().getHours(), gr = h < 12 ? 'صباح الخير' : 'مساء الخير';
-  const tiles = mods().map((k, i) => { const m = MODULES[k]; if (!m || m.tile === false || (k === 'report' && false)) return ''; const b = ''; return `<a class="tile t-${esc(m.ic)}" style="animation-delay:${i * 60}ms;--ti:${i}" href="${m.href}" data-k="${k}">${b}<span class="ic">${IC[m.ic]}</span><h3>${esc(m.t)}</h3><p>${esc(m.d)}</p></a>`; }).join('');
-  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div>${isOwner || (emp && emp.mgr) ? `<div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#follow">📋 متابعة الطلبات</a>${isOwner ? `<a class="btn btn-ghost" href="index.html">${IC.globe} الموقع</a><button type="button" class="btn btn-ghost" data-vapick>👁 شوف كموظف</button>` : ''}</div>` : ''}</div>
+  const tl = mods().map((k, i) => { const m = MODULES[k]; if (!m || m.tile === false || (k === 'report' && false)) return ''; const b = ''; return `<a class="tile t-${esc(m.ic)}" style="animation-delay:${i * 60}ms;--ti:${i}" href="${m.href}" data-k="${k}">${b}<span class="ic">${IC[m.ic]}</span><h3>${esc(m.t)}</h3><p>${esc(m.d)}</p></a>`; });
+  // v19.11: كارت «🌐 الموقع» للكل — بعد «الدعم والمحادثات» (أو في الآخر)
+  const hasM = tl.some(Boolean);
+  { const ks = mods(), at = ks.indexOf('support'), i = at >= 0 ? at + 1 : tl.length; tl.splice(i, 0, `<a class="tile t-site" style="animation-delay:${i * 60}ms;--ti:${i}" href="index.html#/" data-k="site"><span class="ic">${IC.globe}</span><h3>🌐 الموقع</h3><p>صفحة الشركة للعملاء</p></a>`); }
+  const tiles = hasM ? tl.join('') : '';
+  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div>${isOwner || (emp && emp.mgr) ? `<div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#follow">📋 متابعة الطلبات</a>${isOwner ? `<a class="btn btn-ghost" href="index.html#/">${IC.globe} الموقع</a><button type="button" class="btn btn-ghost" data-vapick>👁 شوف كموظف</button>` : ''}</div>` : ''}</div>
     <div class="tiles">${tiles || '<p class="empty">لسه مفيش أقسام متحددة لحسابك — كلّم الإدارة.</p>'}</div></main>`;
   $('#lo').onclick = logout;
   $$('.tile[data-k=support],.tile[data-k=reports]').forEach(t => t.onclick = e => { e.preventDefault(); location.hash = t.dataset.k; });
@@ -122,7 +126,7 @@ function viewHome() {
   const stt = $('.tile[data-k=struct]'); if (stt) stt.addEventListener('click', () => markSeen('struct'));
 }
 // v18: كارت «قسم الإنشائي» بينوّر بعدد الطلبات الجديدة
-async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
+async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js?v=19.11'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
   b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
   let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); } ln.innerHTML = `<span>📩 ${n} جديد</span>`; } catch (e) { } }
 // v17.8: كارت «الدعم والمحادثات» بينوّر ويبيّن العدد لو فيه طلب أو رسالة جديدة

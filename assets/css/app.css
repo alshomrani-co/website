@@ -1077,9 +1077,29 @@ html[data-theme=dark] .tk-log.tl2 li{background:rgba(255,255,255,.04)}html[data-
 html[data-theme=dark] .ip-sel{background:#123322;color:#bbf7d0}
 
 /* v19.10: قايمة الموظفين مقفولة بسهم */
-.ip-b{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;cursor:pointer;text-align:start;font:inherit;font-weight:700;color:var(--mut)}
+.ip-b{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:10px 14px;border:1.5px solid var(--line,#d9d3c7);border-radius:12px;background:var(--card,#fff);box-shadow:inset 0 1px 2px rgba(0,0,0,.05);cursor:pointer;text-align:start;font:inherit;font-weight:700;color:var(--ink,#1f1f1f)}
+.ip-b:hover,.ip-b:focus-visible{border-color:var(--red,#E1262B);outline:0}.ip-b i{transition:transform .2s}.ip.on .ip-b i,.ip-b[aria-expanded=true] i{transform:rotate(180deg)}
 .ip-b i{font-style:normal;font-size:12px;color:var(--mut)}.ip-b.ok{background:#dcfce7;border-color:#86efac;color:#14532d}.ip-b small{opacity:.75}
 .ip.bad .ip-b{border-color:var(--red,#E1262B);box-shadow:0 0 0 3px rgba(225,38,43,.15)}
 .ip-p{display:grid;gap:8px;padding:8px;border:1px solid var(--line,#e4e0d8);border-radius:14px;background:var(--card,#fff);box-shadow:0 14px 30px -18px rgba(0,0,0,.35)}
 .ip-p .ip-l{max-height:230px;border:0;padding:0}
 html[data-theme=dark] .ip-b.ok{background:#123322;border-color:#166534;color:#bbf7d0}
+/* v19.11: ناقص مستندات · ابعت للعميل من السجل · نوع الإشراف */
+.dc-box{margin-top:12px;padding:14px;border:2px solid #fcd34d;border-radius:16px;background:#fffbeb;display:grid;gap:10px}
+.dc-box h4{margin:0;font-size:16px}.dc-box h4 small{font-weight:600;color:var(--mut);font-size:12.5px}
+.dc-l{display:grid;gap:6px}
+.dc-i{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line,#e7e2da);border-radius:12px;background:var(--card,#fff);cursor:pointer;font-weight:600;line-height:1.5}
+.dc-i input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:#d97706}
+.dc-i:has(input:checked){border-color:#f59e0b;background:#fef3c7}
+.dc-x{display:flex;flex-wrap:wrap;gap:6px}.dc-x:empty{display:none}
+.dc-t{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:99px;background:#fef3c7;border:1px solid #f59e0b;font-weight:700;font-size:13px}
+.dc-t button{width:22px;height:22px;border-radius:50%;border:0;background:#fff;cursor:pointer;font-size:11px}
+.dc-add{display:flex;gap:8px}.dc-add .in{flex:1}
+.dc-pv-w{display:grid;gap:6px}.dc-pv{margin:0;white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.8;padding:12px 14px;border-radius:12px;background:var(--card,#fff);border:1px dashed #f59e0b}
+.dc-pv-w .btn{justify-self:start}
+.dc-now{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:2px solid #86efac;background:#f0fdf4;margin-bottom:14px}
+.tk-log.tl2 .lg-a{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.tk-log.tl2 .lg-send{font-size:12.5px;padding:5px 12px}
+.sup-seg{margin-top:6px}.sup-h{display:block;color:var(--mut);font-size:12px;margin-top:4px}
+html[data-theme=dark] .dc-box{background:#2a2410;border-color:#a16207}html[data-theme=dark] .dc-i,html[data-theme=dark] .dc-pv{background:#1c1c1f}html[data-theme=dark] .dc-i:has(input:checked),html[data-theme=dark] .dc-t{background:#3a2f0c}
+html[data-theme=dark] .dc-now{background:#123322;border-color:#166534}

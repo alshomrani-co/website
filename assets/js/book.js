@@ -1,6 +1,6 @@
 // v16.9: صفحة حجز زيارة الإشراف للعميل — بتفتح من الرابط الخاص بيه بس (book.html?t=...)
-import * as F from './fb.js';
-import { STAGES, SLOTS } from './sup-book.js';
+import * as F from './fb.js?v=19.11';
+import { stagesFor, SLOTS } from './sup-book.js?v=19.11';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
@@ -8,16 +8,23 @@ const dayL = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('a
 const t = (new URLSearchParams(location.search).get('t') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
 const box = $('#box');
 const siteUrl = () => { try { localStorage.setItem('sh.bookAd', '1'); } catch (e) { } return './?from=book#/'; };
-const bad = msg => { box.innerHTML = `<h1>الرابط ده مش شغال</h1><p class="sub">${msg}</p><a class="btn2 b-ink" href="${siteUrl()}">🌐 انتقال إلى موقع الشركة</a>`; };
+// v19.11: شاشة صغيرة فيها الموقع بيتحرك + «اضغط للانتقال للموقع»
+const OFFICE_WA = '966570086833';
+const siteCard = () => `<a class="site-card" href="${siteUrl()}" aria-label="زيارة موقع الشركة"><div class="sc-frame"><div class="sc-bar"><i></i><i></i><i></i><span>موقع شركة الشمراني</span></div><div class="sc-scr"><video muted loop playsinline preload="none" poster="assets/video/hero-poster-m.jpg" data-src="assets/video/hero-mobile.mp4"></video><img class="sc-logo" src="assets/img/mark.png" alt=""><span class="sc-tap">🌐 اضغط للانتقال للموقع</span></div></div><b class="sc-go">زيارة موقع الشركة ←</b></a>`;
+const wakeVideo = () => { const v = box.querySelector('.site-card video'); if (!v || v.src) return; const go = () => { v.src = v.dataset.src; v.play().catch(() => { }); };
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }); io.observe(v); } else go(); };
+const paint = html => { box.innerHTML = html; wakeVideo(); };
+const bad = msg => paint(`<h1>الرابط ده مش شغال</h1><p class="sub">${msg}</p><a class="btn2 b-ok" target="_blank" rel="noopener" href="https://wa.me/${OFFICE_WA}?text=${encodeURIComponent('السلام عليكم، محتاج رابط حجز زيارة إشراف جديد')}">💬 كلّم المكتب واتساب</a>${siteCard()}`);
 
 const n = (new URLSearchParams(location.search).get('n') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
 const TYPES = ['فيلا سكنية', 'دوبلكس', 'فلل متلاصقة', 'عمارة سكنية', 'مجمع تجاري سكني', 'مبنى تجاري', 'استراحة', 'أخرى'];
 // v17: رابط عميل جديد — بيسجّل بياناته ويحجز (مرة واحدة)
 async function newClient() {
-  let L; try { const s = await F.getDoc(F.doc(F.db, 'newLinks', n)); if (!s.exists() || !s.data().active) return bad('الرابط ده اتستخدم قبل كده أو اتقفل — كلّم المكتب يبعتلك رابط جديد.'); L = s.data(); }
+  let L; try { const s = await F.getDoc(F.doc(F.db, 'newLinks', n)); if (s.exists() && !s.data().active && s.data().bookT) { location.replace('book.html?t=' + encodeURIComponent(s.data().bookT)); return; } // v19.11: العميل اتسجّل ⇒ الرابط بيفضل شغال ويفتح حجز مشروعه
+    if (!s.exists() || !s.data().active) return bad('الرابط ده اتسجّل بيه قبل كده — ابعت للمكتب واتساب يبعتلك رابط الحجز الخاص بمشروعك.'); L = s.data(); }
   catch (e) { return bad('تعذّر فتح الرابط دلوقتي — جرّب تاني بعد شوية.'); }
   let slot = 'am';
-  box.innerHTML = `<h1>📝 تسجيل عميل وحجز زيارة إشراف</h1><p class="sub">املا بياناتك واختار ميعاد الزيارة، والمهندس هيأكد معاك.</p>
+  paint(`<h1>📝 تسجيل عميل وحجز زيارة إشراف</h1><p class="sub">املا بياناتك واختار ميعاد الزيارة، والمهندس هيأكد معاك.</p>
     ${L.engPhone ? `<div class="pj"><span class="no">👷</span><div><b>للتواصل مع المهندس ${esc(L.engName || '')}</b><span dir="ltr">${esc(L.engPhone)}</span></div></div>` : ''}
     <form id="f"><label for="nm">الاسم / اسم المشروع *</label><input id="nm" maxlength="120" required autocomplete="name">
     <label for="ph">رقم الواتساب *</label><input id="ph" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" maxlength="15" required value="${esc(L.to || '')}">
@@ -26,11 +33,11 @@ async function newClient() {
     <label for="ln">رقم الرخصة (اختياري)</label><input id="ln" inputmode="numeric" dir="ltr" maxlength="20">
     <label for="ld">تاريخ الرخصة (اختياري)</label><input id="ld" type="date">
     <hr style="border:0;border-top:1px dashed var(--line);margin:18px 0 4px">
-    <label for="st">المرحلة المطلوب زيارتها</label><select id="st">${STAGES.map(s => `<option>${esc(s)}</option>`).join('')}</select>
+    <label for="st">المرحلة المطلوب زيارتها</label><select id="st">${stagesFor(L.sup).map(s => `<option>${esc(s)}</option>`).join('')}</select>
     <label for="dt">اليوم</label><input type="date" id="dt" min="${today()}" value="${today()}" required>
     <label>الوقت المناسب</label><div class="seg" id="sl">${Object.entries(SLOTS).map(([k, l], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
     <label for="nt">ملاحظة (اختياري)</label><textarea id="nt" maxlength="300"></textarea>
-    <button class="go" id="go">تسجيل وحجز</button><p class="err" id="er"></p></form>`;
+    <button class="go" id="go">تسجيل وحجز</button><p class="err" id="er"></p></form>${siteCard()}`);
   $('#sl').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; slot = b.dataset.v; $('#sl').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#f').onsubmit = async e => {
     e.preventDefault(); const nm = $('#nm').value.trim(), ph = F.toEn($('#ph').value).replace(/\D/g, ''), d = $('#dt').value;
@@ -40,9 +47,9 @@ async function newClient() {
     try {
       const data = { token: n, src: 'new', status: 'new', name: nm.slice(0, 120), phone: ph.slice(0, 15), ctype: $('#ty').value, district: $('#ds').value.trim().slice(0, 60), licNo: F.toEn($('#ln').value).replace(/\s/g, '').slice(0, 20), licDate: $('#ld').value || '', stage: $('#st').value, date: d, slot, notes: $('#nt').value.trim().slice(0, 300), engName: String(L.engName || '').slice(0, 60), engPhone: String(L.engPhone || '').slice(0, 15), at: F.serverTimestamp() };
       await F.setDoc(F.doc(F.db, 'bookings', n), data);
-      box.innerHTML = `<div class="ok"><div class="ic">✓</div><h1>اتسجّلت واتحجز طلبك</h1><p class="sub">المهندس${L.engName ? ' ' + esc(L.engName) : ''} هيتواصل معاك ويأكد الميعاد.</p>
+      paint(`<div class="ok"><div class="ic">✓</div><h1>اتسجّلت واتحجز طلبك</h1><p class="sub">المهندس${L.engName ? ' ' + esc(L.engName) : ''} هيتواصل معاك ويأكد الميعاد.</p>
         <div class="sum">👤 ${esc(nm)}<br>🏗 ${esc(data.stage)}<br>📅 ${esc(dayL(d))}<br>🕘 ${esc(SLOTS[slot])}</div>
-        ${L.engPhone ? `<a class="btn2 b-ghost" href="https://wa.me/966${esc(F.toEn(L.engPhone).replace(/\D/g, '').replace(/^966/, '').replace(/^0/, ''))}">💬 واتساب المهندس</a>` : ''}<a class="btn2 b-ink" href="${siteUrl()}">🌐 انتقال إلى موقع الشركة</a></div>`;
+        ${L.engPhone ? `<a class="btn2 b-ghost" href="https://wa.me/966${esc(F.toEn(L.engPhone).replace(/\D/g, '').replace(/^966/, '').replace(/^0/, ''))}">💬 واتساب المهندس</a>` : ''}</div>${siteCard()}`);
     } catch (x) { $('#go').disabled = false; $('#er').textContent = /permission|insufficient/i.test(String(x && (x.code || x.message))) ? 'الرابط ده اتستخدم قبل كده — كلّم المكتب يبعتلك رابط جديد.' : 'تعذّر التسجيل: ' + F.authMsg(x); }
   };
 }
@@ -53,14 +60,14 @@ async function newClient() {
   let L; try { const s = await F.getDoc(F.doc(F.db, 'bookLinks', t)); if (!s.exists() || !s.data().active) return bad('الرابط ده اتقفل أو اتغيّر — كلّم المكتب يبعتلك رابط جديد.'); L = s.data(); }
   catch (e) { return bad('تعذّر فتح الحجز دلوقتي — جرّب تاني بعد شوية.'); }
   let slot = 'am';
-  box.innerHTML = `<h1>📅 حجز زيارة إشراف</h1><p class="sub">اختار المرحلة واليوم المناسب، والمهندس هيأكد معاك الميعاد.</p>
+  paint(`<h1>📅 حجز زيارة إشراف</h1><p class="sub">اختار المرحلة واليوم المناسب، والمهندس هيأكد معاك الميعاد.</p>
     <div class="pj"><span class="no">${esc(L.code || '')}</span><div><b>${esc(L.name || '')}</b><span>${esc(L.desc || '')}</span></div></div>
-    <form id="f"><label for="st">المرحلة المطلوب زيارتها</label><select id="st">${STAGES.map(s => `<option>${esc(s)}</option>`).join('')}</select>
+    <form id="f"><label for="st">المرحلة المطلوب زيارتها</label><select id="st">${stagesFor(L.sup).map(s => `<option>${esc(s)}</option>`).join('')}</select>
     <label for="dt">اليوم</label><input type="date" id="dt" min="${today()}" value="${today()}" required>
     <label>الوقت المناسب</label><div class="seg" id="sl">${Object.entries(SLOTS).map(([k, l], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
     <label for="ph">رقم الجوال للتواصل</label><input id="ph" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" maxlength="15">
     <label for="nt">ملاحظة (اختياري)</label><textarea id="nt" maxlength="300" placeholder="مثلاً: الصب يوم الخميس الصبح"></textarea>
-    <button class="go" id="go">احجز الزيارة</button><p class="err" id="er"></p></form>`;
+    <button class="go" id="go">احجز الزيارة</button><p class="err" id="er"></p></form>${siteCard()}`);
   $('#sl').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; slot = b.dataset.v; $('#sl').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#f').onsubmit = async e => {
     e.preventDefault(); const d = $('#dt').value, ph = F.toEn($('#ph').value).replace(/\D/g, '');
@@ -70,9 +77,9 @@ async function newClient() {
     try {
       const data = { token: t, clientNo: L.clientNo, code: L.code || '', name: L.name || '', stage: $('#st').value, date: d, slot, notes: $('#nt').value.trim().slice(0, 300), phone: ph, status: 'new', src: 'link', at: F.serverTimestamp() };
       await F.addDoc(F.collection(F.db, 'bookings'), data);
-      box.innerHTML = `<div class="ok"><div class="ic">✓</div><h1>اتحجز طلبك</h1><p class="sub">المهندس هيتواصل معاك ويأكد الميعاد.</p>
+      paint(`<div class="ok"><div class="ic">✓</div><h1>اتحجز طلبك</h1><p class="sub">المهندس هيتواصل معاك ويأكد الميعاد.</p>
         <div class="sum">🏗 ${esc(data.stage)}<br>📅 ${esc(dayL(d))}<br>🕘 ${esc(SLOTS[slot])}</div>
-        <a class="btn2 b-ink" href="${siteUrl()}">🌐 انتقال إلى موقع الشركة</a><a class="btn2 b-ghost" href="${location.href}">احجز زيارة تانية</a></div>`;
+        <a class="btn2 b-ghost" href="${location.href}">احجز زيارة تانية</a></div>${siteCard()}`);
     } catch (x) { $('#go').disabled = false; $('#er').textContent = 'تعذّر الحجز: ' + F.authMsg(x); }
   };
 })();

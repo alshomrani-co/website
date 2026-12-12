@@ -1,8 +1,20 @@
 // v16.9: حجز الإشراف — رابط خاص لكل عميل + قايمة الحجوزات في الإشراف + حجز من المكتب
-import * as CD from './sup-codes.js';
-import * as TK from './sup-task.js';
+import * as CD from './sup-codes.js?v=19.11';
+import * as TK from './sup-task.js?v=19.11';
 
 export const STAGES = ['طلب إشراف / زيارة أولى', 'أعمال تجهيز الموقع', 'بدء المشروع', 'قبل صب الأساسات', 'قبل صب الميدات', 'قبل صب سقف الدور الأرضي', 'قبل صب سقف الدور الأول', 'قبل صب سقف الملحق', 'نهاية أعمال العظم', 'نهاية الواجهات والعزل', 'نهاية التمديدات الإلكتروميكانيكية', 'البلاط والنوافذ والأبواب', 'التسليم النهائي', 'شهادة الإشغال', 'أخرى'];
+// v19.11: بنود الإشراف — «شامل» كل البنود · «عادي» البنود المختارة بس (نوع الإشراف مش بيظهر للعميل)
+export const SUP_FULL = ['استلام أعمال اللبشة', 'استلام جدران البدروم', 'استلام أعمدة البدروم', 'استلام تأسيس أعمال السباكة والكهرباء بالبدروم', 'استلام سقف البدروم',
+  'استلام أعمدة الدور الأرضي', 'استلام أعمال البناء (البلوك) للدور الأرضي', 'استلام أعمال السباكة والكهرباء والتكييف والدفاع المدني بالدور الأرضي', 'استلام سقف الدور الأرضي',
+  'استلام أعمدة الدور الأول', 'استلام أعمال البناء (البلوك) للدور الأول', 'استلام أعمال السباكة والكهرباء والتكييف والدفاع المدني بالدور الأول', 'استلام سقف الدور الأول',
+  'استلام أعمدة الدور الملحق', 'استلام أعمال البناء (البلوك) للدور الملحق', 'استلام أعمال السباكة والكهرباء والتكييف والدفاع المدني بالدور الملحق', 'استلام سقف الدور الملحق',
+  'التقرير النهائي بانتهاء أعمال العظم', 'استلام أعمال اللياسة', 'استلام أعمال الجبس', 'استلام أعمال البلاط والدهانات', 'استلام أعمال الرخام', 'استلام أعمال الألمنيوم',
+  'استلام أعمال الأبواب', 'استلام أعمال تشطيب السباكة والكهرباء', 'التقرير النهائي باستلام الموقع (طلب إصدار شهادة إشغال)'];
+export const SUP_NORMAL = [1, 2, 3, 5, 6, 9, 10, 13, 14, 17, 18, 26].map(i => SUP_FULL[i - 1]);
+export const SUP_L = { normal: '🛡 إشراف عادي', full: '🛡️ إشراف شامل' };
+export const stagesFor = sup => sup === 'full' ? [...SUP_FULL, 'أخرى'] : sup === 'normal' ? [...SUP_NORMAL, 'أخرى'] : STAGES;
+// تحديث نوع الإشراف في روابط الحجز الشغالة للعميل (علشان العميل يشوف البنود الصح)
+export async function syncLinks(ctx, no, sup) { const { F, db } = ctx; const s = await F.getDocs(F.query(F.collection(db, 'bookLinks'), F.where('clientNo', '==', no))); await Promise.all(s.docs.filter(d => d.data().active).map(d => F.updateDoc(d.ref, { sup: sup || '' }))); }
 export const SLOTS = { am: 'صباحي (8 ص – 12 م)', pm: 'مسائي (12 م – 5 م)' };
 const STS = { new: ['🆕 جديد', 'red'], ok: ['✓ متأكد', 'ok'], done: ['✔ تم', ''], cancel: ['✕ ملغي', 'warn'] };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,8 +47,8 @@ export async function bookModal(c, ctx) {
   const tabLink = async () => {
     B.innerHTML = `<div id="lkB"></div>`; if (!pick) { await clientSearch(() => tabLink()); return; }
     const x = pick; const H = B.querySelector('#lkB'); H.innerHTML = `<p class="hint">جارٍ تجهيز الرابط…</p>`;
-    const make = async () => { const t = tok(); await F.setDoc(F.doc(db, 'bookLinks', t), { clientNo: x.no, code: CD.label(x), name: x.name || '', desc: [x.type, x.district].filter(Boolean).join(' · '), active: true, at: F.serverTimestamp(), by: me.uid, byName }); return t; };
-    let t; try { const s = await F.getDocs(F.query(F.collection(db, 'bookLinks'), F.where('clientNo', '==', x.no))); const L = s.docs.filter(d => d.data().active).sort((a, b) => ms(b.data().at) - ms(a.data().at)); t = L.length ? L[0].id : await make(); }
+    const make = async () => { const t = tok(); await F.setDoc(F.doc(db, 'bookLinks', t), { clientNo: x.no, code: CD.label(x), name: x.name || '', desc: [x.type, x.district].filter(Boolean).join(' · '), sup: x.supType || '', active: true, at: F.serverTimestamp(), by: me.uid, byName }); return t; };
+    let t; try { const s = await F.getDocs(F.query(F.collection(db, 'bookLinks'), F.where('clientNo', '==', x.no))); const L = s.docs.filter(d => d.data().active).sort((a, b) => ms(b.data().at) - ms(a.data().at)); t = L.length ? L[0].id : await make(); if (L.length && (L[0].data().sup || '') !== (x.supType || '')) F.updateDoc(L[0].ref, { sup: x.supType || '' }).catch(() => { }); }
     catch (e) { H.innerHTML = `<p class="err">${esc(F.authMsg(e))}</p>`; return; }
     let ph = firstPhone(x), eng = null;
     H.innerHTML = `${c ? '' : `<p class="hint">العميل: <b>${esc(CD.label(x))} — ${esc(x.name)}</b> <button class="btn btn-ghost sm" id="lkCh">تغيير</button></p>`}<p class="hint">ابعت الرابط ده للعميل — بيفتحله صفحة الحجز على طول باسمه ومشروعه. الرابط خاص بالعميل ده بس.</p>
@@ -57,11 +69,11 @@ export async function bookModal(c, ctx) {
   };
   // ٢) أحجز أنا
   const tabMe = async () => { B.innerHTML = `<div id="sbF" ${pick ? '' : 'hidden'}><p class="hint" id="sbC">${pick ? `العميل: <b>${esc(CD.label(pick))} — ${esc(pick.name)}</b>` : ''}</p>
-      <div class="row2"><div class="fld"><label>المرحلة</label><select class="in" id="sbS">${STAGES.map(s => `<option>${s}</option>`).join('')}</select></div><div class="fld"><label>اليوم</label><input class="in" type="date" id="sbD" min="${today()}" value="${today()}"></div></div>
+      <div class="row2"><div class="fld"><label>المرحلة</label><select class="in" id="sbS">${stagesFor(pick && pick.supType).map(s => `<option>${esc(s)}</option>`).join('')}</select></div><div class="fld"><label>اليوم</label><input class="in" type="date" id="sbD" min="${today()}" value="${today()}"></div></div>
       <div class="fld"><label>الوقت</label><div class="seg" id="sbT">${Object.entries(SLOTS).map(([k, l], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div></div>
       <div class="fld"><label>ملاحظة (اختياري)</label><input class="in" id="sbN" maxlength="300"></div></div>
     <div class="xl-acts"><button class="btn btn-red" id="sbGo" ${pick ? '' : 'disabled'}>حجز</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`;
-    if (!c) await clientSearch(p => { B.querySelector('#sbF').hidden = false; B.querySelector('#sbGo').disabled = false; B.querySelector('#sbC').innerHTML = ''; });
+    if (!c) await clientSearch(p => { B.querySelector('#sbS').innerHTML = stagesFor(p.supType).map(s => `<option>${esc(s)}</option>`).join(''); B.querySelector('#sbF').hidden = false; B.querySelector('#sbGo').disabled = false; B.querySelector('#sbC').innerHTML = ''; });
     let slot = 'am';
     B.querySelector('#sbT').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; slot = b.dataset.v; B.querySelector('#sbT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
     B.querySelector('#sbGo').onclick = async () => { if (!pick) return; const d = B.querySelector('#sbD').value; if (!d) return toast('اختار اليوم', 1); const g = B.querySelector('#sbGo'); g.disabled = true;
@@ -74,13 +86,15 @@ export async function bookModal(c, ctx) {
     B.innerHTML = `<p class="hint">للعميل اللي مش متسجّل خالص: بيوصله رابط يملا فيه بياناته ويحجز الزيارة، وبيتعمل له ملف عميل برقم جديد لوحده.</p>
       <div class="fld"><label>📤 رقم المهندس (المرسل)</label><div id="nwEng"></div></div>
       <div class="fld"><label>📥 رقم العميل (المستلم)</label><input class="in" id="nwTo" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div>
+      <div class="fld"><label>🛡 نوع الإشراف <small>(العميل بيشوف البنود بس — مش النوع)</small></label><div class="seg sup-seg" id="nwSup"><button type="button" data-v="normal">عادي</button><button type="button" data-v="full">شامل</button></div></div>
       <div class="bk-msg" id="nwMsg"></div>
       <div class="xl-acts"><button class="btn btn-ok" id="nwGo">💬 إنشاء الرابط وإرسال واتساب</button><button class="btn btn-ghost sm" id="nwCp">📋 إنشاء ونسخ الرابط</button><button class="btn btn-ghost sm" data-close>قفل</button></div>`;
-    let eng = null, t = null;
+    let eng = null, t = null, sup = '';
+    B.querySelector('#nwSup').onclick = e => { const b = e.target.closest('[data-v]'); if (!b || t) return; sup = sup === b.dataset.v ? '' : b.dataset.v; B.querySelectorAll('#nwSup button').forEach(x => x.classList.toggle('on', x.dataset.v === sup)); };
     const msg = () => `السلام عليكم ورحمة الله\n\nعلشان نحجز لك *زيارة الإشراف*، سجّل بياناتك واختار الميعاد من الرابط ده:\n${t ? newUrl(t) : '(الرابط بيتعمل لما تضغط إرسال)'}${engLine(eng)}\n\n*${OFFICE}*`;
     const pv = () => B.querySelector('#nwMsg').textContent = msg();
     const sp = await TK.senderPicker(B.querySelector('#nwEng'), ctx, p => { eng = p; pv(); }); eng = sp.get(); pv();
-    const make = async () => { if (t) return t; const k = tok(); await F.setDoc(F.doc(db, 'newLinks', k), { active: true, at: F.serverTimestamp(), by: me.uid, byName, engName: (eng && eng.name) || byName, engPhone: (eng && eng.phone) || '', to: F.toEn(B.querySelector('#nwTo').value).replace(/\D/g, '') }); t = k; pv(); return k; };
+    const make = async () => { if (t) return t; const k = tok(); await F.setDoc(F.doc(db, 'newLinks', k), { active: true, at: F.serverTimestamp(), by: me.uid, byName, engName: (eng && eng.name) || byName, engPhone: (eng && eng.phone) || '', sup, to: F.toEn(B.querySelector('#nwTo').value).replace(/\D/g, '') }); t = k; pv(); return k; };
     B.querySelector('#nwGo').onclick = async () => { const to = F.toEn(B.querySelector('#nwTo').value).replace(/\D/g, ''); if (to.length < 9) { B.querySelector('#nwTo').focus(); return toast('اكتب رقم واتساب العميل', 1); }
       const w = window.open('', TK.WA_WIN); try { await make(); const u = `https://wa.me/${waNo(to)}?text=${encodeURIComponent(msg())}`; if (w) w.location.href = u; else location.href = u; toast('اتعمل الرابط ✓ — أول ما العميل يسجّل هيظهر في الحجوزات'); } catch (e) { if (w) w.close(); toast(F.authMsg(e), 1); } };
     B.querySelector('#nwCp').onclick = async () => { try { await make(); try { await navigator.clipboard.writeText(newUrl(t)); } catch (e) { } toast('اتعمل الرابط واتنسخ ✓'); } catch (e) { toast(F.authMsg(e), 1); } };
@@ -99,16 +113,19 @@ export async function convertNew(ctx) {
     const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('src', '==', 'new'))); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(b => b.clientNo == null);
     if (!L.length) return 0; const all = await ctx.loadClients(true); const Y = CD.nowYear();
     for (const b of L) {
+      let NL = {}; try { const ns = await F.getDoc(F.doc(db, 'newLinks', b.token || b.id)); if (ns.exists()) NL = ns.data(); } catch (e) { }
       const [no, code] = await F.runTransaction(db, async tx => {
         const bref = F.doc(db, 'bookings', b.id), bs = await tx.get(bref); if (!bs.exists() || bs.data().clientNo != null) return [null, null];
         const mref = F.doc(db, 'meta', 'counters'); const m = await tx.get(mref); const md = m.exists() ? m.data() : {}; const no = Math.max(md.clientNo || 0, ...all.map(c => c.no || 0)) + 1;
         const yn = Math.max(md['y' + Y] || 0, CD.maxInYear(all, Y)) + 1, code = `${Y}/${yn}`; const lic = String(b.licNo || '').trim();
         const nm = String(b.name || '').trim(), normN = nm.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
-        const c = { no, codes: [code], year: Y, name: nm, type: b.ctype || '', district: b.district || '', licenses: lic ? [{ no: lic, date: b.licDate || '' }] : [], service: '', serviceYear: '', phones: b.phone || '', notes: 'اتسجّل من رابط عميل جديد', occupancy: '', stages: {}, refs: [], reportsCount: 0, selfReg: true, createdAt: F.serverTimestamp(), createdBy: b.by || '', createdByName: 'العميل (رابط تسجيل)' + (b.engName ? ' — ' + b.engName : '') };
+        const c = { no, codes: [code], year: Y, name: nm, type: b.ctype || '', district: b.district || '', licenses: lic ? [{ no: lic, date: b.licDate || '' }] : [], service: '', serviceYear: '', phones: b.phone || '', notes: 'اتسجّل من رابط عميل جديد', occupancy: '', stages: {}, refs: [], reportsCount: 0, selfReg: true, ...(NL.sup ? { supType: NL.sup } : {}), createdAt: F.serverTimestamp(), createdBy: b.by || '', createdByName: 'العميل (رابط تسجيل)' + (b.engName ? ' — ' + b.engName : '') };
         c.search = [no, code, normN, lic].join(' ');
         tx.set(mref, { clientNo: no, ['y' + Y]: yn }, { merge: true }); tx.set(F.doc(db, 'clients', String(no)), c); tx.update(bref, { clientNo: no, code, convAt: F.serverTimestamp() }); return [no, code];
       });
-      if (no) { n++; all.push({ no, codes: [code] }); try { await F.updateDoc(F.doc(db, 'newLinks', b.token || b.id), { active: false, clientNo: no }); } catch (e) { } TK.notifyNewClient(F, db, { no, code, name: b.name, type: b.ctype, district: b.district }, 'رابط تسجيل'); }
+      if (no) { n++; all.push({ no, codes: [code] }); // v19.11: الرابط مايقفلش في وش العميل — بيتعمله رابط حجز دايم (بنفس نوع الإشراف) والرابط القديم بيحوّل عليه
+        let bookT = ''; try { bookT = tok(); await F.setDoc(F.doc(db, 'bookLinks', bookT), { clientNo: no, code, name: String(b.name || '').trim(), desc: [b.ctype, b.district].filter(Boolean).join(' · '), sup: NL.sup || '', active: true, at: F.serverTimestamp(), by: b.by || NL.by || '', byName: 'رابط تسجيل' }); } catch (e) { bookT = ''; }
+        try { await F.updateDoc(F.doc(db, 'newLinks', b.token || b.id), { active: false, clientNo: no, ...(bookT ? { bookT } : {}) }); } catch (e) { } TK.notifyNewClient(F, db, { no, code, name: b.name, type: b.ctype, district: b.district }, 'رابط تسجيل'); }
     }
     if (n) { ctx.dropCache && ctx.dropCache(); ctx.toast && ctx.toast(`🆕 ${n} عميل جديد سجّل من الرابط واتعمله ملف ✓`); }
   } catch (e) { console.warn('convertNew', e); } finally { convBusy = false; }
