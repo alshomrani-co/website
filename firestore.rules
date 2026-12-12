@@ -11,6 +11,9 @@ service cloud.firestore {
     function isCust() { return signedIn() && exists(/databases/$(database)/documents/customers/$(request.auth.uid)); }
     function custNo() { return get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.get('clientNo', null); }
     function myClient(n) { return isCust() && n != null && custNo() == n; }
+    // v19: العميل بيشوف بيانات القسم اللي ربطه بس (الحسابات القديمة من غير depts = الإشراف)
+    function custDepts() { return get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.get('depts', ['الإشراف']); }
+    function myClientDept(n, d) { return myClient(n) && d in custDepts(); }
     function empDoc() { return get(/databases/$(database)/documents/employees/$(request.auth.uid)); }
     function isActiveEmp() {
       return signedIn() && exists(/databases/$(database)/documents/employees/$(request.auth.uid)) && empDoc().data.active == true;
@@ -402,7 +405,7 @@ service cloud.firestore {
       function isTaskMgr() { return isActiveEmp() && empDoc().data.get('mgr', '') != ''
         && resource.data.get('toDept', '') in [empDoc().data.get('mgr', ''), 'الكل', '']; }
       function okStatus() { return request.resource.data.get('status', 'new') in ['new', 'nstart', 'cont', 'study', 'docs', 'att', 'visit', 'loc', 'up', 'rep', 'occ', 'rej', 'work', 'fix', 'done', 'hold']; }
-      allow read: if isOwner() || isActiveEmp();
+      allow read: if isOwner() || isActiveEmp() || myClientDept(resource.data.get('clientNo', null), 'الإنشائي');
       allow create: if (hasMod('report') || hasMod('reports') || (isActiveEmp() && empDoc().data.get('mgr', '') != '')) && request.resource.data.from == request.auth.uid;
       allow update: if hasMod('report') || hasMod('reports')
         || (isTaskMgr() && okStatus() && request.resource.data.get('log', []).size() <= 80
@@ -471,8 +474,8 @@ service cloud.firestore {
       allow update, delete: if isOwner();
     }
     match /customers/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || hasMod('report') || hasMod('reports') || hasMod('support'));
-      allow list: if hasMod('report') || hasMod('reports');
+      allow get: if signedIn() && (request.auth.uid == uid || hasMod('report') || hasMod('reports') || hasMod('support') || hasMod('struct'));
+      allow list: if hasMod('report') || hasMod('reports') || hasMod('struct');
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.get('clientNo', null) == null
         && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 80;
@@ -481,7 +484,17 @@ service cloud.firestore {
           && request.resource.data.get('photo', '').size() < 200000)
         || hasMod('report') || hasMod('reports')
         // v15: الدعم الفني بيربط حساب العميل بملفه من الشات
-        || (hasMod('support') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientName', 'linkedBy', 'linkedAt']));
+        || (hasMod('support') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientName', 'linkedBy', 'linkedAt']))
+        // v19: الإنشائي بيربط العميل بقسمه
+        || (hasMod('struct') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientName', 'linkedBy', 'linkedAt', 'depts']));
+      allow delete: if isOwner();
+    }
+    // v19: خريطة مواقع الإشراف — آخر موقع وصورة لكل عميل (اللوكيشن بيتاخد مرة واحدة مع صورة الموقع في التقرير)
+    match /sites/{id} {
+      allow read: if hasMod('report') || hasMod('reports') || (isActiveEmp() && empDoc().data.get('mgr', '') != '');
+      allow create, update: if hasMod('report')
+        && request.resource.data.lat is number && request.resource.data.lng is number
+        && request.resource.data.get('thumb', '') is string && request.resource.data.get('thumb', '').size() < 120000;
       allow delete: if isOwner();
     }
     match /cfiles/{id} {

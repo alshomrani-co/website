@@ -13,6 +13,8 @@ import * as TK from './sup-task.js';
 import * as DP from './sup-dup.js';
 import * as BS from './sup-stage.js';
 import * as DECO from './deco.js';
+import * as GR from './sup-grid.js';
+import * as MP from './sup-map.js';
 import './uizoom.js';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
@@ -100,7 +102,7 @@ setInterval(() => { if (document.querySelector('[data-nb]')) homeBadges(); }, 90
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
-  ${isMgr() ? '' : '<a class="btn btn-red my-big nb-h" href="#my" data-nb="my">📋 مهامي</a>'}<div class="row-acts"><a class="btn btn-red nb-h" href="#bookings" data-nb="bk">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost nb-h" href="#sheet" data-nb="add">➕ إضافة عملاء (إكسل)</a>${isMgr() ? '<a class="btn btn-red nb-h" href="#follow" data-nb="fl">📋 متابعة الطلبات</a><a class="btn btn-ghost nb-h" href="#my" data-nb="my">📋 مهامي</a><a class="btn btn-ghost nb-h" href="#bystage" data-nb="bs">📊 حسب المرحلة</a>' : ''}<button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
+  ${isMgr() ? '' : '<a class="btn btn-red my-big nb-h" href="#my" data-nb="my">📋 مهامي</a>'}<div class="row-acts"><a class="btn btn-red nb-h" href="#bookings" data-nb="bk">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost nb-h" href="#sheet" data-nb="add">➕ إضافة عملاء (إكسل)</a>${isMgr() ? '<a class="btn btn-red nb-h" href="#follow" data-nb="fl">📋 متابعة الطلبات</a><a class="btn btn-ghost nb-h" href="#my" data-nb="my">📋 مهامي</a><a class="btn btn-ghost nb-h" href="#bystage" data-nb="bs">📊 حسب المرحلة</a>' : ''}<button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button><a class="btn btn-blue" href="#map">🗺️ خريطة المواقع</a>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
   <section id="repSec"><h3 class="sec-t">التقارير</h3><div class="rp-f"><div class="rp-b" id="rpF">${[['today', 'النهارده'], ['yest', 'امبارح'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل'], ['rg', '📅 من … لـ …']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === 'today' ? 'on' : ''}">${l}${k === 'rg' ? '' : ` <i data-n="${k}">0</i>`}</button>`).join('')}</div>
     <div class="st-rg" id="rpRg" hidden><label>من <input type="date" id="rpA"></label><label>لـ <input type="date" id="rpB"></label><button class="btn btn-red sm" id="rpGo">عرض</button></div></div>
   <div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div><button class="btn btn-ghost" id="rpMore" hidden style="margin:10px auto;display:block">عرض المزيد</button></section>`);
@@ -275,6 +277,8 @@ async function importExcel(file, after) {
 function route() {
   if (!me) return; let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { }
   if (h.startsWith('t/')) { frame(`${back(canSup() ? '#follow' : 'portal.html', canSup() ? 'متابعة الطلبات' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
+  if (h === 'grid') { frame(`<div id="grV"></div>`); $('main.shell').classList.add('xs-full'); return GR.vGrid($('#grV'), tctx()); }
+  if (h === 'map' && (canSup() || isMgr())) { frame(`<div id="mpV"></div>`); $('main.shell').classList.add('xs-full'); return MP.vMap($('#mpV'), tctx()); }
   if (h === 'follow' || h === 'tasks' || h === 'open') markSeen('fl'); if (h === 'my') markSeen('my'); if (h === 'struct') markSeen('struct');
   if (h === 'my') { frame(`${back(canSup() ? '#' : 'portal.html', canSup() ? 'الإشراف' : 'البوابة')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), 'mt', TK.SUP); } if (h === 'bystage') markSeen('bs'); if (h === 'bookings') markSeen('bk'); if (h === 'sheet') markSeen('add');
   if (h === 'struct') { frame(`${back('portal.html', 'البوابة')}<div class="hello dept-h"><div><h1>🏛️ قسم الإنشائي</h1><p>طلبات المراحل ومتابعتها — المهام المسندة للقسم وحالتها.</p></div>${canSup() || can('struct') ? '<a class="btn btn-ghost" href="#search">🔍 ابحث عن عميل</a>' : ''}</div><div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), isMgr() ? undefined : 'mt', TK.STRUCT); }

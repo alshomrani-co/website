@@ -1639,3 +1639,9 @@ html.is-phone main>section:nth-child(n+3){content-visibility:auto;contain-intrin
 #popup.pm .pm-a .btn{justify-content:center;width:100%}
 html.m-desk{--sat:calc(env(safe-area-inset-top,0px) * var(--mk,1));--sab:calc(env(safe-area-inset-bottom,0px) * var(--mk,1))}
 @media (max-width:560px){.hdr-act .acc-btn:not(.on){width:auto!important;padding:0 10px!important}.hdr-act .acc-btn:not(.on) span{display:inline!important;font-size:12px}.hdr-act .acc-btn:not(.on) svg{display:none}}
+/* v19: معاملات العميل في الإنشائي — زرارين */
+.mx-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
+.mx-b{display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--line,#e5e0d8);background:var(--card,#fff);color:inherit;border-radius:16px;padding:14px 10px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.mx-b i{font-style:normal;font-size:20px}.mx-b b{background:rgba(0,0,0,.08);border-radius:99px;padding:0 9px;font-size:13px}
+.mx-b.on{background:#16171A;color:#fff;border-color:#16171A}.mx-b.ok.on{background:#16a34a;border-color:#16a34a}.mx-b.on b{background:rgba(255,255,255,.25)}
+.mx-it .chip.warn{background:#fef3c7;color:#92400e}.mx-it .chip.ok{background:#dcfce7;color:#14532d}

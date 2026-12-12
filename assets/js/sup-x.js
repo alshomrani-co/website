@@ -43,7 +43,11 @@ export async function clientExtras(host, c, ctx) {
   <h3 class="sec-t">💬 تعليقات العميل <span class="chip" id="cmc">…</span></h3><div class="cx" id="cms"><p class="empty">جارٍ التحميل…</p></div>`);
   $$('.in', host).forEach(i => i.style.cssText += ';padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);width:100%;font:inherit');
 
-  /* الحسابات */
+  /* الحسابات — v19: كل قسم بيربط العميل بقسمه، والعميل بيشوف الأقسام اللي ربطته بس */
+  const { isOwner: OWN, emp: EMP } = ctx || {}; const MODS = (EMP && EMP.mods) || [];
+  const myD = OWN ? '' : (EMP && (EMP.dept === 'الإنشائي' || EMP.mgr === 'الإنشائي' || (MODS.includes('struct') && !MODS.includes('report') && !MODS.includes('reports')))) ? 'الإنشائي' : 'الإشراف';
+  const DPS = [['الإشراف', '📋'], ['الإنشائي', '🏛']], dOf = x => Array.isArray(x.depts) ? x.depts : ['الإشراف'];
+  const setD = async (id, depts, extra = {}) => { await F.updateDoc(F.doc(db, 'customers', id), depts.length ? { depts, ...extra } : { clientNo: null, depts: [] }); };
   const paintAccs = async () => {
     let linked = [], cands = [];
     try { linked = (await F.getDocs(F.query(F.collection(db, 'customers'), F.where('clientNo', '==', c.no)))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { $('#accs').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
@@ -55,18 +59,20 @@ export async function clientExtras(host, c, ctx) {
     const nm = String(c.name || '').trim().split(/\s+/)[0] || '';
     cands.forEach(x => { x.score = (phones.includes(norm(x.phone)) ? 2 : 0) + (nm && (x.name || '').includes(nm) ? 1 : 0); });
     cands.sort((a, b) => b.score - a.score);
-    $('#accs').innerHTML = `${linked.length ? linked.map(x => `<div class="li"><span class="cno" style="background:#1f9d55">✓</span><div class="main"><b>${esc(x.name || 'بدون اسم')}</b><span dir="ltr" style="text-align:right">${esc(x.email || '')} ${x.phone ? '· ' + esc(x.phone) : ''}</span></div><button class="btn btn-ghost sm" data-unlink="${esc(x.id)}" style="color:var(--red)">فك الربط</button></div>`).join('') : '<p class="empty" style="padding:6px">مفيش حساب مربوط بالملف ده لسه.</p>'}
+    $('#accs').innerHTML = `${linked.length ? linked.map(x => `<div class="li"><span class="cno" style="background:#1f9d55">✓</span><div class="main"><b>${esc(x.name || 'بدون اسم')}</b><span dir="ltr" style="text-align:right">${esc(x.email || '')} ${x.phone ? '· ' + esc(x.phone) : ''}</span><span class="acc-dp">${DPS.map(([d, ic]) => { const on = dOf(x).includes(d), can = OWN || d === myD; return `<button type="button" class="dp-c ${on ? 'on' : ''}" ${can ? `data-dt="${esc(x.id)}" data-d="${d}"` : 'disabled'} title="${can ? (on ? 'فك الربط من ' : 'ربط بـ') + d : ''}">${ic} ${d} ${on ? '✓' : '＋'}</button>`; }).join('')}</span></div>${OWN || dOf(x).includes(myD) ? `<button class="btn btn-ghost sm" data-unlink="${esc(x.id)}" style="color:var(--red)">فك الربط${OWN ? '' : ' من ' + myD}</button>` : ''}</div>`).join('') : '<p class="empty" style="padding:6px">مفيش حساب مربوط بالملف ده لسه.</p>'}
       <div class="fld"><label>🔍 ربط حساب عميل — ابحث بالاسم أو الإيميل أو الكود</label><input id="aQ" class="in" placeholder="مثلاً: محمد، أو gmail، أو كود SH-7F3K2A" autocomplete="off"><div class="acc-res" id="aRes"></div><span class="hint" style="color:var(--mut);font-size:12px">⭐ = رقم الجوال أو الاسم شبه بيانات العميل ده. حسابات المالك والموظفين والمربوطة بعميل تاني مش بتظهر.</span></div>`;
     $$('.in', $('#accs')).forEach(i => i.style.cssText += ';padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper)');
     const q = s => String(s || '').toLowerCase();
     const paintRes = () => { const v = q($('#aQ').value.trim()); const L = cands.filter(x => !v ? x.score > 0 : (q(x.name) + ' ' + q(x.email) + ' ' + x.id.slice(0, 6).toLowerCase() + ' ' + norm(x.phone)).includes(v.replace(/^كود\s*/, '').replace(/^sh-?/, ''))).slice(0, 12);
-      $('#aRes').innerHTML = L.length ? L.map(x => `<div class="li" data-pick="${esc(x.id)}"><span class="cno">${x.score ? '⭐' : '👤'}</span><div class="main"><b>${esc(x.name || 'بدون اسم')} <small style="color:var(--mut)">· كود SH-${esc(x.id.slice(0, 6).toUpperCase())}</small></b><span dir="ltr" style="text-align:right">${esc(x.email || '')} ${x.phone ? '· ' + esc(x.phone) : ''}</span></div><span class="btn btn-ink sm">ربط</span></div>`).join('') : `<p class="empty" style="padding:8px">${v ? 'مفيش حساب بالبحث ده' : (cands.length ? 'اكتب في البحث علشان تلاقي الحساب' : 'مفيش حسابات مستنية ربط')}</p>`;
-      $$('[data-pick]', $('#aRes')).forEach(r => r.onclick = () => link(r.dataset.pick)); };
+      $('#aRes').innerHTML = L.length ? L.map(x => `<div class="li"><span class="cno">${x.score ? '⭐' : '👤'}</span><div class="main"><b>${esc(x.name || 'بدون اسم')} <small style="color:var(--mut)">· كود SH-${esc(x.id.slice(0, 6).toUpperCase())}</small></b><span dir="ltr" style="text-align:right">${esc(x.email || '')} ${x.phone ? '· ' + esc(x.phone) : ''}</span></div>${OWN ? DPS.map(([d, ic]) => `<span class="btn btn-ink sm" data-pick="${esc(x.id)}" data-d="${d}">ربط ${ic} ${d}</span>`).join('') : `<span class="btn btn-ink sm" data-pick="${esc(x.id)}" data-d="${myD}">ربط بـ${myD}</span>`}</div>`).join('') : `<p class="empty" style="padding:8px">${v ? 'مفيش حساب بالبحث ده' : (cands.length ? 'اكتب في البحث علشان تلاقي الحساب' : 'مفيش حسابات مستنية ربط')}</p>`;
+      $$('[data-pick]', $('#aRes')).forEach(r => r.onclick = () => link(r.dataset.pick, r.dataset.d)); };
     $('#aQ').oninput = paintRes; paintRes();
-    const link = async id => { const x = cands.find(y => y.id === id);
-      if (!confirm(`تربط حساب «${x.name || x.email}» بملف ${c.no} — ${c.name}؟\nالعميل هيشوف تقارير وملفات المشروع ده.`)) return;
-      try { await F.updateDoc(F.doc(db, 'customers', id), { clientNo: c.no, clientName: c.name, linkedBy: me.uid, linkedAt: F.serverTimestamp() }); toast('اتربط ✓'); paintAccs(); } catch (e) { toast(F.authMsg(e), 1); } };
-    $$('[data-unlink]', host).forEach(b => b.onclick = async () => { if (!confirm('فك ربط الحساب ده من الملف؟')) return; try { await F.updateDoc(F.doc(db, 'customers', b.dataset.unlink), { clientNo: null }); toast('اتفك ✓'); paintAccs(); } catch (e) { toast(F.authMsg(e), 1); } });
+    const link = async (id, d) => { const x = cands.find(y => y.id === id);
+      if (!confirm(`تربط حساب «${x.name || x.email}» بملف ${c.no} — ${c.name} في قسم ${d}؟\nالعميل هيشوف بيانات ${d} للمشروع ده بس.`)) return;
+      try { await F.updateDoc(F.doc(db, 'customers', id), { clientNo: c.no, clientName: c.name, linkedBy: me.uid, linkedAt: F.serverTimestamp(), depts: [d] }); toast('اتربط ✓'); paintAccs(); } catch (e) { toast(F.authMsg(e), 1); } };
+    $$('[data-dt]', host).forEach(b => b.onclick = async () => { const x = linked.find(y => y.id === b.dataset.dt), d = b.dataset.d, cur = dOf(x), nx = cur.includes(d) ? cur.filter(y => y !== d) : [...cur, d];
+      if (!nx.length && !confirm('ده آخر قسم — الحساب هيتفك من الملف خالص. تكمّل؟')) return; try { await setD(x.id, nx, { linkedBy: me.uid, linkedAt: F.serverTimestamp() }); toast(cur.includes(d) ? `اتفك من ${d} ✓` : `اتربط بـ${d} ✓`); paintAccs(); } catch (e) { toast(F.authMsg(e), 1); } });
+    $$('[data-unlink]', host).forEach(b => b.onclick = async () => { const x = linked.find(y => y.id === b.dataset.unlink); if (!confirm(OWN ? 'فك ربط الحساب ده من الملف؟' : `فك ربط الحساب من ${myD}؟`)) return; try { await setD(x.id, OWN ? [] : dOf(x).filter(y => y !== myD)); toast('اتفك ✓'); paintAccs(); } catch (e) { toast(F.authMsg(e), 1); } });
   };
   paintAccs();
 

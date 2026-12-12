@@ -3,7 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>/* v17.1: الآيفون مايعملش زوم لوحده لما تكتب (الزوم بصباعين يفضل شغال) */(function(){if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){var m=document.querySelector("meta[name=viewport]");if(m&&!/maximum-scale/.test(m.content))m.content+=",maximum-scale=1";}})();</script><style>@media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,[contenteditable=true]{font-size:max(16px,calc(16px / var(--uiz,1)))!important}}</style>
+<script>/* v17.1: الآيفون مايعملش زوم لوحده لما تكتب (الزوم بصباعين يفضل شغال) */(function(){if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){var m=document.querySelector("meta[name=viewport]");if(m&&!/maximum-scale/.test(m.content))m.content+=",maximum-scale=1";}})();</script><style>@media (hover:none) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,[contenteditable=true]{font-size:max(16px,calc(16px / var(--uiz,1)))!important}}
+/* v19: لوكيشن صورة الموقع + شريط المدير */
+.site-loc{margin:8px 0 0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;line-height:1.5}
+.site-loc.ok{background:#dcfce7;color:#14532d;border:1.5px solid #22c55e}.site-loc.wait{background:#fef9c3;color:#854d0e}.site-loc.err{background:#fee2e2;color:#991b1b}
+.site-loc button{border:0;border-radius:8px;padding:4px 10px;margin-inline-start:6px;font:inherit;font-weight:800;background:#991b1b;color:#fff;cursor:pointer}
+.mgr-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:14px;padding:10px 12px;margin:10px 0}
+.mgr-bar>b{flex:1;min-width:160px;color:#1e3a8a}.mgr-bar button{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;background:#1d4ed8;color:#fff}.mgr-bar #mbNote{background:#16171A}.mgr-bar button:disabled{background:#16a34a}
+.mgr-bar #mbBox{flex-basis:100%;display:flex;gap:8px;align-items:flex-end}.mgr-bar #mbBox[hidden]{display:none}.mgr-bar textarea{flex:1;border:1.5px solid #93c5fd;border-radius:10px;padding:8px;font:inherit}
+@media print{.site-loc,.mgr-bar{display:none!important}}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&display=swap" rel="stylesheet">
 <title>تقرير الاستلام الهندسي - IR Form</title>
@@ -1660,6 +1669,26 @@ let me = null, emp = null, isOwner = false, meta = null, readOnly = false, clien
 const clientNo = +(params.get('client') || 0) || null;
 const canMod = m => isOwner || (emp && emp.active !== false && Array.isArray(emp.mods) && emp.mods.includes(m));
 const pad2 = n => String(n).padStart(2, '0');
+// v19: صورة الموقع إجبارية — واللوكيشن بيتاخد مرة واحدة مع الصورة (من غير لايف) ⇒ بيظهر على «خريطة المواقع»
+let SITE_LOC = null;
+const locBadge = () => { let b = $('#siteLoc'); if (!b) { const pv = $('#site-preview'); if (!pv) return; b = document.createElement('div'); b.id = 'siteLoc'; pv.after(b); }
+  const has = !!$('#site-img').getAttribute('src'); b.hidden = !has || (readOnly && !SITE_LOC); b.className = 'site-loc no-print ' + (SITE_LOC ? 'ok' : SITE_LOC === false ? 'err' : 'wait');
+  b.innerHTML = SITE_LOC ? `📍 تم تسجيل الموقع · <span dir="ltr">${(+SITE_LOC.lat).toFixed(5)}, ${(+SITE_LOC.lng).toFixed(5)}</span>${SITE_LOC.acc ? ` · دقة ${Math.round(SITE_LOC.acc)} م` : ''}` : SITE_LOC === false ? '⚠️ مش قادر أجيب اللوكيشن — شغّل الموقع (GPS) واسمح للأبلكيشن <button type="button" id="locRetry">🔄 حاول تاني</button>' : '⏳ جارٍ تسجيل الموقع…';
+  const r = $('#locRetry'); if (r) r.onclick = grabLoc; };
+const grabLoc = () => { if (readOnly) return; SITE_LOC = null; locBadge(); if (!navigator.geolocation) { SITE_LOC = false; return locBadge(); }
+  navigator.geolocation.getCurrentPosition(p => { SITE_LOC = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0), at: Date.now() }; locBadge(); }, () => { SITE_LOC = false; locBadge(); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); };
+const _hsp = window.handleSitePhoto, _rsp = window.removeSitePhoto;
+window.handleSitePhoto = input => { const has = input && input.files && input.files[0]; _hsp(input); if (has) grabLoc(); };
+window.removeSitePhoto = () => { _rsp(); SITE_LOC = null; locBadge(); };
+const thumbOf = src => new Promise(res => { if (!src) return res(''); const im = new Image(); im.onload = () => { const k = Math.min(1, 360 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .7)); }; im.onerror = () => res(''); im.src = src; });
+const ntf = (to, kind, title, body, url) => F.addDoc(F.collection(db, 'notifs'), { to, kind, title: String(title).slice(0, 120), body: String(body || '').slice(0, 300), url, by: (me && me.uid) || '', at: F.serverTimestamp() }).catch(() => { });
+// v19: مدير الإشراف (والمالك) — «👁 تم المشاهدة» أو «📝 ملحوظة للموظف» ⇒ بتوصل للموظف في «مهامي ← الملحوظات»
+function mgrBar() { if (!meta || !window.CLOUD_ID || !me || meta.by === me.uid || !(isOwner || (emp && emp.mgr === 'الإشراف'))) return; if ($('#mgrBar')) return;
+  const w = document.createElement('div'); w.id = 'mgrBar'; w.className = 'mgr-bar no-print'; w.innerHTML = `<b>👔 تقرير ${String(meta.byName || 'موظف').replace(/[<>&]/g, '')}</b><button type="button" id="mbSeen">👁 تم المشاهدة</button><button type="button" id="mbNote">📝 ملحوظة للموظف</button><div id="mbBox" hidden><textarea id="mbT" rows="3" maxlength="280" placeholder="اكتب الملحوظة للموظف…"></textarea><button type="button" id="mbGo">إرسال</button></div>`;
+  document.querySelector('.page-wrap').prepend(w); const nm = isOwner ? 'المالك' : (emp && emp.name) || 'المدير', ttl = `${meta.irNo || ''} ${meta.clientName || meta.project || ''}`.trim(), url = 'report/?id=' + window.CLOUD_ID;
+  $('#mbSeen').onclick = async () => { await ntf('u:' + meta.by, 'rseen', `👁 ${nm} شاف تقريرك ${meta.irNo || ''}`, ttl, url); $('#mbSeen').textContent = '✓ اتبعت إنك شفته'; $('#mbSeen').disabled = true; };
+  $('#mbNote').onclick = () => { $('#mbBox').hidden = !$('#mbBox').hidden; if (!$('#mbBox').hidden) $('#mbT').focus(); };
+  $('#mbGo').onclick = async () => { const v = $('#mbT').value.trim(); if (!v) return; $('#mbGo').disabled = true; await ntf('u:' + meta.by, 'note', `📝 ملحوظة من ${nm} على تقرير ${meta.irNo || ''}`, v, url); $('#mbT').value = ''; $('#mbBox').hidden = true; $('#mbGo').disabled = false; $('#mbNote').textContent = '✓ اتبعتت — ملحوظة تانية؟'; }; }
 
 function veil(on) { document.documentElement.classList.toggle('cloud-loading', !!on); }
 const big = $('#cloudBtn2'), abT = $('#abT'), abS = $('#abS'), AB_S = abS ? abS.textContent : '';
@@ -1731,13 +1760,14 @@ async function finalize() {
   if (!confirm('تبعت التقرير نهائي؟\nبعد الإرسال مش هتقدر تعدّل فيه — التعديل للمالك بس.')) return;
   const f = $('#finBtn'); f.disabled = true;
   try { await save(); if (!window.CLOUD_ID) throw new Error('لازم يتحفظ الأول'); await F.updateDoc(F.doc(db, 'reports', window.CLOUD_ID), { draft: false, sentAt: F.serverTimestamp() }); meta.draft = false; readOnly = true;
-    try { const st = window.collectState ? window.collectState() : {}; await F.addDoc(F.collection(db, 'notifs'), { to: 'd:الإشراف', kind: 'act', title: `📄 تقرير إشراف جديد ${meta.irNo || ''}`.trim(), body: [st.clientName || st.project || '', st.type || ''].filter(Boolean).join(' · '), url: 'report/?id=' + window.CLOUD_ID, by: (F.auth.currentUser || {}).uid || '', at: F.serverTimestamp() }); } catch (e) { }
+    await ntf('m:الإشراف', 'rep', `🔒 ${meta.byName || 'موظف'} بعت تقرير إشراف نهائي ${meta.irNo || ''}`.trim(), [meta.clientName || meta.project || '', meta.type || ''].filter(Boolean).join(' · '), 'report/?id=' + window.CLOUD_ID);
     btn.hidden = true; if (big) big.hidden = true; f.hidden = true; const b = document.createElement('div'); b.className = 'ro-banner'; b.textContent = 'اتبعت نهائي ✓ — التعديل دلوقتي للمالك بس.'; document.querySelector('.page-wrap').prepend(b); lockForm(); scrollTo({ top: 0, behavior: 'smooth' });
   } catch (e) { alert('تعذّر الإرسال: ' + F.authMsg(e)); f.disabled = false; }
 }
 function lockForm() { document.body.classList.add('ro-lock'); }
 async function save() {
   if (readOnly) return;
+  { const s0 = window.collectState(); if ((!window.CLOUD_ID || (meta && meta.draft)) && (!s0.sitePhoto || !SITE_LOC)) { say('ناقص', false, 'err', !s0.sitePhoto ? 'لازم صورة الموقع قبل الحفظ' : 'لازم لوكيشن الموقع — استنى ثواني أو دوس «حاول تاني»'); alert(!s0.sitePhoto ? '📷 لازم تلتقط صورة الموقع العام الأول — اللوكيشن بيتسجّل معاها.' : '📍 اللوكيشن لسه ماتسجّلش — شغّل الـ GPS واستنى ثواني، أو دوس «🔄 حاول تاني».'); const d = $('#site-drop').style.display !== 'none' ? $('#site-drop') : $('#site-preview'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } }
   btn.disabled = true; btn.classList.add('saving'); say('جارٍ الحفظ', false, 'saving');
   try {
     const s = window.collectState();
@@ -1764,7 +1794,11 @@ async function save() {
     const data = { ...summary(s), state: JSON.stringify(state), mediaCount: media.length, by: owner, byName: ownerName, upd: F.serverTimestamp(), updBy: me.uid };
     if (cNo) { data.clientNo = cNo; data.clientCode = String(cCode); data.clientName = (client && client.name) || (meta && meta.clientName) || data.project; data.seq = seq || null; if (seq && fresh) data.irNo = `${cCode}-${pad2(seq)}`; else if (meta && meta.irNo) data.irNo = meta.irNo; }
     if (fresh) { data.at = F.serverTimestamp(); data.draft = true; } // v16.7: مسودة لحد «إرسال نهائي»
+    if (SITE_LOC) data.loc = SITE_LOC;
     await F.setDoc(F.doc(db, 'reports', id), data, { merge: true });
+    // v19: الموقع على الخريطة (آخر تقرير لكل عميل) + إشعار لمدير الإشراف أول ما التقرير يتعمل
+    if (SITE_LOC && cNo) { try { await F.setDoc(F.doc(db, 'sites', String(cNo)), { clientNo: cNo, code: String(cCode || ''), name: data.clientName || data.project || '', lat: +SITE_LOC.lat, lng: +SITE_LOC.lng, acc: +SITE_LOC.acc || 0, rid: id, irNo: data.irNo || '', type: data.type || '', decision: data.decision || '', byName: ownerName, by: owner, license: ((client && client.licenses) || []).map(l => l.no).filter(Boolean).join(' / '), thumb: await thumbOf(s.sitePhoto), at: Date.now() }, { merge: true }); } catch (e) { console.warn('site', e); } }
+    if (fresh && !isOwner) ntf('m:الإشراف', 'rep', `📋 ${ownerName || 'موظف'} عمل تقرير إشراف ${data.irNo || ''}`.trim(), [data.clientName || data.project || '', data.type || ''].filter(Boolean).join(' · '), 'report/?id=' + id);
     meta = { ...(meta || {}), ...data };
     if (fresh) {
       try { const raw = localStorage.getItem(window.LS_KEY); localStorage.removeItem(window.LS_KEY); window.LS_KEY = 'ir_form_v19_c_' + id; if (raw) localStorage.setItem(window.LS_KEY, raw); } catch (e) { }
@@ -1806,12 +1840,12 @@ async function loadCloud(id) {
     docs.forEach(d => { if (!d || !d.exists()) return; const m = d.data(); if (m.kind === 'site') s.sitePhoto = m.src; else if (m.kind === 'photo') s.photos.push({ src: m.src, cap: m.cap }); else if (m.kind === 'sig1') s.sigs[1] = m.src; else if (m.kind === 'sig2') s.sigs[2] = m.src; });
     window.restoreState(s);
     if (!document.querySelectorAll('#photos-grid .photo-slot').length) { window.addPhotoSlot(); window.addPhotoSlot(); }
-    $('#tb-ir').textContent = meta.irNo || '';
+    $('#tb-ir').textContent = meta.irNo || ''; SITE_LOC = meta.loc || (s.sitePhoto && meta.draft ? false : null);
     if (meta.clientNo && !cust) { const chip = document.createElement('div'); chip.className = 'client-chip'; chip.innerHTML = `<b dir="ltr">${String(meta.clientCode || meta.clientNo).replace(/[<>&]/g, '')}</b><span>${String(meta.clientName || '').replace(/[<>&]/g, '')}</span><a href="../supervision.html#c/${meta.clientNo}">ملف العميل ←</a>`; document.querySelector('.page-wrap').prepend(chip); }
     // v16.7: التعديل للمالك بس — المهندس يعدّل تقريره وهو مسودة بس (قبل «إرسال نهائي»)
     readOnly = !(isOwner || (meta.by === me.uid && meta.draft === true));
     if (readOnly) { btn.hidden = true; if (big) big.hidden = true; const b = document.createElement('div'); b.className = 'ro-banner'; b.textContent = meta.by === me.uid ? 'التقرير ده اتبعت نهائي — التعديل للمالك بس. تقدر تطبعه أو تحفظه PDF.' : 'عرض فقط — التقرير ده كتبه ' + (meta.byName || 'موظف آخر') + '. التعديل للمالك بس. تقدر تطبعه أو تحفظه PDF.'; document.querySelector('.page-wrap').prepend(b); lockForm(); }
-    finUI();
+    finUI(); locBadge(); mgrBar();
   } catch (e) { console.error(e); alert(e.message === 'not-found' ? 'التقرير مش موجود في الأرشيف.' : 'تعذّر فتح التقرير: ' + F.authMsg(e)); location.href = cust ? '../#/my' : '../supervision.html'; return; }
   veil(false);
 }
@@ -1838,6 +1872,7 @@ F.onAuthStateChanged(auth, async u => {
       try { const s = await F.getDoc(F.doc(db, 'clients', String(clientNo))); if (s.exists()) { client = s.data(); prefill(client, (client.reportsCount || 0) + 1); } } catch (e) { alert('تعذّر تحميل بيانات العميل: ' + F.authMsg(e)); }
       veil(false);
     }
+    if ($('#site-img').getAttribute('src')) grabLoc(); // صورة متحفظة على الجهاز ⇒ ناخد اللوكيشن دلوقتي
     const sel = $('#sig1-name-select'), n = emp && emp.name;
     if (sel && n && !sel.value) { if (![...sel.options].some(o => o.text === n)) sel.add(new Option(n, n)); sel.value = n; }
   }
