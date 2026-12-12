@@ -1,6 +1,7 @@
 import './click.js';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
 import * as F from './fb.js';
+import * as VA from './viewas.js';
 import { xlsx } from './xlsx-lite.js';
 const { auth, db } = F;
 import * as SX from './sup-x.js';
@@ -41,7 +42,10 @@ const ccls = c => { const k = SXL.clientColor(c); return k ? ' cc-' + k : ''; };
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
 
-const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">الإشراف</a><div class="who"><span id="bellS"></span>${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
+const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">${SEC() === 'struct' ? 'قسم الإنشائي' : 'الإشراف'}</a><div class="who"><span id="bellS"></span>${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
+// v19.3: الإنشائي معزول عن الإشراف — بنفتكر القسم اللي دخلت منه علشان «رجوع» والعنوان
+const SEC = () => { try { return sessionStorage.getItem('sh.sec') || 'sup'; } catch (e) { return 'sup'; } };
+const setSec = v => { try { sessionStorage.setItem('sh.sec', v); } catch (e) { } };
 const back = (href, label = 'رجوع') => `<a class="glass-back" href="${href}" data-back>→ ${label}</a>`;
 function frame(html) { root.innerHTML = top() + `<main class="shell sup">${html}</main>`; $('#lo').onclick = () => F.signOut(auth); TK.mountBell($('#bellS'), tctx()); }
 
@@ -141,7 +145,7 @@ const repRow = r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"
 
 /* ---------- البحث (٣ خانات مستقلة) ---------- */
 async function vSearch(forNew) {
-  frame(`${back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${(isOwner || seeAll()) && Object.values(DUP).some(v => v.length > 1) ? '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>' : ''}<a class="btn btn-red" href="#add">➕ عميل جديد</a></div></div>
+  const inS = SEC() === 'struct' && !forNew; frame(`${inS ? back('#struct', 'قسم الإنشائي') : back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}${inS ? ' <small class="fl-dp">🏛️ قسم الإنشائي</small>' : ''}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${(isOwner || seeAll()) && Object.values(DUP).some(v => v.length > 1) ? '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>' : ''}<a class="btn btn-red" href="#add">➕ عميل جديد</a></div></div>
   <div class="s3 card"><div class="fld"><label>١. رقم العميل (السنة/الرقم)</label><input id="qNo" inputmode="text" dir="ltr" placeholder="مثلاً 2026/55 أو 55" autocomplete="off"></div>
   <div class="fld"><label>٢. الاسم (أو جزء منه)</label><input id="qName" placeholder="مثلاً الصانع" autocomplete="off"></div>
   <div class="fld"><label>٣. رقم الرخصة أو الوثيقة</label><input id="qDoc" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة / الخدمة / الطلب" autocomplete="off"></div></div>
@@ -194,7 +198,9 @@ async function vClient(no) {
     if (del) { delete S[k]; delete D[k]; delete K[k]; } else { S[k] = SXL.stageType(k) === 2 && d ? `${n} — ${d}` : n; if (SXL.stageType(k) !== 2 && d) D[k] = d; else delete D[k]; }
     await F.updateDoc(F.doc(db, 'clients', String(c.no)), { stages: S, stageDates: D, stageColors: K, stagesBy: by, stagesAt: F.serverTimestamp() }); dropCache();
     return TK.trackReq(tctx({ code: CD.label(c) }), c, k, n, d, del ? 'del' : quiet ? 'quiet' : 'new'); };
-  $('#stAdd').onsubmit = async e => { e.preventDefault(); const k = $('#stK').value, n = F.toEn($('#stN').value).replace(/\s/g, ''), d = $('#stD').value; if (!n) { $('#stN').focus(); return toast('اكتب رقم الطلب', 1); }
+  $('#stAdd').onsubmit = async e => { e.preventDefault(); const k = $('#stK').value, n = F.toEn($('#stN').value).replace(/\s/g, ''), d = $('#stD').value; const AB0 = $('#stAskBox'), pick0 = AB0 && AB0._pick && AB0._pick();
+    // v19.3: من غير رقم طلب — لو فيه موظف متحدد الطلب يروح له، والموظف يكتب الرقم بعدين
+    if (!n) { if (!pick0) { $('#stN').focus(); return toast('اكتب رقم الطلب — أو اختار موظف تحت ويكتبه هو', 1); } const w0 = AB0._wa() ? window.open('', TK.WA_WIN) : null; try { await AB0._send(w0); } catch (x) { if (w0) w0.close(); toast(F.authMsg(x), 1); } return; }
     const old = (c.stages || {})[k]; if (old && !confirm(`«${k}» عليها رقم ${parts(k, old)[0]}\nتستبدله بـ ${n}؟`)) return;
     const b = $('#stAdd button'); b.disabled = true; const AB = $('#stAskBox'), pick = AB && AB._pick && AB._pick();
     // v19.1: لو فيه موظف متحدد في «اطلب من موظف» ⇒ الرقم يتسجل ويروح للموظف ده (مهامه + إشعاره) من غير إشعار للقسمين
@@ -212,7 +218,7 @@ async function vClient(no) {
   let TM = {}; TK.clientTasks(F, db, c.no).then(M => { TM = M;
     // v17.6: مراحل اتطلبت من موظف ولسه مالهاش رقم
     const miss = Object.values(M).filter(t => !(c.stages || {})[t.stage]); if (miss.length) { let T = $('#stT'); if (!T) { const e = $('#stAdd').previousElementSibling; if (e && e.classList.contains('empty')) e.remove(); $('#stAdd').insertAdjacentHTML('beforebegin', '<table class="stg" id="stT"></table>'); T = $('#stT'); T.onclick = stClick; }
-      miss.forEach(t => T.insertAdjacentHTML('beforeend', `<tr data-k="${esc(t.stage)}" data-tk="${esc(t.id)}"><td>${esc(t.stage)}<span class="tk-slot"></span></td><td class="stv2"><a class="rq rq-none" href="#t/${esc(t.id)}">${t.reqNo ? esc(t.reqNo) : 'لسه مافيش رقم'}</a></td><td class="sta"></td></tr>`)); }
+      miss.forEach(t => T.insertAdjacentHTML('beforeend', `<tr data-k="${esc(t.stage)}" data-tk="${esc(t.id)}"><td>${esc(t.stage)}<span class="tk-slot"></span></td><td class="stv2"><a class="rq rq-none ${t.reqNo ? '' : 'nr-w'}" href="#t/${esc(t.id)}">${t.reqNo ? esc(t.reqNo) : '⏳ رقم الطلب لسه متسجلش'}</a></td><td class="sta"><button type="button" data-fw title="تحويل لموظف">↪️</button></td></tr>`)); }
     $$('#stT tr[data-k]').forEach(tr => { const t = M[tr.dataset.k]; const sl = tr.querySelector('.tk-slot'); if (t && sl) sl.innerHTML = TK.taskChip(t); }); });
   $('#bkLink').onclick = () => BK.bookModal(c, tctx());
   const ec = $('#edCode'); if (ec) ec.onclick = async () => {
@@ -281,12 +287,13 @@ async function importExcel(file, after) {
 /* ---------- router ---------- */
 function route() {
   if (!me) return; let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { }
-  if (h.startsWith('t/')) { frame(`${back(canSup() ? '#follow' : 'portal.html', canSup() ? 'متابعة الطلبات' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
+  if (['', 'my', 'follow', 'tasks', 'open', 'bystage', 'bookings', 'new', 'add', 'sheet', 'map'].includes(h)) setSec('sup'); if (h === 'struct') setSec('struct');
+  if (h.startsWith('t/')) { const sS = SEC() === 'struct'; frame(`${sS ? back('#struct', 'قسم الإنشائي') : back(canSup() ? '#follow' : 'portal.html', canSup() ? 'متابعة الطلبات' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
   if (h === 'grid') { frame(`<div id="grV"></div>`); $('main.shell').classList.add('xs-full'); return GR.vGrid($('#grV'), tctx()); }
   if (h === 'map' && (canSup() || isMgr())) { frame(`<div id="mpV"></div>`); $('main.shell').classList.add('xs-full'); return MP.vMap($('#mpV'), tctx()); }
   if (h === 'follow' || h === 'tasks' || h === 'open') markSeen('fl'); if (h === 'my') markSeen('my'); if (h === 'struct') markSeen('struct');
   if (h === 'my') { frame(`${back(canSup() ? '#' : 'portal.html', canSup() ? 'الإشراف' : 'البوابة')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), 'mt', TK.SUP); } if (h === 'bystage') markSeen('bs'); if (h === 'bookings') markSeen('bk'); if (h === 'sheet') markSeen('add');
-  if (h === 'struct') { frame(`${back('portal.html', 'البوابة')}<div class="hello dept-h"><div><h1>🏛️ قسم الإنشائي</h1><p>طلبات المراحل ومتابعتها — المهام المسندة للقسم وحالتها.</p></div>${canSup() || can('struct') ? '<a class="btn btn-ghost" href="#search">🔍 ابحث عن عميل</a>' : ''}</div><div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), isMgr() ? undefined : 'mt', TK.STRUCT); }
+  if (h === 'struct') { frame(`${back('portal.html', 'البوابة')}<div class="hello dept-h"><div><h1>🏛️ قسم الإنشائي</h1><p>طلبات المراحل ومتابعتها — المهام المسندة للقسم وحالتها.</p></div></div>${canSup() || can('struct') ? '<div class="big2 one"><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>' : ''}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), isMgr() ? undefined : 'mt', TK.STRUCT); }
   if (h === 'tasks' || h === 'follow') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx()); }
   if (h === 'bystage') { if (!canSup()) return; frame(`${back('#')}<div id="tkV"></div>`); $('main.shell').classList.add('xs-full'); return BS.vByStage($('#tkV'), tctx()); }
   if (h === 'open') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), 'open'); }
@@ -306,10 +313,10 @@ addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 F.onAuthStateChanged(auth, async u => {
   unsubs.forEach(x => x()); unsubs = [];
   if (!u) { location.replace('portal.html'); return; }
-  me = u; isOwner = await F.ownerOf(u.uid);
+  me = u; isOwner = await F.ownerOf(u.uid); const VAx = await VA.resolve(u, isOwner); if (VAx) { me = VAx.me; emp = VAx.emp; isOwner = false; VA.banner(); }
   if (isOwner) { try { localStorage.setItem('sh.staff', '1'); } catch (e) { } }
-  if (!isOwner) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } if (emp) { try { localStorage.setItem('sh.staff', '1'); } catch (e) { } } }
-  TK.syncMyPhone(F, db, me, emp);
+  if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } if (emp) { try { localStorage.setItem('sh.staff', '1'); } catch (e) { } } }
+  if (!VAx) TK.syncMyPhone(F, db, me, emp);
   if (!canSup() && !emp) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">الإشراف محتاج صلاحية من المالك.</p></div>`); return; }
   route();
 });

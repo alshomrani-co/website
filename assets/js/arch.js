@@ -1,6 +1,7 @@
 // قسم المعماري: ملف المشروع ← 10 مستندات منفصلة، كل واحد بشكل ورقته الأصلية ← مراجعة إجبارية ← PDF
 import './click.js';
 import * as F from './fb.js';
+import * as VA from './viewas.js';
 import { readDoc, fileToImages, fileURL, shrink, isPdf, aiRead, aiReady, fromAI, nk, num, ownerKind } from './docread.js';
 import { hijri, greg } from './geo.js';
 import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js';
@@ -282,8 +283,8 @@ function route() {
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 F.onAuthStateChanged(auth, async u => {
   if (!u) { location.replace('portal.html'); return; }
-  me = u; isOwner = await F.ownerOf(u.uid); await initAI();
-  if (!isOwner) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
+  me = u; isOwner = await F.ownerOf(u.uid); const VAx = await VA.resolve(u, isOwner); if (VAx) { me = VAx.me; emp = VAx.emp; isOwner = false; VA.banner(); } await initAI();
+  if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('arch')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم المعماري محتاج صلاحية «قسم المعماري» من المالك.</p></div>`); return; }
   route();
 });

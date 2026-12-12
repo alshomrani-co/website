@@ -330,7 +330,7 @@ export async function askInline(host, c, ctx, get) {
 }
 // حالة كل طلب لعميل (للعرض جنب الرقم)
 export async function clientTasks(F, db, no) { try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.where('clientNo', '==', no))); const m = {}; s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived).sort((a, b) => ms(a.upd || a.at) - ms(b.upd || b.at)).forEach(t => m[t.stage] = t); return m; } catch (e) { return {}; } }
-export const taskChip = t => { if (!t) return ''; const s = STL(t); return `<a class="tsk st-${esc(nst(t.status))}" href="#t/${esc(t.id)}" title="افتح متابعة الطلب">${s[0]} ${t.toName && OPEN(t.status) ? 'مع ' + esc(t.toName) : s[1]}</a>`; };
+export const taskChip = t => { if (!t) return ''; const s = STL(t); return t.toName && OPEN(t.status) ? `<button type="button" class="tsk tsk-fw st-${esc(nst(t.status))}" data-fw title="غيّر المهندس">${s[0]} مع ${esc(t.toName)} <i>✏️ تغيير</i></button>` : `<a class="tsk st-${esc(nst(t.status))}" href="#t/${esc(t.id)}" title="افتح متابعة الطلب">${s[0]} ${s[1]}</a>`; };
 const ago = t => { const d = Math.floor((Date.now() - (ms(t.upd) || ms(t.at))) / 864e5); return d <= 0 ? 'النهارده' : d === 1 ? 'من يوم' : `من ${d} أيام`; };
 const late = t => OPEN(t.status) && ((t.next && t.next <= today()) || Date.now() - (ms(t.upd) || ms(t.at)) > REMIND_DAYS * 864e5);
 const canWork = ctx => ctx.canSup || ctx.isOwner || !!mgrDept(ctx) || (ctx.emp && [STRUCT, SUP].includes(ctx.emp.dept));
@@ -378,6 +378,9 @@ export async function vTask(host, id, ctx) {
       <p class="err" id="tkE"></p><div class="row-acts" style="justify-content:flex-start"><button class="btn btn-red" id="tkGo">💾 حفظ</button></div>` : '<p class="hint">الطلب ده مش محوّل ليك.</p>'}</div></div>
     <h3 class="sec-t">📜 السجل</h3><div class="card"><ul class="tk-log">${(t.log || []).slice().reverse().map(l => `<li><b>${TST[nst(l.status)].join(' ')}</b>${esc(l.note || '')}<br><small>${esc(l.byName || '')} · ${new Date(l.at).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' })}${l.next ? ' · متابعة ' + esc(l.next) : ''}</small></li>`).join('') || '<li>لسه مفيش</li>'}</ul></div>`;
   const re = () => vTask(host, id, ctx);
+  // v19.3: أي خانة لازم تتملى وهي فاضية بتنوّر لحد ما تتملى
+  const need = () => { const k = host.querySelector('.tk-st .on') ? host.querySelector('.tk-st .on').dataset.k : nst(t.status); [['#tkR', true], ['#tkRD', true], ['#tkN', ['docs', 'att', 'rej'].includes(k)]].forEach(([q, must]) => { const el = host.querySelector(q); if (!el) return; const empty = !String(el.value || '').trim(); el.classList.toggle('need', must && empty); const lb = el.closest('.fld') && el.closest('.fld').querySelector('label'); if (lb) { let x = lb.querySelector('.need-t'); if (must && empty) { if (!x) lb.insertAdjacentHTML('beforeend', ' <span class="need-t">فاضي</span>'); } else if (x) x.remove(); } }); };
+  host.addEventListener('input', need); host.addEventListener('click', () => setTimeout(need, 0)); setTimeout(need, 0);
   const fw = host.querySelector('#tkFw'); if (fw) fw.onclick = () => forwardModal({ no: t.clientNo, name: t.clientName }, t.stage, t.reqNo, { ...ctx, code: t.code, taskId: id, done: re });
   const cl = host.querySelector('#tkCl'); if (cl) cl.onclick = () => sendClient(t, ctx, re);
   const okB = host.querySelector('#tkOk'); if (okB) okB.onclick = async () => { okB.disabled = true; try { await confirmTask(ctx, t, true); toast('اتأكد ✓ — تقدر تبعته للعميل دلوقتي'); re(); } catch (e) { toast(F.authMsg(e), 1); okB.disabled = false; } };
@@ -413,12 +416,19 @@ const CLINE = { new: s => `نفيدكم بأنه تم استلام *${s}* وسي
 export const clientMsg = t => `السلام عليكم ورحمة الله\nالأستاذ/ ${t.clientName || ''}\n\n${(CLINE[nst(t.status)] || CLINE.up)(reqName(t.stage))}${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nرقم المشروع: *${t.code || ''}*\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${OFFICE_NAME}*`;
 const plain = x => String(x || '').replace(/\*/g, '');
 // الخطاب: ترويسة بلوجو الشركة + الكلام + جدول البيانات (بيتحوّل لصورة ثم PDF A4 بالطول)
-function letterEl(t, txt) { const d = new Date(), ds = d.toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' }), st = stOf(t);
-  const body = plain(txt).split('\n').filter(l => !/^(السلام عليكم|الأستاذ|رقم الطلب|رقم المشروع|لأي استفسار)/.test(l.trim()) && !/الشمراني للاستشارات/.test(l)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+// v19.3: الخطاب بيتبني من النص المتعدّل نفسه — «رقم الطلب: …» وأخواتها بتروح الجدول، والباقي هو الكلام (*عريض*)
+function letterEl(t, txt) { const d = new Date(), ds = d.toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' }), st0 = stOf(t);
+  const kv = {}, keep = []; let to = t.clientName || ''; String(txt || '').split('\n').forEach(l => { const x = l.trim(); let m;
+    if ((m = x.match(/^(رقم الطلب|رقم المشروع|المرحلة|الحالة|تاريخ الرفع)\s*[:：]\s*(.*)$/))) { kv[m[1]] = plain(m[2]).trim(); return; }
+    if ((m = x.match(/^الأستاذ\s*\/?\s*(.*)$/))) { to = plain(m[1]).trim(); return; }
+    if (/^السلام عليكم/.test(x) || /^لأي استفسار/.test(x) || /الشمراني للاستشارات/.test(x)) return; keep.push(l); });
+  const body = keep.join('\n').replace(/\n{3,}/g, '\n\n').trim(), rich = v => esc(v).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  const code = 'رقم المشروع' in kv ? kv['رقم المشروع'] : '', req = 'رقم الطلب' in kv ? kv['رقم الطلب'] : '', stg = kv['المرحلة'] || t.stage || '', stt = kv['الحالة'] || `${st0[0]} ${st0[1]}`, dt = kv['تاريخ الرفع'] || t.date || '';
+  const st = [stt, '']; t = { ...t, clientName: to, code, reqNo: req, stage: stg, date: dt };
   const el = document.createElement('div'); el.className = 'lt-page'; el.setAttribute('dir', 'rtl');
   el.innerHTML = `<div class="lt-hd"><img src="${new URL('assets/img/mark.png', ROOT).href}" alt=""><div><b>شركة سعد مفرح الشمراني</b><small>للاستشارات الهندسية</small></div><span class="lt-dt">${esc(ds)}</span></div>
-    <p class="lt-to">السادة / ${esc(t.clientName || '')} — المحترمين</p><p>السلام عليكم ورحمة الله وبركاته،</p><div class="lt-body">${esc(body).replace(/\n/g, '<br>')}</div>
-    <table class="lt-t"><tr><td>رقم المشروع</td><td><b dir="ltr">${esc(t.code || '')}</b></td></tr><tr><td>المرحلة</td><td>${esc(t.stage || '')}</td></tr>${t.reqNo ? `<tr><td>رقم الطلب</td><td><b dir="ltr">${esc(t.reqNo)}</b></td></tr>` : ''}<tr><td>الحالة</td><td>${st[0]} ${esc(st[1])}</td></tr>${t.date ? `<tr><td>تاريخ الرفع</td><td dir="ltr">${esc(t.date)}</td></tr>` : ''}</table>
+    <p class="lt-to">السادة / ${esc(t.clientName || '')} — المحترمين</p><p>السلام عليكم ورحمة الله وبركاته،</p><div class="lt-body">${rich(body)}</div>
+    <table class="lt-t">${t.code ? `<tr><td>رقم المشروع</td><td><b dir="ltr">${esc(t.code)}</b></td></tr>` : ''}<tr><td>المرحلة</td><td>${esc(t.stage || '')}</td></tr>${t.reqNo ? `<tr><td>رقم الطلب</td><td><b dir="ltr">${esc(t.reqNo)}</b></td></tr>` : ''}<tr><td>الحالة</td><td>${esc(st[0])}</td></tr>${t.date ? `<tr><td>تاريخ الرفع</td><td dir="ltr">${esc(t.date)}</td></tr>` : ''}</table>
     <p>ولأي استفسار يسعدنا تواصلكم، وتفضلوا بقبول فائق الاحترام والتقدير،</p><p class="lt-sg"><b>شركة سعد مفرح الشمراني للاستشارات الهندسية</b></p>
     <div class="lt-ft">الرياض – حي العارض – شارع ريحانة بنت زيد · واتساب واتصال 0570086833 · s3adalshomrani2022@gmail.com</div>`;
   return el; }
@@ -434,7 +444,7 @@ export async function sendClient(t, ctx, done) {
   const T = M.$('#scM'); setTimeout(() => { T.focus(); T.setSelectionRange(0, 0); T.scrollTop = 0; }, 60);
   const pv = () => { const box = M.$('#scPv'); box.hidden = mode !== 'pdf'; if (mode === 'pdf') { box.innerHTML = ''; const el = letterEl(t, T.value); box.appendChild(el); } };
   M.$('#scMd').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; M.$$('#scMd button').forEach(x => x.classList.toggle('on', x === b)); M.$('#scGo').textContent = mode === 'pdf' ? '📄 إرسال PDF واتساب' : '💬 إرسال واتساب'; M.$('#scDl').hidden = mode !== 'pdf'; pv(); };
-  T.oninput = () => { if (mode === 'pdf') pv(); };
+  let pvT = 0; T.oninput = () => { if (mode === 'pdf') { clearTimeout(pvT); pvT = setTimeout(pv, 200); } };
   M.$('#scR').onclick = () => { T.value = orig; T.focus(); pv(); };
   const fname = () => `خطاب ${t.code || ''} ${t.stage || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
   const mkPdf = async () => { const PS = await import('./pdfshare.js'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
@@ -473,9 +483,11 @@ export const TYPES = { sup: ['📋', 'إشراف'], pour: ['🏗', 'صب'], exec
 export const typeOf = st => { const s = String(st || ''); return /إشغال|اشغال|شهاد/.test(s) ? 'occ' : /تسليم/.test(s) ? 'hand' : /صب/.test(s) ? 'pour' : /نهاية|بلاط|واجه|تمديد|عظم|عزل|نوافذ/.test(s) ? 'exec' : 'sup'; };
 const tyChip = t => { const k = typeOf(t.stage); return `<span class="ty-c ty-${k}">${TYPES[k][0]} ${TYPES[k][1]}</span>`; };
 const SEL = new Set();
-const card = (t, extra = '', cls = '', my = false, ck = false) => { const s = STL(t), l = lastLog(t); return `<div class="fl-c ty-${typeOf(t.stage)} ${late(t) ? 'late' : ''} ${t.imp ? 'imp' : ''} ${cls}" data-id="${esc(t.id)}">${ck ? `<label class="fl-ck" title="اختيار"><input type="checkbox" data-ck="${esc(t.id)}" ${SEL.has(t.id) ? 'checked' : ''}></label>` : ''}<a class="fl-m" href="#t/${esc(t.id)}"><span class="cno yc">${esc(t.code || '')}</span><b>${esc(t.stage)} <span dir="ltr">${esc(t.reqNo || '')}</span> ${tyChip(t)}${t.reqNo ? '' : ' <small class="fl-nr">لسه مافيش رقم</small>'}</b><span>${esc(t.clientName || '')}${impB(t)}${isNewC(t) ? ' <span class="fl-bd new-b">🆕 جديد</span>' : ''}</span>
-  <span class="fl-s">${s[0]} ${s[1]}${t.toName ? ' · مع ' + esc(t.toName) : ''} · ${ago(t)}${late(t) ? ' · <em>⏰ متأخر</em>' : ''}</span>${my ? '' : wasSeen(t) ? `<span class="fl-bd seen-b">👁 اتشاف${t.seenBy ? ' — ' + esc(t.seenBy) : ''} · ${hmT(t.seenAt)}</span>` : ''}${l.note ? `<span class="fl-l">«${esc(String(l.note).slice(0, 90))}» — ${esc(l.byName || '')}</span>` : ''}${my ? seenBar(t) : ''}</a>${extra}</div>`; };
+const card = (t, extra = '', cls = '', my = false, ck = false) => { const s = STL(t), l = lastLog(t); return `<div class="fl-c ty-${typeOf(t.stage)} ${late(t) ? 'late' : ''} ${t.imp ? 'imp' : ''} ${cls}" data-id="${esc(t.id)}">${ck ? `<label class="fl-ck" title="اختيار"><input type="checkbox" data-ck="${esc(t.id)}" ${SEL.has(t.id) ? 'checked' : ''}></label>` : ''}<a class="fl-m" href="#t/${esc(t.id)}"><span class="cno yc">${esc(t.code || '')}</span><b>${esc(t.stage)} <span dir="ltr">${esc(t.reqNo || '')}</span> ${tyChip(t)}</b>${t.reqNo ? '' : '<span class="nr-w">⚠️ رقم الطلب لسه متسجلش</span>'}<span>${esc(t.clientName || '')}${impB(t)}${isNewC(t) ? ' <span class="fl-bd new-b">🆕 جديد</span>' : ''}</span>
+  <span class="fl-s"><b class="st-b sb-${stG(t)}">${s[0]} ${esc(s[1])}</b>${t.toName ? ' · مع ' + esc(t.toName) : ''} · ${ago(t)}${late(t) ? ' · <em>⏰ متأخر</em>' : ''}</span>${my ? '' : wasSeen(t) ? `<span class="fl-bd seen-b">👁 اتشاف${t.seenBy ? ' — ' + esc(t.seenBy) : ''} · ${hmT(t.seenAt)}</span>` : ''}${l.note ? `<span class="fl-l">«${esc(String(l.note).slice(0, 90))}» — ${esc(l.byName || '')}</span>` : ''}${my ? seenBar(t) : ''}</a>${extra}</div>`; };
 const byImp = (a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0);
+// v19.3: لون الحالة — أحمر مرفوض · أخضر منجز · أصفر مستني حاجة · برتقالي شغّال · أزرق جديد
+const stG = t => { const k = nst(t.status); return k === 'rej' ? 'r' : DONE_ST.includes(k) ? 'g' : ['docs', 'att', 'visit', 'loc'].includes(k) ? 'y' : ['cont', 'study'].includes(k) ? 'o' : 'b'; };
 const noteDone = (uid, id) => { try { return !!JSON.parse(ls('sh.noteDone.' + uid) || '{}')[id]; } catch (e) { return false; } };
 const setNoteDone = (uid, id) => { let P = {}; try { P = JSON.parse(ls('sh.noteDone.' + uid) || '{}'); } catch (e) { } P[id] = Date.now(); ls('sh.noteDone.' + uid, JSON.stringify(P)); };
 async function loadNotes(ctx) { const { F, db, me } = ctx; try { const s = await F.getDocs(F.query(F.collection(db, 'notifs'), F.where('to', '==', 'u:' + me.uid)));
@@ -502,10 +514,10 @@ export async function vFollow(host, ctx, tab, dept) {
   let COLS = emp ? MY : { ...MY, ...BOSS };
   let keys = Object.keys(COLS); try { FL_PREV = +sessionStorage.getItem('sh.prevSeen.fl') || 0; } catch (e) { } FL_ME = ctx.byName || '';
   host.innerHTML = `<div class="hello"><div><h1>📋 ${emp ? 'مهامي' : 'متابعة الطلبات'}${dept ? ` <small class="fl-dp">${dept === STRUCT ? '🏛️ قسم الإنشائي' : '📋 الإشراف'}</small>` : ''}</h1><p>${emp ? 'الطلبات اللي معاك أو مع قسمك — المهم فوق. لما تخلّص مهمة بتتنقل لـ«المهام المنجزة» لحد ما مدير القسم يأكّدها.' : 'كل الطلبات في مكان واحد: الجديدة، وردود الموظفين، وكل المفتوح، واللي اتأكد وجاهز يتبعت للعميل.'}</p></div></div>
-    <div class="fl-q"><input class="in" id="flQ" placeholder="🔍 بحث (عميل، رقم طلب، مرحلة، موظف)"><select class="in fl-f" id="flF" aria-label="نوع المعاملة"><option value="">🔎 الكل</option></select><button class="btn btn-ghost sm" id="flAll" type="button">☑️ تحديد الكل</button></div>
+    <div class="fl-q"><input class="in" id="flQ" placeholder="🔍 بحث (عميل، رقم طلب، مرحلة، موظف)"><select class="in fl-f" id="flF" aria-label="نوع المعاملة"><option value="">🔎 الكل</option></select><button class="btn btn-ghost sm" id="flAll" type="button">☑️ تحديد الكل</button><button class="btn btn-ok sm" id="flSheet2" type="button" title="لو مفيش حاجة متعلّمة بيفتح كل اللي ظاهر في التاب">📊 افتح في شيت</button></div>
     <div class="fl-tabs" id="flT"></div>
     <div class="fl-board" id="flB"><p class="empty">جارٍ التحميل…</p></div>
-    <div class="fl-sel" id="flSel" hidden><b id="flSN"></b><span style="flex:1"></span><button class="btn btn-ok" id="flSheet" type="button">📊 افتح في شيت</button><button class="btn btn-ghost" id="flSX" type="button">✕</button></div>`;
+    <div class="fl-sel" id="flSel" hidden><b id="flSN"></b><span style="flex:1"></span><button class="btn btn-ok" id="flSheet" type="button">📊 افتح في شيت</button>${ctx.isOwner ? '<button class="btn btn-red" id="flDel" type="button">🗑 مسح المتعلّم</button>' : ''}<button class="btn btn-ghost" id="flSX" type="button">✕</button></div>`;
   const getAll = async () => [...(await loadTasks(ctx)), ...(await loadNotes(ctx))].filter(inDept);
   let L = []; try { L = await getAll(); } catch (e) { host.querySelector('#flB').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
   // «مهامي» بتظهر للمدير/الإشراف بس لو فيه طلبات اتبعتتله
@@ -527,6 +539,12 @@ export async function vFollow(host, ctx, tab, dept) {
   host.querySelector('#flAll').onclick = () => { const V = vis().filter(t => !t._note); const all = V.length && V.every(t => SEL.has(t.id)); V.forEach(t => all ? SEL.delete(t.id) : SEL.add(t.id)); paint(); };
   host.querySelector('#flB').addEventListener('change', e => { const c = e.target.closest('[data-ck]'); if (!c) return; c.checked ? SEL.add(c.dataset.ck) : SEL.delete(c.dataset.ck); paintSel(); });
   host.querySelector('#flSX').onclick = () => { SEL.clear(); paint(); };
+  host.querySelector('#flSheet2').onclick = () => { if (!SEL.size) vis().filter(t => !t._note).forEach(t => SEL.add(t.id)); if (!SEL.size) return toast('مفيش مهام في التاب ده', 1); host.querySelector('#flSheet').click(); };
+  const dB = host.querySelector('#flDel'); if (dB) dB.onclick = () => { const T = L.filter(t => SEL.has(t.id) && !t._note); if (!T.length) return; const names = [...new Set(T.map(t => t.clientName).filter(Boolean))];
+    const M = modal(`<h3>🗑 مسح ${T.length} مهمة؟</h3><p class="hint">${esc(names.slice(0, 12).join('، '))}${names.length > 12 ? ` … و${names.length - 12} كمان` : ''}</p><p class="hint">المهام هتختفي من «متابعة الطلبات» و«مهامي» عند الكل. أرقام الطلبات في ملفات العملاء مش هتتمسح.</p><div class="xl-acts"><button class="btn btn-red" id="dlGo">🗑 أيوه امسح</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
+    M.$('#dlGo').onclick = async () => { const b = M.$('#dlGo'); b.disabled = true; b.textContent = '⏳ …'; let ok = 0;
+      for (const t of T) { try { await F.updateDoc(F.doc(db, 'tasks', t.id), { archived: true, archivedBy: ctx.byName, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: nst(t.status), note: '🗑 اتمسحت من متابعة الطلبات' }].slice(-80), upd: F.serverTimestamp() }); ok++; } catch (e) { toast(F.authMsg(e), 1); break; } }
+      M.close(); if (ok) { const D = new Set(T.slice(0, ok).map(t => t.id)); L = L.filter(t => !D.has(t.id)); SEL.clear(); fillF(); paint(); toast(`اتمسح ${ok} ✓`); } }; };
   host.querySelector('#flSheet').onclick = async () => { const T = L.filter(t => SEL.has(t.id)); const P = {}; await Promise.all([...new Set(T.map(t => t.clientNo).filter(x => x != null))].map(async n => { try { const d = await F.getDoc(F.doc(db, 'clients', String(n))); if (d.exists()) P[n] = d.data(); } catch (e) { } }));
     const phone = n => { const c = P[n] || {}; return String(c.phones || c.phone || '').split(/[,،\/\s]+/).filter(Boolean)[0] || ''; };
     const rows = T.map(t => [t.stage || '', t.clientName || (P[t.clientNo] || {}).name || '', phone(t.clientNo), t.code || String(t.clientNo || ''), t.reqNo || '', stOf(t)[1], t.date || new Date(ms(t.upd) || ms(t.at) || Date.now()).toLocaleDateString('en-GB'), '']);

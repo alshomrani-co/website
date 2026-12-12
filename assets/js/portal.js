@@ -1,6 +1,7 @@
 import './click.js';
 // بوابة الموظفين: دخول، تسجيل بكود دعوة، انتظار موافقة، الأقسام، الدعم الفني، أرشيف التقارير
 import * as F from './fb.js';
+import * as VA from './viewas.js';
 import { micButton, voiceHTML, wireVoices } from './voice.js';
 import * as DECO from './deco.js';
 import * as PERM from './perms.js';
@@ -105,14 +106,14 @@ function viewBlocked() {
 /* ---------- app ---------- */
 function top() {
   const name = isOwner ? 'المالك' : (emp && emp.name) || '';
-  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span id="bellS"></span>${AVN(name, emp, true)}<span class="um"><button type="button" class="um-b" id="umB" aria-haspopup="menu">${esc(String(name || '').trim().split(/\s+/)[0])} ▾</button><span class="um-m" id="umM" role="menu" hidden><a href="#perms">🔐 الصلاحيات</a>${isOwner ? '<a href="index.html">🌐 الموقع</a>' : ''}<button type="button" data-lo>↩ خروج</button></span></span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
+  return `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">بوابة الشمراني</a><div class="who"><span id="bellS"></span>${AVN(name, emp, true)}<span class="um"><button type="button" class="um-b" id="umB" aria-haspopup="menu">${esc(String(name || '').trim().split(/\s+/)[0])} ▾</button><span class="um-m" id="umM" role="menu" hidden><a href="#perms">🔐 الصلاحيات</a>${isOwner ? '<a href="index.html">🌐 الموقع</a><button type="button" data-vapick>👁 شوف كموظف</button>' : ''}<button type="button" data-lo>↩ خروج</button></span></span><button class="btn btn-ghost sm" id="lo" title="خروج">${IC.out}</button></div></div></header>`;
 }
 let counts = { tickets: 0, chats: 0, reviews: 0 };
 function viewHome() {
   if (!can('report') && can('reports') && !mods().includes('report')) { /* يشوف تقارير الكل */ }
   const h = new Date().getHours(), gr = h < 12 ? 'صباح الخير' : 'مساء الخير';
   const tiles = mods().map((k, i) => { const m = MODULES[k]; if (!m || m.tile === false || (k === 'report' && false)) return ''; const b = ''; return `<a class="tile t-${esc(m.ic)}" style="animation-delay:${i * 60}ms;--ti:${i}" href="${m.href}" data-k="${k}">${b}<span class="ic">${IC[m.ic]}</span><h3>${esc(m.t)}</h3><p>${esc(m.d)}</p></a>`; }).join('');
-  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div>${isOwner || (emp && emp.mgr) ? `<div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#follow">📋 متابعة الطلبات</a>${isOwner ? `<a class="btn btn-ghost" href="index.html">${IC.globe} الموقع</a>` : ''}</div>` : ''}</div>
+  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div>${isOwner || (emp && emp.mgr) ? `<div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#follow">📋 متابعة الطلبات</a>${isOwner ? `<a class="btn btn-ghost" href="index.html">${IC.globe} الموقع</a><button type="button" class="btn btn-ghost" data-vapick>👁 شوف كموظف</button>` : ''}</div>` : ''}</div>
     <div class="tiles">${tiles || '<p class="empty">لسه مفيش أقسام متحددة لحسابك — كلّم الإدارة.</p>'}</div></main>`;
   $('#lo').onclick = logout;
   $$('.tile[data-k=support],.tile[data-k=reports]').forEach(t => t.onclick = e => { e.preventDefault(); location.hash = t.dataset.k; });
@@ -385,6 +386,7 @@ F.onAuthStateChanged(auth, async u => {
   if (!u) { if (location.hash === '#register') viewRegister(); else viewLogin(); return; }
   isOwner = await F.ownerOf(u.uid);
   try { localStorage.setItem('sh.staff', '1'); } catch (e) { }
+  const VAx = await VA.resolve(u, isOwner); if (VAx) { me = VAx.me; emp = VAx.emp; isOwner = false; VA.banner(); if (emp.active === false) return viewBlocked(); startLive(); return route(); }
   setTimeout(() => { PERM.onboard(); PERM.registerPush(); }, 1200);
   if (isOwner) { startLive(); return route(); }
   unsubs.push(F.onSnapshot(F.doc(db, 'employees', u.uid), async s => {
@@ -438,4 +440,4 @@ function shrinkTo(f) { return new Promise((res, rej) => { const u = URL.createOb
 new MutationObserver(() => { const sl = document.getElementById('bellS'); if (sl && !sl.firstChild && me && (isOwner || emp)) TK.mountBell(sl, { F, db: F.db, me, emp, isOwner, support: can('support') }); }).observe(document.getElementById('root') || document.body, { childList: true, subtree: true });
 
 // v18.2: قائمة الاسم فوق (الصلاحيات · الموقع · خروج)
-document.addEventListener('click', e => { const m = document.getElementById('umM'); if (!m) return; if (e.target.closest('#umB')) { m.hidden = !m.hidden; return; } if (e.target.closest('[data-lo]')) { m.hidden = true; const lo = document.getElementById('lo'); if (lo) lo.click(); return; } if (!e.target.closest('#umM')) m.hidden = true; else if (e.target.closest('a')) m.hidden = true; });
+document.addEventListener('click', e => { if (e.target.closest('[data-vapick]')) { const m0 = document.getElementById('umM'); if (m0) m0.hidden = true; return VA.pick(); } const m = document.getElementById('umM'); if (!m) return; if (e.target.closest('#umB')) { m.hidden = !m.hidden; return; } if (e.target.closest('[data-lo]')) { m.hidden = true; const lo = document.getElementById('lo'); if (lo) lo.click(); return; } if (!e.target.closest('#umM')) m.hidden = true; else if (e.target.closest('a')) m.hidden = true; });

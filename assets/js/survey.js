@@ -1,6 +1,7 @@
 // قسم المساحة: تقرير مساحي جديد (من الصك + الخريطة) ← مراجعة إجبارية ← PDF، وكل التقارير، وغرفة التحكم
 import './click.js';
 import * as F from './fb.js';
+import * as VA from './viewas.js';
 import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js';
 import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js';
 import { importGIS } from './gisimport.js';
@@ -444,8 +445,8 @@ function route() {
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 F.onAuthStateChanged(auth, async u => {
   if (!u) { location.replace('portal.html'); return; }
-  me = u; isOwner = await F.ownerOf(u.uid); initAI();
-  if (!isOwner) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
+  me = u; isOwner = await F.ownerOf(u.uid); const VAx = await VA.resolve(u, isOwner); if (VAx) { me = VAx.me; emp = VAx.emp; isOwner = false; VA.banner(); } initAI();
+  if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('survey')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم المساحة محتاج صلاحية «قسم المساحة» من المالك.</p></div>`); return; }
   route();
 });

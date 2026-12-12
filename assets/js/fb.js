@@ -5,7 +5,7 @@ export const OWNER_UIDS = [OWNER_UID, ...((CFG.OWNER_UIDS || []).filter(Boolean)
 export const isOwnerUid = uid => !!uid && OWNER_UIDS.includes(uid);
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, indexedDBLocalPersistence, browserSessionPersistence, updatePassword, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, sendPasswordResetEmail, updateProfile, EmailAuthProvider, linkWithCredential, fetchSignInMethodsForEmail, reauthenticateWithCredential, reauthenticateWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { persistentLocalCache, persistentMultipleTabManager, initializeFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, Timestamp, increment, runTransaction, writeBatch, deleteField, terminate, clearIndexedDbPersistence, FieldPath } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { persistentLocalCache, persistentMultipleTabManager, initializeFirestore, doc, getDoc, setDoc as _setDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, addDoc as _addDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, Timestamp, increment, runTransaction as _runTransaction, writeBatch as _writeBatch, deleteField, terminate, clearIndexedDbPersistence, FieldPath } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -15,7 +15,13 @@ function mkDb() { try { return initializeFirestore(app, { experimentalAutoDetect
 export const db = mkDb();
 export { reauthenticateWithCredential, reauthenticateWithPopup, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, sendPasswordResetEmail, updateProfile, EmailAuthProvider, linkWithCredential, fetchSignInMethodsForEmail };
 export { OWNER_UID, EMAIL_DOMAIN, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, indexedDBLocalPersistence, browserSessionPersistence, updatePassword,
-  doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, Timestamp, increment, runTransaction, writeBatch, deleteField, FieldPath };
+  doc, getDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, Timestamp, increment, deleteField, FieldPath };
+// v19.3: «👁 شوف كموظف» — المالك بيتفرّج بس: أي كتابة بتترفض في وضع المراقبة
+export const viewAs = () => { try { return sessionStorage.getItem('sh.viewAs') || ''; } catch (e) { return ''; } };
+const roErr = () => { const e = new Error('👁 وضع المراقبة — عرض فقط'); e.code = 'view-only'; return e; };
+const ro = f => (...a) => viewAs() ? Promise.reject(roErr()) : f(...a);
+export const setDoc = ro(_setDoc), updateDoc = ro(_updateDoc), deleteDoc = ro(_deleteDoc), addDoc = ro(_addDoc), runTransaction = ro(_runTransaction);
+export const writeBatch = (...a) => { const b = _writeBatch(...a); if (viewAs()) b.commit = () => Promise.reject(roErr()); return b; };
 
 let secondary = null;
 export function secondaryAuth() { if (!secondary) { const a = initializeApp(firebaseConfig, 'secondary'); secondary = getAuth(a); } return secondary; }
@@ -44,6 +50,7 @@ export async function fsHeal() {
 const isCacheErr = e => { const c = String(e && e.code || ''), m = String(e && e.message || ''); return c.includes('failed-precondition') && !/index/i.test(m); };
 export function authMsg(e) {
   const c = e && e.code || '';
+  if (c === 'view-only') return '👁 وضع المراقبة — عرض فقط';
   if (isCacheErr(e)) { fsHeal(); return 'بنصلّح ذاكرة الجهاز — الصفحة هتفتح تاني لوحدها…'; }
   if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-email')) return 'اسم المستخدم أو كلمة السر غير صحيحة';
   if (c.includes('too-many-requests')) return 'محاولات كثيرة، انتظر دقائق ثم حاول مرة أخرى';
