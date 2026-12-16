@@ -1,0 +1,51 @@
+# نشر قواعد Firestore أوتوماتيك — أي تعديل في firestore.rules على main بيتنشر لوحده على Firebase
+# المطلوب مرة واحدة بس: السر FIREBASE_SA في إعدادات الريبو (مفتاح حساب خدمة JSON بصلاحية Firebase Rules Admin)
+# لو السر مش موجود الخطوة بتتخطى من غير ما تفشل
+name: Deploy Firestore rules
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'firestore.rules'
+      - '.github/workflows/rules.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firestore-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SA: ${{ secrets.FIREBASE_SA != '' }}
+    steps:
+      - name: Check secret
+        if: env.HAS_SA != 'true'
+        run: echo "::warning::السر FIREBASE_SA مش موجود — القواعد ما اتنشرتش"
+
+      - uses: actions/checkout@v4
+        if: env.HAS_SA == 'true'
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_SA == 'true'
+        with:
+          node-version: 22
+
+      - name: Deploy rules
+        if: env.HAS_SA == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/fb"
+          printf '%s' "$SA" > "$RUNNER_TEMP/fb/sa.json"
+          cp firestore.rules "$RUNNER_TEMP/fb/firestore.rules"
+          echo '{"firestore":{"rules":"firestore.rules"}}' > "$RUNNER_TEMP/fb/firebase.json"
+          cd "$RUNNER_TEMP/fb"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/fb/sa.json"
+          npx -y firebase-tools@latest deploy --only firestore:rules --project alshmorani-1a1a2 --non-interactive
+          rm -f sa.json
