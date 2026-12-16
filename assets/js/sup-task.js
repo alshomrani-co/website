@@ -1,3 +1,4 @@
+import * as SXL from './sup-xl.js?v=19.13';
 // v17: الموظفين (من حساباتهم) + تحويل رقم طلب لموظف + صفحة المهمة + الإشعارات (القسم الإنشائي)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -395,7 +396,7 @@ const canWork = ctx => ctx.canSup || ctx.isOwner || !!mgrDept(ctx) || (ctx.emp &
 
 // v17.6: الموظف بيكتب رقم الطلب ⇒ يتسجّل في ملف العميل (رقم + تاريخ بس)
 export async function setClientStage(ctx, t, n, date) {
-  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=19.12'); const pair = stageType(t.stage) === 2;
+  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=19.13'); const pair = stageType(t.stage) === 2;
   const v = pair && date ? `${n} — ${date}` : n, ref = F.doc(db, 'clients', String(t.clientNo));
   const args = [new F.FieldPath('stages', t.stage), v]; if (!pair) args.push(new F.FieldPath('stageDates', t.stage), date || ''); args.push('stagesBy', ctx.byName, 'stagesAt', F.serverTimestamp());
   await F.updateDoc(ref, ...args);
@@ -543,7 +544,7 @@ export async function sendClient(t, ctx, done, opt = {}) {
   let pvT = 0; T.oninput = () => { if (mode === 'pdf') { clearTimeout(pvT); pvT = setTimeout(pv, 200); } };
   M.$('#scR').onclick = () => { T.value = orig; T.focus(); pv(); };
   const fname = () => `خطاب ${t.code || ''} ${t.stage || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
-  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=19.12'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
+  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=19.13'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
   const logSent = async (txt, how) => { const p = toEn(M.$('#scP').value).replace(/\D/g, '');
     if (full && p.length >= 9 && (!had || toEn(ph).replace(/\D/g, '') !== p)) { try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: had ? `${ph}, ${p}` : p }); } catch (e) { } }
     const log = [...(t.log || [])]; if (opt.li != null && log[opt.li]) log[opt.li] = { ...log[opt.li], sent: Date.now() };
@@ -551,11 +552,11 @@ export async function sendClient(t, ctx, done, opt = {}) {
     const up = { log: log.slice(-80), upd: F.serverTimestamp() }; if (full) Object.assign(up, { sentAt: F.serverTimestamp(), sentBy: ctx.byName });
     try { await F.updateDoc(F.doc(db, 'tasks', t.id), up); toast('اتسجّل إنه اتبعت للعميل ✓'); } catch (e) { toast(full ? F.authMsg(e) : 'اتبعت ✓ (ماتسجّلش في السجل — الطلب متقفل)', !full ? 0 : 1); }
     done && done(); };
-  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=19.12'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
+  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=19.13'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
   M.$('#scGo').onclick = async () => {
     const p = toEn(M.$('#scP').value).replace(/\D/g, ''), txt = T.value.trim(); if (p.length < 9 && mode === 'msg') { M.$('#scE').textContent = 'اكتب رقم واتساب العميل'; return M.$('#scP').focus(); } if (!txt) return T.focus();
     if (mode === 'msg') { const L = `https://wa.me/${waNo(p)}?text=${encodeURIComponent(txt)}`; const w = window.open(L, WA_WIN); M.close(); if (!w) location.href = L; return logSent(txt, 'رسالة واتساب'); }
-    const PS = await import('./pdfshare.js?v=19.12'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
+    const PS = await import('./pdfshare.js?v=19.13'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
     const short = `السلام عليكم ورحمة الله\nمرفق خطاب بخصوص ${reqName(t.stage)}${t.reqNo ? ' رقم ' + t.reqNo : ''} — مشروع ${t.code || ''}\n\n${OFFICE_NAME}`;
     const touch = PS.isTouch(), canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.pdf', { type: 'application/pdf' })] }));
     const w = !(touch && canFiles) && p.length >= 9 ? window.open('', WA_WIN) : null;
@@ -686,8 +687,31 @@ export async function vFollow(host, ctx, tab, dept) {
   const pjLoad = () => { if (pjLoaded) return; pjLoaded = true; F.getDocs(F.collection(db, 'clients')).then(s => { PJ = s.docs.map(d => d.data()).sort((a, b) => (b.no || 0) - (a.no || 0)); if (tab === 'pj') paint(); }).catch(() => { }); };
   const pjCnt = () => { const C = {}; L.forEach(t => { if (t._note || t.clientNo == null || t.archived) return; const o = C[t.clientNo] || (C[t.clientNo] = { n: 0, d: 0 }); o.n++; if (isDone(t.status)) o.d++; }); return C; };
   const pjEmpty = (c, C) => !C[c.no] && !Object.keys(c.stages || {}).filter(k => (c.stages || {})[k]).length;
-  const pjHtml = q => { const C = pjCnt(); let R = PJ.filter(c => !q || q.split(' ').every(w => norm(`${c.name || ''} ${(c.codes || []).join(' ')} ${c.no} ${(c.licenses || []).map(l => l.no).join(' ')} ${c.type || ''}`).includes(w))); if (pjMode === 'empty') R = R.filter(c => pjEmpty(c, C)); const tot = R.length; R = R.slice(0, 150);
-    return `<div class="pj-bar"><select class="in" id="pjM"><option value="all">📁 كل المشاريع</option><option value="empty" ${pjMode === 'empty' ? 'selected' : ''}>⚪ اللي مفيش عليها حاجة بس</option></select><button class="btn btn-ghost sm" id="pjAll" type="button">☑️ تحديد اللي ظاهر</button><span class="hint">${tot} مشروع${tot > 150 ? ' — بيظهر أول 150، اكتب في البحث' : ''}</span></div>`
+  // v19.13: فلاتر «كل المشاريع» — السنة · الحالة · الإشراف · النوع · الحي · لون الشيت · الترتيب (بتتجمع مع بعض وبتتحفظ)
+  const PF0 = { y: '', st: '', sup: '', ty: '', ds: '', col: '', sort: 'new' }; let PF = { ...PF0 }; try { Object.assign(PF, JSON.parse(sessionStorage.getItem('sh.pjF') || '{}')); } catch (e) { } if (pjMode === 'empty') PF.st = 'empty';
+  const pjYears = c => (c.codes || []).map(k => +String(k).split('/')[0]).filter(Boolean);
+  const pjSt = (c, C) => { const o = C[c.no]; if (pjEmpty(c, C)) return 'empty'; if (o) return o.d < o.n ? 'open' : 'done'; return 'nums'; };
+  const PJ_ST = [['empty', '⚪ مفيش عليه حاجة'], ['open', '🟠 عليه طلبات مفتوحة'], ['done', '✅ كل طلباته منجزة'], ['nums', '🔢 ليه أرقام طلبات بس']];
+  const PJ_COL = [['y', '🟡 ' + SXL.COLOR_L.y], ['b', '🔵 ' + SXL.COLOR_L.b], ['r', '🔴 ' + SXL.COLOR_L.r]];
+  const opts = (L, v, all) => `<option value="">${all}</option>` + L.map(([k, l]) => `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  const uniq = f => { const M = {}; PJ.forEach(c => { const v = String(f(c) || '').trim(); if (v) M[v] = (M[v] || 0) + 1; }); return Object.entries(M).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, `${k} (${n})`]); };
+  const pjHtml = q => { const C = pjCnt(); const all = PJ.filter(c => !q || q.split(' ').every(w => norm(`${c.name || ''} ${(c.codes || []).join(' ')} ${c.no} ${(c.licenses || []).map(l => l.no).join(' ')} ${c.type || ''} ${c.district || ''} ${c.plot || ''} ${c.plan || ''}`).includes(w)));
+    let R = all.filter(c => (!PF.y || pjYears(c).includes(+PF.y)) && (!PF.st || pjSt(c, C) === PF.st) && (!PF.sup || (PF.sup === 'none' ? !c.supType : c.supType === PF.sup))
+      && (!PF.ty || String(c.type || '').trim() === PF.ty) && (!PF.ds || String(c.district || '').trim() === PF.ds) && (!PF.col || SXL.clientColor(c) === PF.col));
+    const nT = c => (C[c.no] || {}).n || 0;
+    R.sort(PF.sort === 'old' ? (a, b) => (a.no || 0) - (b.no || 0) : PF.sort === 'name' ? (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar') : PF.sort === 'most' ? (a, b) => nT(b) - nT(a) || (b.no || 0) - (a.no || 0) : (a, b) => (b.no || 0) - (a.no || 0));
+    const tot = R.length, on = Object.keys(PF0).some(k => k !== 'sort' && PF[k]); R = R.slice(0, 150);
+    const Ys = [...new Set(PJ.flatMap(pjYears))].sort((a, b) => b - a).map(y => [y, String(y)]);
+    return `<div class="pj-bar pj-flt">
+      <select class="in" data-pf="y" aria-label="السنة">${opts(Ys, PF.y, '📅 كل السنين')}</select>
+      <select class="in" data-pf="st" aria-label="الحالة">${opts(PJ_ST, PF.st, '📊 كل الحالات')}</select>
+      <select class="in" data-pf="sup" aria-label="الإشراف">${opts([['normal', '🛡 إشراف عادي'], ['full', '🛡️ إشراف شامل'], ['none', '— من غير إشراف']], PF.sup, '🛡 كل الإشراف')}</select>
+      <select class="in" data-pf="ty" aria-label="نوع المشروع">${opts(uniq(c => c.type), PF.ty, '🏠 كل الأنواع')}</select>
+      <select class="in" data-pf="ds" aria-label="الحي">${opts(uniq(c => c.district), PF.ds, '📍 كل الأحياء')}</select>
+      <select class="in" data-pf="col" aria-label="لون الشيت">${opts(PJ_COL, PF.col, '🎨 كل الألوان')}</select>
+      <select class="in" data-pf="sort" aria-label="الترتيب"><option value="new" ${PF.sort === 'new' ? 'selected' : ''}>↕️ الأحدث</option><option value="old" ${PF.sort === 'old' ? 'selected' : ''}>↕️ الأقدم</option><option value="name" ${PF.sort === 'name' ? 'selected' : ''}>↕️ بالاسم</option><option value="most" ${PF.sort === 'most' ? 'selected' : ''}>↕️ الأكتر طلبات</option></select>
+      ${on ? '<button class="btn btn-ghost sm" id="pjClr" type="button">✕ مسح الفلاتر</button>' : ''}</div>
+      <div class="pj-bar"><button class="btn btn-ghost sm" id="pjAll" type="button">☑️ تحديد اللي ظاهر</button><span class="hint"><b>${tot}</b> مشروع${on || q ? ` من ${PJ.length}` : ''}${tot > 150 ? ' — بيظهر أول 150، اكتب في البحث أو ضيّق الفلاتر' : ''}</span></div>`
       + (R.map(c => { const o = C[c.no], e = pjEmpty(c, C); return `<div class="fl-c pj-c ${e ? 'pj-e' : ''}" data-pj="${esc(c.no)}"><label class="fl-ck" title="اختيار"><input type="checkbox" data-pk="${esc(c.no)}" ${PSEL.has(+c.no) ? 'checked' : ''}></label><a class="fl-m" href="#c/${esc(c.no)}"><span class="cno yc">${esc((c.codes || [])[0] || c.no)}</span><b>${esc(c.name || '')}</b><span class="fl-s">${e ? '<b class="st-b sb-b">⚪ مفيش حاجة متنفّذة</b>' : o ? `<b class="st-b sb-o">${o.n} ${o.n === 1 ? 'طلب' : 'طلبات'} · ${o.d} منجز</b>` : `<b class="st-b sb-g">${Object.keys(c.stages || {}).length} رقم طلب</b>`}${c.type ? ' · ' + esc(c.type) : ''}</span></a></div>`; }).join('') || `<p class="empty">${PJ.length ? 'مفيش' : 'جارٍ تحميل المشاريع…'}</p>`); };
   const paintPS = () => { const b = host.querySelector('#pjSel'); b.hidden = !PSEL.size || tab !== 'pj'; host.querySelector('#pjSN').textContent = `☑️ ${PSEL.size} مشروع متعلّم`; };
   const paint = () => { const q = norm(host.querySelector('#flQ').value); const ok = t => !q || q.split(' ').every(w => norm(`${t.code} ${t.clientName} ${t.stage} ${t.reqNo} ${t.toName} ${t.fromName} ${t.text || ''}`).includes(w));
@@ -695,8 +719,8 @@ export async function vFollow(host, ctx, tab, dept) {
     host.querySelector('#flB').innerHTML = Object.entries(COLS).map(([k, c]) => { if (k === 'pj') { host.querySelector(`#flT [data-t="pj"] i`).textContent = PJ.length || ''; return `<section class="fl-col ${k === tab ? 'on' : ''}" data-col="pj"><h3>${c.t}</h3>${k === tab ? pjHtml(q) : ''}</section>`; } const R = L.filter(c.f).filter(ok).filter(okF).filter(okS); if (c.sort) R.sort(c.sort); host.querySelector(`#flT [data-t="${k}"] i`).textContent = R.length; return `<section class="fl-col ${k === tab ? 'on' : ''}" data-col="${k}"><h3>${c.t} <i>${R.length}</i></h3>${R.length ? R.map(t => t._note ? noteCard(t) : card(t, c.x(t), c.g === 'boss' && mgrOf(ctx, t) && t.to !== me.uid && newUpd(t) ? 'glow' : c.g === 'my' && (k === 'mt' || k === 'md') ? 'tyg' : '', c.g === 'my', true)).join('') : '<p class="empty">مفيش</p>'}</section>`; }).join('');
     host.querySelectorAll('#flT button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); paintSel(); paintPS(); };
   sSel.onchange = () => paint();
-  host.querySelector('#flB').addEventListener('change', e => { const m = e.target.closest('#pjM'); if (m) { pjMode = m.value; paint(); return; } const c = e.target.closest('[data-pk]'); if (c) { c.checked ? PSEL.add(+c.dataset.pk) : PSEL.delete(+c.dataset.pk); paintPS(); } });
-  host.querySelector('#flB').addEventListener('click', e => { if (!e.target.closest('#pjAll')) return; host.querySelectorAll('#flB [data-pk]').forEach(i => { i.checked = true; PSEL.add(+i.dataset.pk); }); paintPS(); });
+  host.querySelector('#flB').addEventListener('change', e => { const m = e.target.closest('[data-pf]'); if (m) { PF[m.dataset.pf] = m.value; pjMode = 'all'; try { sessionStorage.setItem('sh.pjF', JSON.stringify(PF)); } catch (x) { } paint(); return; } const c = e.target.closest('[data-pk]'); if (c) { c.checked ? PSEL.add(+c.dataset.pk) : PSEL.delete(+c.dataset.pk); paintPS(); } });
+  host.querySelector('#flB').addEventListener('click', e => { if (e.target.closest('#pjClr')) { PF = { ...PF0 }; try { sessionStorage.removeItem('sh.pjF'); } catch (x) { } return paint(); } if (!e.target.closest('#pjAll')) return; host.querySelectorAll('#flB [data-pk]').forEach(i => { i.checked = true; PSEL.add(+i.dataset.pk); }); paintPS(); });
   host.querySelector('#pjX').onclick = () => { PSEL.clear(); paint(); };
   host.querySelector('#pjGo').onclick = () => { const Cs = PJ.filter(c => PSEL.has(+c.no)).map(c => ({ no: c.no, code: (c.codes || [])[0] || '', name: c.name || '' })); if (!Cs.length) return; assignModal(ctx, Cs, { dept: dept || STRUCT, done: () => { PSEL.clear(); vFollow(host, ctx, 'mt', dept); } }); };
   const fwB = host.querySelector('#flFw'); if (fwB) fwB.onclick = async () => { const T = L.filter(t => SEL.has(t.id) && !t._note); if (!T.length) return;

@@ -1120,3 +1120,15 @@ html[data-theme=dark] .dc-now{background:#123322;border-color:#166534}
 .al-i img,.al-i i{width:40px;height:40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#f4f2ee;font-style:normal;font-size:18px}
 .al-i span{display:grid;gap:1px;min-width:0}.al-i em{font-style:normal;font-weight:700}.al-i small{color:var(--mut);font-size:12px}.al-i time{font-size:12px;color:var(--mut);white-space:nowrap}
 .al-i.al-add{border-inline-start-color:#16a34a}.al-i.al-del{border-inline-start-color:#E1262B}.al-i.al-edit{border-inline-start-color:#f59e0b}.al-i.al-rep{border-inline-start-color:#2563eb}.al-i.al-link{border-inline-start-color:#7c3aed}
+/* v19.13: فلاتر كل المشاريع */
+.pj-flt{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}.pj-flt .in{width:100%;flex:none}
+.pj-flt #pjClr{justify-self:start}
+@media (max-width:640px){.pj-flt{grid-template-columns:1fr 1fr}}
+/* v19.13: الرخص + بيانات المشروع */
+.lic-b{display:grid;gap:8px}.lic-r{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;align-items:center}.lic-n{font-size:13px;white-space:nowrap}
+.lic-b>[data-add]{justify-self:start}
+@media (max-width:560px){.lic-r{grid-template-columns:auto 1fr auto}.lic-r [data-f=date]{grid-column:2}}
+.xf-d{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--paper,#faf8f4)}.xf-d summary{cursor:pointer;font-weight:800;padding:4px 0}.xf-d[open] summary{margin-bottom:10px}
+.xf-d .row2{margin-top:10px}
+table.stg tr.lic-h th{text-align:start;background:#16171A;color:#fff;padding:9px 12px;font-size:14px;border-radius:10px}table.stg tr.lic-h th i{font-style:normal;background:rgba(255,255,255,.18);border-radius:99px;padding:1px 9px;margin-inline-start:6px;font-size:12px}
+table.stg tr.lic-e td{color:var(--mut);font-size:13px;padding:8px 12px}

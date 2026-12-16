@@ -35,3 +35,10 @@ export async function shareFile(blob, name, text) {
 export function openPdf(blob, name) { const u = URL.createObjectURL(blob); const w = window.open(u, '_blank'); if (!w) download(blob, name); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 export function waOpen(phone, text) { const u = `https://wa.me/${waNo(phone)}?text=${encodeURIComponent(text)}`; const w = window.open(u, 'shamrani_wa'); if (!w) location.href = u; }
 export const tok = (n = 16) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); };
+// v19.13: PDF A4 بالطول من كذا صفحة (صورة لكل صفحة) — هوامش 10مم جنب و8مم فوق
+export async function pdfFromPages(urls) {
+  await loadScript(LIB.pdf); const { PDFDocument } = window.PDFLib; const doc = await PDFDocument.create(); const W = 595.28, H = 841.89, mx = 28.35, my = 22.68;
+  for (const u of urls) { const img = await doc.embedJpg(Uint8Array.from(atob(u.split(',')[1]), c => c.charCodeAt(0))); const pg = doc.addPage([W, H]); const k = Math.min((W - 2 * mx) / img.width, (H - 2 * my) / img.height);
+    pg.drawImage(img, { x: (W - img.width * k) / 2, y: H - my - img.height * k, width: img.width * k, height: img.height * k }); }
+  return new Blob([await doc.save()], { type: 'application/pdf' });
+}

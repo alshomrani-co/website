@@ -1,23 +1,23 @@
-import './click.js?v=19.12';
+import './click.js?v=19.13';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.12';
-import * as VA from './viewas.js?v=19.12';
-import { xlsx } from './xlsx-lite.js?v=19.12';
+import * as F from './fb.js?v=19.13';
+import * as VA from './viewas.js?v=19.13';
+import { xlsx } from './xlsx-lite.js?v=19.13';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.12';
-import * as CD from './sup-codes.js?v=19.12';
-import * as SXL from './sup-xl.js?v=19.12';
-import * as SHT from './sup-sheet.js?v=19.12';
-import * as BK from './sup-book.js?v=19.12';
-import * as SXE from './sup-xled.js?v=19.12';
-import * as TK from './sup-task.js?v=19.12';
-import * as DP from './sup-dup.js?v=19.12';
-import * as BS from './sup-stage.js?v=19.12';
-import * as DECO from './deco.js?v=19.12';
-import * as GR from './sup-grid.js?v=19.12';
-import * as MP from './sup-map.js?v=19.12';
-import * as PN from './pnotes.js?v=19.12';
-import './uizoom.js?v=19.12';
+import * as SX from './sup-x.js?v=19.13';
+import * as CD from './sup-codes.js?v=19.13';
+import * as SXL from './sup-xl.js?v=19.13';
+import * as SHT from './sup-sheet.js?v=19.13';
+import * as BK from './sup-book.js?v=19.13';
+import * as SXE from './sup-xled.js?v=19.13';
+import * as TK from './sup-task.js?v=19.13';
+import * as DP from './sup-dup.js?v=19.13';
+import * as BS from './sup-stage.js?v=19.13';
+import * as DECO from './deco.js?v=19.13';
+import * as GR from './sup-grid.js?v=19.13';
+import * as MP from './sup-map.js?v=19.13';
+import * as PN from './pnotes.js?v=19.13';
+import './uizoom.js?v=19.13';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -177,18 +177,20 @@ async function vClient(no) {
   st.sort((x, y) => { const i = allStages.indexOf(x[0]), j = allStages.indexOf(y[0]); return (i < 0 ? 999 : i) - (j < 0 ? 999 : j); });
   const SC = c.stageColors || {}, SD = c.stageDates || {};
   const parts = (k, v) => SXL.stageType(k) === 2 ? SXL.splitPair(v) : [String(v || ''), SD[k] || ''];
-  const stRow = (k, v) => { const [n, d] = parts(k, v); return `<tr data-k="${esc(k)}"><td>${esc(k)}<span class="tk-slot"></span></td><td class="stv2"><button type="button" class="rq${SC[k] ? ' cc-' + SC[k] : ''}" data-open title="${esc(SC[k] ? SXL.COLOR_L[SC[k]] + ' — ' : '')}دوس تشوف حالة الطلب">${esc(n)}</button>${d ? `<span class="rqd">${esc(d)}</span>` : ''}</td><td class="sta"><button type="button" data-ed title="تعديل">✏️</button><button type="button" data-fw title="تحويل لموظف">↪️</button><button type="button" data-del title="حذف">🗑</button></td></tr>`; };
+  const LIC = (c.licenses || []).filter(l => l.no), multi = LIC.length > 1; // v19.13: كل رخصة ليها مراحلها لوحدها
+  const licIx = k => { const ln = licOf(k); if (!ln) return 0; const i = LIC.findIndex(l => l.no === ln); return i < 0 ? 0 : i; };
+  const stRow = (k, v) => { const [n, d] = parts(k, v); return `<tr data-k="${esc(k)}"><td>${esc(multi ? stName(k) : k)}<span class="tk-slot"></span></td><td class="stv2"><button type="button" class="rq${SC[k] ? ' cc-' + SC[k] : ''}" data-open title="${esc(SC[k] ? SXL.COLOR_L[SC[k]] + ' — ' : '')}دوس تشوف حالة الطلب">${esc(n)}</button>${d ? `<span class="rqd">${esc(d)}</span>` : ''}</td><td class="sta"><button type="button" data-ed title="تعديل">✏️</button><button type="button" data-fw title="تحويل لموظف">↪️</button><button type="button" data-del title="حذف">🗑</button></td></tr>`; };
   frame(`${back('#search', 'رجوع للبحث')}
   <div class="client-hero card"><span class="cno big yc${ccls(c)}">${esc(CD.label(c))}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p>${SXL.clientColor(c) ? `<span class="cc-tag cc-${SXL.clientColor(c)}">${esc(SXL.COLOR_L[SXL.clientColor(c)])}</span>` : ''}</div><button class="btn btn-ghost" id="bkLink">📅 حجز إشراف</button><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${esc(CD.repLabel(c, (c.reportsCount || 0) + 1))}</small></a></div>
-  <div class="grid2"><div class="card"><h3>📋 البيانات</h3><dl class="kv">
-    <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}
+  <div class="grid2"><div class="card"><h3>📋 البيانات${canSup() ? ' <button class="btn btn-ghost sm" id="edCl" type="button">✏️ تعديل البيانات</button>' : ''}</h3><dl class="kv">
+    <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}${Object.entries(XF_L).filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join('')}
     ${canSup() || c.supType ? `<dt>🛡 الإشراف</dt><dd>${canSup() ? `<div class="seg sup-seg" id="supT"><button type="button" data-v="" class="${c.supType ? '' : 'on'}">—</button><button type="button" data-v="normal" class="${c.supType === 'normal' ? 'on' : ''}">عادي</button><button type="button" data-v="full" class="${c.supType === 'full' ? 'on' : ''}">شامل</button></div><small class="sup-h">بنود الحجز اللي بتظهر للعميل على حسب النوع</small>` : esc(BK.SUP_L[c.supType] || '')}</dd>` : ''}
     ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.superYear ? `<dt>طلب الإشراف</dt><dd>${esc(c.superYear)}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
     ${c.notes ? `<dt>ملاحظات</dt><dd>${esc(c.notes)}</dd>` : ''}<dt>المرجع في الإكسل</dt><dd>${(c.refs || []).length ? esc([...new Set((c.refs || []).map(r => { const m = /^(\d{4})(?:-[A-Z])?#(\d*)$/.exec(r); return m ? `شيت ${m[1]} · مشروع ${m[2] || '—'}` : r; }))].join('، ')) : 'اتضاف من الإشراف'}</dd>
     ${c.createdAt ? `<dt>اتضاف</dt><dd>${fmt(c.createdAt)} ${c.createdByName ? '— ' + esc(c.createdByName) : ''}</dd>` : ''}</dl>
     ${phones.length ? `<div class="ph">${phones.map(p => `<a class="btn btn-ghost sm" href="tel:${esc(p)}" dir="ltr">📞 ${esc(p)}</a><a class="btn btn-ok sm" target="shamrani_wa" rel="noopener" href="${waL(p)}">واتساب</a>`).join('')}</div>` : ''}</div>
-  <div class="card"><h3>🏗 مراحل التنفيذ (أرقام الطلبات)</h3>${st.length ? `<table class="stg" id="stT">${st.map(([k, v]) => stRow(k, v)).join('')}</table>` : '<p class="empty" style="padding:10px">لسه مفيش مراحل مسجلة</p>'}
-    <form class="st-add" id="stAdd"><select id="stK" class="in">${allStages.map(k => `<option value="${esc(k)}" ${k === nextStage ? 'selected' : ''}>${esc(k)}${(c.stages || {})[k] ? ' ✓' : ''}</option>`).join('')}</select><input id="stN" class="in" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" autocomplete="off"><input id="stD" class="in" type="date" value="${TK.today()}" title="📅 تاريخ الرفع"><button class="btn btn-red sm">➕ إضافة</button></form><div class="st-ask" id="stAskBox" title="ابعت المرحلة دي لموظف يشتغل عليها — رقم الطلب مش لازم"></div></div></div>
+  <div class="card"><h3>🏗 مراحل التنفيذ (أرقام الطلبات)</h3>${st.length ? `<table class="stg" id="stT">${multi ? LIC.map((l, i) => { const R = st.filter(([k]) => licIx(k) === i); return `<tr class="lic-h"><th colspan="3">📄 رخصة ${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''} <i>${R.length}</i></th></tr>` + (R.map(([k, v]) => stRow(k, v)).join('') || '<tr class="lic-e"><td colspan="3">لسه مفيش أرقام طلبات للرخصة دي</td></tr>'); }).join('') : st.map(([k, v]) => stRow(k, v)).join('')}</table>` : '<p class="empty" style="padding:10px">لسه مفيش مراحل مسجلة</p>'}
+    <form class="st-add" id="stAdd"><select id="stK" class="in">${(() => { const op = k => `<option value="${esc(k)}" ${k === nextStage ? 'selected' : ''}>${esc(multi ? stName(k) : k)}${(c.stages || {})[k] ? ' ✓' : ''}</option>`; return multi ? LIC.map((l, i) => `<optgroup label="📄 رخصة ${esc(l.no)}">${allStages.filter(k => licIx(k) === i).map(op).join('')}</optgroup>`).join('') : allStages.map(op).join(''); })()}</select><input id="stN" class="in" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" autocomplete="off"><input id="stD" class="in" type="date" value="${TK.today()}" title="📅 تاريخ الرفع"><button class="btn btn-red sm">➕ إضافة</button></form><div class="st-ask" id="stAskBox" title="ابعت المرحلة دي لموظف يشتغل عليها — رقم الطلب مش لازم"></div></div></div>
   <h3 class="sec-t">التقارير <span class="chip" id="rc">…</span></h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
   try {
     // v16.7: كل تقارير العميل لأي حد معاه صلاحية الإشراف (التعديل للمالك بس)
@@ -217,6 +219,7 @@ async function vClient(no) {
     if (e.target.closest('[data-cx]')) return vClient(c.no);
     if (e.target.closest('[data-sv]')) { const nn = F.toEn(tr.querySelector('.e-n').value).replace(/\s/g, ''), dd = tr.querySelector('.e-d').value; if (!nn) return toast('اكتب رقم الطلب', 1); try { await saveStage(k, nn, dd); toast('اتعدّل ✓'); vClient(c.no); } catch (x) { toast(F.authMsg(x), 1); } } };
   const stT = $('#stT'); if (stT) stT.onclick = stClick;
+  const eB = $('#edCl'); if (eB) eB.onclick = () => editClient(c);
   TK.askInline($('#stAskBox'), c, tctx({ code: CD.label(c), done: () => vClient(c.no) }), () => { const k = $('#stK').value; return { k, n: F.toEn($('#stN').value).replace(/\s/g, '') || (c.stages || {})[k] && parts(k, c.stages[k])[0] || '', taskId: TM[k] && TM[k].id }; });
   let TM = {}; TK.clientTasks(F, db, c.no).then(M => { TM = M;
     // v17.6: مراحل اتطلبت من موظف ولسه مالهاش رقم
@@ -234,6 +237,43 @@ async function vClient(no) {
   SX.clientExtras($('main.shell'), c, { me, isOwner, emp, toast });
 }
 
+/* ---------- v19.13: بيانات المشروع للتقرير (القطعة · المخطط · المدينة · النوع · المقاول · التأمين) + أكتر من رخصة ---------- */
+const PTYPES = ['شقة', 'فيلا', 'عمارة سكنية', 'دوبلكس', 'تاون هاوس', 'فيلا متلاصقة', 'عمارة تجارية', 'عمارة سكني تجاري'];
+const CITIES = ['الرياض', 'جدة', 'مكة المكرمة', 'المدينة المنورة', 'الدمام', 'أبها', 'تبوك', 'أخرى'];
+const XF = [['plot', 'رقم القطعة', 'numeric'], ['plan', 'رقم المخطط', ''], ['contractor', 'المقاول', ''], ['insNo', 'رقم وثيقة التأمين', ''], ['insRef', 'الرقم المرجعي لوثيقة التأمين', ''], ['drawRef', 'مرجع الرسم', '']];
+const XF_L = { ptype: 'نوع المشروع', city: 'المدينة', ...Object.fromEntries(XF.map(([k, l]) => [k, l])) };
+const xfHtml = c => `<div class="row2"><div class="fld"><label>نوع المشروع <small class="hint">(في التقرير)</small></label><select class="in" id="xf_ptype"><option value="">— اختار —</option>${PTYPES.map(t => `<option ${c.ptype === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="fld"><label>المدينة / المنطقة</label><select class="in" id="xf_city">${CITIES.map(t => `<option ${(c.city || 'الرياض') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+  <div class="row2">${XF.map(([k, l, im]) => `<div class="fld"><label>${l}</label><input class="in" id="xf_${k}" maxlength="80" ${im ? `inputmode="${im}" dir="ltr"` : ''} value="${esc(c[k] || '')}"></div>`).join('')}</div>`;
+const xfGet = r => { const o = { ptype: $('#xf_ptype', r).value, city: $('#xf_city', r).value }; XF.forEach(([k]) => { o[k] = F.toEn($('#xf_' + k, r).value).trim(); }); return o; };
+// الرخص: رقم + تاريخ لكل رخصة · «➕ رخصة تانية» · ✕
+function licBox(host, lics) { let L = (lics && lics.length ? lics : [{ no: '', date: '' }]).map(l => ({ ...l }));
+  const paint = () => { host.innerHTML = L.map((l, i) => `<div class="lic-r" data-i="${i}"><b class="lic-n">📄 ${i + 1}</b><input class="in" data-f="no" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة" value="${esc(l.no || '')}"><input class="in" data-f="date" dir="ltr" maxlength="20" placeholder="التاريخ 1446/05/12" value="${esc(l.date || '')}">${L.length > 1 ? `<button type="button" class="btn btn-ghost sm" data-rm="${i}" title="شيل الرخصة">✕</button>` : ''}</div>`).join('') + '<button type="button" class="btn btn-ghost sm" data-add>➕ رخصة تانية</button>'; };
+  host.oninput = e => { const r = e.target.closest('[data-i]'); if (r && e.target.dataset.f) L[+r.dataset.i][e.target.dataset.f] = e.target.value; };
+  host.onclick = e => { if (e.target.closest('[data-add]')) { L.push({ no: '', date: '' }); paint(); host.querySelector(`[data-i="${L.length - 1}"] input`).focus(); return; } const rm = e.target.closest('[data-rm]'); if (rm) { const i = +rm.dataset.rm; if (host._canRm && !host._canRm(i)) return; L.splice(i, 1); paint(); } };
+  paint(); return () => L.map(l => ({ ...l, no: F.toEn(l.no || '').replace(/\s/g, ''), date: F.toEn(l.date || '').trim() })).filter(l => l.no); }
+const licOf = k => { const m = / \(رخصة (.+)\)$/.exec(k); return m ? m[1] : null; };
+const stName = k => String(k).replace(/ \(رخصة .+\)$/, '');
+// تعديل بيانات العميل (الاسم · الجوال · الحي · الوصف · بيانات التقرير · الرخص)
+function editClient(c) {
+  const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card" style="max-width:720px"><h3>✏️ تعديل بيانات العميل — ${esc(CD.label(c))}</h3><div style="display:grid;gap:12px">
+    <div class="fld"><label>اسم العميل / المشروع</label><input class="in" id="ecN" maxlength="120" value="${esc(c.name || '')}"></div>
+    <div class="row2"><div class="fld"><label>رقم الجوال</label><input class="in" id="ecP" dir="ltr" value="${esc(c.phones || '')}"></div><div class="fld"><label>الحي</label><input class="in" id="ecD" value="${esc(c.district || '')}"></div></div>
+    <div class="fld"><label>وصف المشروع</label><input class="in" id="ecT" maxlength="160" value="${esc(c.type || '')}"></div>${xfHtml(c)}
+    <div class="fld"><label>📄 الرخص <small class="hint">(كل رخصة ليها مراحلها وأرقام طلباتها لوحدها)</small></label><div id="ecL" class="lic-b"></div></div></div>
+    <p class="err" id="ecE"></p><div class="xl-acts"><button class="btn btn-red" id="ecGo">💾 حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button></div></div>`;
+  document.body.appendChild(ov); ov.onclick = e => { if (e.target === ov || e.target.closest('[data-close]')) ov.remove(); };
+  const old = (c.licenses || []).map(l => l.no), S0 = c.stages || {}; const hasSt = no => Object.keys(S0).some(k => S0[k] && licOf(k) === no);
+  const LB = $('#ecL', ov); LB._canRm = i => { const no = old[i]; if (i === 0 && Object.keys(S0).some(k => S0[k] && !licOf(k))) { toast('الرخصة الأولى عليها مراحل — مينفعش تتشال', 1); return false; } if (no && hasSt(no)) { toast(`رخصة ${no} عليها أرقام طلبات — امسحها من المراحل الأول`, 1); return false; } return true; };
+  const getL = licBox(LB, c.licenses);
+  $('#ecGo', ov).onclick = async () => { const name = $('#ecN', ov).value.trim(); if (name.length < 2) return $('#ecE', ov).textContent = 'اكتب اسم العميل'; const lics = getL(); const b = $('#ecGo', ov); b.disabled = true;
+    // رخصة اتغيّر رقمها (غير الأولى) ⇒ مراحلها تنتقل معاها
+    const ren = {}; lics.forEach((l, i) => { const o = (c.licenses || [])[i]; if (i > 0 && o && o.no && o.no !== l.no && (c.licenses || []).length === lics.length) ren[o.no] = l.no; });
+    const mv = M => { const R = {}; Object.entries(M || {}).forEach(([k, v]) => { const ln = licOf(k); R[ln && ren[ln] ? `${stName(k)} (رخصة ${ren[ln]})` : k] = v; }); return R; };
+    const up = { name, phones: F.toEn($('#ecP', ov).value).trim(), district: $('#ecD', ov).value.trim(), type: $('#ecT', ov).value.trim(), ...xfGet(ov), licenses: lics };
+    if (Object.keys(ren).length) Object.assign(up, { stages: mv(c.stages), stageDates: mv(c.stageDates), stageColors: mv(c.stageColors) });
+    up.search = [c.no, ...CD.codesOf(c), norm(name), ...lics.map(l => l.no), up.plot].filter(Boolean).join(' ');
+    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), up); dropCache(); ov.remove(); toast('اتحفظت البيانات ✓'); vClient(c.no); } catch (x) { $('#ecE', ov).textContent = F.authMsg(x); b.disabled = false; } };
+}
 /* ---------- عميل جديد (رقم مسلسل) ---------- */
 function vAdd() {
   frame(`${SEC() !== 'sup' ? secBack() : back('#search')}<div class="hello"><div><h1>➕ عميل جديد</h1><p>بياخد رقم السنة الحالية بعد آخر عميل فيها (زي <b dir="ltr" id="nxt">…</b>).</p></div><a class="btn btn-ghost" href="#sheet">＋ شيت إكسل</a></div>
@@ -241,20 +281,22 @@ function vAdd() {
     <div class="fld"><label>اسم العميل / المشروع *</label><input id="aName" maxlength="120" required></div>
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="aPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div><div class="fld"><label>الحي</label><input id="aDist"></div></div>
     <div class="fld"><label>وصف المشروع</label><input id="aType" list="aTypeL" maxlength="160" placeholder="مثلاً: فيلا سكنية دورين وملحق" autocomplete="off"><datalist id="aTypeL"><option value="فيلا سكنية"><option value="دوبلكس"><option value="فلل متلاصقة"><option value="عمارة سكنية"><option value="مجمع تجاري سكني"><option value="مبنى تجاري"><option value="استراحة"></datalist></div>
-    <div class="row2"><div class="fld"><label>رقم الرخصة</label><input id="aLic" inputmode="numeric" dir="ltr"></div><div class="fld"><label>تاريخ الرخصة</label><input id="aLicD" dir="ltr" maxlength="20" placeholder="1446/05/12"></div></div>
+    <div class="fld"><label>📄 الرخص <small class="hint">(كل رخصة ليها مراحلها وأرقام طلباتها لوحدها)</small></label><div id="aLics" class="lic-b"></div></div>
+    <details class="xf-d" open><summary>🏗 بيانات المشروع للتقرير <small class="hint">(بتتملي في التقرير لوحدها)</small></summary>${xfHtml({})}</details>
     <div class="fld sup-add"><label class="ak-wa"><input type="checkbox" id="aSup"> 🛡 إضافة إشراف</label><div class="seg sup-seg" id="aSupT" hidden><button type="button" data-v="normal" class="on">عادي</button><button type="button" data-v="full">شامل</button></div><p class="hint" id="aSupH" hidden>العميل لما يحجز من الرابط بيظهرله بنود الإشراف على حسب النوع ده (من غير ما يظهرله اسم النوع).</p></div>
     <div class="fld"><label>📋 المراحل اللي هيحتاجها <small class="hint">(اختياري — كل بند بيتعمل طلب من غير رقم)</small></label><div id="aStg" class="sp"></div></div>
     <div class="fld"><label>👤 لمين؟ <small class="hint">(الطلبات هتروح «مهامي» عنده)</small></label><div id="aWho"></div><label class="ak-wa ak-imp" style="margin-top:6px"><input type="checkbox" id="aImp"> ⭐ مهم</label></div>
     <div class="fld"><label>ملاحظات</label><textarea id="aNotes" rows="3"></textarea></div>
     <button class="btn btn-red" id="aGo">حفظ العميل</button><p class="err" id="aErr"></p></form>`);
   TK.setStages(SXL.STAGE_COLS.map(x => x[1])); const getStg = TK.stagePicker($('#aStg')); let getWho = () => ({ kind: 'all', dept: TK.STRUCT }); TK.whoPicker($('#aWho'), tctx(), { dept: TK.STRUCT }).then(g => getWho = g).catch(() => { });
+  const getLics = licBox($('#aLics'), []);
   let aSup = 'normal'; $('#aSup').onchange = () => { $('#aSupT').hidden = $('#aSupH').hidden = !$('#aSup').checked; };
   $('#aSupT').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; aSup = b.dataset.v; $('#aSupT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   loadClients().then(L => { const y = CD.nowYear(); $('#nxt').textContent = `${y}/${CD.maxInYear(L, y) + 1}`; }).catch(() => { });
   $('#af').onsubmit = async e => {
     e.preventDefault(); const name = $('#aName').value.trim(); if (name.length < 2) return $('#aErr').textContent = 'اكتب اسم العميل';
-    const ph = F.toEn($('#aPhone').value).replace(/\D/g, ''), lic = F.toEn($('#aLic').value).replace(/\s/g, '');
-    try { const cl = await loadClients(true); const dup = cl.find(c => (lic && (c.licenses || []).some(l => l.no === lic)) || norm(c.name) === norm(name)); if (dup && !confirm(`في عميل مسجّل بنفس ${lic && (dup.licenses || []).some(l => l.no === lic) ? 'رقم الرخصة' : 'الاسم'}: رقم ${CD.label(dup)} — ${dup.name}\nتضيف عميل جديد برضه؟`)) { location.hash = '#c/' + dup.no; return; } } catch (x) { }
+    const ph = F.toEn($('#aPhone').value).replace(/\D/g, ''), lics = getLics(), lic = (lics[0] || {}).no || '', xf = xfGet($('#af'));
+    try { const cl = await loadClients(true); const dup = cl.find(c => lics.some(L => (c.licenses || []).some(l => l.no === L.no)) || norm(c.name) === norm(name)); if (dup && !confirm(`في عميل مسجّل بنفس ${lic && (dup.licenses || []).some(l => l.no === lic) ? 'رقم الرخصة' : 'الاسم'}: رقم ${CD.label(dup)} — ${dup.name}\nتضيف عميل جديد برضه؟`)) { location.hash = '#c/' + dup.no; return; } } catch (x) { }
     $('#aGo').disabled = true; $('#aGo').textContent = 'جارٍ الحفظ…';
     try {
       let L0 = []; try { L0 = await loadClients(true); } catch (x) { }
@@ -262,8 +304,8 @@ function vAdd() {
       const [no, code] = await F.runTransaction(db, async tx => {
         const mref = F.doc(db, 'meta', 'counters'); const m = await tx.get(mref); const md = m.exists() ? m.data() : {}; const n = (md.clientNo || 0) + 1;
         const yn = Math.max(md['y' + Y] || 0, CD.maxInYear(L0, Y)) + 1, code = `${Y}/${yn}`;
-        const c = { no: n, codes: [code], year: Y, name, type: $('#aType').value.trim(), district: $('#aDist').value.trim(), licenses: lic ? [{ no: lic, date: F.toEn($('#aLicD').value).trim() }] : [], service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, ...($('#aSup').checked ? { supType: aSup } : {}), createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
-        c.search = [n, code, norm(name), lic].join(' ');
+        const c = { no: n, codes: [code], year: Y, name, type: $('#aType').value.trim(), district: $('#aDist').value.trim(), licenses: lics, ...xf, service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, ...($('#aSup').checked ? { supType: aSup } : {}), createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
+        c.search = [n, code, norm(name), ...lics.map(l => l.no), xf.plot].filter(Boolean).join(' ');
         tx.set(mref, { clientNo: n, ['y' + Y]: yn }, { merge: true }); tx.set(F.doc(db, 'clients', String(n)), c); return [n, code];
       });
       dropCache(); const stg = getStg(), who = getWho();

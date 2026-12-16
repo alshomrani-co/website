@@ -7,7 +7,7 @@
 /* v19: لوكيشن صورة الموقع + شريط المدير */
 .site-loc{margin:8px 0 0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;line-height:1.5}
 .site-loc.ok{background:#dcfce7;color:#14532d;border:1.5px solid #22c55e}.site-loc.wait{background:#fef9c3;color:#854d0e}.site-loc.err{background:#fee2e2;color:#991b1b}
-.site-loc button{border:0;border-radius:8px;padding:4px 10px;margin-inline-start:6px;font:inherit;font-weight:800;background:#991b1b;color:#fff;cursor:pointer}
+.site-loc button{border:0;border-radius:8px;padding:4px 10px;margin:4px 6px 0 0;font:inherit;font-weight:800;background:#991b1b;color:#fff;cursor:pointer}.site-loc #locMap{background:#1d4ed8}.site-loc .loc-ed{display:block;background:#fff;color:#14532d;border:1.5px solid #22c55e}
 .mgr-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:14px;padding:10px 12px;margin:10px 0}
 .mgr-bar>b{flex:1;min-width:160px;color:#1e3a8a}.mgr-bar button{border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;background:#1d4ed8;color:#fff}.mgr-bar #mbNote{background:#16171A}.mgr-bar button:disabled{background:#16a34a}
 .mgr-bar #mbBox{flex-basis:100%;display:flex;gap:8px;align-items:flex-end}.mgr-bar #mbBox[hidden]{display:none}.mgr-bar textarea{flex:1;border:1.5px solid #93c5fd;border-radius:10px;padding:8px;font:inherit}
@@ -587,6 +587,8 @@ html.cloud-loading #cloud-veil{display:grid}
 #autosave-badge.flash{animation:sbPing .9s ease!important}
 @keyframes sbPing{0%{box-shadow:0 0 0 0 rgba(61,220,132,.8)}100%{box-shadow:0 0 0 10px rgba(61,220,132,0)}}
 .client-chip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin:0 0 12px;box-shadow:0 6px 18px -12px rgba(0,0,0,.25)}
+.lic-pick{background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:8px 10px;margin:0 0 8px}.lic-pick label{display:block;font-weight:800;font-size:13px;margin:0 0 6px}.lic-pick select{width:100%}
+@media print{.lic-pick{display:none!important}}
 .client-chip b{background:#16171A;color:#fff;border-radius:8px;padding:2px 10px;font-family:'Inter',Cairo,sans-serif}
 .client-chip span{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .client-chip a{color:#e02828;font-weight:800;text-decoration:none;font-size:13px;white-space:nowrap}
@@ -615,6 +617,7 @@ html.cloud-loading #cloud-veil{display:grid}
   <span class="tb-sp"></span>
   <button class="tb-ic tb-save" id="cloudBtn" type="button" hidden aria-label="حفظ في الأرشيف" data-tip="حفظ في الأرشيف"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8a4 4 0 0 1-.5 8"/><path d="M12 12v8M9 15l3-3 3 3"/></svg><span>حفظ</span></button>
   <button class="tb-ic" type="button" onclick="resetForm()" aria-label="نموذج جديد" data-tip="نموذج جديد"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <button class="tb-ic tb-share" id="shareBtn" type="button" aria-label="حفظ / إرسال" data-tip="حفظ / إرسال"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 19h14"/></svg></button>
   <button class="tb-ic" type="button" onclick="prepareAndPrint()" aria-label="طباعة / PDF" data-tip="طباعة / PDF"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></button>
   <button class="tb-av" id="cloud-user" type="button" aria-label="الحساب"></button>
 </div>
@@ -747,7 +750,7 @@ html.cloud-loading #cloud-veil{display:grid}
     </div>
     <div class="field-group">
       <label>نوع المشروع / Project Type</label>
-      <select>
+      <select id="p-ptype">
         <option value="">-- اختر النوع --</option>
         <option>شقة</option>
         <option>فيلا</option>
@@ -761,7 +764,7 @@ html.cloud-loading #cloud-veil{display:grid}
     </div>
     <div class="field-group">
       <label>الموقع / المنطقة</label>
-      <select>
+      <select id="p-city">
         <option value="">--- اختر المنطقة ---</option>
         <option>الرياض</option><option>جدة</option>
         <option>مكة المكرمة</option><option>المدينة المنورة</option>
@@ -786,6 +789,20 @@ html.cloud-loading #cloud-veil{display:grid}
     <div class="field-group">
       <label>الموقع / Location</label>
       <input type="text" placeholder="الدور / المنطقة / الموقع">
+    </div>
+    <div class="field-group" id="field-plot-no">
+      <label class="field-label-row">
+        <span>رقم القطعة / Plot No.</span>
+        <button type="button" class="field-visibility-toggle" data-target="field-plot-no" onclick="toggleFieldVisibility(this)" title="إخفاء هذه الخانة من التقرير">👁</button>
+      </label>
+      <input type="text" data-xf="plot" placeholder="رقم القطعة">
+    </div>
+    <div class="field-group" id="field-plan-no">
+      <label class="field-label-row">
+        <span>رقم المخطط / Plan No.</span>
+        <button type="button" class="field-visibility-toggle" data-target="field-plan-no" onclick="toggleFieldVisibility(this)" title="إخفاء هذه الخانة من التقرير">👁</button>
+      </label>
+      <input type="text" data-xf="plan" placeholder="رقم المخطط">
     </div>
     <div class="field-group" id="field-drawing-ref">
       <label class="field-label-row">
@@ -1419,9 +1436,10 @@ function scheduleSave() {
 function collectState() {
   var s = { fields: [], radios: [], notes: [], photos: [], excluded: [], sitePhoto: '', decision: '', sigs: {} };
   document.querySelectorAll('input[type=text],input[type=date],input[type=time],select,textarea').forEach(function(el, i) {
-    if (el.closest('#checklist-container') || el.closest('.photo-caption')) return;
+    if (el.closest('#checklist-container') || el.closest('.photo-caption') || el.hasAttribute('data-xf') || el.closest('.no-state')) return;
     s.fields.push(el.value);
   });
+  s.xf = {}; document.querySelectorAll('[data-xf]').forEach(function(el) { s.xf[el.dataset.xf] = el.value; }); // v19.13: القطعة والمخطط (برّه الترتيب القديم)
   s.inspectionType = document.getElementById('inspection-type').value;
   document.querySelectorAll('#checklist-container tbody tr:not(.checklist-continued-row)').forEach(function(tr) {
     var active = tr.querySelector('.radio-btn.active-ok,.radio-btn.active-fail,.radio-btn.active-na');
@@ -1471,10 +1489,11 @@ function restoreState(given) {
   }
   var i = 0;
   document.querySelectorAll('input[type=text],input[type=date],input[type=time],select,textarea').forEach(function(el) {
-    if (el.closest('#checklist-container') || el.closest('.photo-caption')) return;
+    if (el.closest('#checklist-container') || el.closest('.photo-caption') || el.hasAttribute('data-xf') || el.closest('.no-state')) return;
     if (s.fields[i] !== undefined && s.fields[i] !== '') { if (el.tagName === 'SELECT' && el.id === 'visit-no' && ![].some.call(el.options, function(o){ return o.value === s.fields[i]; })) el.add(new Option(s.fields[i], s.fields[i])); el.value = s.fields[i]; }
     i++;
   });
+  if (s.xf) document.querySelectorAll('[data-xf]').forEach(function(el) { if (s.xf[el.dataset.xf]) el.value = s.xf[el.dataset.xf]; });
   // District "other" state
   var ds = document.getElementById('district-select');
   if (ds.value === 'أخرى') {
@@ -1659,8 +1678,9 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=19.12';
-import * as CD from '../assets/js/sup-codes.js?v=19.12';
+import * as F from '../assets/js/fb.js?v=19.13';
+import * as CD from '../assets/js/sup-codes.js?v=19.13';
+import * as LP from '../assets/js/locpick.js?v=19.13';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1673,16 +1693,83 @@ const pad2 = n => String(n).padStart(2, '0');
 let SITE_LOC = null;
 const locBadge = () => { let b = $('#siteLoc'); if (!b) { const pv = $('#site-preview'); if (!pv) return; b = document.createElement('div'); b.id = 'siteLoc'; pv.after(b); }
   const has = !!$('#site-img').getAttribute('src'); b.hidden = !has || (readOnly && !SITE_LOC); b.className = 'site-loc no-print ' + (SITE_LOC ? 'ok' : SITE_LOC === false ? 'err' : 'wait');
-  b.innerHTML = SITE_LOC ? `📍 تم تسجيل الموقع · <span dir="ltr">${(+SITE_LOC.lat).toFixed(5)}, ${(+SITE_LOC.lng).toFixed(5)}</span>${SITE_LOC.acc ? ` · دقة ${Math.round(SITE_LOC.acc)} م` : ''}` : SITE_LOC === false ? '⚠️ مش قادر أجيب اللوكيشن — شغّل الموقع (GPS) واسمح للأبلكيشن <button type="button" id="locRetry">🔄 حاول تاني</button>' : '⏳ جارٍ تسجيل الموقع…';
-  const r = $('#locRetry'); if (r) r.onclick = grabLoc; };
+  // v19.13: مصدر الموقع (GPS · خريطة · لينك) + «✏️ تغيير الموقع»
+  b.innerHTML = SITE_LOC ? `${LP.LOC_SRC[SITE_LOC.src || 'gps'] || '📍'} · تم تسجيل الموقع · <span dir="ltr">${(+SITE_LOC.lat).toFixed(5)}, ${(+SITE_LOC.lng).toFixed(5)}</span>${SITE_LOC.acc ? ` · دقة ${Math.round(SITE_LOC.acc)} م` : ''}${readOnly ? '' : ' <button type="button" id="locEd" class="loc-ed">✏️ تغيير الموقع</button>'}` : SITE_LOC === false ? '⚠️ لسه الموقع ما اتثبتش <button type="button" id="locRetry">🔄 حاول تاني</button> <button type="button" id="locMap">🗺 اختار من الخريطة</button>' : '⏳ جارٍ تسجيل الموقع…';
+  const r = $('#locRetry'); if (r) r.onclick = grabLoc; const mp = $('#locMap'); if (mp) mp.onclick = () => pinLoc(); const ed = $('#locEd'); if (ed) ed.onclick = () => pinLoc(true); };
+// v19.13: نافذة إجبارية مع الصورة — «لأ» ⇒ الصورة بتتشال · «تغيير» ⇒ الإلغاء بيسيب الموقع القديم
+let pinBusy = false;
+async function pinLoc(change) { if (readOnly || pinBusy) return; pinBusy = true; const old = SITE_LOC;
+  try { const r = await LP.askLoc({ current: old || null, title: change ? '✏️ تغيير موقع الصورة' : '📍 ثبّت موقع الصورة', cancelLabel: change ? '✕ إلغاء' : '✕ لأ — شيل الصورة' });
+    if (r) { SITE_LOC = r; locBadge(); return; }
+    if (change && old) { SITE_LOC = old; locBadge(); return; }
+    const rm = (n = 0) => { if ($('#site-img').getAttribute('src') || n > 30) { window.removeSitePhoto(); alert('⚠️ الصورة اتشالت — لازم موقع المشروع يتثبت مع صورة الموقع العام.'); } else setTimeout(() => rm(n + 1), 100); }; rm();
+  } finally { pinBusy = false; } }
 const grabLoc = () => { if (readOnly) return; SITE_LOC = null; locBadge(); if (!navigator.geolocation) { SITE_LOC = false; return locBadge(); }
   navigator.geolocation.getCurrentPosition(p => { SITE_LOC = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0), at: Date.now() }; locBadge(); }, () => { SITE_LOC = false; locBadge(); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); };
 const _hsp = window.handleSitePhoto, _rsp = window.removeSitePhoto;
-window.handleSitePhoto = input => { const has = input && input.files && input.files[0]; _hsp(input); if (has) grabLoc(); };
+window.handleSitePhoto = input => { const has = input && input.files && input.files[0]; _hsp(input); if (has) { SITE_LOC = null; locBadge(); pinLoc(); } };
 window.removeSitePhoto = () => { _rsp(); SITE_LOC = null; locBadge(); };
 const thumbOf = src => new Promise(res => { if (!src) return res(''); const im = new Image(); im.onload = () => { const k = Math.min(1, 360 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .7)); }; im.onerror = () => res(''); im.src = src; });
 const alg = (txt, sub, url) => { try { if (!me || (F.viewAs && F.viewAs())) return; F.addDoc(F.collection(db, 'actlog'), { by: me.uid, byName: String(isOwner ? 'المالك' : (emp && emp.name) || '').slice(0, 80), act: 'rep', txt: String(txt).slice(0, 200), sub: String(sub || '').slice(0, 200), url: String(url || '').replace(/^report\//, 'report/').slice(0, 200), at: F.serverTimestamp() }).catch(() => { }); } catch (e) { } }; // v19.12: سجل النشاط
 const ntf = (to, kind, title, body, url) => (kind === 'rep' && alg(title, body, url), F.addDoc(F.collection(db, 'notifs'), { to, kind, title: String(title).slice(0, 120), body: String(body || '').slice(0, 300), url, by: (me && me.uid) || '', at: F.serverTimestamp() }).catch(() => { }));
+// v19.13: اللي اتكتب في التقرير والملف فاضي منه ⇒ يتحفظ في ملف العميل (للتقرير الجاي) — من غير ما يغيّر حاجة مكتوبة
+async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports'))) return; let c = client; if (!c) { const d = await F.getDoc(F.doc(db, 'clients', String(cNo))); if (!d.exists()) return; c = d.data(); }
+  const sv = e => (e && e.value || '').trim(), sel = id => { const e = $('#' + id); return e && e.selectedIndex > 0 ? e.options[e.selectedIndex].text.trim() : ''; };
+  const V = { plot: sv(document.querySelector('[data-xf=plot]')), plan: sv(document.querySelector('[data-xf=plan]')), contractor: sv(inp('اسم المقاول')), insNo: sv(inp('رقم وثيقة التامين')), insRef: sv(inp('الرقم المرجعي لوثيقة التامين')), drawRef: sv(inp('رقم الرسم المرجعي')), ptype: sel('p-ptype'), city: sel('p-city') };
+  const up = {}; Object.entries(V).forEach(([k, v]) => { if (v && !String(c[k] || '').trim()) up[k] = v.slice(0, 120); }); if (!Object.keys(up).length) return;
+  await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
+// v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
+async function reportPdf() {
+  const PS = await import('../assets/js/pdfshare.js?v=19.13');
+  window.applyPrintLayout(); try { await window.pdfImages(); } catch (e) { }
+  const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
+  const st = document.createElement('style'); st.textContent = css.join('\n') + '\n.page-wrap{width:190mm!important;max-width:190mm!important;margin:0!important;padding:0!important}body{background:#fff!important}'; document.head.appendChild(st);
+  const el = $('.page-wrap'); const prevS = scrollY; const PH = [...el.querySelectorAll('[placeholder]')].map(e => [e, e.getAttribute('placeholder')]); PH.forEach(([e]) => e.removeAttribute('placeholder')); // التلميحات مش بتطلع في الـ PDF
+  try {
+    await new Promise(r => setTimeout(r, 150)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 281 / 190);
+    const ys = [...el.querySelectorAll('.section-header,.field-group,.form-row,.grid-2,tr,.photo-slot,.sig-grid,.sig-field,.site-photo-fixed,.form-card>*,.section>*')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top - top0)).filter(y => y > 0).sort((a, b) => a - b);
+    const cuts = [0]; let y = 0; while (H - y > PH) { let c = 0; for (const t of ys) if (t > y + PH * .45 && t <= y + PH) c = t; if (!c) c = y + PH; cuts.push(c); y = c; } cuts.push(H);
+    const ratio = Math.max(1, Math.min(2, Math.sqrt(14e6 / (W * H))));
+    const url = await PS.pageImage(el, { ratio, quality: .9 }); const im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
+    const k = im.width / W, pages = [], cv = document.createElement('canvas'), g = cv.getContext('2d');
+    for (let i = 0; i < cuts.length - 1; i++) { const a = Math.round(cuts[i] * k), h = Math.round((cuts[i + 1] - cuts[i]) * k); if (h < 8) continue; cv.width = im.width; cv.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, h); g.drawImage(im, 0, a, im.width, h, 0, 0, im.width, h); pages.push(cv.toDataURL('image/jpeg', .82)); }
+    return await PS.pdfFromPages(pages);
+  } finally { PH.forEach(([e, v]) => e.setAttribute('placeholder', v)); st.remove(); window.dispatchEvent(new Event('afterprint')); scrollTo(0, prevS); }
+}
+const repName = () => { const ir = ($('#ir-number') && $('#ir-number').value.trim()) || ''; const nm = (client && client.name) || (meta && (meta.clientName || meta.project)) || (inp('أدخل اسم المشروع') && inp('أدخل اسم المشروع').value) || ''; return `تقرير ${ir} ${nm}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf'; };
+const selTxt = id => { const e = $('#' + id); return e && e.selectedIndex > 0 ? e.options[e.selectedIndex].text : ''; };
+const repMsg = () => { const nm = (client && client.name) || (meta && meta.clientName) || ''; const code = (client && CD.primary(client)) || (meta && meta.clientCode) || ''; const d = ($('#site-visit-date') && $('#site-visit-date').value) || '';
+  return `السلام عليكم ورحمة الله${nm ? `\nالأستاذ/ ${nm}` : ''}\n\nمرفق لكم تقرير الاستلام الهندسي لمشروعكم:\nرقم التقرير: *${($('#ir-number') && $('#ir-number').value.trim()) || ''}*${selTxt('inspection-type') ? `\nنوع الاستلام: *${selTxt('inspection-type')}*` : ''}${d ? `\nتاريخ الزيارة: *${d}*` : ''}${code ? `\nرقم المشروع: *${code}*` : ''}\n\nلأي استفسار يسعدنا تواصلكم.\n\n*شركة سعد الشمراني للاستشارات الهندسية*`; };
+const SH_CSS = `.sh-ov{position:fixed;inset:0;z-index:99990;background:rgba(15,16,20,.55);display:grid;place-items:center;padding:14px;direction:rtl}.sh-box{background:#fff;border-radius:20px;width:min(460px,100%);max-height:92vh;overflow:auto;padding:18px;display:grid;gap:10px;box-shadow:0 30px 70px -30px rgba(0,0,0,.6)}
+.sh-box h3{margin:0;font-size:18px}.sh-box label{font-weight:800;font-size:13px}.sh-box input,.sh-box textarea{width:100%;font:inherit;padding:11px 12px;border:1.5px solid #E7E2DA;border-radius:12px;box-sizing:border-box}.sh-box textarea{min-height:170px;font-size:14px;line-height:1.7}
+.sh-b{font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:14px;border:0;cursor:pointer;color:#fff}.sh-sv{background:#16171A}.sh-wa{background:#16a34a}.sh-x{background:#f1efe9;color:#16171A}.sh-b:disabled{opacity:.6}
+.sh-hr{border:0;border-top:1px dashed #E7E2DA;margin:4px 0}.sh-h{color:#5B5D66;font-size:12.5px;margin:0;line-height:1.6}`;
+async function shareUI() {
+  if (!$('#shCss')) { const s0 = document.createElement('style'); s0.id = 'shCss'; s0.textContent = SH_CSS; document.head.appendChild(s0); }
+  let c = client; const cNo = (client && client.no) || (meta && meta.clientNo) || clientNo; if (!c && cNo) { try { const d = await F.getDoc(F.doc(db, 'clients', String(cNo))); if (d.exists()) c = d.data(); } catch (e) { } }
+  const ph0 = String((c && c.phones) || '').split(/[,،\/\s]+/).find(x => F.toEn(x).replace(/\D/g, '').length >= 9) || '';
+  const touch = matchMedia('(hover:none) and (pointer:coarse)').matches;
+  const ov = document.createElement('div'); ov.className = 'sh-ov';
+  ov.innerHTML = `<div class="sh-box"><h3>💾 حفظ / 📤 إرسال التقرير</h3><button type="button" class="sh-b sh-sv" data-a="save">💾 حفظ PDF على الجهاز</button><hr class="sh-hr">
+    <label>📱 رقم واتساب العميل${ph0 ? '' : ' <small>(هيتحفظ في ملفه)</small>'}</label><input id="shP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${ph0.replace(/"/g, '')}">
+    <label>🗨 الرسالة — عدّل فيها زي ما تحب</label><textarea id="shM"></textarea>
+    <button type="button" class="sh-b sh-wa" data-a="wa">📤 إرسال واتساب</button><p class="sh-h">${touch ? 'هتفتح شاشة المشاركة والملف متشال فيها — اختار واتساب وبعدين الشخص.' : 'على الكمبيوتر: الملف هينزل وواتساب ويب هيفتح على رقم العميل — اسحب الملف جوه المحادثة.'}</p>
+    <button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
+  document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
+  let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
+  const PSp = import('../assets/js/pdfshare.js?v=19.13');
+  ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
+    try { const PS = await PSp; const f = await get(b), name = repName();
+      if (a === 'save') { PS.download(f, name); return; }
+      const p = F.toEn(ov.querySelector('#shP').value).replace(/\D/g, ''), txt = ov.querySelector('#shM').value.trim();
+      if (p && p.length < 9) { ov.querySelector('#shP').focus(); return alert('رقم الواتساب ناقص'); }
+      if (p && cNo && !ph0 && canMod('report')) { try { await F.updateDoc(F.doc(db, 'clients', String(cNo)), { phones: p }); } catch (x) { } }
+      if (touch) { const r = await PS.shareFile(f, name, txt); if (r === 'cancel') return; if (r === 'downloaded' && p) PS.waOpen(p, txt); }
+      else { PS.download(f, name); const u = `https://wa.me/${p ? PS.waNo(p) : ''}?text=${encodeURIComponent(txt)}`; window.open(u, 'shamrani_wa'); }
+      alg(`📤 ${isOwner ? 'المالك' : (emp && emp.name) || ''} بعت التقرير ${($('#ir-number') && $('#ir-number').value.trim()) || ''} للعميل`, (c && c.name) || '', window.CLOUD_ID ? 'report/?id=' + window.CLOUD_ID : '');
+    } catch (x) { console.error(x); alert('تعذّر عمل الـ PDF: ' + (x && x.message || x) + '\nجرّب زرار الطباعة.'); } });
+}
+$('#shareBtn').onclick = shareUI;
 // v19: مدير الإشراف (والمالك) — «👁 تم المشاهدة» أو «📝 ملحوظة للموظف» ⇒ بتوصل للموظف في «مهامي ← الملحوظات»
 function mgrBar() { if (!meta || !window.CLOUD_ID || !me || meta.by === me.uid || !(isOwner || (emp && emp.mgr === 'الإشراف'))) return; if ($('#mgrBar')) return;
   const w = document.createElement('div'); w.id = 'mgrBar'; w.className = 'mgr-bar no-print'; w.innerHTML = `<b>👔 تقرير ${String(meta.byName || 'موظف').replace(/[<>&]/g, '')}</b><button type="button" id="mbSeen">👁 تم المشاهدة</button><button type="button" id="mbNote">📝 ملحوظة للموظف</button><div id="mbBox" hidden><textarea id="mbT" rows="3" maxlength="280" placeholder="اكتب الملحوظة للموظف…"></textarea><button type="button" id="mbGo">إرسال</button></div>`;
@@ -1742,7 +1829,14 @@ function prefill(c, seq) {
   setVal($('.site-photo-left input[type=text]'), c.name); setVal(inp('أدخل اسم المشروع'), c.name);
   const cc = CD.primary(c) || String(c.no);
   setVal(inp('PRJ-2025-001'), cc);
-  setVal(inp('رقم رخصة البناء'), (c.licenses || []).map(l => l.no).filter(Boolean).join(' / '));
+  // v19.13: كل بيانات المشروع من ملف العميل · ولو ليه أكتر من رخصة ⇒ «التقرير ده لأي رخصة؟»
+  const LIC = (c.licenses || []).filter(l => l.no); setVal(inp('رقم رخصة البناء'), LIC.length ? LIC[0].no : '');
+  if (LIC.length > 1) { const g = $('#field-license-no'); if (g && !$('#licPick')) { const w = document.createElement('div'); w.className = 'lic-pick no-print no-state'; w.innerHTML = `<label>📄 التقرير ده لأي رخصة؟</label><select id="licPick">${LIC.map(l => `<option>${l.no.replace(/[<>&"]/g, '')}</option>`).join('')}<option value="*">كل الرخص</option></select>`; g.prepend(w); $('#licPick').onchange = e => { const v = e.target.value, t = inp('رقم رخصة البناء'); t.value = v === '*' ? LIC.map(l => l.no).join(' / ') : v; t.dispatchEvent(new Event('input', { bubbles: true })); }; } }
+  const pickSel = (sel, v, add) => { if (!sel || !v || sel.value) return; let o = [...sel.options].find(o => o.text.trim() === String(v).trim()); if (!o && add) { o = new Option(v, v); sel.add(o); } if (o) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } };
+  const guess = t => { t = String(t || ''); return /شق[ةه]/.test(t) ? 'شقة' : /تاون/.test(t) ? 'تاون هاوس' : /متلاصق/.test(t) ? 'فيلا متلاصقة' : /دوبلكس/.test(t) ? 'دوبلكس' : /سكني\s*تجاري|تجاري\s*سكني/.test(t) ? 'عمارة سكني تجاري' : /عمار[ةه]|مبنى/.test(t) && /تجار/.test(t) ? 'عمارة تجارية' : /عمار[ةه]/.test(t) ? 'عمارة سكنية' : /فيلا|فلل/.test(t) ? 'فيلا' : ''; };
+  pickSel($('#p-ptype'), c.ptype || guess(c.type) || c.type, true); pickSel($('#p-city'), c.city || 'الرياض');
+  setVal(document.querySelector('[data-xf=plot]'), c.plot); setVal(document.querySelector('[data-xf=plan]'), c.plan);
+  setVal(inp('رقم الرسم المرجعي'), c.drawRef); setVal(inp('رقم وثيقة التامين'), c.insNo); setVal(inp('الرقم المرجعي لوثيقة التامين'), c.insRef); setVal(inp('اسم المقاول'), c.contractor);
   if (c.district) { const sel = $('#district-select'); if (sel && !sel.value) { const o = [...sel.options].find(o => o.text.trim() === c.district.trim()); if (o) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } else { const cu = $('#district-custom'); if (cu) { const oth = [...sel.options].find(o => /أخرى|اخرى|other/i.test(o.text + o.value)); if (oth) { sel.value = oth.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } cu.style.display = ''; setVal(cu, c.district); } } } }
   const ir = $('#ir-number'); if (ir && (!ir.value || ir.value === 'IR-001')) { ir.value = `${cc}-${pad2(seq)}`; ir.dispatchEvent(new Event('input', { bubbles: true })); }
   $('#tb-ir').textContent = `${cc}-${pad2(seq)}`;
@@ -1805,6 +1899,7 @@ async function save() {
       try { const raw = localStorage.getItem(window.LS_KEY); localStorage.removeItem(window.LS_KEY); window.LS_KEY = 'ir_form_v19_c_' + id; if (raw) localStorage.setItem(window.LS_KEY, raw); } catch (e) { }
       window.CLOUD_ID = id; history.replaceState(null, '', '?id=' + id);
     }
+    fillBack(cNo).catch(() => { });
     say('اتحفظ ✓', true, 'done', data.irNo ? 'رقم التقرير ' + data.irNo : 'محفوظ في الأرشيف'); if (navigator.vibrate) navigator.vibrate([30, 60, 40]);
     finUI();
   } catch (e) { console.error(e); say('فشل', false, 'err', F.authMsg(e) + ' — التقرير محفوظ على الجهاز ده'); if (navigator.vibrate) navigator.vibrate(120); }
@@ -1873,7 +1968,7 @@ F.onAuthStateChanged(auth, async u => {
       try { const s = await F.getDoc(F.doc(db, 'clients', String(clientNo))); if (s.exists()) { client = s.data(); prefill(client, (client.reportsCount || 0) + 1); } } catch (e) { alert('تعذّر تحميل بيانات العميل: ' + F.authMsg(e)); }
       veil(false);
     }
-    if ($('#site-img').getAttribute('src')) grabLoc(); // صورة متحفظة على الجهاز ⇒ ناخد اللوكيشن دلوقتي
+    if ($('#site-img').getAttribute('src') && !SITE_LOC) { SITE_LOC = false; locBadge(); } // v19.13: صورة متحفظة على الجهاز من غير موقع ⇒ «حاول تاني» أو «اختار من الخريطة»
     const sel = $('#sig1-name-select'), n = emp && emp.name;
     if (sel && n && !sel.value) { if (![...sel.options].some(o => o.text === n)) sel.add(new Option(n, n)); sel.value = n; }
   }
@@ -1883,6 +1978,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=19.12"></script>
+<script src="../assets/js/autoupd.js?v=19.13"></script>
 </body>
 </html>
