@@ -1,13 +1,13 @@
 // قسم المعماري: ملف المشروع ← 10 مستندات منفصلة، كل واحد بشكل ورقته الأصلية ← مراجعة إجبارية ← PDF
-import './click.js?v=19.11';
-import * as F from './fb.js?v=19.11';
-import * as VA from './viewas.js?v=19.11';
-import { readDoc, fileToImages, fileURL, shrink, isPdf, aiRead, aiReady, fromAI, nk, num, ownerKind } from './docread.js?v=19.11';
-import { hijri, greg } from './geo.js?v=19.11';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.11';
-import * as D from './archdocs.js?v=19.11';
-import * as DECO from './deco.js?v=19.11';
-import './uizoom.js?v=19.11';
+import './click.js?v=19.12';
+import * as F from './fb.js?v=19.12';
+import * as VA from './viewas.js?v=19.12';
+import { readDoc, fileToImages, fileURL, shrink, isPdf, aiRead, aiReady, fromAI, nk, num, ownerKind } from './docread.js?v=19.12';
+import { hijri, greg } from './geo.js?v=19.12';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.12';
+import * as D from './archdocs.js?v=19.12';
+import * as DECO from './deco.js?v=19.12';
+import './uizoom.js?v=19.12';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db } = F, { DOCS, NEEDS, LABELS, DIRS, TXT } = D;
 const $ = (s, r = document) => r.querySelector(s);
@@ -77,7 +77,9 @@ async function saveP(quiet) {
 
 function vHome() {
   frame(`${back('portal.html', 'البوابة')}<h1 class="sv-h">قسم المعماري</h1><p class="desc">افتح مشروع، ارفع الورق مرة واحدة، وكل مستند من الـ 10 يطلع بشكل ورقته.</p>
-  <div class="tiles"><a class="tile" href="#new"><span class="ic">＋</span><h3>مشروع جديد</h3><p>ارفع الصك والرخصة والمخططات والصور</p></a><a class="tile" href="#list"><span class="ic">▤</span><h3>كل المشاريع</h3><p>افتح مشروع وطلّع أي مستند</p></a><a class="tile" href="#ctl"><span class="ic">⚙</span><h3>غرفة التحكم</h3><p>بيانات المكتب، التوقيع والختم، نصوص النماذج</p></a></div>`);
+  <div class="tiles"><a class="tile" href="#new"><span class="ic">＋</span><h3>مشروع جديد</h3><p>ارفع الصك والرخصة والمخططات والصور</p></a><a class="tile" href="#list"><span class="ic">▤</span><h3>كل المشاريع</h3><p>افتح مشروع وطلّع أي مستند</p></a><a class="tile" href="#ctl"><span class="ic">⚙</span><h3>غرفة التحكم</h3><p>بيانات المكتب، التوقيع والختم، نصوص النماذج</p></a>
+    <a class="tile" href="supervision.html#add" data-sec="arch"><span class="ic">➕</span><h3>إضافة عميل</h3><p>رقم مسلسل جديد للسنة + المراحل اللي هيحتاجها</p></a><a class="tile" href="supervision.html#sheet" data-sec="arch"><span class="ic">⬇</span><h3>شيت العملاء Excel</h3><p>استخراج شيت الإكسل بكل العملاء</p></a></div>`);
+  document.querySelectorAll('[data-sec]').forEach(a => a.onclick = () => { try { sessionStorage.setItem('sh.sec', a.dataset.sec); } catch (e) { } }); // v19.12
 }
 async function vNew() { await loadS(); P = blankP(); busy(1, 'بنفتح مشروع جديد…'); try { await saveP(true); location.replace('#p/' + P.id); } catch (e) { toast(F.authMsg(e), 1); } busy(0); }
 

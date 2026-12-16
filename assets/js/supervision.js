@@ -1,23 +1,23 @@
-import './click.js?v=19.11';
+import './click.js?v=19.12';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.11';
-import * as VA from './viewas.js?v=19.11';
-import { xlsx } from './xlsx-lite.js?v=19.11';
+import * as F from './fb.js?v=19.12';
+import * as VA from './viewas.js?v=19.12';
+import { xlsx } from './xlsx-lite.js?v=19.12';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.11';
-import * as CD from './sup-codes.js?v=19.11';
-import * as SXL from './sup-xl.js?v=19.11';
-import * as SHT from './sup-sheet.js?v=19.11';
-import * as BK from './sup-book.js?v=19.11';
-import * as SXE from './sup-xled.js?v=19.11';
-import * as TK from './sup-task.js?v=19.11';
-import * as DP from './sup-dup.js?v=19.11';
-import * as BS from './sup-stage.js?v=19.11';
-import * as DECO from './deco.js?v=19.11';
-import * as GR from './sup-grid.js?v=19.11';
-import * as MP from './sup-map.js?v=19.11';
-import * as PN from './pnotes.js?v=19.11';
-import './uizoom.js?v=19.11';
+import * as SX from './sup-x.js?v=19.12';
+import * as CD from './sup-codes.js?v=19.12';
+import * as SXL from './sup-xl.js?v=19.12';
+import * as SHT from './sup-sheet.js?v=19.12';
+import * as BK from './sup-book.js?v=19.12';
+import * as SXE from './sup-xled.js?v=19.12';
+import * as TK from './sup-task.js?v=19.12';
+import * as DP from './sup-dup.js?v=19.12';
+import * as BS from './sup-stage.js?v=19.12';
+import * as DECO from './deco.js?v=19.12';
+import * as GR from './sup-grid.js?v=19.12';
+import * as MP from './sup-map.js?v=19.12';
+import * as PN from './pnotes.js?v=19.12';
+import './uizoom.js?v=19.12';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -43,10 +43,11 @@ const ccls = c => { const k = SXL.clientColor(c); return k ? ' cc-' + k : ''; };
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
 
-const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">${SEC() === 'struct' ? 'قسم الإتمام' : 'الإشراف'}</a><div class="who"><span id="bellS"></span>${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
+const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">${SEC() === 'struct' ? 'قسم الإتمام' : SEC() === 'arch' ? 'قسم المعماري' : 'الإشراف'}</a><div class="who"><span id="bellS"></span>${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
 // v19.3: الإنشائي معزول عن الإشراف — بنفتكر القسم اللي دخلت منه علشان «رجوع» والعنوان
 const SEC = () => { try { return sessionStorage.getItem('sh.sec') || 'sup'; } catch (e) { return 'sup'; } };
 const setSec = v => { try { sessionStorage.setItem('sh.sec', v); } catch (e) { } };
+const secBack = (def = '#') => SEC() === 'struct' ? back('#struct', 'قسم الإتمام') : SEC() === 'arch' ? back('arch.html', 'قسم المعماري') : back(def); // v19.12
 const back = (href, label = 'رجوع') => `<a class="glass-back" href="${href}" data-back>→ ${label}</a>`;
 function frame(html) { root.innerHTML = top() + `<main class="shell sup">${html}</main>`; $('#lo').onclick = () => F.signOut(auth); TK.mountBell($('#bellS'), tctx()); PN.mountNotes($('#bellS'), tctx()); }
 
@@ -146,7 +147,7 @@ const repRow = r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"
 
 /* ---------- البحث (٣ خانات مستقلة) ---------- */
 async function vSearch(forNew) {
-  const inS = SEC() === 'struct' && !forNew; frame(`${inS ? back('#struct', 'قسم الإتمام') : back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}${inS ? ' <small class="fl-dp">🏛️ قسم الإتمام</small>' : ''}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${(isOwner || seeAll()) && Object.values(DUP).some(v => v.length > 1) ? '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>' : ''}<a class="btn btn-red" href="#add">➕ عميل جديد</a></div></div>
+  const inS = SEC() !== 'sup' && !forNew; frame(`${inS ? secBack() : back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}${inS ? ' <small class="fl-dp">🏛️ قسم الإتمام</small>' : ''}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${(isOwner || seeAll()) && Object.values(DUP).some(v => v.length > 1) ? '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>' : ''}<a class="btn btn-red" href="#add">➕ عميل جديد</a></div></div>
   <div class="s3 card"><div class="fld"><label>١. رقم العميل (السنة/الرقم)</label><input id="qNo" inputmode="text" dir="ltr" placeholder="مثلاً 2026/55 أو 55" autocomplete="off"></div>
   <div class="fld"><label>٢. الاسم (أو جزء منه)</label><input id="qName" placeholder="مثلاً الصانع" autocomplete="off"></div>
   <div class="fld"><label>٣. رقم الرخصة أو الوثيقة</label><input id="qDoc" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة / الخدمة / الطلب" autocomplete="off"></div></div>
@@ -229,21 +230,24 @@ async function vClient(no) {
     const v = prompt('الرقم الجديد (السنة/الرقم) — مثلاً 2026/55', CD.primary(c) || `${CD.nowYear()}/`); if (v == null) return; const q = CD.parseNo(v);
     if (!q || !q.y || q.n == null) return toast('اكتبه كده: 2026/55', 1); const k = `${q.y}/${q.n}`;
     try { const L = await loadClients(true); const o = L.find(x => x.no !== c.no && CD.codesOf(x).includes(k)); if (o && !confirm(`الرقم ${k} مستخدم لـ «${o.name}». تكمّل برضه؟`)) return;
-      const codes = [...CD.codesOf(c).filter(x => x !== CD.primary(c)), k]; await F.updateDoc(F.doc(db, 'clients', String(c.no)), { codes, year: q.y }); dropCache(); toast('اتغيّر الرقم ✓'); vClient(c.no); } catch (e) { toast(F.authMsg(e), 1); } };
+      const codes = [...CD.codesOf(c).filter(x => x !== CD.primary(c)), k]; await F.updateDoc(F.doc(db, 'clients', String(c.no)), { codes, year: q.y }); dropCache(); TK.actNote(tctx(), TK.STRUCT, `✏️ ${byNm()} غيّر رقم العميل ${CD.primary(c) || ''} ← ${k}`, c.name || '', `supervision.html#c/${c.no}`); toast('اتغيّر الرقم ✓'); vClient(c.no); } catch (e) { toast(F.authMsg(e), 1); } };
   SX.clientExtras($('main.shell'), c, { me, isOwner, emp, toast });
 }
 
 /* ---------- عميل جديد (رقم مسلسل) ---------- */
 function vAdd() {
-  frame(`${SEC() === 'struct' ? back('#struct', 'قسم الإتمام') : back('#search')}<div class="hello"><div><h1>➕ عميل جديد</h1><p>بياخد رقم السنة الحالية بعد آخر عميل فيها (زي <b dir="ltr" id="nxt">…</b>).</p></div><a class="btn btn-ghost" href="#sheet">＋ شيت إكسل</a></div>
+  frame(`${SEC() !== 'sup' ? secBack() : back('#search')}<div class="hello"><div><h1>➕ عميل جديد</h1><p>بياخد رقم السنة الحالية بعد آخر عميل فيها (زي <b dir="ltr" id="nxt">…</b>).</p></div><a class="btn btn-ghost" href="#sheet">＋ شيت إكسل</a></div>
   <form class="card form" id="af" style="display:grid;gap:14px;max-width:720px">
     <div class="fld"><label>اسم العميل / المشروع *</label><input id="aName" maxlength="120" required></div>
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="aPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div><div class="fld"><label>الحي</label><input id="aDist"></div></div>
     <div class="fld"><label>وصف المشروع</label><input id="aType" list="aTypeL" maxlength="160" placeholder="مثلاً: فيلا سكنية دورين وملحق" autocomplete="off"><datalist id="aTypeL"><option value="فيلا سكنية"><option value="دوبلكس"><option value="فلل متلاصقة"><option value="عمارة سكنية"><option value="مجمع تجاري سكني"><option value="مبنى تجاري"><option value="استراحة"></datalist></div>
     <div class="row2"><div class="fld"><label>رقم الرخصة</label><input id="aLic" inputmode="numeric" dir="ltr"></div><div class="fld"><label>تاريخ الرخصة</label><input id="aLicD" dir="ltr" maxlength="20" placeholder="1446/05/12"></div></div>
     <div class="fld sup-add"><label class="ak-wa"><input type="checkbox" id="aSup"> 🛡 إضافة إشراف</label><div class="seg sup-seg" id="aSupT" hidden><button type="button" data-v="normal" class="on">عادي</button><button type="button" data-v="full">شامل</button></div><p class="hint" id="aSupH" hidden>العميل لما يحجز من الرابط بيظهرله بنود الإشراف على حسب النوع ده (من غير ما يظهرله اسم النوع).</p></div>
+    <div class="fld"><label>📋 المراحل اللي هيحتاجها <small class="hint">(اختياري — كل بند بيتعمل طلب من غير رقم)</small></label><div id="aStg" class="sp"></div></div>
+    <div class="fld"><label>👤 لمين؟ <small class="hint">(الطلبات هتروح «مهامي» عنده)</small></label><div id="aWho"></div><label class="ak-wa ak-imp" style="margin-top:6px"><input type="checkbox" id="aImp"> ⭐ مهم</label></div>
     <div class="fld"><label>ملاحظات</label><textarea id="aNotes" rows="3"></textarea></div>
     <button class="btn btn-red" id="aGo">حفظ العميل</button><p class="err" id="aErr"></p></form>`);
+  TK.setStages(SXL.STAGE_COLS.map(x => x[1])); const getStg = TK.stagePicker($('#aStg')); let getWho = () => ({ kind: 'all', dept: TK.STRUCT }); TK.whoPicker($('#aWho'), tctx(), { dept: TK.STRUCT }).then(g => getWho = g).catch(() => { });
   let aSup = 'normal'; $('#aSup').onchange = () => { $('#aSupT').hidden = $('#aSupH').hidden = !$('#aSup').checked; };
   $('#aSupT').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; aSup = b.dataset.v; $('#aSupT').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   loadClients().then(L => { const y = CD.nowYear(); $('#nxt').textContent = `${y}/${CD.maxInYear(L, y) + 1}`; }).catch(() => { });
@@ -262,7 +266,10 @@ function vAdd() {
         c.search = [n, code, norm(name), lic].join(' ');
         tx.set(mref, { clientNo: n, ['y' + Y]: yn }, { merge: true }); tx.set(F.doc(db, 'clients', String(n)), c); return [n, code];
       });
-      dropCache(); TK.notifyNewClient(F, db, { no, code, name, type: $('#aType').value.trim(), district: $('#aDist').value.trim() }, me.uid); TK.actNote(tctx(), TK.SUP, `🆕 ${byNm()} ضاف عميل جديد ${code}`, name, `supervision.html#c/${no}`); toast('اتضاف العميل رقم ' + code + ' ✓'); location.hash = '#c/' + no;
+      dropCache(); const stg = getStg(), who = getWho();
+      // v19.12: إشعار لقسم الإتمام كله وقسم المعماري كله · والبنود تتعمل طلبات في «مهامي» عند المدير (أو اللي اخترته)
+      { const nt = { kind: 'client', title: `🆕 عميل جديد: ${name}${stg.length ? ` — ${stg.length} ${stg.length === 1 ? 'بند' : 'بنود'}` : ''} — أضافه ${byNm()}`, body: [code, stg.slice(0, 6).join('، ') + (stg.length > 6 ? ' …' : ''), $('#aType').value.trim()].filter(Boolean).join(' · '), url: `supervision.html#c/${no}`, by: me.uid }; TK.notify(F, db, { ...nt, to: 'd:' + TK.STRUCT }); TK.notify(F, db, { ...nt, to: 'd:المعماري' }); }
+      if (stg.length) { try { await TK.createTasks(tctx({ code }), { no, code, name }, stg, who, $('#aImp').checked, '🆕 مع إضافة العميل'); } catch (x) { toast(F.authMsg(x), 1); } } TK.actNote(tctx(), TK.SUP, `🆕 ${byNm()} ضاف عميل جديد ${code}`, name, `supervision.html#c/${no}`); toast('اتضاف العميل رقم ' + code + ' ✓'); location.hash = '#c/' + no;
     } catch (x) { $('#aErr').textContent = F.authMsg(x); $('#aGo').disabled = false; $('#aGo').textContent = 'حفظ العميل'; }
   };
 }
@@ -295,7 +302,7 @@ async function importExcel(file, after) {
 /* ---------- router ---------- */
 function route() {
   if (!me) return; let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { }
-  if (['', 'my', 'follow', 'tasks', 'open', 'bystage', 'bookings', 'new', 'add', 'sheet', 'map'].includes(h)) setSec('sup'); if (h === 'struct') setSec('struct');
+  if (['', 'my', 'follow', 'tasks', 'open', 'bystage', 'bookings', 'new', 'map'].includes(h)) setSec('sup'); TK.setStages(SXL.STAGE_COLS.map(x => x[1])); if (h === 'struct') setSec('struct');
   if (h.startsWith('t/')) { const sS = SEC() === 'struct'; frame(`${sS ? back('#struct', 'قسم الإتمام') : back(canSup() ? '#follow' : 'portal.html', canSup() ? 'متابعة الطلبات' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
   if (h === 'grid') { frame(`<div id="grV"></div>`); $('main.shell').classList.add('xs-full'); return GR.vGrid($('#grV'), tctx()); }
   if (h === 'map' && (canSup() || isMgr())) { frame(`<div id="mpV"></div>`); $('main.shell').classList.add('xs-full'); return MP.vMap($('#mpV'), tctx()); }
@@ -305,12 +312,12 @@ function route() {
   if (h === 'tasks' || h === 'follow') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx()); }
   if (h === 'bystage') { if (!canSup()) return; frame(`${back('#')}<div id="tkV"></div>`); $('main.shell').classList.add('xs-full'); return BS.vByStage($('#tkV'), tctx()); }
   if (h === 'open') { frame(`${back(canSup() ? '#' : 'portal.html')}<div id="tkV"></div>`); return TK.vFollow($('#tkV'), tctx(), 'open'); }
-  if (!canSup() && can('struct') && (h === 'search' || h.startsWith('c/'))) { if (h === 'search') return vSearch(false); return vClient(+h.slice(2)); }
-  if (!canSup()) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">الإشراف محتاج صلاحية من المالك.</p><a class="btn btn-ghost" href="#tasks" style="margin-top:14px">📌 الطلبات المحوّلة ليا</a></div>`); return; }
+  if (!canSup() && (can('struct') || can('arch')) && (h === 'search' || h.startsWith('c/'))) { if (h === 'search') return vSearch(false); return vClient(+h.slice(2)); }
+  if (!canSup() && !((can('struct') || can('arch')) && (h === 'add' || h === 'sheet'))) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">الإشراف محتاج صلاحية من المالك.</p><a class="btn btn-ghost" href="#tasks" style="margin-top:14px">📌 الطلبات المحوّلة ليا</a></div>`); return; }
   if (h === 'search') return vSearch(false);
   if (h === 'new') return vSearch(true);
   if (h === 'add') return vAdd();
-  if (h === 'sheet') { frame(`${back('#')}<div id="shV"></div>`); $('main.shell').classList.add('xs-full');
+  if (h === 'sheet') { frame(`${secBack('#')}<div id="shV"></div>`); $('main.shell').classList.add('xs-full');
     const fb = el => SHT.vSheet(el, { F, db, toast, loadClients, dropCache, me, byName: byNm(), canUpload: isOwner || seeAll(), onUpload: f => importExcel(f, () => route()), onAdded: L => TK.notify(F, db, { to: 'd:' + TK.STRUCT, kind: 'client', title: `🆕 ${L.length} عميل جديد`, body: L.slice(0, 6).join('، '), url: 'supervision.html#search', by: me.uid }) });
     return SXE.vSheetX($('#shV'), { F, db, toast, loadClients, isOwner, me, emp, canUpload: isOwner || seeAll(), onUpload: f => importExcel(f, () => route()), importFile: (f, after) => importExcel(f, after), fallback: fb }); }
   if (h === 'bookings') { frame(`${back('#')}<div id="bkV"></div>`); return BK.vBookings($('#bkV'), tctx()); }

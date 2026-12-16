@@ -1659,8 +1659,8 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=19.11';
-import * as CD from '../assets/js/sup-codes.js?v=19.11';
+import * as F from '../assets/js/fb.js?v=19.12';
+import * as CD from '../assets/js/sup-codes.js?v=19.12';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1681,7 +1681,8 @@ const _hsp = window.handleSitePhoto, _rsp = window.removeSitePhoto;
 window.handleSitePhoto = input => { const has = input && input.files && input.files[0]; _hsp(input); if (has) grabLoc(); };
 window.removeSitePhoto = () => { _rsp(); SITE_LOC = null; locBadge(); };
 const thumbOf = src => new Promise(res => { if (!src) return res(''); const im = new Image(); im.onload = () => { const k = Math.min(1, 360 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .7)); }; im.onerror = () => res(''); im.src = src; });
-const ntf = (to, kind, title, body, url) => F.addDoc(F.collection(db, 'notifs'), { to, kind, title: String(title).slice(0, 120), body: String(body || '').slice(0, 300), url, by: (me && me.uid) || '', at: F.serverTimestamp() }).catch(() => { });
+const alg = (txt, sub, url) => { try { if (!me || (F.viewAs && F.viewAs())) return; F.addDoc(F.collection(db, 'actlog'), { by: me.uid, byName: String(isOwner ? 'المالك' : (emp && emp.name) || '').slice(0, 80), act: 'rep', txt: String(txt).slice(0, 200), sub: String(sub || '').slice(0, 200), url: String(url || '').replace(/^report\//, 'report/').slice(0, 200), at: F.serverTimestamp() }).catch(() => { }); } catch (e) { } }; // v19.12: سجل النشاط
+const ntf = (to, kind, title, body, url) => (kind === 'rep' && alg(title, body, url), F.addDoc(F.collection(db, 'notifs'), { to, kind, title: String(title).slice(0, 120), body: String(body || '').slice(0, 300), url, by: (me && me.uid) || '', at: F.serverTimestamp() }).catch(() => { }));
 // v19: مدير الإشراف (والمالك) — «👁 تم المشاهدة» أو «📝 ملحوظة للموظف» ⇒ بتوصل للموظف في «مهامي ← الملحوظات»
 function mgrBar() { if (!meta || !window.CLOUD_ID || !me || meta.by === me.uid || !(isOwner || (emp && emp.mgr === 'الإشراف'))) return; if ($('#mgrBar')) return;
   const w = document.createElement('div'); w.id = 'mgrBar'; w.className = 'mgr-bar no-print'; w.innerHTML = `<b>👔 تقرير ${String(meta.byName || 'موظف').replace(/[<>&]/g, '')}</b><button type="button" id="mbSeen">👁 تم المشاهدة</button><button type="button" id="mbNote">📝 ملحوظة للموظف</button><div id="mbBox" hidden><textarea id="mbT" rows="3" maxlength="280" placeholder="اكتب الملحوظة للموظف…"></textarea><button type="button" id="mbGo">إرسال</button></div>`;
@@ -1882,6 +1883,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=19.11"></script>
+<script src="../assets/js/autoupd.js?v=19.12"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // v16.9: صفحة حجز زيارة الإشراف للعميل — بتفتح من الرابط الخاص بيه بس (book.html?t=...)
-import * as F from './fb.js?v=19.11';
-import { stagesFor, SLOTS } from './sup-book.js?v=19.11';
+import * as F from './fb.js?v=19.12';
+import { stagesFor, SLOTS } from './sup-book.js?v=19.12';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
