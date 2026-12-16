@@ -1,6 +1,6 @@
 // v16.9: صفحة حجز زيارة الإشراف للعميل — بتفتح من الرابط الخاص بيه بس (book.html?t=...)
-import * as F from './fb.js?v=19.13';
-import { stagesFor, SLOTS } from './sup-book.js?v=19.13';
+import * as F from './fb.js?v=19.14';
+import { stagesFor, SLOTS } from './sup-book.js?v=19.14';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
@@ -59,6 +59,11 @@ async function newClient() {
   if (!t) return bad('افتح الرابط اللي وصلك من المكتب زي ما هو، أو كلّم المكتب يبعتلك رابط جديد.');
   let L; try { const s = await F.getDoc(F.doc(F.db, 'bookLinks', t)); if (!s.exists() || !s.data().active) return bad('الرابط ده اتقفل أو اتغيّر — كلّم المكتب يبعتلك رابط جديد.'); L = s.data(); }
   catch (e) { return bad('تعذّر فتح الحجز دلوقتي — جرّب تاني بعد شوية.'); }
+  // v19.14: الحجز موقوف يدوي من المكتب (ملفات ناقصة)
+  if (L.hold === true) return paint(`<h1>⛔ الحجز غير متاح حاليًا</h1>
+    <div class="pj"><span class="no">${esc(L.code || '')}</span><div><b>${esc(L.name || '')}</b><span>${esc(L.desc || '')}</span></div></div>
+    <p class="hold-msg">لا يمكن الحجز نظرًا لوجود ملفات ناقصة للمشروع، يجب توفيرها استكمالًا للحجز.</p>
+    <a class="btn2 b-ok" target="_blank" rel="noopener" href="https://wa.me/${OFFICE_WA}?text=${encodeURIComponent(`السلام عليكم، بخصوص الملفات الناقصة لمشروع ${L.code || ''} — ${L.name || ''}`)}">📞 تواصل مع المكتب</a>${siteCard()}`);
   let slot = 'am';
   paint(`<h1>📅 حجز زيارة إشراف</h1><p class="sub">اختار المرحلة واليوم المناسب، والمهندس هيأكد معاك الميعاد.</p>
     <div class="pj"><span class="no">${esc(L.code || '')}</span><div><b>${esc(L.name || '')}</b><span>${esc(L.desc || '')}</span></div></div>

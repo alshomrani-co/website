@@ -1,6 +1,6 @@
 // v16.9: حجز الإشراف — رابط خاص لكل عميل + قايمة الحجوزات في الإشراف + حجز من المكتب
-import * as CD from './sup-codes.js?v=19.13';
-import * as TK from './sup-task.js?v=19.13';
+import * as CD from './sup-codes.js?v=19.14';
+import * as TK from './sup-task.js?v=19.14';
 
 export const STAGES = ['طلب إشراف / زيارة أولى', 'أعمال تجهيز الموقع', 'بدء المشروع', 'قبل صب الأساسات', 'قبل صب الميدات', 'قبل صب سقف الدور الأرضي', 'قبل صب سقف الدور الأول', 'قبل صب سقف الملحق', 'نهاية أعمال العظم', 'نهاية الواجهات والعزل', 'نهاية التمديدات الإلكتروميكانيكية', 'البلاط والنوافذ والأبواب', 'التسليم النهائي', 'شهادة الإشغال', 'أخرى'];
 // v19.11: بنود الإشراف — «شامل» كل البنود · «عادي» البنود المختارة بس (نوع الإشراف مش بيظهر للعميل)
@@ -12,9 +12,13 @@ export const SUP_FULL = ['استلام أعمال اللبشة', 'استلام �
   'استلام أعمال الأبواب', 'استلام أعمال تشطيب السباكة والكهرباء', 'التقرير النهائي باستلام الموقع (طلب إصدار شهادة إشغال)'];
 export const SUP_NORMAL = [1, 2, 3, 5, 6, 9, 10, 13, 14, 17, 18, 26].map(i => SUP_FULL[i - 1]);
 export const SUP_L = { normal: '🛡 إشراف عادي', full: '🛡️ إشراف شامل' };
+// v19.14: كارتين نوع الإشراف (عادي بنفسجي · شامل ذهبي) — الاختيار بيتعلّم بـ class «on»
+export const supCardsHtml = (id, v) => `<div class="sup-cards" id="${id}">${[['normal', '🛡', 'إشراف عادي', 'البنود المختارة بس'], ['full', '🛡️', 'إشراف شامل', 'كل البنود']].map(([k, i, l, d]) => `<button type="button" class="sup-card sc-${k}${v === k ? ' on' : ''}" data-v="${k}" aria-pressed="${v === k}"><span class="sc-i">${i}</span><b>${l}</b><small>${d}</small></button>`).join('')}</div>`;
 export const stagesFor = sup => sup === 'full' ? [...SUP_FULL, 'أخرى'] : sup === 'normal' ? [...SUP_NORMAL, 'أخرى'] : STAGES;
 // تحديث نوع الإشراف في روابط الحجز الشغالة للعميل (علشان العميل يشوف البنود الصح)
 export async function syncLinks(ctx, no, sup) { const { F, db } = ctx; const s = await F.getDocs(F.query(F.collection(db, 'bookLinks'), F.where('clientNo', '==', no))); await Promise.all(s.docs.filter(d => d.data().active).map(d => F.updateDoc(d.ref, { sup: sup || '' }))); }
+// v19.14: إيقاف الحجز (ملفات ناقصة) — بيتنقل لكل روابط العميل الشغالة
+export async function syncHold(ctx, no, hold) { const { F, db } = ctx; const s = await F.getDocs(F.query(F.collection(db, 'bookLinks'), F.where('clientNo', '==', no))); await Promise.all(s.docs.filter(d => d.data().active).map(d => F.updateDoc(d.ref, { hold: !!hold }))); }
 export const SLOTS = { am: 'صباحي (8 ص – 12 م)', pm: 'مسائي (12 م – 5 م)' };
 const STS = { new: ['🆕 جديد', 'red'], ok: ['✓ متأكد', 'ok'], done: ['✔ تم', ''], cancel: ['✕ ملغي', 'warn'] };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,11 +51,11 @@ export async function bookModal(c, ctx) {
   const tabLink = async () => {
     B.innerHTML = `<div id="lkB"></div>`; if (!pick) { await clientSearch(() => tabLink()); return; }
     const x = pick; const H = B.querySelector('#lkB'); H.innerHTML = `<p class="hint">جارٍ تجهيز الرابط…</p>`;
-    const make = async () => { const t = tok(); await F.setDoc(F.doc(db, 'bookLinks', t), { clientNo: x.no, code: CD.label(x), name: x.name || '', desc: [x.type, x.district].filter(Boolean).join(' · '), sup: x.supType || '', active: true, at: F.serverTimestamp(), by: me.uid, byName }); return t; };
-    let t; try { const s = await F.getDocs(F.query(F.collection(db, 'bookLinks'), F.where('clientNo', '==', x.no))); const L = s.docs.filter(d => d.data().active).sort((a, b) => ms(b.data().at) - ms(a.data().at)); t = L.length ? L[0].id : await make(); if (L.length && (L[0].data().sup || '') !== (x.supType || '')) F.updateDoc(L[0].ref, { sup: x.supType || '' }).catch(() => { }); }
+    const make = async () => { const t = tok(); await F.setDoc(F.doc(db, 'bookLinks', t), { clientNo: x.no, code: CD.label(x), name: x.name || '', desc: [x.type, x.district].filter(Boolean).join(' · '), sup: x.supType || '', hold: !!x.bookHold, active: true, at: F.serverTimestamp(), by: me.uid, byName }); return t; };
+    let t; try { const s = await F.getDocs(F.query(F.collection(db, 'bookLinks'), F.where('clientNo', '==', x.no))); const L = s.docs.filter(d => d.data().active).sort((a, b) => ms(b.data().at) - ms(a.data().at)); t = L.length ? L[0].id : await make(); if (L.length && ((L[0].data().sup || '') !== (x.supType || '') || !!L[0].data().hold !== !!x.bookHold)) F.updateDoc(L[0].ref, { sup: x.supType || '', hold: !!x.bookHold }).catch(() => { }); }
     catch (e) { H.innerHTML = `<p class="err">${esc(F.authMsg(e))}</p>`; return; }
     let ph = firstPhone(x), eng = null;
-    H.innerHTML = `${c ? '' : `<p class="hint">العميل: <b>${esc(CD.label(x))} — ${esc(x.name)}</b> <button class="btn btn-ghost sm" id="lkCh">تغيير</button></p>`}<p class="hint">ابعت الرابط ده للعميل — بيفتحله صفحة الحجز على طول باسمه ومشروعه. الرابط خاص بالعميل ده بس.</p>
+    H.innerHTML = `${c ? '' : `<p class="hint">العميل: <b>${esc(CD.label(x))} — ${esc(x.name)}</b> <button class="btn btn-ghost sm" id="lkCh">تغيير</button></p>`}${x.bookHold ? '<p class="hold-n">⛔ الحجز موقوف للعميل ده (ملفات ناقصة) — لما يفتح الرابط هيشوف رسالة الملفات الناقصة ومش هيقدر يحجز. اقفل الإيقاف من صفحة العميل علشان يحجز عادي.</p>' : ''}<p class="hint">ابعت الرابط ده للعميل — بيفتحله صفحة الحجز على طول باسمه ومشروعه. الرابط خاص بالعميل ده بس.</p>
       <div class="bk-url"><input class="in" dir="ltr" readonly value="${esc(linkUrl(t))}"><button class="btn btn-ghost sm" id="bkCp">📋 نسخ</button></div>
       <div class="fld" ${ph ? 'hidden' : ''} id="lkPhF"><label>📥 رقم واتساب العميل (مش متسجّل — هيتحفظ في ملفه)</label><input class="in" id="lkPh" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div>
       <div class="fld"><label>📤 رقم المهندس (المرسل)</label><div id="lkEng"></div></div><div class="bk-msg" id="lkMsg"></div>
@@ -86,7 +90,7 @@ export async function bookModal(c, ctx) {
     B.innerHTML = `<p class="hint">للعميل اللي مش متسجّل خالص: بيوصله رابط يملا فيه بياناته ويحجز الزيارة، وبيتعمل له ملف عميل برقم جديد لوحده.</p>
       <div class="fld"><label>📤 رقم المهندس (المرسل)</label><div id="nwEng"></div></div>
       <div class="fld"><label>📥 رقم العميل (المستلم)</label><input class="in" id="nwTo" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div>
-      <div class="fld"><label>🛡 نوع الإشراف <small>(العميل بيشوف البنود بس — مش النوع)</small></label><div class="seg sup-seg" id="nwSup"><button type="button" data-v="normal">عادي</button><button type="button" data-v="full">شامل</button></div></div>
+      <div class="fld"><label>🛡 نوع الإشراف <small>(العميل بيشوف البنود بس — مش النوع)</small></label>${supCardsHtml('nwSup', '')}</div>
       <div class="bk-msg" id="nwMsg"></div>
       <div class="xl-acts"><button class="btn btn-ok" id="nwGo">💬 إنشاء الرابط وإرسال واتساب</button><button class="btn btn-ghost sm" id="nwCp">📋 إنشاء ونسخ الرابط</button><button class="btn btn-ghost sm" data-close>قفل</button></div>`;
     let eng = null, t = null, sup = '';
