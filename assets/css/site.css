@@ -1645,3 +1645,9 @@ html.m-desk{--sat:calc(env(safe-area-inset-top,0px) * var(--mk,1));--sab:calc(en
 .mx-b i{font-style:normal;font-size:20px}.mx-b b{background:rgba(0,0,0,.08);border-radius:99px;padding:0 9px;font-size:13px}
 .mx-b.on{background:#16171A;color:#fff;border-color:#16171A}.mx-b.ok.on{background:#16a34a;border-color:#16a34a}.mx-b.on b{background:rgba(255,255,255,.25)}
 .mx-it .chip.warn{background:#fef3c7;color:#92400e}.mx-it .chip.ok{background:#dcfce7;color:#14532d}
+/* v19.17: تسجيل العميل ٣ خطوات + طلب الربط */
+.rg-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.rg-bar i{height:5px;border-radius:9px;background:var(--line,#e6e2da)}.rg-bar i.on{background:var(--red,#E1262B)}
+.rg-t{margin:0 0 4px;font-size:21px}.rg-s{margin:0 0 14px;color:var(--mut,#6b6c72);font-size:14px}
+.rg-ok{background:#e8f7ee;border:1px solid #b6e2c6;color:#15703d;border-radius:14px;padding:12px 14px;font-weight:700;line-height:1.8;display:grid;gap:4px;text-align:start}.rg-ok small{font-weight:600;opacity:.8}
+.rg-code{margin-top:14px;border:1.5px dashed var(--line,#e6e2da);border-radius:14px;padding:12px;text-align:center;font-weight:700}.rg-code b{color:var(--red,#E1262B);font:800 20px/1 Inter,monospace;letter-spacing:2px;margin-inline-start:6px}
+#myLk{text-align:start;justify-items:stretch;margin-top:14px}#myLk .form{width:100%}

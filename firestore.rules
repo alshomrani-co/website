@@ -410,7 +410,9 @@ service cloud.firestore {
       function isTaskMgr() { return isActiveEmp() && empDoc().data.get('mgr', '') != ''
         && resource.data.get('toDept', '') in [empDoc().data.get('mgr', ''), 'الكل', '']; }
       function okStatus() { return request.resource.data.get('status', 'new') in ['new', 'nstart', 'cont', 'study', 'docs', 'att', 'visit', 'loc', 'up', 'mun', 'rep', 'occ', 'iss', 'rej', 'work', 'fix', 'done', 'hold']; }
-      allow read: if isOwner() || isActiveEmp() || myClientDept(resource.data.get('clientNo', null), 'الإنشائي');
+      allow read: if isOwner() || isActiveEmp() || myClientDept(resource.data.get('clientNo', null), 'الإنشائي')
+        // v19.17: العميل المربوط بالمعماري بيشوف طلبات المعماري بس
+        || (myClientDept(resource.data.get('clientNo', null), 'المعماري') && resource.data.get('toDept', '') == 'المعماري');
       allow create: if (hasMod('report') || hasMod('reports') || hasMod('struct') || hasMod('arch') || (isActiveEmp() && empDoc().data.get('mgr', '') != '')) && request.resource.data.from == request.auth.uid;
       allow update: if hasMod('report') || hasMod('reports')
         || (isTaskMgr() && okStatus() && request.resource.data.get('log', []).size() <= 80
@@ -479,19 +481,23 @@ service cloud.firestore {
       allow update, delete: if isOwner();
     }
     match /customers/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || hasMod('report') || hasMod('reports') || hasMod('support') || hasMod('struct'));
-      allow list: if hasMod('report') || hasMod('reports') || hasMod('struct');
+      allow get: if signedIn() && (request.auth.uid == uid || hasMod('report') || hasMod('reports') || hasMod('support') || hasMod('struct') || hasMod('arch'));
+      allow list: if hasMod('report') || hasMod('reports') || hasMod('struct') || hasMod('arch');
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.get('clientNo', null) == null
         && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 80;
       allow update: if (signedIn() && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'email', 'upd', 'city', 'idNo', 'photo'])
-          && request.resource.data.get('photo', '').size() < 200000)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'email', 'upd', 'city', 'idNo', 'photo', 'linkReq'])
+          && request.resource.data.get('photo', '').size() < 200000
+          // v19.17: طلب الربط (رقم المشروع + الرخصة) — الموظف بيأكد
+          && (!('linkReq' in request.resource.data) || (request.resource.data.linkReq is map && request.resource.data.linkReq.keys().hasOnly(['no', 'lic', 'at'])
+              && request.resource.data.linkReq.no is string && request.resource.data.linkReq.no.size() <= 20
+              && request.resource.data.linkReq.lic is string && request.resource.data.linkReq.lic.size() <= 20)))
         || hasMod('report') || hasMod('reports')
         // v15: الدعم الفني بيربط حساب العميل بملفه من الشات
         || (hasMod('support') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientName', 'linkedBy', 'linkedAt']))
         // v19: الإنشائي بيربط العميل بقسمه
-        || (hasMod('struct') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientName', 'linkedBy', 'linkedAt', 'depts']));
+        || ((hasMod('struct') || hasMod('arch')) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientName', 'linkedBy', 'linkedAt', 'depts']));
       allow delete: if isOwner();
     }
     // v19: خريطة مواقع الإشراف — آخر موقع وصورة لكل عميل (اللوكيشن بيتاخد مرة واحدة مع صورة الموقع في التقرير)

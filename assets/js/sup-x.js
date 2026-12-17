@@ -1,6 +1,7 @@
 // الإشراف v5: ربط حساب العميل بملفه، ملفات المشروع (لينكات جوجل درايف)، وتعليقات العميل والرد عليها
-import * as F from './fb.js?v=19.16';
-import { ownerGuard } from './sup-task.js?v=19.16';
+import * as F from './fb.js?v=19.17';
+import { ownerGuard } from './sup-task.js?v=19.17';
+import * as CD from './sup-codes.js?v=19.17';
 const { db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,16 +11,28 @@ const fmt = ts => { const d = ts && ts.toDate ? ts.toDate() : (ts ? new Date(ts)
 const ms = x => (x && x.toMillis ? x.toMillis() : (+x || 0));
 export const CATS = { arch: '🏛 المخططات المعمارية', struct: '🧱 المخططات الإنشائية', mep: '⚡ الكهروميكانيك', survey: '📐 المساحة', safety: '🧯 السلامة والدفاع المدني', '3d': '🧊 تصاميم 3D', docs: '📄 الرخص والمستندات' };
 const norm = s => F.toEn(String(s || '')).replace(/\D/g, '').replace(/^966/, '0');
+// v19.17: طلب الربط اللي العميل كتبه بنفسه (رقم المشروع + الرخصة) — مطابق للملف ولا لأ
+const licN = s => F.toEn(String(s || '')).replace(/\D/g, '').replace(/^0+/, '');
+export const reqMatch = (r, c) => { if (!r || !c) return null; const q = CD.parseNo(r.no), pOk = !!q && (q.y || q.internal != null) && CD.matchNo(c, q), l = licN(r.lic), lOk = !!l && (c.licenses || []).some(x => licN(x.no) === l); return { pOk, lOk, ok: pOk && lOk }; };
+const reqTxt = (r, m) => !r ? '' : `<span class="lk-rq ${m ? (m.ok ? 'ok' : 'bad') : ''}">العميل كتب: مشروع <b dir="ltr">${esc(r.no || '—')}</b> · رخصة <b dir="ltr">${esc(r.lic || '—')}</b>${m ? (m.ok ? ' — ✓ مطابقين' : ` — ⚠️ مش مطابق${m.pOk ? ' (الرخصة)' : m.lOk ? ' (رقم المشروع)' : ''}`) : ''}</span>`;
+// قسم الموظف اللي بيربط (المالك بيعلّم كل الأقسام)
+export const DPS = [['الإشراف', '📋'], ['الإنشائي', '🏛'], ['المعماري', '📐']];
+export const DN = d => d === 'الإنشائي' ? 'الإتمام' : d;
+export const myDeptOf = (isOwner, emp) => { if (isOwner) return ''; const M = (emp && emp.mods) || [], d = emp && (emp.mgr || emp.dept); if (d === 'المعماري' || (M.includes('arch') && !M.includes('report') && !M.includes('reports'))) return 'المعماري'; if (d === 'الإنشائي' || (M.includes('struct') && !M.includes('report') && !M.includes('reports'))) return 'الإنشائي'; return 'الإشراف'; };
+const cdLabel = c => CD.label(c);
 
 /* الصفحة الرئيسية للإشراف: حسابات مستنية ربط + تعليقات جديدة */
-export async function homeExtras(host, toast) {
+export async function homeExtras(host, toast, ctx = {}) {
   host.insertAdjacentHTML('beforeend', `<div class="grid2" id="hxG" style="margin-top:18px"><div class="card cx" id="hxP" hidden><h3>👤 حسابات عملاء مستنية ربط <span class="chip" id="pc">…</span></h3><div id="pend"><p class="empty">جارٍ التحميل…</p></div></div><div class="card cx" id="hxC" hidden><h3>💬 تعليقات العملاء الجديدة <span class="chip red" id="cc">…</span></h3><div id="ncm"><p class="empty">جارٍ التحميل…</p></div></div></div>`);
   try {
     const s = await F.getDocs(F.query(F.collection(db, 'customers'), F.where('clientNo', '==', null)));
     const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.at) - ms(a.at));
     $('#pc').textContent = L.length; $('#hxP').hidden = !L.length; // v17.4: الخانة بتختفي لو فاضية
-    $('#pend').innerHTML = L.length ? L.map(c => `<div class="li"><div class="main"><b>${esc(c.name || 'بدون اسم')} <small style="color:var(--mut)">· كود ${esc(c.id.slice(0, 6).toUpperCase())}</small></b><span dir="ltr" style="text-align:right">${esc(c.email || '')} ${c.phone ? '· ' + esc(c.phone) : ''}</span></div><a class="btn btn-ghost sm" href="#search" data-find="${esc(c.phone || c.name || '')}">ابحث عن ملفه</a></div>`).join('') : '<p class="empty" style="padding:10px">مفيش حسابات مستنية</p>';
-    $$('[data-find]', host).forEach(a => a.onclick = () => { try { sessionStorage.setItem('sh.find', a.dataset.find); } catch (e) { } });
+    const staff = new Set(F.OWNER_UIDS || []); try { (await F.getDocs(F.collection(db, 'employees'))).docs.forEach(d => staff.add(d.id)); } catch (e) { }
+    const P = L.filter(x => !staff.has(x.id) && !/@shamrani-basma\.app$/i.test(x.email || '')).sort((a, b) => (b.linkReq ? 1 : 0) - (a.linkReq ? 1 : 0));
+    $('#pc').textContent = P.length; $('#hxP').hidden = !P.length;
+    $('#pend').innerHTML = P.length ? P.map(c => `<div class="li"><div class="main"><b>${c.linkReq ? '🔗 ' : ''}${esc(c.name || 'بدون اسم')} <small style="color:var(--mut)">· كود SH-${esc(c.id.slice(0, 6).toUpperCase())}</small></b><span dir="ltr" style="text-align:right">${esc(c.email && !/@clients\.shamrani\.app$/i.test(c.email) ? c.email : (c.user ? '👤 ' + c.user : ''))} ${c.phone ? '· ' + esc(c.phone) : ''}</span>${reqTxt(c.linkReq)}</div><button type="button" class="btn btn-ink sm" data-lk="${esc(c.id)}">🔗 اربطه بملف</button></div>`).join('') : '<p class="empty" style="padding:10px">مفيش حسابات مستنية</p>';
+    $$('[data-lk]', host).forEach(b => b.onclick = () => linkPicker(P.find(x => x.id === b.dataset.lk), { ...ctx, toast }, () => b.closest('.li').remove()));
   } catch (e) { $('#pend').innerHTML = `<p class="empty" style="padding:10px">${esc(F.authMsg(e))}</p>`; $('#pc').textContent = '—'; }
   try {
     const s = await F.getDocs(F.query(F.collection(db, 'ccomments'), F.where('seen', '==', false)));
@@ -28,6 +41,30 @@ export async function homeExtras(host, toast) {
     $('#ncm').innerHTML = L.length ? L.map(c => `<a class="li" href="#c/${c.clientNo}"><span class="dot-new"></span><div class="main"><b>${esc(c.byName || 'عميل')} · ملف ${esc(c.clientNo)}</b><span>${esc(c.refTitle || '')} — ${esc(c.text.slice(0, 70))}</span></div></a>`).join('') : '<p class="empty" style="padding:10px">مفيش تعليقات جديدة</p>';
   } catch (e) { $('#ncm').innerHTML = `<p class="empty" style="padding:10px">${esc(F.authMsg(e))}</p>`; $('#cc').textContent = '—'; }
   const g = $('#hxG'); if (g) { const vis = [$('#hxP'), $('#hxC')].filter(x => x && !x.hidden).length; g.hidden = !vis; g.style.gridTemplateColumns = vis === 1 ? '1fr' : ''; }
+}
+
+/* v19.17: «🔗 اربطه بملف» — اختيار ملف العميل من البحث (طلب العميل المطابق بيظهر فوق) */
+async function linkPicker(x, ctx, done) {
+  const { toast } = ctx; let C = []; try { C = ctx.loadClients ? await ctx.loadClients() : (await F.getDocs(F.collection(db, 'clients'))).docs.map(d => ({ no: +d.id, ...d.data() })); } catch (e) { return toast(F.authMsg(e), 1); }
+  const myD = myDeptOf(ctx.isOwner, ctx.emp); let pick = null, dep = myD ? [myD] : ['الإشراف'];
+  const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card bk-box"><h3>🔗 ربط حساب ${esc(x.name || 'العميل')} بملفه</h3>${reqTxt(x.linkReq)}
+    <div class="fld"><label>🔍 ابحث عن الملف (الرقم أو الاسم أو الجوال)</label><input class="in" id="lpQ" autocomplete="off" placeholder="مثلاً 2026/171 أو القرني"></div><div class="list sb-res" id="lpR"></div>
+    <div class="fld"><label>👁 العميل يشوف قسم</label><div class="acc-dp" id="lpD">${DPS.map(([d, ic]) => `<button type="button" class="dp-c" data-d="${d}" ${ctx.isOwner || d === myD ? '' : 'disabled title="قسم تاني — بيعلّمه موظف القسم ده"'}>${ic} ${DN(d)}</button>`).join('')}</div></div>
+    <p class="err" id="lpE"></p><div class="xl-acts"><button class="btn btn-red" id="lpGo" disabled>🔗 ربط</button><button class="btn btn-ghost" data-close>إلغاء</button></div></div>`;
+  document.body.appendChild(ov); const $o = s => ov.querySelector(s); ov.onclick = e => { if (e.target === ov || e.target.closest('[data-close]')) ov.remove(); };
+  const nn = s => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+  const paintD = () => ov.querySelectorAll('#lpD [data-d]').forEach(b => b.classList.toggle('on', dep.includes(b.dataset.d)));
+  const row = c => { const m = reqMatch(x.linkReq, c); return `<button type="button" class="li ${pick === c ? 'on' : ''}" data-no="${c.no}"><span class="cno yc">${esc(cdLabel(c))}</span><div class="main"><b>${m && m.ok ? '⭐ ' : ''}${esc(c.name || '')}</b><span>${esc([c.type, c.district].filter(Boolean).join(' · '))}${m ? (m.ok ? ' · ✓ مطابق لطلب العميل' : '') : ''}</span></div></button>`; };
+  const paint = () => { const v = $o('#lpQ').value.trim(), q = CD.parseNo(v), ph = norm(v);
+    let L = !v ? C.filter(c => { const m = reqMatch(x.linkReq, c); return m && (m.pOk || m.lOk); }) : C.filter(c => (q && (q.y || q.internal != null) ? CD.matchNo(c, q) : nn(c.name).includes(nn(v)) || (ph.length >= 6 && norm(c.phones).includes(ph)) || CD.matchNo(c, q)));
+    L = L.sort((a, b) => ((reqMatch(x.linkReq, b) || {}).ok ? 1 : 0) - ((reqMatch(x.linkReq, a) || {}).ok ? 1 : 0)).slice(0, 10);
+    $o('#lpR').innerHTML = L.map(row).join('') || `<p class="empty" style="padding:8px">${v ? 'مفيش ملف بالبحث ده' : 'اكتب رقم المشروع أو اسم العميل'}</p>`; };
+  $o('#lpQ').oninput = paint; $o('#lpR').onclick = e => { const b = e.target.closest('[data-no]'); if (!b) return; pick = C.find(c => c.no === +b.dataset.no); $o('#lpGo').disabled = false; paint(); };
+  $o('#lpD').onclick = e => { const b = e.target.closest('[data-d]:not([disabled])'); if (!b) return; const d = b.dataset.d; dep = dep.includes(d) ? dep.filter(y => y !== d) : [...dep, d]; paintD(); };
+  $o('#lpGo').onclick = async () => { if (!pick) return; if (!dep.length) return $o('#lpE').textContent = 'علّم قسم واحد على الأقل'; const m = reqMatch(x.linkReq, pick);
+    if (m && !m.ok && !confirm('⚠️ اللي العميل كتبه مش مطابق للملف ده. تربطه برضه؟')) return;
+    try { await F.updateDoc(F.doc(db, 'customers', x.id), { clientNo: pick.no, clientName: pick.name || '', linkedBy: ctx.me ? ctx.me.uid : '', linkedAt: F.serverTimestamp(), depts: dep }); toast(`اتربط بملف ${cdLabel(pick)} ✓`); ov.remove(); done && done(); } catch (e) { toast(F.authMsg(e), 1); } };
+  paintD(); paint(); setTimeout(() => $o('#lpQ').focus(), 50);
 }
 
 /* صفحة العميل: الحسابات + الملفات + التعليقات */
@@ -45,8 +82,8 @@ export async function clientExtras(host, c, ctx) {
 
   /* الحسابات — v19: كل قسم بيربط العميل بقسمه، والعميل بيشوف الأقسام اللي ربطته بس */
   const { isOwner: OWN, emp: EMP } = ctx || {}; const MODS = (EMP && EMP.mods) || [];
-  const myD = OWN ? '' : (EMP && (EMP.dept === 'الإنشائي' || EMP.mgr === 'الإنشائي' || (MODS.includes('struct') && !MODS.includes('report') && !MODS.includes('reports')))) ? 'الإنشائي' : 'الإشراف';
-  const DPS = [['الإشراف', '📋'], ['الإنشائي', '🏛']], DN = d => d === 'الإنشائي' ? 'الإتمام' : d, dOf = x => Array.isArray(x.depts) ? x.depts : ['الإشراف'];
+  const myD = myDeptOf(OWN, EMP); void MODS;
+  const dOf = x => Array.isArray(x.depts) ? x.depts : ['الإشراف'];
   const setD = async (id, depts, extra = {}) => { await F.updateDoc(F.doc(db, 'customers', id), depts.length ? { depts, ...extra } : { clientNo: null, depts: [] }); };
   const paintAccs = async () => {
     let linked = [], cands = [];
@@ -57,14 +94,14 @@ export async function clientExtras(host, c, ctx) {
     cands = cands.filter(x => !staff.has(x.id) && !/@shamrani-basma\.app$/i.test(x.email || ''));
     const phones = String(c.phones || '').split(/[^\d٠-٩]+/).map(norm).filter(x => x.length >= 9);
     const nm = String(c.name || '').trim().split(/\s+/)[0] || '';
-    cands.forEach(x => { x.score = (phones.includes(norm(x.phone)) ? 2 : 0) + (nm && (x.name || '').includes(nm) ? 1 : 0); });
+    cands.forEach(x => { const m = reqMatch(x.linkReq, c); x.m = m; x.score = (m && m.ok ? 5 : m && (m.pOk || m.lOk) ? 3 : 0) + (phones.includes(norm(x.phone)) ? 2 : 0) + (nm && (x.name || '').includes(nm) ? 1 : 0); });
     cands.sort((a, b) => b.score - a.score);
     $('#accs').innerHTML = `${linked.length ? linked.map(x => `<div class="li"><span class="cno" style="background:#1f9d55">✓</span><div class="main"><b>${esc(x.name || 'بدون اسم')}</b><span dir="ltr" style="text-align:right">${esc(x.email || '')} ${x.phone ? '· ' + esc(x.phone) : ''}</span><span class="acc-dp">${DPS.map(([d, ic]) => { const on = dOf(x).includes(d), can = OWN || d === myD; return `<button type="button" class="dp-c ${on ? 'on' : ''}" ${can ? `data-dt="${esc(x.id)}" data-d="${d}"` : 'disabled'} title="${can ? (on ? 'فك الربط من ' : 'ربط بـ') + DN(d) : ''}">${ic} ${DN(d)} ${on ? '✓' : '＋'}</button>`; }).join('')}</span></div>${OWN || dOf(x).includes(myD) ? `<button class="btn btn-ghost sm" data-unlink="${esc(x.id)}" style="color:var(--red)">فك الربط${OWN ? '' : ' من ' + DN(myD)}</button>` : ''}</div>`).join('') : '<p class="empty" style="padding:6px">مفيش حساب مربوط بالملف ده لسه.</p>'}
-      <div class="fld"><label>🔍 ربط حساب عميل — ابحث بالاسم أو الإيميل أو الكود</label><input id="aQ" class="in" placeholder="مثلاً: محمد، أو gmail، أو كود SH-7F3K2A" autocomplete="off"><div class="acc-res" id="aRes"></div><span class="hint" style="color:var(--mut);font-size:12px">⭐ = رقم الجوال أو الاسم شبه بيانات العميل ده. حسابات المالك والموظفين والمربوطة بعميل تاني مش بتظهر.</span></div>`;
+      <div class="fld"><label>🔍 ربط حساب عميل — ابحث بالاسم أو الإيميل أو الكود</label><input id="aQ" class="in" placeholder="مثلاً: محمد، أو gmail، أو كود SH-7F3K2A" autocomplete="off"><div class="acc-res" id="aRes"></div><span class="hint" style="color:var(--mut);font-size:12px">كل الحسابات اللي مستنية بتظهر هنا (حتى من غير اسم أو جوال). ⭐ = رقم الجوال أو الاسم أو طلب الربط شبه بيانات العميل ده — وبيظهروا فوق. حسابات المالك والموظفين والمربوطة بعميل تاني مش بتظهر.</span></div>`;
     $$('.in', $('#accs')).forEach(i => i.style.cssText += ';padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper)');
     const q = s => String(s || '').toLowerCase();
-    const paintRes = () => { const v = q($('#aQ').value.trim()); const L = cands.filter(x => !v ? x.score > 0 : (q(x.name) + ' ' + q(x.email) + ' ' + x.id.slice(0, 6).toLowerCase() + ' ' + norm(x.phone)).includes(v.replace(/^كود\s*/, '').replace(/^sh-?/, ''))).slice(0, 12);
-      $('#aRes').innerHTML = L.length ? L.map(x => `<div class="li"><span class="cno">${x.score ? '⭐' : '👤'}</span><div class="main"><b>${esc(x.name || 'بدون اسم')} <small style="color:var(--mut)">· كود SH-${esc(x.id.slice(0, 6).toUpperCase())}</small></b><span dir="ltr" style="text-align:right">${esc(x.email || '')} ${x.phone ? '· ' + esc(x.phone) : ''}</span></div>${OWN ? DPS.map(([d, ic]) => `<span class="btn btn-ink sm" data-pick="${esc(x.id)}" data-d="${d}">ربط ${ic} ${DN(d)}</span>`).join('') : `<span class="btn btn-ink sm" data-pick="${esc(x.id)}" data-d="${myD}">ربط بـ${DN(myD)}</span>`}</div>`).join('') : `<p class="empty" style="padding:8px">${v ? 'مفيش حساب بالبحث ده' : (cands.length ? 'اكتب في البحث علشان تلاقي الحساب' : 'مفيش حسابات مستنية ربط')}</p>`;
+    const paintRes = () => { const v = q($('#aQ').value.trim()); const L = cands.filter(x => !v ? true : (q(x.name) + ' ' + q(x.email) + ' ' + x.id.slice(0, 6).toLowerCase() + ' ' + norm(x.phone)).includes(v.replace(/^كود\s*/, '').replace(/^sh-?/, ''))).slice(0, v ? 12 : 30);
+      $('#aRes').innerHTML = L.length ? L.map(x => `<div class="li"><span class="cno">${x.score ? '⭐' : '👤'}</span><div class="main"><b>${esc(x.name || 'بدون اسم')} <small style="color:var(--mut)">· كود SH-${esc(x.id.slice(0, 6).toUpperCase())}</small></b><span dir="ltr" style="text-align:right">${esc(x.email || '')} ${x.phone ? '· ' + esc(x.phone) : ''}</span>${x.linkReq && x.m && (x.m.pOk || x.m.lOk) ? reqTxt(x.linkReq, x.m) : ''}</div>${OWN ? DPS.map(([d, ic]) => `<span class="btn btn-ink sm" data-pick="${esc(x.id)}" data-d="${d}">🔗 ${ic} ${DN(d)}</span>`).join('') : `<span class="btn btn-ink sm" data-pick="${esc(x.id)}" data-d="${myD}">🔗 ربط بـ${DN(myD)}</span>`}</div>`).join('') : `<p class="empty" style="padding:8px">${v ? 'مفيش حساب بالبحث ده' : 'مفيش حسابات مستنية ربط'}</p>`;
       $$('[data-pick]', $('#aRes')).forEach(r => r.onclick = () => link(r.dataset.pick, r.dataset.d)); };
     $('#aQ').oninput = paintRes; paintRes();
     const link = async (id, d) => { const x = cands.find(y => y.id === id);

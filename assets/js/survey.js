@@ -1,17 +1,17 @@
 // قسم المساحة: تقرير مساحي جديد (من الصك + الخريطة) ← مراجعة إجبارية ← PDF، وكل التقارير، وغرفة التحكم
-import './click.js?v=19.16';
-import * as F from './fb.js?v=19.16';
-import * as GR from './greet.js?v=19.16';
-import * as VA from './viewas.js?v=19.16';
-import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.16';
-import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.16';
-import { importGIS } from './gisimport.js?v=19.16';
-import * as DECO from './deco.js?v=19.16';
+import './click.js?v=19.17';
+import * as F from './fb.js?v=19.17';
+import * as GR from './greet.js?v=19.17';
+import * as VA from './viewas.js?v=19.17';
+import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.17';
+import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.17';
+import { importGIS } from './gisimport.js?v=19.17';
+import * as DECO from './deco.js?v=19.17';
 try { DECO.applyLite(); } catch (e) { }
 const AMANAH = 'https://maps.alriyadh.gov.sa/geoportal/geomap';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.16';
-import './uizoom.js?v=19.16';
-import * as PS from './pdfshare.js?v=19.16';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.17';
+import './uizoom.js?v=19.17';
+import * as PS from './pdfshare.js?v=19.17';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -41,7 +41,10 @@ const noStr = n => `${S.prefix} : ${String(n || '').padStart(S.pad || 7, '0')}`;
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
 
 const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">قسم المساحة</a><div class="who">${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
-const back = (href, label = 'رجوع') => `<a class="glass-back" href="${href}">→ ${label}</a>`;
+const back = (href, label = 'رجوع') => `<a class="glass-back" href="${href}" data-back>→ ${label}</a>`;
+// v19.17: الرجوع بيرجّع للصفحة اللي كنت فاتحها قبل كده (مش للّينك الثابت) — لو مفيش صفحة قبلها بيروح للّينك
+let navN = 0; addEventListener('hashchange', () => { navN++; });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-back]'); if (!a || e.ctrlKey || e.metaKey || !navN) return; e.preventDefault(); navN = Math.max(0, navN - 2); history.back(); });
 function frame(html) { root.innerHTML = top() + `<main class="shell sv">${html}</main>`; $('#lo').onclick = () => F.signOut(auth); }
 
 /* ---------- الرئيسية ---------- */
@@ -373,8 +376,11 @@ async function vPrint(id) {
           ov.onclick = ev => { if (ev.target === ov || ev.target.closest('[data-x]')) ov.remove(); }; ov.querySelector('#shGo').onclick = async () => { try { await shareNow(blob); } catch (x) { if (!x || x.name !== 'AbortError') { PS.download(blob, fname()); toast('اتنزّل الملف — ابعته من واتساب', 1); } } ov.remove(); }; }
       } catch (e) { busy(wa); toast(e.message || 'تعذّر عمل الـ PDF', 1); } return; }
     // الكمبيوتر (أو موبايل مايدعمش مشاركة الملفات): الملف بينزل + شات العميل بيتفتح والرسالة جاهزة
-    const ph = await askPhone(); const w = ph ? window.open('', 'shamrani_wa') : null; busy(wa, '⏳ بيتجهّز الملف…');
-    try { const blob = await getPdf(); PS.download(blob, fname()); if (ph) { const u = `https://wa.me/${PS.waNo(ph)}?text=${encodeURIComponent(msg(''))}`; if (w) w.location.href = u; else location.href = u; }
+    // v19.17: رقم العميل أو جروب / محادثة تانية
+    const how = await new Promise(res => { const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card" style="max-width:400px;text-align:center"><h3>💬 تبعت لمين؟</h3><div class="xl-acts" style="justify-content:center;flex-direction:column"><button class="btn btn-ok" data-h="p">📱 رقم العميل${r.phone ? ` <span dir="ltr">${esc(r.phone)}</span>` : ''}</button><button class="btn btn-ghost" data-h="g">👥 جروب / محادثة تانية</button><button class="btn btn-ghost sm" data-h="">إلغاء</button></div></div>`; document.body.appendChild(ov);
+      ov.onclick = ev => { const x = ev.target.closest('[data-h]'); if (ev.target !== ov && !x) return; ov.remove(); res(x ? x.dataset.h : ''); }; });
+    if (!how) return; const ph = how === 'p' ? await askPhone() : ''; if (how === 'p' && !ph) return; const w = window.open('', 'shamrani_wa'); busy(wa, '⏳ بيتجهّز الملف…');
+    try { const blob = await getPdf(); PS.download(blob, fname()); { const u = ph ? `https://wa.me/${PS.waNo(ph)}?text=${encodeURIComponent(msg(''))}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg(''))}`; if (w) w.location.href = u; else location.href = u; }
       toast('اتنزّل الملف — اسحبه من التنزيلات جوه شات العميل وابعته', 1); } catch (e) { if (w) w.close(); toast(e.message || 'تعذّر عمل الـ PDF', 1); } busy(wa); };
   autoPrint();
 }

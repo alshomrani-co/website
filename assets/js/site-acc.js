@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl = s => esc(s).replace(/\n/g, '<br>');
-let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.16'));
+let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.17'));
 const EN = () => document.documentElement.lang === 'en';
 const T = (ar, en) => EN() ? en : ar;
 const st = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -33,7 +33,7 @@ export const CATS = {
 function toast(x) { const el = $('#toast'); if (!el) return; el.textContent = x; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600); }
 function errMsg(F, e) {
   const c = (e && e.code) || '';
-  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-login')) return T('الإيميل أو كلمة السر غير صحيحة', 'Wrong email or password');
+  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-login')) return T('الإيميل / اسم المستخدم أو كلمة السر غير صحيحة', 'Wrong email/username or password');
   if (c.includes('invalid-email')) return T('الإيميل مكتوب غلط', 'Invalid email');
   return F.authMsg(e);
 }
@@ -42,41 +42,68 @@ const G_IC = '<svg viewBox="0 0 48 48" width="20" height="20"><path fill="#FFC10
 
 /* ---------- الدخول والتسجيل ---------- */
 let mode = 'in', gUser = null; // gUser = حساب جوجل لسه مش مسجل عندنا
+// v19.17: التسجيل ٣ خطوات — ① جيميل أو اسم مستخدم وكلمة سر (من غير إيميل) ② الاسم والجوال ③ رقم المشروع والرخصة (أو تخطي)
+let step = 1, reg = {};
+const CDOM = '@clients.shamrani.app';
+const toCMail = u => String(u || '').trim().toLowerCase() + CDOM;
+const idMail = v => String(v || '').includes('@') ? String(v).trim() : toCMail(v);
+const USER_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/i;
+const bar = n => `<div class="rg-bar">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
 export function pageAccount() {
   return head(T('حسابي', 'My account'), T('سجّل بحسابك علشان تتابع مشروعك: تقارير الإشراف والمخططات، وتكتب تعليقك للمهندس مباشرة.', 'Sign in to follow your project: supervision reports, drawings, and comments to your engineer.')) +
   `<section class="sec tight" style="padding-top:10px"><div class="wrap" style="max-width:520px"><div class="form-card glass acc" id="acc"></div></div></section>`;
 }
 function paintAcc() {
   const el = $('#acc'); if (!el) return;
-  if (gUser) mode = 'up';
-  el.innerHTML = (gUser ? `<div class="g-note">${G_IC} ${T('حساب جوجل ده مش مسجل عندنا لسه. كمّل البيانات دي مرة واحدة، وبعد كده تقدر تدخل بجوجل أو بالإيميل وكلمة السر.', 'This Google account is not registered yet. Complete these details once; then you can sign in with Google or email & password.')}<button type="button" class="link-btn" id="gCancel">${T('إلغاء', 'Cancel')}</button></div>` : '') + `<div class="seg acc-tabs"><button data-m="in" class="${mode === 'in' ? 'on' : ''}">${T('تسجيل الدخول', 'Sign in')}</button><button data-m="up" class="${mode === 'up' ? 'on' : ''}">${T('حساب جديد', 'Create account')}</button></div>
-  <button class="btn g-btn" id="gIn" type="button">${G_IC} ${T('المتابعة بحساب جوجل', 'Continue with Google')}</button>
-  <div class="or"><span>${T('أو بالإيميل', 'or with email')}</span></div>
-  <form class="form" id="accF">
-    ${mode === 'up' ? `<div class="fld"><label>${T('الاسم', 'Name')}</label><input id="aName" maxlength="60" autocomplete="name" required></div><div class="fld"><label>${T('رقم الجوال', 'Mobile')}</label><input id="aPhone" inputmode="tel" dir="ltr" maxlength="15" placeholder="05xxxxxxxx" autocomplete="tel"><span class="hint">${T('بيساعدنا نربط حسابك بمشروعك بسرعة', 'Helps us link your account to your project')}</span></div>` : ''}
-    <div class="fld"><label>${T('الإيميل', 'Email')}</label><input id="aMail" type="email" dir="ltr" autocomplete="email" required value="${esc(gUser ? gUser.email : '')}" ${gUser ? 'readonly' : ''}></div>
-    <div class="fld"><label>${T('كلمة السر', 'Password')}</label><input id="aPw" type="password" dir="ltr" minlength="6" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" required></div>
-    ${mode === 'in' ? `<label class="remember"><input type="checkbox" id="aRem" ${st('sh.rem') === '0' ? '' : 'checked'}> ${T('تذكرني على الجهاز ده', 'Remember me on this device')}</label>` : ''}
-    <button class="btn btn-red" id="aGo">${mode === 'up' ? T('إنشاء الحساب', 'Create account') : T('دخول', 'Sign in')}</button>
-    ${mode === 'in' ? `<button type="button" class="link-btn" id="aForgot">${T('نسيت كلمة السر؟', 'Forgot password?')}</button>` : ''}
-    <p class="err" id="aErr"></p>
-  </form>
-  <p class="acc-note">${T('🔒 بياناتك محفوظة ومش بتتشارك مع حد. المهندس هيربط حسابك بملف مشروعك بعد التسجيل.', '🔒 Your data is private. Our engineer will link your account to your project file after you sign up.')}</p>`;
-  $$('[data-m]', el).forEach(b => b.onclick = () => { mode = b.dataset.m; paintAcc(); });
-  $('#gIn').onclick = google; if (gUser) { $('#gIn').hidden = true; $('.or', el).hidden = true; $('.acc-tabs', el).hidden = true; const nm = $('#aName'); if (nm && !nm.value) nm.value = gUser.displayName || ''; }
-  const gc = $('#gCancel'); if (gc) gc.onclick = async () => { const F = await fb(); gUser = null; mode = 'in'; await F.signOut(F.auth); paintAcc(); };
+  if (gUser) { mode = 'up'; if (step === 1) step = 2; }
+  const tabs = `<div class="seg acc-tabs"><button data-m="in" class="${mode === 'in' ? 'on' : ''}">${T('تسجيل الدخول', 'Sign in')}</button><button data-m="up" class="${mode === 'up' ? 'on' : ''}">${T('حساب جديد', 'Create account')}</button></div>`;
+  const gBtn = `<button class="btn g-btn" id="gIn" type="button">${G_IC} ${T('المتابعة بحساب جيميل', 'Continue with Google')}</button>`;
+  if (mode === 'in') el.innerHTML = `${tabs}${gBtn}<div class="or"><span>${T('أو بالإيميل / اسم المستخدم', 'or with email / username')}</span></div>
+  <form class="form" id="accF"><div class="fld"><label>${T('الإيميل أو اسم المستخدم', 'Email or username')}</label><input id="aMail" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>
+    <div class="fld"><label>${T('كلمة السر', 'Password')}</label><input id="aPw" type="password" dir="ltr" minlength="6" autocomplete="current-password" required></div>
+    <label class="remember"><input type="checkbox" id="aRem" ${st('sh.rem') === '0' ? '' : 'checked'}> ${T('تذكرني على الجهاز ده', 'Remember me on this device')}</label>
+    <button class="btn btn-red" id="aGo">${T('دخول', 'Sign in')}</button><button type="button" class="link-btn" id="aForgot">${T('نسيت كلمة السر؟', 'Forgot password?')}</button><p class="err" id="aErr"></p></form>
+  <p class="acc-note">${T('🔒 بياناتك محفوظة ومش بتتشارك مع حد.', '🔒 Your data is private.')}</p>`;
+  else if (step === 1) el.innerHTML = `${bar(1)}<h3 class="rg-t">📋 ${T('حساب جديد', 'New account')}</h3><p class="rg-s">${T('سجّل علشان تتابع مشروعك', 'Sign up to follow your project')}</p>${tabs}${gBtn}<div class="or"><span>${T('أو باسم مستخدم', 'or with a username')}</span></div>
+  <form class="form" id="accF"><div class="fld"><label>${T('اسم المستخدم', 'Username')}</label><input id="aUser" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="30" required value="${esc(reg.user || '')}"><span class="hint">${T('حروف إنجليزي وأرقام — من غير إيميل', 'English letters and numbers — no email needed')}</span></div>
+    <div class="fld"><label>${T('كلمة السر', 'Password')}</label><input id="aPw" type="password" dir="ltr" minlength="6" autocomplete="new-password" required value="${esc(reg.pw || '')}"></div>
+    <button class="btn btn-red" id="aGo">${T('التالي ←', 'Next →')}</button><p class="err" id="aErr">${esc(reg.err || '')}</p></form>`;
+  else if (step === 2) el.innerHTML = `${bar(2)}<h3 class="rg-t">👤 ${T('بياناتك', 'Your details')}</h3><p class="rg-s">${T('علشان المهندس يعرفك', 'So your engineer knows you')}</p>
+  <form class="form" id="accF"><div class="fld"><label>${T('الاسم', 'Name')} *</label><input id="aName" maxlength="60" autocomplete="name" required value="${esc(reg.name || (gUser && gUser.displayName) || '')}"></div>
+    <div class="fld"><label>${T('رقم الجوال', 'Mobile')} <small>(${T('اختياري', 'optional')})</small></label><input id="aPhone" inputmode="tel" dir="ltr" maxlength="15" placeholder="05xxxxxxxx" autocomplete="tel" value="${esc(reg.phone || '')}"></div>
+    <button class="btn btn-red" id="aGo">${T('التالي ←', 'Next →')}</button>${gUser ? '' : `<button type="button" class="link-btn" id="aBack">${T('→ رجوع', '← Back')}</button>`}${gUser ? `<button type="button" class="link-btn" id="gCancel">${T('إلغاء', 'Cancel')}</button>` : ''}<p class="err" id="aErr"></p></form>`;
+  else { el.innerHTML = `${bar(3)}<div id="rgL"></div>`; linkForm($('#rgL'), reg.uid, { skip: true }); return; }
+  $$('[data-m]', el).forEach(b => b.onclick = () => { mode = b.dataset.m; step = 1; reg = {}; paintAcc(); });
+  const g = $('#gIn'); if (g) g.onclick = google;
+  const gc = $('#gCancel'); if (gc) gc.onclick = async () => { const F = await fb(); gUser = null; mode = 'in'; step = 1; reg = {}; await F.signOut(F.auth); paintAcc(); };
+  const bk = $('#aBack'); if (bk) bk.onclick = () => { reg.name = $('#aName').value; reg.phone = $('#aPhone').value; step = 1; paintAcc(); };
   $('#accF').onsubmit = submit;
   const fg = $('#aForgot'); if (fg) fg.onclick = forgot;
+}
+// ③ ربط الحساب بالمشروع — العميل بيكتب رقم المشروع والرخصة ⇒ بيظهر عند الموظف «✓ مطابقين» أو «⚠️ مش مطابق» والموظف بيأكد
+async function linkForm(host, uid, { skip = false, req = null } = {}) {
+  const code = custCode(uid);
+  const done = r => `<div class="rg-ok">✓ ${T('اتبعت طلب الربط — المهندس هيراجعه ويربطك بمشروعك، وهيوصلك إشعار.', 'Link request sent — your engineer will review it and link your project.')}${r ? `<small dir="ltr">${esc(r.no)} · ${esc(r.lic)}</small>` : ''}</div>`;
+  host.innerHTML = `<h3 class="rg-t">🏗 ${T('اربط حسابك بمشروعك', 'Link your account to your project')}</h3><p class="rg-s">${T('الأرقام دي موجودة في عقدك أو في رسايل المكتب', 'These numbers are in your contract or office messages')}</p>
+    ${req ? done(req) : ''}<form class="form" id="lrF"><div class="fld"><label>${T('رقم المشروع', 'Project no.')}</label><input id="lrNo" dir="ltr" inputmode="numeric" maxlength="20" placeholder="2026/171" required value="${esc(req ? req.no : '')}"></div>
+    <div class="fld"><label>${T('رقم الرخصة', 'Permit no.')}</label><input id="lrLic" dir="ltr" inputmode="numeric" maxlength="20" placeholder="2088" required value="${esc(req ? req.lic : '')}"></div>
+    <button class="btn btn-red" id="lrGo">${req ? T('تحديث الطلب', 'Update request') : T('إرسال طلب الربط ✓', 'Send link request ✓')}</button>${skip ? `<button type="button" class="link-btn" id="lrSk">${T('مش معايا الأرقام دلوقتي — تخطي', "I don't have them now — skip")}</button>` : ''}<p class="err" id="lrE"></p></form>
+    <div class="rg-code">${T('أو ابعت الكود ده للمهندس:', 'Or send this code to your engineer:')} <b dir="ltr">${code}</b></div>`;
+  const sk = $('#lrSk', host); if (sk) sk.onclick = () => showCode(uid);
+  $('#lrF', host).onsubmit = async e => { e.preventDefault(); const F = await fb(); const no = F.toEn($('#lrNo', host).value).trim().slice(0, 20), lic = F.toEn($('#lrLic', host).value).replace(/\s/g, '').slice(0, 20), b = $('#lrGo', host);
+    if (!/\d/.test(no)) return $('#lrE', host).textContent = T('اكتب رقم المشروع', 'Enter the project number'); if (!/\d/.test(lic)) return $('#lrE', host).textContent = T('اكتب رقم الرخصة', 'Enter the permit number');
+    b.disabled = true; try { const r = { no, lic, at: Date.now() }; await F.updateDoc(F.doc(F.db, 'customers', uid), { linkReq: r, upd: F.serverTimestamp() }); $('#lrF', host).outerHTML = done(r); toast(T('اتبعت الطلب ✓', 'Request sent ✓')); }
+    catch (x) { b.disabled = false; $('#lrE', host).textContent = F.authMsg(x); } };
 }
 async function afterLogin(F, u, extra) {
   const ref = F.doc(F.db, 'customers', u.uid); let s = null; try { s = await F.getDoc(ref); } catch (e) { }
   const base = { email: u.email || '', name: (extra && extra.name) || u.displayName || '', upd: F.serverTimestamp() };
   const isNew = !s || !s.exists();
-  if (isNew) await F.setDoc(ref, { ...base, phone: (extra && extra.phone) || '', clientNo: null, code: custCode(u.uid), at: F.serverTimestamp(), via: (extra && extra.via) || 'email' });
+  if (isNew) await F.setDoc(ref, { ...base, phone: (extra && extra.phone) || '', clientNo: null, code: custCode(u.uid), at: F.serverTimestamp(), via: (extra && extra.via) || 'email', ...(extra && extra.user ? { user: extra.user } : {}) });
   else await F.updateDoc(ref, { upd: F.serverTimestamp(), ...(extra && extra.phone ? { phone: extra.phone } : {}), ...(base.name && !s.data().name ? { name: base.name } : {}) });
   st('sh.cust', u.uid); st('sh.custName', base.name || ''); if (extra && extra.phone) st('sh.custPhone', extra.phone); gUser = null;
   const linked = !isNew && s.data().clientNo != null; st('sh.custLinked', linked ? '1' : '0'); st('sh.custCode', custCode(u.uid));
-  if (isNew) return showCode(u.uid);
+  if (isNew) { mode = 'up'; step = 3; reg = { uid: u.uid }; return paintAcc(); }
   location.hash = linked ? '#/my' : '#/';
 }
 async function persist(F) { const rem = !$('#aRem') || $('#aRem').checked; st('sh.rem', rem ? '1' : '0'); try { await F.setPersistence(F.auth, rem ? F.indexedDBLocalPersistence : F.browserSessionPersistence); } catch (e) { } }
@@ -93,30 +120,30 @@ async function google() {
 async function googleDone(F, u) {
   let s = null; try { s = await F.getDoc(F.doc(F.db, 'customers', u.uid)); } catch (e) { }
   if (s && s.exists()) return afterLogin(F, u, { via: 'google' });
-  gUser = u; mode = 'up'; paintAcc(); toast(T('كمّل بياناتك علشان نسجّل حسابك', 'Complete your details to register'));
+  gUser = u; mode = 'up'; step = 2; paintAcc(); toast(T('كمّل بياناتك علشان نسجّل حسابك', 'Complete your details to register'));
 }
 async function submit(e) {
-  e.preventDefault(); const F = await fb(); const er = $('#aErr'); er.textContent = '';
-  const mail = $('#aMail').value.trim(), pw = $('#aPw').value, b = $('#aGo'); b.disabled = true;
+  e.preventDefault(); const F = await fb(); const er = $('#aErr'); er.textContent = ''; const b = $('#aGo'); b.disabled = true;
   try {
-    if (mode === 'up') {
-      const name = $('#aName').value.trim(), phone = F.toEn($('#aPhone').value).replace(/\D/g, '');
-      if (name.length < 2) throw { msg: T('اكتب اسمك', 'Enter your name') };
+    if (mode === 'in') { await persist(F); const r = await F.signInWithEmailAndPassword(F.auth, idMail($('#aMail').value), $('#aPw').value); await afterLogin(F, r.user); }
+    else if (step === 1) { const user = $('#aUser').value.trim(), pw = $('#aPw').value; reg.err = '';
+      if (!USER_RE.test(user)) throw { msg: T('اسم المستخدم: ٣ حروف على الأقل — إنجليزي وأرقام بس (ممكن . أو _)', 'Username: at least 3 English letters/numbers') };
       if (pw.length < 6) throw { msg: T('كلمة السر لازم ٦ حروف أو أرقام على الأقل', 'Password must be at least 6 characters') };
-      if (gUser) { // نربط كلمة السر بحساب جوجل علشان يقدر يدخل بالطريقتين
-        try { await F.linkWithCredential(gUser, F.EmailAuthProvider.credential(gUser.email, pw)); } catch (x) { if (!String(x.code || '').includes('provider-already-linked')) throw x; }
-        try { await F.updateProfile(gUser, { displayName: name }); } catch (x) { }
-        return afterLogin(F, gUser, { name, phone, via: 'google' });
-      }
-      const r = await F.createUserWithEmailAndPassword(F.auth, mail, pw);
+      reg.user = user.toLowerCase(); reg.pw = pw; step = 2; return paintAcc(); }
+    else { const name = $('#aName').value.trim(), phone = F.toEn($('#aPhone').value).replace(/\D/g, ''); reg.name = name; reg.phone = phone;
+      if (name.length < 2) throw { msg: T('اكتب اسمك', 'Enter your name') }; if (phone && phone.length < 9) throw { msg: T('رقم الجوال ناقص', 'Mobile number is incomplete') };
+      if (gUser) { try { await F.updateProfile(gUser, { displayName: name }); } catch (x) { } return await afterLogin(F, gUser, { name, phone, via: 'google' }); }
+      await persist(F); let r;
+      try { r = await F.createUserWithEmailAndPassword(F.auth, toCMail(reg.user), reg.pw); }
+      catch (x) { if (String(x.code || '').includes('email-already-in-use')) { step = 1; reg.err = T('اسم المستخدم ده متسجّل قبل كده — اختار اسم تاني (أو ادخل من «تسجيل الدخول»)', 'That username is taken'); return paintAcc(); } throw x; }
       try { await F.updateProfile(r.user, { displayName: name }); } catch (x) { }
-      await afterLogin(F, r.user, { name, phone, via: 'email' });
-    } else { await persist(F); const r = await F.signInWithEmailAndPassword(F.auth, mail, pw); await afterLogin(F, r.user); }
-  } catch (x) { er.textContent = x.msg || errMsg(F, x); }
-  b.disabled = false;
+      await afterLogin(F, r.user, { name, phone, via: 'user', user: reg.user }); }
+  } catch (x) { if ($('#aErr')) $('#aErr').textContent = x.msg || errMsg(F, x); }
+  if (b.isConnected) b.disabled = false;
 }
 async function forgot() {
   const F = await fb(); const mail = $('#aMail').value.trim(); const er = $('#aErr');
+  if (mail && !mail.includes('@')) { er.textContent = T('الحسابات باسم مستخدم: كلّم المكتب واتساب وهيغيّرلك كلمة السر.', 'Username accounts: contact the office to reset your password.'); return; }
   if (!/.+@.+\..+/.test(mail)) { er.textContent = T('اكتب إيميلك فوق الأول، وبعدين اضغط «نسيت كلمة السر»', 'Type your email above first'); $('#aMail').focus(); return; }
   try { F.auth.languageCode = EN() ? 'en' : 'ar'; await F.sendPasswordResetEmail(F.auth, mail); er.style.color = '#1f9d55'; er.textContent = T('بعتنالك إيميل فيه لينك تغيير كلمة السر ✓ (بص في الـ Spam لو ملقتهوش)', 'We sent you a reset link ✓ (check spam)'); }
   catch (x) { er.textContent = errMsg(F, x); }
@@ -143,10 +170,11 @@ export async function wireMy() {
     if (!cu) { gUser = u; mode = 'up'; location.hash = '#/account'; return; }
     st('sh.custName', cu.name || ''); if (cu.phone) st('sh.custPhone', cu.phone);
     st('sh.cust', u.uid);
-    const top = `<div class="my-top glass"><span class="my-av">${cu && cu.photo ? `<img src="${cu.photo}" alt="">` : esc(((cu && cu.name) || u.email || '؟').trim().slice(0, 1))}</span><div style="flex:1;min-width:0"><b>${esc((cu && cu.name) || u.displayName || u.email)}</b><small dir="ltr">${esc(u.email || '')}</small></div><button class="btn btn-ghost sm" onclick="window.SH_review&&SH_review()">⭐ ${T('قيّم تجربتك', 'Rate us')}</button><button class="btn btn-ghost sm" id="myEdit">✎ ${T('بياناتي', 'My details')}</button><button class="btn btn-ghost sm" id="myOut">${T('خروج', 'Sign out')}</button></div><div id="myProf"></div>`;
+    const top = `<div class="my-top glass"><span class="my-av">${cu && cu.photo ? `<img src="${cu.photo}" alt="">` : esc(((cu && cu.name) || u.email || '؟').trim().slice(0, 1))}</span><div style="flex:1;min-width:0"><b>${esc((cu && cu.name) || u.displayName || u.email)}</b><small dir="ltr">${esc(u.email && !u.email.endsWith(CDOM) ? u.email : (cu && cu.user ? '👤 ' + cu.user : ''))}</small></div><button class="btn btn-ghost sm" onclick="window.SH_review&&SH_review()">⭐ ${T('قيّم تجربتك', 'Rate us')}</button><button class="btn btn-ghost sm" id="myEdit">✎ ${T('بياناتي', 'My details')}</button><button class="btn btn-ghost sm" id="myOut">${T('خروج', 'Sign out')}</button></div><div id="myProf"></div>`;
     if (!cu || cu.clientNo == null) {
       const code = custCode(u.uid); st('sh.custLinked', '0'); st('sh.custCode', code);
-      box.innerHTML = top + `<div class="my-wait glass"><div class="ic">⏳</div><h3>${T('حسابك لسه مش مربوط بمشروع', 'Your account is not linked yet')}</h3><p>${T('المهندس المسؤول هيربط حسابك بملف مشروعك. لو عايز تسرّع، ابعتلنا رقم مشروعك أو اسم المالك مع الكود ده:', 'Our engineer will link your account to your project. To speed it up, send us your project number or owner name with this code:')}</p><div class="code" dir="ltr">${code}</div><p class="code-note">${T('إذا كان لديك مشاريع لدينا احتفظ بالكود وارسله الي المهندس او تواصل مع الدعم الفني من خلال الشات لربطك بالمشروع', 'If you have projects with us, keep this code and send it to your engineer, or contact support via chat.')}</p><a class="btn btn-red" target="_blank" rel="noopener" href="https://wa.me/966570086833?text=${encodeURIComponent(T('السلام عليكم، سجلت حساب في الموقع وعايز أربطه بمشروعي. الكود: ', 'Hello, I created an account and want to link it to my project. Code: ') + code)}">${T('ابعت الكود واتساب', 'Send code on WhatsApp')}</a></div>`;
+      box.innerHTML = top + `<div class="my-wait glass"><div class="ic">⏳</div><h3>${T('حسابك لسه مش مربوط بمشروع', 'Your account is not linked yet')}</h3><p>${T('المهندس المسؤول هيربط حسابك بملف مشروعك. لو عايز تسرّع، ابعتلنا رقم مشروعك أو اسم المالك مع الكود ده:', 'Our engineer will link your account to your project. To speed it up, send us your project number or owner name with this code:')}</p><div class="code" dir="ltr">${code}</div><p class="code-note">${T('إذا كان لديك مشاريع لدينا احتفظ بالكود وارسله الي المهندس او تواصل مع الدعم الفني من خلال الشات لربطك بالمشروع', 'If you have projects with us, keep this code and send it to your engineer, or contact support via chat.')}</p><a class="btn btn-red" target="_blank" rel="noopener" href="https://wa.me/966570086833?text=${encodeURIComponent(T('السلام عليكم، سجلت حساب في الموقع وعايز أربطه بمشروعي. الكود: ', 'Hello, I created an account and want to link it to my project. Code: ') + code)}">${T('ابعت الكود واتساب', 'Send code on WhatsApp')}</a></div><div class="my-wait glass" id="myLk"></div>`;
+      linkForm($('#myLk'), u.uid, { req: cu.linkReq || null }); // v19.17: العميل يطلب الربط بنفسه
       $('#myOut').onclick = () => out(F); $('#myEdit').onclick = () => profile(F, u, cu); return;
     }
     ctx = { F, u, cu, no: cu.clientNo }; st('sh.custLinked', '1');
@@ -166,8 +194,8 @@ async function loadMy() {
   const q = (c) => F.getDocs(F.query(F.collection(F.db, c), F.where('clientNo', '==', no))).then(s => s.docs.map(d => ({ id: d.id, ...d.data() }))).catch(e => { console.warn(c, e); return []; });
   const ms = x => (x && x.toMillis ? x.toMillis() : (+x || 0));
   let client = null; try { const s = await F.getDoc(F.doc(F.db, 'clients', String(no))); client = s.exists() ? s.data() : null; } catch (e) { }
-  const D = myDepts(); const [reports, files, comments, tasks] = await Promise.all([D.includes('الإشراف') ? q('reports') : [], q('cfiles'), q('ccomments'), D.includes('الإنشائي') ? q('tasks') : []]);
-  MY = { client, tasks: tasks.filter(t => !t.archived).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))), reports: reports.filter(r => ms(r.at) >= since || !r.at).sort((a, b) => ms(b.at) - ms(a.at)), files: files.filter(f => !f.hidden && ms(f.at) >= since).sort((a, b) => ms(b.at) - ms(a.at)), comments: comments.sort((a, b) => ms(a.at) - ms(b.at)) };
+  const D = myDepts(); const [reports, files, comments, tasks] = await Promise.all([D.includes('الإشراف') ? q('reports') : [], q('cfiles'), q('ccomments'), D.includes('الإنشائي') ? q('tasks') : D.includes('المعماري') ? F.getDocs(F.query(F.collection(F.db, 'tasks'), F.where('clientNo', '==', no), F.where('toDept', '==', 'المعماري'))).then(s => s.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []) : []]);
+  MY = { client, tasks: tasks.filter(t => !t.archived && (D.includes('المعماري') || t.toDept !== 'المعماري')).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))), reports: reports.filter(r => ms(r.at) >= since || !r.at).sort((a, b) => ms(b.at) - ms(a.at)), files: files.filter(f => !f.hidden && ms(f.at) >= since).sort((a, b) => ms(b.at) - ms(a.at)), comments: comments.sort((a, b) => ms(a.at) - ms(b.at)) };
   paintMy();
 }
 const fmt = x => { const d = x && x.toDate ? x.toDate() : (x ? new Date(x) : null); return d ? d.toLocaleDateString(EN() ? 'en-GB' : 'ar-SA', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
@@ -182,10 +210,11 @@ function paintMy() {
   const groups = {}; files.forEach(f => { (groups[f.cat] = groups[f.cat] || []).push(f); });
   const card = (k, inner, n) => { const c = CATS[k] || ['📁', k, k]; return `<section class="my-sec glass" id="cat-${k}"><h3><span class="ic">${c[0]}</span>${EN() ? c[2] : c[1]} <span class="chip">${n}</span></h3>${inner}</section>`; };
   const D = myDepts(), TS = MY.tasks, tDone = TS.filter(t => ST_DONE.includes(t.status)), tPend = TS.filter(t => !ST_DONE.includes(t.status));
-  const structSec = D.includes('الإنشائي') ? `<section class="my-sec glass" id="cat-structx"><h3><span class="ic">🏛</span>${T('معاملاتي — قسم الإتمام', 'My transactions — Completion')}</h3>
+  const SX = D.includes('الإنشائي') || D.includes('المعماري'), sxT = D.includes('الإنشائي') ? (D.includes('المعماري') ? T('قسم الإتمام والمعماري', 'Completion & Architecture') : T('قسم الإتمام', 'Completion')) : T('القسم المعماري', 'Architecture');
+  const structSec = SX ? `<section class="my-sec glass" id="cat-structx"><h3><span class="ic">🏛</span>${T('معاملاتي', 'My transactions')} — ${sxT}</h3>
     <div class="mx-2"><button type="button" class="mx-b ${MY_ST === 'p' ? 'on' : ''}" data-mx="p"><i>⏳</i>${T('قيد المعالجة', 'In progress')} <b>${tPend.length}</b></button><button type="button" class="mx-b ok ${MY_ST === 'd' ? 'on' : ''}" data-mx="d"><i>✅</i>${T('تم الإنجاز', 'Completed')} <b>${tDone.length}</b></button></div>
     ${(MY_ST === 'p' ? tPend : tDone).map(t => `<div class="my-it mx-it"><div class="row"><b class="ttl">${esc(t.stage || '')}</b><span class="chip ${MY_ST === 'd' ? 'ok' : 'warn'}">${MY_ST === 'd' ? (ST_LBL[t.status] || ST_LBL.done) : '⏳ ' + T('قيد المعالجة', 'In progress')}</span></div><small>${t.reqNo ? T('رقم الطلب', 'Request') + ' <b dir="ltr">' + esc(t.reqNo) + '</b> · ' : ''}${fmt(t.upd || t.at)}</small></div>`).join('') || `<p class="empty">${MY_ST === 'p' ? T('مفيش معاملات قيد المعالجة دلوقتي', 'Nothing in progress') : T('لسه مفيش معاملات خلصت', 'Nothing completed yet')}</p>`}</section>` : '';
-  const tabs = [...(D.includes('الإنشائي') ? [['structx', TS.length]] : []), ...(D.includes('الإشراف') ? [['supervision', reports.length]] : []), ...Object.keys(CATS).filter(k => k !== 'supervision' && groups[k]).map(k => [k, groups[k].length]), ...Object.keys(groups).filter(k => !CATS[k]).map(k => [k, groups[k].length])];
+  const tabs = [...(SX ? [['structx', TS.length]] : []), ...(D.includes('الإشراف') ? [['supervision', reports.length]] : []), ...Object.keys(CATS).filter(k => k !== 'supervision' && groups[k]).map(k => [k, groups[k].length]), ...Object.keys(groups).filter(k => !CATS[k]).map(k => [k, groups[k].length])];
   el.innerHTML = `<div class="my-hero"><div><small>${T('رقم ملفك', 'File no.')}</small><b>${esc(ctx.no)}</b></div><div><small>${T('المشروع', 'Project')}</small><b>${esc((client && client.name) || ctx.cu.name || '')}</b></div>${client && client.district ? `<div><small>${T('الحي', 'District')}</small><b>${esc(client.district)}</b></div>` : ''}${client && client.service ? `<div><small>${T('الخدمة', 'Service')}</small><b>${esc(client.service)}</b></div>` : ''}</div>
   <nav class="my-tabs">${tabs.map(([k, n]) => k === 'structx' ? `<a href="#cat-structx" data-jump="cat-structx">🏛 ${T('الإتمام', 'Completion')} <b>${n}</b></a>` : `<a href="#cat-${k}" data-jump="cat-${k}">${(CATS[k] || ['📁'])[0]} ${esc(EN() ? (CATS[k] || [0, 0, k])[2] : (CATS[k] || [0, k])[1])} <b>${n}</b></a>`).join('')}</nav>
   ${structSec}${!D.includes('الإشراف') ? '' : card('supervision', reports.length ? reports.map(r => `<div class="my-it"><div class="row"><a class="ttl" href="report/?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${T('تقرير', 'Report')} <b dir="ltr">${esc(r.irNo || '')}</b> — ${esc(r.type || T('زيارة إشراف', 'Site visit'))}</a>${r.decision && DEC[r.decision] ? `<span class="chip ${r.decision === 'approved' ? 'ok' : r.decision === 'rejected' ? 'red' : 'warn'}">${DEC[r.decision]}</span>` : ''}</div><small>${esc(r.date || fmt(r.at))} · ${esc(r.byName || '')}</small>${thread('report', r.id, (r.irNo || '') + ' ' + (r.type || ''))}</div>`).join('') : `<p class="empty">${T('لسه مفيش تقارير إشراف.', 'No supervision reports yet.')}</p>`, reports.length)}

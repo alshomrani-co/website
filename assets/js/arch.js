@@ -1,13 +1,13 @@
 // قسم المعماري: ملف المشروع ← 10 مستندات منفصلة، كل واحد بشكل ورقته الأصلية ← مراجعة إجبارية ← PDF
-import './click.js?v=19.16';
-import * as F from './fb.js?v=19.16';
-import * as VA from './viewas.js?v=19.16';
-import { readDoc, fileToImages, fileURL, shrink, isPdf, aiRead, aiReady, fromAI, nk, num, ownerKind } from './docread.js?v=19.16';
-import { hijri, greg } from './geo.js?v=19.16';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.16';
-import * as D from './archdocs.js?v=19.16';
-import * as DECO from './deco.js?v=19.16';
-import './uizoom.js?v=19.16';
+import './click.js?v=19.17';
+import * as F from './fb.js?v=19.17';
+import * as VA from './viewas.js?v=19.17';
+import { readDoc, fileToImages, fileURL, shrink, isPdf, aiRead, aiReady, fromAI, nk, num, ownerKind } from './docread.js?v=19.17';
+import { hijri, greg } from './geo.js?v=19.17';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.17';
+import * as D from './archdocs.js?v=19.17';
+import * as DECO from './deco.js?v=19.17';
+import './uizoom.js?v=19.17';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db } = F, { DOCS, NEEDS, LABELS, DIRS, TXT } = D;
 const $ = (s, r = document) => r.querySelector(s);
@@ -32,7 +32,10 @@ async function loadS() { try { const s = await F.getDoc(F.doc(db, 'archSettings'
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
 
 const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">قسم المعماري</a><div class="who">${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
-const back = (href, label = 'رجوع') => `<a class="glass-back" href="${href}">→ ${label}</a>`;
+const back = (href, label = 'رجوع') => `<a class="glass-back" href="${href}" data-back>→ ${label}</a>`;
+// v19.17: الرجوع بيرجّع للصفحة اللي كنت فاتحها قبل كده (مش للّينك الثابت) — لو مفيش صفحة قبلها بيروح للّينك
+let navN = 0; addEventListener('hashchange', () => { navN++; });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-back]'); if (!a || e.ctrlKey || e.metaKey || !navN) return; e.preventDefault(); navN = Math.max(0, navN - 2); history.back(); });
 function frame(html) { root.innerHTML = top() + `<main class="shell sv">${html}</main>`; $('#lo').onclick = () => F.signOut(auth); }
 
 /* ---------- الصور (archMedia — أي حجم بيدخل، بيتصغّر لوحده) ---------- */

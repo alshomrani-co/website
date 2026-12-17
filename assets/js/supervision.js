@@ -1,24 +1,25 @@
-import './click.js?v=19.16';
+import './click.js?v=19.17';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.16';
-import * as VA from './viewas.js?v=19.16';
-import { xlsx } from './xlsx-lite.js?v=19.16';
+import * as F from './fb.js?v=19.17';
+import * as VA from './viewas.js?v=19.17';
+import { xlsx } from './xlsx-lite.js?v=19.17';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.16';
-import * as CD from './sup-codes.js?v=19.16';
-import * as SXL from './sup-xl.js?v=19.16';
-import * as SHT from './sup-sheet.js?v=19.16';
-import * as BK from './sup-book.js?v=19.16';
-import * as GT from './greet.js?v=19.16';
-import * as SXE from './sup-xled.js?v=19.16';
-import * as TK from './sup-task.js?v=19.16';
-import * as DP from './sup-dup.js?v=19.16';
-import * as BS from './sup-stage.js?v=19.16';
-import * as DECO from './deco.js?v=19.16';
-import * as GR from './sup-grid.js?v=19.16';
-import * as MP from './sup-map.js?v=19.16';
-import * as PN from './pnotes.js?v=19.16';
-import './uizoom.js?v=19.16';
+import * as SX from './sup-x.js?v=19.17';
+import * as CD from './sup-codes.js?v=19.17';
+import * as SXL from './sup-xl.js?v=19.17';
+import * as SHT from './sup-sheet.js?v=19.17';
+import * as BK from './sup-book.js?v=19.17';
+import * as DPK from './datepick.js?v=19.17';
+import * as GT from './greet.js?v=19.17';
+import * as SXE from './sup-xled.js?v=19.17';
+import * as TK from './sup-task.js?v=19.17';
+import * as DP from './sup-dup.js?v=19.17';
+import * as BS from './sup-stage.js?v=19.17';
+import * as DECO from './deco.js?v=19.17';
+import * as GR from './sup-grid.js?v=19.17';
+import * as MP from './sup-map.js?v=19.17';
+import * as PN from './pnotes.js?v=19.17';
+import './uizoom.js?v=19.17';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -117,7 +118,7 @@ async function vHome() {
     <div class="st-rg" id="rpRg" hidden><label>من <input type="date" id="rpA"></label><label>لـ <input type="date" id="rpB"></label><button class="btn btn-red sm" id="rpGo">عرض</button></div></div>
   <div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div><button class="btn btn-ghost" id="rpMore" hidden style="margin:10px auto;display:block">عرض المزيد</button></section>`);
   const xl = $('#xl'); if (xl) xl.onclick = exportExcel;
-  SX.homeExtras($('main.shell'), toast); $('main.shell').appendChild($('#repSec')); // v17.2: التقارير تحت
+  SX.homeExtras($('main.shell'), toast, tctx()); $('main.shell').appendChild($('#repSec')); // v17.2: التقارير تحت
   BK.convertNew(tctx()).then(() => BK.newCount(F, db)).then(n => { const b = $('#bkN'); if (b && n) { b.hidden = false; b.textContent = n + ' جديد'; } });
   homeBadges();
   try {
@@ -184,9 +185,9 @@ async function vClient(no) {
   frame(`${back('#search', 'رجوع للبحث')}
   <div class="client-hero card"><span class="cno big yc${ccls(c)}">${esc(CD.label(c))}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p>${SXL.clientColor(c) ? `<span class="cc-tag cc-${SXL.clientColor(c)}">${esc(SXL.COLOR_L[SXL.clientColor(c)])}</span>` : ''}${c.bookHold ? '<span class="hold-tag" id="holdTag">⛔ الحجز موقوف</span>' : ''}</div><button class="btn btn-ghost" id="bkLink">📅 حجز إشراف</button><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${esc(CD.repLabel(c, (c.reportsCount || 0) + 1))}</small></a></div>
   <div class="grid2"><div class="card"><h3>📋 البيانات${canSup() ? ' <button class="btn btn-ghost sm" id="edCl" type="button">✏️ تعديل البيانات</button>' : ''}</h3><dl class="kv">
-    <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}${Object.entries(XF_L).filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join('')}${c.salut && GT.SALUT[c.salut] ? `<dt>✉️ المخاطبة</dt><dd>${esc(GT.SALUT[c.salut])}</dd>` : ''}
+    <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}${Object.entries(XF_L).filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join('')}${c.salut && GT.SALUT[c.salut] ? `<dt>✉️ المخاطبة</dt><dd>${esc(GT.SALUT[c.salut])}</dd>` : ''}${c.waGroup ? `<dt>👥 جروب الواتساب</dt><dd>${esc(c.waGroup)}</dd>` : ''}
     ${canSup() || c.supType ? `<dt>🛡 الإشراف</dt><dd>${canSup() ? `${BK.supCardsHtml('supT', c.supType || '')}<small class="sup-h">بنود الحجز اللي بتظهر للعميل على حسب النوع — دوس على المختار تاني تشيله</small>` : esc(BK.SUP_L[c.supType] || '')}</dd>` : ''}
-    ${canSup() ? `<dt>⛔ الحجز</dt><dd><label class="hold-t"><input type="checkbox" id="bkHold" ${c.bookHold ? 'checked' : ''}> إيقاف الحجز — ملفات ناقصة</label><small class="sup-h">لما يتفعّل، العميل لما يفتح رابط الحجز بيشوف رسالة الملفات الناقصة ومش بيقدر يحجز</small></dd>` : c.bookHold ? '<dt>⛔ الحجز</dt><dd><span class="hold-tag">⛔ الحجز موقوف — ملفات ناقصة</span></dd>' : ''}
+    ${canSup() ? `<dt>⛔ الحجز</dt><dd><label class="hold-t"><input type="checkbox" id="bkHold" ${c.bookHold ? 'checked' : ''}> إيقاف الحجز — ملفات ناقصة</label><small class="sup-h">لما يتفعّل، العميل لما يفتح رابط الحجز بيشوف رسالة الملفات الناقصة ومش بيقدر يحجز</small><div id="holdD"></div></dd>` : c.bookHold ? '<dt>⛔ الحجز</dt><dd><span class="hold-tag">⛔ الحجز موقوف — ملفات ناقصة</span></dd>' : ''}
     ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.superYear ? `<dt>طلب الإشراف</dt><dd>${esc(c.superYear)}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
     ${c.notes ? `<dt>ملاحظات</dt><dd>${esc(c.notes)}</dd>` : ''}<dt>المرجع في الإكسل</dt><dd>${(c.refs || []).length ? esc([...new Set((c.refs || []).map(r => { const m = /^(\d{4})(?:-[A-Z])?#(\d*)$/.exec(r); return m ? `شيت ${m[1]} · مشروع ${m[2] || '—'}` : r; }))].join('، ')) : 'اتضاف من الإشراف'}</dd>
     ${c.createdAt ? `<dt>اتضاف</dt><dd>${fmt(c.createdAt)} ${c.createdByName ? '— ' + esc(c.createdByName) : ''}</dd>` : ''}</dl>
@@ -232,12 +233,23 @@ async function vClient(no) {
   const sT = $('#supT'); if (sT) sT.onclick = async e => { const b = e.target.closest('[data-v]'); if (!b || sT._busy) return; const v = b.classList.contains('on') ? '' : b.dataset.v; // v19.11/v19.14: نوع الإشراف (كارتين) — دوسة تانية تشيله
     sT._busy = 1; try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { supType: v }); c.supType = v; dropCache(); sT.querySelectorAll('[data-v]').forEach(x => { x.classList.toggle('on', x.dataset.v === v); x.setAttribute('aria-pressed', x.dataset.v === v); }); try { await BK.syncLinks(tctx(), c.no, v); } catch (x) { } toast(v ? `اتسجّل ${BK.SUP_L[v]} ✓` : 'اتشال نوع الإشراف ✓'); } catch (x) { toast(F.authMsg(x), 1); } sT._busy = 0; };
   // v19.14: إيقاف الحجز يدوي (ملفات ناقصة) — بيتنقل لروابط الحجز الشغالة
-  const hB = $('#bkHold'); if (hB) hB.onchange = async () => { const v = hB.checked; hB.disabled = true;
-    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { bookHold: v }); c.bookHold = v; dropCache(); await BK.syncHold(tctx(), c.no, v);
-      const tg = $('#holdTag'); if (v && !tg) $('.client-hero h1').parentElement.insertAdjacentHTML('beforeend', '<span class="hold-tag" id="holdTag">⛔ الحجز موقوف</span>'); else if (!v && tg) tg.remove();
-      TK.actNote(tctx(), TK.SUP, `${v ? '⛔' : '✅'} ${byNm()} ${v ? 'وقّف الحجز (ملفات ناقصة)' : 'فتح الحجز'} — ${CD.label(c)}`, c.name || '', `supervision.html#c/${c.no}`);
-      toast(v ? '⛔ الحجز اتوقف — العميل هيشوف رسالة الملفات الناقصة' : '✅ الحجز اتفتح — العميل يقدر يحجز عادي'); }
-    catch (x) { hB.checked = !v; toast(F.authMsg(x), 1); } hB.disabled = false; };
+  const hB = $('#bkHold'), hD = $('#holdD');
+  // v19.17: المستندات الناقصة مع إيقاف الحجز — العميل بيشوف المعلّم بس في صفحة الحجز
+  const holdSave = async (v, miss) => { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { bookHold: v, missDocs: v ? miss : [] }); c.bookHold = v; c.missDocs = v ? miss : []; dropCache(); await BK.syncHold(tctx(), c.no, v, c.missDocs);
+    const tg = $('#holdTag'); if (v && !tg) $('.client-hero h1').parentElement.insertAdjacentHTML('beforeend', '<span class="hold-tag" id="holdTag">⛔ الحجز موقوف</span>'); else if (!v && tg) tg.remove(); };
+  const holdView = () => { if (!hD) return; const M = c.missDocs || [];
+    hD.innerHTML = !c.bookHold ? '' : `<div class="hold-box"><b>📄 المستندات الناقصة اللي بتظهر للعميل</b>${M.length ? `<ul>${M.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : '<p class="hint">مفيش مستندات متعلّمة — العميل بيشوف الرسالة الثابتة بس.</p>'}<div class="hold-a"><button type="button" class="btn btn-ghost sm" id="hdEd">✏️ تعديل المستندات</button>${M.length ? '<button type="button" class="btn btn-ok sm" id="hdWa">💬 ابعت الناقص للعميل</button>' : ''}</div></div>`;
+    const ed = $('#hdEd'); if (ed) ed.onclick = holdEdit; const wa = $('#hdWa'); if (wa) wa.onclick = () => BK.sendMsg(c, `السلام عليكم ورحمة الله\n${GT.greet(c.name, c.salut)}\n\nلا يمكن حجز زيارة الإشراف لمشروعكم (*${CD.label(c)}*) نظرًا لوجود ملفات ناقصة، يجب توفيرها استكمالًا للحجز:\n${(c.missDocs || []).map(d => '• ' + d).join('\n')}\n\n*شركة سعد الشمراني للاستشارات الهندسية*`); };
+  const holdEdit = () => { const M = new Set(c.missDocs || []), ALL = [...new Set([...TK.DOCS_REQ, ...M])];
+    hD.innerHTML = `<div class="hold-box ed"><b>📄 علّم على الناقص</b><div class="hold-l">${ALL.map(d => `<label class="dc-i"><input type="checkbox" data-md="${esc(d)}" ${M.has(d) ? 'checked' : ''}> ${esc(d)}</label>`).join('')}</div><div class="hold-x"><input class="in" id="hdNew" maxlength="120" placeholder="✏️ مطلوب تاني مش في القايمة… اكتبه هنا"><button type="button" class="btn btn-ghost sm" id="hdAdd">➕ إضافة</button></div><div class="hold-a"><button type="button" class="btn btn-red sm" id="hdSv">💾 حفظ</button>${c.bookHold ? '<button type="button" class="btn btn-ghost sm" id="hdCx">إلغاء</button>' : ''}</div></div>`;
+    $('#hdAdd').onclick = () => { const v = $('#hdNew').value.trim(); if (!v) return; $('.hold-l', hD).insertAdjacentHTML('beforeend', `<label class="dc-i"><input type="checkbox" data-md="${esc(v)}" checked> ${esc(v)}</label>`); $('#hdNew').value = ''; };
+    $('#hdNew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#hdAdd').click(); } };
+    const cx = $('#hdCx'); if (cx) cx.onclick = holdView;
+    $('#hdSv').onclick = async () => { const miss = [...hD.querySelectorAll('[data-md]:checked')].map(x => x.dataset.md); const b = $('#hdSv'); b.disabled = true; const was = c.bookHold;
+      try { await holdSave(true, miss); hB.checked = true; if (!was) TK.actNote(tctx(), TK.SUP, `⛔ ${byNm()} وقّف الحجز (ملفات ناقصة) — ${CD.label(c)}`, miss.join('، ') || c.name || '', `supervision.html#c/${c.no}`); toast('⛔ اتحفظ — العميل هيشوف المستندات دي في صفحة الحجز'); holdView(); } catch (x) { toast(F.authMsg(x), 1); b.disabled = false; } }; };
+  holdView();
+  if (hB) hB.onchange = async () => { if (hB.checked) { hB.checked = false; holdEdit(); hD.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; } // التفعيل بيتم لما تدوس «حفظ»
+    hB.disabled = true; try { await holdSave(false, []); TK.actNote(tctx(), TK.SUP, `✅ ${byNm()} فتح الحجز — ${CD.label(c)}`, c.name || '', `supervision.html#c/${c.no}`); toast('✅ الحجز اتفتح — العميل يقدر يحجز عادي'); holdView(); } catch (x) { hB.checked = true; toast(F.authMsg(x), 1); } hB.disabled = false; };
   const ec = $('#edCode'); if (ec) ec.onclick = async () => {
     const v = prompt('الرقم الجديد (السنة/الرقم) — مثلاً 2026/55', CD.primary(c) || `${CD.nowYear()}/`); if (v == null) return; const q = CD.parseNo(v);
     if (!q || !q.y || q.n == null) return toast('اكتبه كده: 2026/55', 1); const k = `${q.y}/${q.n}`;
@@ -253,6 +265,7 @@ const XF = [['plot', 'رقم القطعة', 'numeric'], ['plan', 'رقم الم�
 const XF_L = { ptype: 'نوع المشروع', city: 'المدينة', ...Object.fromEntries(XF.map(([k, l]) => [k, l])) };
 const xfHtml = c => `<div class="row2"><div class="fld"><label>نوع المشروع <small class="hint">(في التقرير)</small></label><select class="in" id="xf_ptype"><option value="">— اختار —</option>${PTYPES.map(t => `<option ${c.ptype === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="fld"><label>المدينة / المنطقة</label><select class="in" id="xf_city">${CITIES.map(t => `<option ${(c.city || 'الرياض') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
   <div class="fld"><label>✉️ صيغة المخاطبة في الرسايل <small class="hint">(تلقائي: شركة ⇐ السادة · م. ⇐ المهندس · د. ⇐ الدكتور · غير كده ⇐ الأستاذ)</small></label><select class="in" id="xf_salut">${Object.entries(GT.SALUT).map(([k, l]) => `<option value="${k}" ${(c.salut || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <div class="fld"><label>👥 جروب الواتساب <small class="hint">(اختياري — اسم الجروب علشان تفتكره وانت بتبعت)</small></label><input class="in" id="xf_wag" maxlength="80" value="${esc(c.waGroup || '')}" placeholder="مثلاً: مشروع فيلا الصانع"></div>
   <div class="fld"><label>رقم القطعة <small class="hint">(لو أكتر من قطعة دوس «➕ قطعة تانية»)</small></label><div class="lic-b pl-b" id="xf_plot" data-v="${esc(c.plot || '')}"></div></div>
   <div class="row2">${XF.filter(([k]) => k !== 'plot').map(([k, l, im]) => `<div class="fld"><label>${l}</label><input class="in" id="xf_${k}" maxlength="80" ${im ? `inputmode="${im}" dir="ltr"` : ''} value="${esc(c[k] || '')}"></div>`).join('')}</div>`;
 // v19.14: أكتر من رقم قطعة — بيتحفظوا في نفس الخانة «1250، 1251»
@@ -263,10 +276,10 @@ function plotBox(host) { let P = plSplit(host.dataset.v); if (!P.length) P = [''
   host.onclick = e => { if (e.target.closest('[data-add]')) { P.push(''); paint(); host.querySelector(`[data-i="${P.length - 1}"] input`).focus(); return; } const rm = e.target.closest('[data-rm]'); if (rm) { P.splice(+rm.dataset.rm, 1); paint(); } };
   paint(); host._get = () => [...new Set(P.map(v => F.toEn(v).replace(/\s/g, '')).filter(Boolean))].join('، '); }
 const xfInit = r => plotBox($('#xf_plot', r));
-const xfGet = r => { const o = { ptype: $('#xf_ptype', r).value, city: $('#xf_city', r).value, salut: $('#xf_salut', r).value }; XF.forEach(([k]) => { o[k] = k === 'plot' ? $('#xf_plot', r)._get() : F.toEn($('#xf_' + k, r).value).trim(); }); return o; };
+const xfGet = r => { const o = { ptype: $('#xf_ptype', r).value, city: $('#xf_city', r).value, salut: $('#xf_salut', r).value, waGroup: $('#xf_wag', r).value.trim() }; XF.forEach(([k]) => { o[k] = k === 'plot' ? $('#xf_plot', r)._get() : F.toEn($('#xf_' + k, r).value).trim(); }); return o; };
 // الرخص: رقم + تاريخ لكل رخصة · «➕ رخصة تانية» · ✕
 function licBox(host, lics) { let L = (lics && lics.length ? lics : [{ no: '', date: '' }]).map(l => ({ ...l }));
-  const paint = () => { host.innerHTML = L.map((l, i) => `<div class="lic-r" data-i="${i}"><b class="lic-n">📄 ${i + 1}</b><input class="in" data-f="no" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة" value="${esc(l.no || '')}"><input class="in" data-f="date" dir="ltr" maxlength="20" placeholder="التاريخ 1446/05/12" value="${esc(l.date || '')}">${L.length > 1 ? `<button type="button" class="btn btn-ghost sm" data-rm="${i}" title="شيل الرخصة">✕</button>` : ''}</div>`).join('') + '<button type="button" class="btn btn-ghost sm" data-add>➕ رخصة تانية</button>'; };
+  const paint = () => { host.innerHTML = L.map((l, i) => `<div class="lic-r" data-i="${i}"><b class="lic-n">📄 ${i + 1}</b><input class="in" data-f="no" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة" value="${esc(l.no || '')}"><input class="in" data-f="date" data-dp="h" dir="ltr" maxlength="20" placeholder="التاريخ 1446/05/12" value="${esc(l.date || '')}">${L.length > 1 ? `<button type="button" class="btn btn-ghost sm" data-rm="${i}" title="شيل الرخصة">✕</button>` : ''}</div>`).join('') + '<button type="button" class="btn btn-ghost sm" data-add>➕ رخصة تانية</button>'; DPK.enhance(host); };
   host.oninput = e => { const r = e.target.closest('[data-i]'); if (r && e.target.dataset.f) L[+r.dataset.i][e.target.dataset.f] = e.target.value; };
   host.onclick = e => { if (e.target.closest('[data-add]')) { L.push({ no: '', date: '' }); paint(); host.querySelector(`[data-i="${L.length - 1}"] input`).focus(); return; } const rm = e.target.closest('[data-rm]'); if (rm) { const i = +rm.dataset.rm; if (host._canRm && !host._canRm(i)) return; L.splice(i, 1); paint(); } };
   paint(); return () => L.map(l => ({ ...l, no: F.toEn(l.no || '').replace(/\s/g, ''), date: F.toEn(l.date || '').trim() })).filter(l => l.no); }
@@ -362,6 +375,7 @@ async function importExcel(file, after) {
 /* ---------- router ---------- */
 function route() {
   if (!me) return; let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch (e) { }
+  if (!route._stg) { route._stg = 1; BK.loadStages(tctx()); } // v19.17: بنود الإشراف المتعدّلة
   if (['', 'my', 'follow', 'tasks', 'open', 'bystage', 'bookings', 'new', 'map'].includes(h)) setSec('sup'); TK.setStages(SXL.STAGE_COLS.map(x => x[1])); if (h === 'struct') setSec('struct');
   if (h.startsWith('t/')) { const sS = SEC() === 'struct'; frame(`${sS ? back('#struct', 'قسم الإتمام') : back(canSup() ? '#follow' : 'portal.html', canSup() ? 'متابعة الطلبات' : 'البوابة')}<div id="tkV">${LOADING('جارٍ التحميل…')}</div>`); return TK.vTask($('#tkV'), h.slice(2), tctx()); }
   if (h === 'grid') { frame(`<div id="grV"></div>`); $('main.shell').classList.add('xs-full'); return GR.vGrid($('#grV'), tctx()); }
@@ -384,7 +398,14 @@ function route() {
   if (h.startsWith('c/')) return vClient(+h.slice(2));
   vHome();
 }
-addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+// v19.17: زرار الرجوع بيرجّع للصفحة اللي كنت فيها (بنفس مكان الصفحة) — ولو مفيش صفحة قبلها بيروح للّينك الأصلي
+const NAV = { get: () => { try { return JSON.parse(sessionStorage.getItem('sh.nav') || '[]'); } catch (e) { return []; } }, set: L => { try { sessionStorage.setItem('sh.nav', JSON.stringify(L.slice(-40))); } catch (e) { } } };
+let navCur = location.hash, navY = 0, navBack = null;
+addEventListener('scroll', () => { navY = scrollY; }, { passive: true });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-back]'); if (!a || e.ctrlKey || e.metaKey) return; const L = NAV.get(); if (!L.length) return; e.preventDefault(); const p = L.pop(); NAV.set(L); navBack = p; if (p.h === location.hash) { route(); setTimeout(() => scrollTo(0, p.y || 0), 60); } else location.hash = p.h || '#'; });
+addEventListener('hashchange', () => { const L = NAV.get();
+  if (navBack) { navCur = location.hash; route(); const y = navBack.y || 0; navBack = null; [60, 300, 900].forEach(t => setTimeout(() => scrollTo(0, y), t)); return; }
+  if (navCur !== location.hash) { L.push({ h: navCur || '#', y: navY }); NAV.set(L); } navCur = location.hash; route(); scrollTo(0, 0); });
 F.onAuthStateChanged(auth, async u => {
   unsubs.forEach(x => x()); unsubs = [];
   if (!u) { location.replace('portal.html'); return; }
