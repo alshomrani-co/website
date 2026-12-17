@@ -1172,22 +1172,3 @@ html[data-theme=dark] .hold-box{background:#2a2119;border-color:#5a3d22}html[dat
 html[data-theme=dark] .dp-c.on{background:#e7e5e0;color:#16181c}
 .lk-rq{display:block;font-size:12.5px;margin-top:3px;color:var(--mut)}.lk-rq.ok{color:var(--ok)}.lk-rq.bad{color:var(--warn)}
 .sb-res .li.on{outline:2px solid var(--red);outline-offset:-2px}
-/* ===== الفلتر المتقدم (🧩) — v19.17 ===== */
-.af-btn{border:2px dashed #1f9d55;color:#13703c;background:#eefaf2;font-weight:800}.af-btn.on{border-style:solid;background:#1f9d55;color:#fff}
-.af-n{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:99px;background:#fff;color:#13703c;font-size:12px;padding:0 5px;margin-inline-start:4px}
-.af-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.af-cl{font-weight:800;font-size:13px}
-.af-chip{display:inline-flex;gap:6px;align-items:center;border:1.5px solid #b6e2c6;background:#f2fbf5;border-radius:99px;padding:5px 8px 5px 12px;font-size:13px}.af-chip i{font-style:normal;color:var(--mut)}.af-chip b{color:#13703c}
-.af-chip button{border:0;background:#e2e2e2;border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer;line-height:1}
-.af-j{display:inline-block;background:#fdf0d4;color:#8a5a00;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:800}
-.af-clr{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-.af-box{max-width:820px!important;width:100%}
-.af-g{border:1.5px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px;background:#fbfaff}.af-sub{background:#fffaf0;border-color:#f0dfb8}
-.af-gh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.af-gh .btn{margin-inline-start:auto}
-.af-r{display:grid;grid-template-columns:34px minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.3fr) auto;gap:6px;align-items:center}.af-r .in{min-width:0;padding:8px 10px}
-.af-w{font-weight:800;color:#6b46c1;text-align:center;font-size:13px}.af-sub .af-w{color:#a16207}.af-nv{display:block}
-.af-adds{display:flex;gap:8px;flex-wrap:wrap}.af-add{border:1.5px dashed #c4b5fd;background:none;color:#6b46c1;border-radius:12px;padding:7px 12px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;justify-self:start}
-.af-ft{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:12px;margin-top:12px}.af-res i{font-style:normal;color:var(--red);font-size:20px}
-.af-saved{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px}.af-sc{display:inline-flex;border:1.5px solid var(--line);border-radius:99px;overflow:hidden}.af-sc button{border:0;background:var(--card);font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;cursor:pointer}.af-sc button+button{color:var(--mut);padding:5px 8px;border-inline-start:1px solid var(--line)}
-@media(max-width:640px){.af-r{grid-template-columns:28px 1fr 1fr;}.af-r>:nth-child(4){grid-column:2/3}.af-r>:nth-child(5){grid-column:3/4;justify-self:start}}
-html[data-theme=dark] .af-g{background:#1f1d28;border-color:#3a3550}html[data-theme=dark] .af-sub{background:#2a2419;border-color:#5a4a22}html[data-theme=dark] .af-chip{background:#17271d;border-color:#2c5a3b}html[data-theme=dark] .af-btn{background:#17271d;color:#8fe0ad}
-/* ===== /الفلتر المتقدم ===== */
