@@ -55,6 +55,14 @@ body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#e8ecf1;color:var
 .header-center .company-name-en{font-family:Georgia,'Times New Roman',serif;font-size:12.5px;font-weight:600;color:var(--text);letter-spacing:.2px;margin-bottom:8px;white-space:nowrap;}
 .header-center .form-title-ar{font-size:23px;font-weight:800;color:var(--title);margin-bottom:2px;white-space:nowrap;font-family:'Cairo','Tahoma',sans-serif;}
 .header-center .form-title-en{font-family:Georgia,'Times New Roman',serif;font-size:13px;font-weight:700;color:var(--title);letter-spacing:.4px;}
+/* v19.15: مربع رقم الطلب ثابت جوه الإطار — التاريخ فوق والوقت تحته · الكلام اللي في النص بيتكسر لو المكان ضيق */
+.form-header{grid-template-columns:auto minmax(0,1fr) auto;}
+.header-center{min-width:0;}
+.header-center .company-name,.header-center .company-name-en,.header-center .form-title-ar{white-space:normal;overflow-wrap:anywhere;}
+.ir-meta-badge{box-sizing:border-box;width:172px;min-width:0;max-width:100%;}
+.ir-meta-badge input{min-width:0;box-sizing:border-box;}
+.ir-meta-badge .datetime-row{flex-direction:column;align-items:stretch;gap:2px;}
+.ir-meta-badge .datetime-row input{width:100%;}
 .section-header{background:#f6eded;border-bottom:2px solid var(--primary);padding:8px 20px;font-size:13px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:8px;}
 .section-header .num{background:var(--primary);color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
 .sec-hdr-en{font-size:11px;font-weight:500;color:var(--text-muted);padding-right:10px;margin-right:6px;border-right:2px solid var(--primary);display:inline-block;line-height:1;}
@@ -1678,9 +1686,10 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=19.14';
-import * as CD from '../assets/js/sup-codes.js?v=19.14';
-import * as LP from '../assets/js/locpick.js?v=19.14';
+import * as F from '../assets/js/fb.js?v=19.15';
+import * as CD from '../assets/js/sup-codes.js?v=19.15';
+import * as LP from '../assets/js/locpick.js?v=19.15';
+import * as GR from '../assets/js/greet.js?v=19.15';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1720,7 +1729,7 @@ async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports
   await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=19.14');
+  const PS = await import('../assets/js/pdfshare.js?v=19.15');
   window.applyPrintLayout(); try { await window.pdfImages(); } catch (e) { }
   const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
   const st = document.createElement('style'); st.textContent = css.join('\n') + '\n.page-wrap{width:190mm!important;max-width:190mm!important;margin:0!important;padding:0!important}body{background:#fff!important}'; document.head.appendChild(st);
@@ -1739,7 +1748,7 @@ async function reportPdf() {
 const repName = () => { const ir = ($('#ir-number') && $('#ir-number').value.trim()) || ''; const nm = (client && client.name) || (meta && (meta.clientName || meta.project)) || (inp('أدخل اسم المشروع') && inp('أدخل اسم المشروع').value) || ''; return `تقرير ${ir} ${nm}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf'; };
 const selTxt = id => { const e = $('#' + id); return e && e.selectedIndex > 0 ? e.options[e.selectedIndex].text : ''; };
 const repMsg = () => { const nm = (client && client.name) || (meta && meta.clientName) || ''; const code = (client && CD.primary(client)) || (meta && meta.clientCode) || ''; const d = ($('#site-visit-date') && $('#site-visit-date').value) || '';
-  return `السلام عليكم ورحمة الله${nm ? `\nالأستاذ/ ${nm}` : ''}\n\nمرفق لكم تقرير الاستلام الهندسي لمشروعكم:\nرقم التقرير: *${($('#ir-number') && $('#ir-number').value.trim()) || ''}*${selTxt('inspection-type') ? `\nنوع الاستلام: *${selTxt('inspection-type')}*` : ''}${d ? `\nتاريخ الزيارة: *${d}*` : ''}${code ? `\nرقم المشروع: *${code}*` : ''}\n\nلأي استفسار يسعدنا تواصلكم.\n\n*شركة سعد الشمراني للاستشارات الهندسية*`; };
+  return `السلام عليكم ورحمة الله${nm ? `\n${GR.greet(nm, client && client.salut)}` : ''}\n\nمرفق لكم تقرير الاستلام الهندسي لمشروعكم:\nرقم التقرير: *${($('#ir-number') && $('#ir-number').value.trim()) || ''}*${selTxt('inspection-type') ? `\nنوع الاستلام: *${selTxt('inspection-type')}*` : ''}${d ? `\nتاريخ الزيارة: *${d}*` : ''}${code ? `\nرقم المشروع: *${code}*` : ''}\n\nلأي استفسار يسعدنا تواصلكم.\n\n*شركة سعد الشمراني للاستشارات الهندسية*`; };
 const SH_CSS = `.sh-ov{position:fixed;inset:0;z-index:99990;background:rgba(15,16,20,.55);display:grid;place-items:center;padding:14px;direction:rtl}.sh-box{background:#fff;border-radius:20px;width:min(460px,100%);max-height:92vh;overflow:auto;padding:18px;display:grid;gap:10px;box-shadow:0 30px 70px -30px rgba(0,0,0,.6)}
 .sh-box h3{margin:0;font-size:18px}.sh-box label{font-weight:800;font-size:13px}.sh-box input,.sh-box textarea{width:100%;font:inherit;padding:11px 12px;border:1.5px solid #E7E2DA;border-radius:12px;box-sizing:border-box}.sh-box textarea{min-height:170px;font-size:14px;line-height:1.7}
 .sh-b{font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:14px;border:0;cursor:pointer;color:#fff}.sh-sv{background:#16171A}.sh-wa{background:#16a34a}.sh-x{background:#f1efe9;color:#16171A}.sh-b:disabled{opacity:.6}
@@ -1757,7 +1766,7 @@ async function shareUI() {
     <button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=19.14');
+  const PSp = import('../assets/js/pdfshare.js?v=19.15');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
     try { const PS = await PSp; const f = await get(b), name = repName();
       if (a === 'save') { PS.download(f, name); return; }
@@ -1978,6 +1987,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=19.14"></script>
+<script src="../assets/js/autoupd.js?v=19.15"></script>
 </body>
 </html>

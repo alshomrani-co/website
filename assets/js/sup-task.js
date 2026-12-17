@@ -1,4 +1,5 @@
-import * as SXL from './sup-xl.js?v=19.14';
+import * as SXL from './sup-xl.js?v=19.15';
+import * as GR from './greet.js?v=19.15';
 // v17: الموظفين (من حساباتهم) + تحويل رقم طلب لموظف + صفحة المهمة + الإشعارات (القسم الإنشائي)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -396,7 +397,7 @@ const canWork = ctx => ctx.canSup || ctx.isOwner || !!mgrDept(ctx) || (ctx.emp &
 
 // v17.6: الموظف بيكتب رقم الطلب ⇒ يتسجّل في ملف العميل (رقم + تاريخ بس)
 export async function setClientStage(ctx, t, n, date) {
-  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=19.14'); const pair = stageType(t.stage) === 2;
+  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=19.15'); const pair = stageType(t.stage) === 2;
   const v = pair && date ? `${n} — ${date}` : n, ref = F.doc(db, 'clients', String(t.clientNo));
   const args = [new F.FieldPath('stages', t.stage), v]; if (!pair) args.push(new F.FieldPath('stageDates', t.stage), date || ''); args.push('stagesBy', ctx.byName, 'stagesAt', F.serverTimestamp());
   await F.updateDoc(ref, ...args);
@@ -426,7 +427,7 @@ const docsList = L => L.map((d, i) => `${i + 1}- ${d}`).join('\n');
 const docsMsg = L => `السلام عليكم\nمطلوب توفير\n${docsList(L)}`;
 const lastDocs = t => (t.log || []).slice().reverse().find(l => Array.isArray(l.docs) && l.docs.length);
 // رسالة للعميل من أي بند في السجل (ترحيب + اسم العميل + بخصوص الطلب + الكلام + الأرقام + اسم الشركة)
-const entryMsg = (t, l) => `السلام عليكم ورحمة الله\nالأستاذ/ ${t.clientName || ''}\n\nبخصوص ${reqName(t.stage)}:\n${l.docs && l.docs.length ? 'مطلوب توفير\n' + docsList(l.docs) : String(l.note || '').replace(/^🏛 رد البلدية: /, 'رد البلدية: ')}${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nرقم المشروع: *${t.code || ''}*\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${OFFICE_NAME}*`;
+const entryMsg = (t, l) => `السلام عليكم ورحمة الله\n${GR.greet(t.clientName || '', t.salut)}\n\nبخصوص ${reqName(t.stage)}:\n${l.docs && l.docs.length ? 'مطلوب توفير\n' + docsList(l.docs) : String(l.note || '').replace(/^🏛 رد البلدية: /, 'رد البلدية: ')}${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nرقم المشروع: *${t.code || ''}*\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${OFFICE_NAME}*`;
 let JUST_DOCS = null;
 export async function vTask(host, id, ctx) {
   const { F, db, toast, me } = ctx;
@@ -508,21 +509,21 @@ const reqName = s => /^طلب/.test(String(s || '').trim()) ? String(s).trim() :
 const CLINE = { new: s => `نفيدكم بأنه تم استلام *${s}* وسيتم البدء فيه`, nstart: s => `نفيدكم بأن *${s}* لم يبدأ بعد وسيتم البدء فيه قريباً`, cont: s => `نفيدكم بأنه جاري العمل على *${s}*`, study: s => `نفيدكم بأن *${s}* تحت الدراسة`,
   docs: s => `نفيدكم بأن *${s}* يحتاج استكمال بعض المستندات`, att: s => `نفيدكم بأن *${s}* يحتاج استكمال المرفقات`, visit: s => `نفيدكم بأن *${s}* بانتظار زيارة الموقع`, loc: s => `نفيدكم بأن *${s}* بانتظار تحديد الموقع من المراقب`,
   up: s => `نفيدكم بأنه تم رفع *${s}* على منصة بلدي`, mun: s => `نفيدكم بأنه تم رفع *${s}* على منصة بلدي وبانتظار رد البلدية`, iss: s => `نفيدكم بأنه تم إصدار *${s}*`, rep: s => `نفيدكم بأنه تم تحرير التقرير الفني الخاص بـ *${s}*`, occ: s => `نفيدكم بأنه تم إصدار شهادة الإشغال الخاصة بـ *${s}*`, rej: s => `نفيدكم بأن *${s}* تم رفضه وجاري المعالجة` };
-export const clientMsg = t => `السلام عليكم ورحمة الله\nالأستاذ/ ${t.clientName || ''}\n\n${(CLINE[nst(t.status)] || CLINE.up)(reqName(t.stage))}${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nرقم المشروع: *${t.code || ''}*\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${OFFICE_NAME}*`;
+export const clientMsg = t => `السلام عليكم ورحمة الله\n${GR.greet(t.clientName || '', t.salut)}\n\n${(CLINE[nst(t.status)] || CLINE.up)(reqName(t.stage))}${t.reqNo ? `\nرقم الطلب: *${t.reqNo}*` : ''}\nرقم المشروع: *${t.code || ''}*\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${OFFICE_NAME}*`;
 const plain = x => String(x || '').replace(/\*/g, '');
 // الخطاب: ترويسة بلوجو الشركة + الكلام + جدول البيانات (بيتحوّل لصورة ثم PDF A4 بالطول)
 // v19.3: الخطاب بيتبني من النص المتعدّل نفسه — «رقم الطلب: …» وأخواتها بتروح الجدول، والباقي هو الكلام (*عريض*)
 function letterEl(t, txt) { const d = new Date(), ds = d.toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' }), st0 = stOf(t);
-  const kv = {}, keep = []; let to = t.clientName || ''; String(txt || '').split('\n').forEach(l => { const x = l.trim(); let m;
+  const kv = {}, keep = []; let to = t.clientName || '', sal = t.salut || ''; String(txt || '').split('\n').forEach(l => { const x = l.trim(); let m;
     if ((m = x.match(/^(رقم الطلب|رقم المشروع|المرحلة|الحالة|تاريخ الرفع)\s*[:：]\s*(.*)$/))) { kv[m[1]] = plain(m[2]).trim(); return; }
-    if ((m = x.match(/^الأستاذ\s*\/?\s*(.*)$/))) { to = plain(m[1]).trim(); return; }
+    if ((m = x.match(/^(الأستاذ|المهندس|الدكتور|السادة)\s*\/\s*(.*?)(\s*—?\s*المحترمين)?$/))) { to = plain(m[2]).trim(); sal = { 'الأستاذ': 'ust', 'المهندس': 'eng', 'الدكتور': 'dr', 'السادة': 'co' }[m[1]]; return; }
     if (/^السلام عليكم/.test(x) || /^لأي استفسار/.test(x) || /الشمراني للاستشارات/.test(x)) return; keep.push(l); });
   const body = keep.join('\n').replace(/\n{3,}/g, '\n\n').trim(), rich = v => esc(v).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   const code = 'رقم المشروع' in kv ? kv['رقم المشروع'] : '', req = 'رقم الطلب' in kv ? kv['رقم الطلب'] : '', stg = kv['المرحلة'] || t.stage || '', stt = kv['الحالة'] || `${st0[0]} ${st0[1]}`, dt = kv['تاريخ الرفع'] || t.date || '';
   const st = [stt, '']; t = { ...t, clientName: to, code, reqNo: req, stage: stg, date: dt };
   const el = document.createElement('div'); el.className = 'lt-page'; el.setAttribute('dir', 'rtl');
   el.innerHTML = `<div class="lt-hd"><img src="${new URL('assets/img/mark.png', ROOT).href}" alt=""><div><b>شركة سعد مفرح الشمراني</b><small>للاستشارات الهندسية</small></div><span class="lt-dt">${esc(ds)}</span></div>
-    <p class="lt-to">السادة / ${esc(t.clientName || '')} — المحترمين</p><p>السلام عليكم ورحمة الله وبركاته،</p><div class="lt-body">${rich(body)}</div>
+    <p class="lt-to">${esc(GR.kind(t.clientName, sal) === 'co' ? GR.greet(t.clientName, 'co') : GR.greet(t.clientName, sal) + ' المحترم')}</p><p>السلام عليكم ورحمة الله وبركاته،</p><div class="lt-body">${rich(body)}</div>
     <table class="lt-t">${t.code ? `<tr><td>رقم المشروع</td><td><b dir="ltr">${esc(t.code)}</b></td></tr>` : ''}<tr><td>المرحلة</td><td>${esc(t.stage || '')}</td></tr>${t.reqNo ? `<tr><td>رقم الطلب</td><td><b dir="ltr">${esc(t.reqNo)}</b></td></tr>` : ''}<tr><td>الحالة</td><td>${esc(st[0])}</td></tr>${t.date ? `<tr><td>تاريخ الرفع</td><td dir="ltr">${esc(t.date)}</td></tr>` : ''}</table>
     <p>ولأي استفسار يسعدنا تواصلكم، وتفضلوا بقبول فائق الاحترام والتقدير،</p><p class="lt-sg"><b>شركة سعد مفرح الشمراني للاستشارات الهندسية</b></p>
     <div class="lt-ft">الرياض – حي العارض – شارع ريحانة بنت زيد · واتساب واتصال 0570086833 · s3adalshomrani2022@gmail.com</div>`;
@@ -544,7 +545,7 @@ export async function sendClient(t, ctx, done, opt = {}) {
   let pvT = 0; T.oninput = () => { if (mode === 'pdf') { clearTimeout(pvT); pvT = setTimeout(pv, 200); } };
   M.$('#scR').onclick = () => { T.value = orig; T.focus(); pv(); };
   const fname = () => `خطاب ${t.code || ''} ${t.stage || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
-  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=19.14'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
+  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=19.15'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
   const logSent = async (txt, how) => { const p = toEn(M.$('#scP').value).replace(/\D/g, '');
     if (full && p.length >= 9 && (!had || toEn(ph).replace(/\D/g, '') !== p)) { try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: had ? `${ph}, ${p}` : p }); } catch (e) { } }
     const log = [...(t.log || [])]; if (opt.li != null && log[opt.li]) log[opt.li] = { ...log[opt.li], sent: Date.now() };
@@ -552,11 +553,11 @@ export async function sendClient(t, ctx, done, opt = {}) {
     const up = { log: log.slice(-80), upd: F.serverTimestamp() }; if (full) Object.assign(up, { sentAt: F.serverTimestamp(), sentBy: ctx.byName });
     try { await F.updateDoc(F.doc(db, 'tasks', t.id), up); toast('اتسجّل إنه اتبعت للعميل ✓'); } catch (e) { toast(full ? F.authMsg(e) : 'اتبعت ✓ (ماتسجّلش في السجل — الطلب متقفل)', !full ? 0 : 1); }
     done && done(); };
-  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=19.14'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
+  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=19.15'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
   M.$('#scGo').onclick = async () => {
     const p = toEn(M.$('#scP').value).replace(/\D/g, ''), txt = T.value.trim(); if (p.length < 9 && mode === 'msg') { M.$('#scE').textContent = 'اكتب رقم واتساب العميل'; return M.$('#scP').focus(); } if (!txt) return T.focus();
     if (mode === 'msg') { const L = `https://wa.me/${waNo(p)}?text=${encodeURIComponent(txt)}`; const w = window.open(L, WA_WIN); M.close(); if (!w) location.href = L; return logSent(txt, 'رسالة واتساب'); }
-    const PS = await import('./pdfshare.js?v=19.14'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
+    const PS = await import('./pdfshare.js?v=19.15'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
     const short = `السلام عليكم ورحمة الله\nمرفق خطاب بخصوص ${reqName(t.stage)}${t.reqNo ? ' رقم ' + t.reqNo : ''} — مشروع ${t.code || ''}\n\n${OFFICE_NAME}`;
     const touch = PS.isTouch(), canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.pdf', { type: 'application/pdf' })] }));
     const w = !(touch && canFiles) && p.length >= 9 ? window.open('', WA_WIN) : null;

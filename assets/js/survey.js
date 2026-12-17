@@ -1,16 +1,17 @@
 // قسم المساحة: تقرير مساحي جديد (من الصك + الخريطة) ← مراجعة إجبارية ← PDF، وكل التقارير، وغرفة التحكم
-import './click.js?v=19.14';
-import * as F from './fb.js?v=19.14';
-import * as VA from './viewas.js?v=19.14';
-import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.14';
-import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.14';
-import { importGIS } from './gisimport.js?v=19.14';
-import * as DECO from './deco.js?v=19.14';
+import './click.js?v=19.15';
+import * as F from './fb.js?v=19.15';
+import * as GR from './greet.js?v=19.15';
+import * as VA from './viewas.js?v=19.15';
+import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.15';
+import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.15';
+import { importGIS } from './gisimport.js?v=19.15';
+import * as DECO from './deco.js?v=19.15';
 try { DECO.applyLite(); } catch (e) { }
 const AMANAH = 'https://maps.alriyadh.gov.sa/geoportal/geomap';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.14';
-import './uizoom.js?v=19.14';
-import * as PS from './pdfshare.js?v=19.14';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.15';
+import './uizoom.js?v=19.15';
+import * as PS from './pdfshare.js?v=19.15';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -354,7 +355,7 @@ async function vPrint(id) {
   $('#pst').textContent = sk || sat ? 'جاهز ✓' : 'جاهز (الخرائط محتاجة إنترنت)'; fitSheet(); addEventListener('resize', fitSheet);
   const pg = () => $('#sheet .ps-page'), fname = () => `تقرير-مساحي-${String(r.no || '').padStart(S.pad || 7, '0')}${r.owner ? '-' + String(r.owner).split(' ')[0] : ''}.pdf`;
   const busy = (b, t) => { b.disabled = !!t; if (t) { b.dataset.t = b.dataset.t || b.textContent; b.textContent = t; } else if (b.dataset.t) b.textContent = b.dataset.t; };
-  const msg = url => `السلام عليكم ورحمة الله\nالأستاذ/ ${r.owner || ''}\n\nمرفق *تقرير الرفع المساحي*\nرقم التقرير: *${noStr(r.no)}*\nالقطعة: *${r.plot || ''}* — مخطط *${r.plan || ''}*\nالحي: *${r.district || ''}*${url ? `\n\n${url}` : ''}\n\n*${S.hdr.ar}*`;
+  const msg = url => `السلام عليكم ورحمة الله\n${GR.greet(r.owner || '')}\n\nمرفق *تقرير الرفع المساحي*\nرقم التقرير: *${noStr(r.no)}*\nالقطعة: *${r.plot || ''}* — مخطط *${r.plan || ''}*\nالحي: *${r.district || ''}*${url ? `\n\n${url}` : ''}\n\n*${S.hdr.ar}*`;
   const b = $('#prt'); b.disabled = false;
   // الكمبيوتر: طباعة عادية · الموبايل والتطبيق: ملف PDF جاهز بمقاس A4 (نفس الشكل بالظبط)
   b.onclick = async () => { if (!PS.isTouch()) return window.print(); busy(b, '⏳ بيتعمل PDF…'); try { PS.openPdf(await getPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } busy(b); };
