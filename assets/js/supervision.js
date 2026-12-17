@@ -1,24 +1,24 @@
-import './click.js?v=19.15';
+import './click.js?v=19.16';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.15';
-import * as VA from './viewas.js?v=19.15';
-import { xlsx } from './xlsx-lite.js?v=19.15';
+import * as F from './fb.js?v=19.16';
+import * as VA from './viewas.js?v=19.16';
+import { xlsx } from './xlsx-lite.js?v=19.16';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.15';
-import * as CD from './sup-codes.js?v=19.15';
-import * as SXL from './sup-xl.js?v=19.15';
-import * as SHT from './sup-sheet.js?v=19.15';
-import * as BK from './sup-book.js?v=19.15';
-import * as GR from './greet.js?v=19.15';
-import * as SXE from './sup-xled.js?v=19.15';
-import * as TK from './sup-task.js?v=19.15';
-import * as DP from './sup-dup.js?v=19.15';
-import * as BS from './sup-stage.js?v=19.15';
-import * as DECO from './deco.js?v=19.15';
-import * as GR from './sup-grid.js?v=19.15';
-import * as MP from './sup-map.js?v=19.15';
-import * as PN from './pnotes.js?v=19.15';
-import './uizoom.js?v=19.15';
+import * as SX from './sup-x.js?v=19.16';
+import * as CD from './sup-codes.js?v=19.16';
+import * as SXL from './sup-xl.js?v=19.16';
+import * as SHT from './sup-sheet.js?v=19.16';
+import * as BK from './sup-book.js?v=19.16';
+import * as GT from './greet.js?v=19.16';
+import * as SXE from './sup-xled.js?v=19.16';
+import * as TK from './sup-task.js?v=19.16';
+import * as DP from './sup-dup.js?v=19.16';
+import * as BS from './sup-stage.js?v=19.16';
+import * as DECO from './deco.js?v=19.16';
+import * as GR from './sup-grid.js?v=19.16';
+import * as MP from './sup-map.js?v=19.16';
+import * as PN from './pnotes.js?v=19.16';
+import './uizoom.js?v=19.16';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -184,7 +184,7 @@ async function vClient(no) {
   frame(`${back('#search', 'رجوع للبحث')}
   <div class="client-hero card"><span class="cno big yc${ccls(c)}">${esc(CD.label(c))}</span><div style="flex:1;min-width:0"><h1>${esc(c.name)}</h1><p>${esc([c.type, c.district].filter(Boolean).join(' · ') || '—')}</p>${SXL.clientColor(c) ? `<span class="cc-tag cc-${SXL.clientColor(c)}">${esc(SXL.COLOR_L[SXL.clientColor(c)])}</span>` : ''}${c.bookHold ? '<span class="hold-tag" id="holdTag">⛔ الحجز موقوف</span>' : ''}</div><button class="btn btn-ghost" id="bkLink">📅 حجز إشراف</button><a class="btn btn-red lg" href="report/?client=${c.no}">➕ تقرير جديد <small>${esc(CD.repLabel(c, (c.reportsCount || 0) + 1))}</small></a></div>
   <div class="grid2"><div class="card"><h3>📋 البيانات${canSup() ? ' <button class="btn btn-ghost sm" id="edCl" type="button">✏️ تعديل البيانات</button>' : ''}</h3><dl class="kv">
-    <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}${Object.entries(XF_L).filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join('')}${c.salut && GR.SALUT[c.salut] ? `<dt>✉️ المخاطبة</dt><dd>${esc(GR.SALUT[c.salut])}</dd>` : ''}
+    <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}${Object.entries(XF_L).filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join('')}${c.salut && GT.SALUT[c.salut] ? `<dt>✉️ المخاطبة</dt><dd>${esc(GT.SALUT[c.salut])}</dd>` : ''}
     ${canSup() || c.supType ? `<dt>🛡 الإشراف</dt><dd>${canSup() ? `${BK.supCardsHtml('supT', c.supType || '')}<small class="sup-h">بنود الحجز اللي بتظهر للعميل على حسب النوع — دوس على المختار تاني تشيله</small>` : esc(BK.SUP_L[c.supType] || '')}</dd>` : ''}
     ${canSup() ? `<dt>⛔ الحجز</dt><dd><label class="hold-t"><input type="checkbox" id="bkHold" ${c.bookHold ? 'checked' : ''}> إيقاف الحجز — ملفات ناقصة</label><small class="sup-h">لما يتفعّل، العميل لما يفتح رابط الحجز بيشوف رسالة الملفات الناقصة ومش بيقدر يحجز</small></dd>` : c.bookHold ? '<dt>⛔ الحجز</dt><dd><span class="hold-tag">⛔ الحجز موقوف — ملفات ناقصة</span></dd>' : ''}
     ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.superYear ? `<dt>طلب الإشراف</dt><dd>${esc(c.superYear)}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
@@ -252,7 +252,7 @@ const CITIES = ['الرياض', 'جدة', 'مكة المكرمة', 'المدين
 const XF = [['plot', 'رقم القطعة', 'numeric'], ['plan', 'رقم المخطط', ''], ['contractor', 'المقاول', ''], ['insNo', 'رقم وثيقة التأمين', ''], ['insRef', 'الرقم المرجعي لوثيقة التأمين', ''], ['drawRef', 'مرجع الرسم', '']];
 const XF_L = { ptype: 'نوع المشروع', city: 'المدينة', ...Object.fromEntries(XF.map(([k, l]) => [k, l])) };
 const xfHtml = c => `<div class="row2"><div class="fld"><label>نوع المشروع <small class="hint">(في التقرير)</small></label><select class="in" id="xf_ptype"><option value="">— اختار —</option>${PTYPES.map(t => `<option ${c.ptype === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="fld"><label>المدينة / المنطقة</label><select class="in" id="xf_city">${CITIES.map(t => `<option ${(c.city || 'الرياض') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
-  <div class="fld"><label>✉️ صيغة المخاطبة في الرسايل <small class="hint">(تلقائي: شركة ⇐ السادة · م. ⇐ المهندس · د. ⇐ الدكتور · غير كده ⇐ الأستاذ)</small></label><select class="in" id="xf_salut">${Object.entries(GR.SALUT).map(([k, l]) => `<option value="${k}" ${(c.salut || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  <div class="fld"><label>✉️ صيغة المخاطبة في الرسايل <small class="hint">(تلقائي: شركة ⇐ السادة · م. ⇐ المهندس · د. ⇐ الدكتور · غير كده ⇐ الأستاذ)</small></label><select class="in" id="xf_salut">${Object.entries(GT.SALUT).map(([k, l]) => `<option value="${k}" ${(c.salut || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   <div class="fld"><label>رقم القطعة <small class="hint">(لو أكتر من قطعة دوس «➕ قطعة تانية»)</small></label><div class="lic-b pl-b" id="xf_plot" data-v="${esc(c.plot || '')}"></div></div>
   <div class="row2">${XF.filter(([k]) => k !== 'plot').map(([k, l, im]) => `<div class="fld"><label>${l}</label><input class="in" id="xf_${k}" maxlength="80" ${im ? `inputmode="${im}" dir="ltr"` : ''} value="${esc(c[k] || '')}"></div>`).join('')}</div>`;
 // v19.14: أكتر من رقم قطعة — بيتحفظوا في نفس الخانة «1250، 1251»
