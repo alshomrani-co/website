@@ -1,15 +1,15 @@
-import { setCfg as sndCfg } from './click.js?v=19.33';
+import { setCfg as sndCfg } from './click.js?v=19.34';
 // لوحة التحكم الكاملة: كل محتوى الموقع + الصور + الموظفين + كود الدعوة + النسخ الاحتياطي
-import * as F from './fb.js?v=19.33';
-import { DEFAULT, migrate } from './data.js?v=19.33';
-import * as V5 from './admin-v5.js?v=19.33';
-import { EN } from './data-en.js?v=19.33';
-import * as X from './admin-x.js?v=19.33';
-import * as ALOG from './admin-log.js?v=19.33';
-import * as V15 from './admin-v15.js?v=19.33';
-import * as DECO from './deco.js?v=19.33';
-import './uizoom.js?v=19.33';
-import * as SMA from './selmode.js?v=19.33';
+import * as F from './fb.js?v=19.34';
+import { DEFAULT, migrate } from './data.js?v=19.34';
+import * as V5 from './admin-v5.js?v=19.34';
+import { EN } from './data-en.js?v=19.34';
+import * as X from './admin-x.js?v=19.34';
+import * as ALOG from './admin-log.js?v=19.34';
+import * as V15 from './admin-v15.js?v=19.34';
+import * as DECO from './deco.js?v=19.34';
+import './uizoom.js?v=19.34';
+import * as SMA from './selmode.js?v=19.34';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db, MODULES } = F;
 const $ = (s, r = document) => r.querySelector(s);
