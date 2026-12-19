@@ -1,26 +1,28 @@
-import './click.js?v=19.20';
+import './click.js?v=19.21';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.20';
-import * as VA from './viewas.js?v=19.20';
-import { xlsx } from './xlsx-lite.js?v=19.20';
+import * as F from './fb.js?v=19.21';
+import * as VA from './viewas.js?v=19.21';
+import { xlsx } from './xlsx-lite.js?v=19.21';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.20';
-import * as CD from './sup-codes.js?v=19.20';
-import * as SXL from './sup-xl.js?v=19.20';
-import * as SHT from './sup-sheet.js?v=19.20';
-import * as BK from './sup-book.js?v=19.20';
-import * as DPK from './datepick.js?v=19.20';
-import * as GT from './greet.js?v=19.20';
-import * as SXE from './sup-xled.js?v=19.20';
-import * as TK from './sup-task.js?v=19.20';
-import * as DP from './sup-dup.js?v=19.20';
-import * as BS from './sup-stage.js?v=19.20';
-import * as DECO from './deco.js?v=19.20';
-import * as GR from './sup-grid.js?v=19.20';
-import * as MP from './sup-map.js?v=19.20';
-import * as PN from './pnotes.js?v=19.20';
-import * as RST from './sup-reset.js?v=19.20';
-import './uizoom.js?v=19.20';
+import * as SX from './sup-x.js?v=19.21';
+import * as CD from './sup-codes.js?v=19.21';
+import * as SXL from './sup-xl.js?v=19.21';
+import * as SHT from './sup-sheet.js?v=19.21';
+import * as BK from './sup-book.js?v=19.21';
+import * as DPK from './datepick.js?v=19.21';
+import * as GT from './greet.js?v=19.21';
+import * as SXE from './sup-xled.js?v=19.21';
+import * as TK from './sup-task.js?v=19.21';
+import * as DP from './sup-dup.js?v=19.21';
+import * as BS from './sup-stage.js?v=19.21';
+import * as DECO from './deco.js?v=19.21';
+import * as GR from './sup-grid.js?v=19.21';
+import * as MP from './sup-map.js?v=19.21';
+import * as PN from './pnotes.js?v=19.21';
+import * as RST from './sup-reset.js?v=19.21';
+import * as SM from './selmode.js?v=19.21';
+import * as DEL from './sup-del.js?v=19.21';
+import './uizoom.js?v=19.21';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -40,7 +42,7 @@ const seeAll = () => can('reports');
 const canSup = () => can('report') || can('reports');
 const isMgr = () => isOwner || !!(emp && emp.active !== false && emp.mgr); // v18.2: المدير = المالك أو مدير القسم
 const byNm = () => isOwner ? 'المالك' : (emp && emp.name) || '';
-const tctx = (x = {}) => ({ F, db, toast, me, emp, isOwner, byName: byNm(), canSup: canSup(), loadClients, dropCache, ...x });
+const tctx = (x = {}) => ({ F, db, toast, me, emp, isOwner, byName: byNm(), canSup: canSup(), loadClients, dropCache, delClients: C => DEL.delClients(tctx(), C), delDocs: (col, ids, what) => DEL.delDocs(tctx(), col, ids, what), SM, ...x });
 const ccls = c => { const k = SXL.clientColor(c); return k ? ' cc-' + k : ''; };
 
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
@@ -93,7 +95,7 @@ function match(c, qNo, qName, qDoc) {
   return true;
 }
 const isDup = c => CD.codesOf(c).some(k => (DUP[k] || []).length > 1);
-const cRow = c => `<a class="li cl" href="#c/${c.no}"><span class="cno yc${ccls(c)}" ${SXL.clientColor(c) ? `title="${esc(SXL.COLOR_L[SXL.clientColor(c)])}"` : ''}>${esc(CD.label(c))}</span><div class="main"><b>${esc(c.name)}${isDup(c) ? ` <em class="dupw" data-dup="${c.no}" role="button" title="دوس تشوف مين عليه نفس الرقم">⚠️ رقم مكرر</em>` : ''}${CD.codesOf(c).length > 1 ? ` <small class="alt">(${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''}</b><span>${esc([c.type, c.district, (c.licenses || []).length ? 'رخصة ' + c.licenses.map(l => l.no).join('، ') : ''].filter(Boolean).join(' · '))}</span></div>${c.reportsCount ? `<span class="chip">${c.reportsCount} تقرير</span>` : ''}</a>`;
+const cRow = c => `<a class="li cl" data-sid="${c.no}" href="#c/${c.no}"><span class="cno yc${ccls(c)}" ${SXL.clientColor(c) ? `title="${esc(SXL.COLOR_L[SXL.clientColor(c)])}"` : ''}>${esc(CD.label(c))}</span><div class="main"><b>${esc(c.name)}${isDup(c) ? ` <em class="dupw" data-dup="${c.no}" role="button" title="دوس تشوف مين عليه نفس الرقم">⚠️ رقم مكرر</em>` : ''}${CD.codesOf(c).length > 1 ? ` <small class="alt">(${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''}</b><span>${esc([c.type, c.district, (c.licenses || []).length ? 'رخصة ' + c.licenses.map(l => l.no).join('، ') : ''].filter(Boolean).join(' · '))}</span></div>${c.reportsCount ? `<span class="chip">${c.reportsCount} تقرير</span>` : ''}</a>`;
 
 /* ---------- v18: أرقام «الجديد» فوق زراير الإشراف — بتختفي أول ما تفتح الزرار ---------- */
 const tms = v => v && v.toMillis ? v.toMillis() : v && v.seconds ? v.seconds * 1000 : +v || 0;
@@ -146,10 +148,12 @@ async function vHome() {
   $('#rpGo').onclick = () => { const a = $('#rpA').value, b = $('#rpB').value || a; if (!a) return toast('اختار التاريخ', 1); rg = a <= b ? [a, b] : [b, a]; cur = 'rg'; show = 20; paint(); };
   $('#rpMore').onclick = () => { show += 20; paint(); };
   paint();
+  // v19.21: «☑️ تحديد» + حذف (المالك)
+  if (isOwner) SM.attach({ list: $('#rl'), btnHost: $('#repSec .sec-t'), noun: 'تقرير متعلّم', actions: [{ l: '🗑 حذف', cls: 'd', run: async ids => { const ok = await DEL.delReports(tctx(), RL.filter(r => ids.includes(r.id))); if (ok) { RL = RL.filter(r => !ids.includes(r.id)); paint(); } return ok; } }] });
 }
 const relDay = t => { const ms = t && t.seconds ? t.seconds * 1000 : +t || 0; if (!ms) return ''; const d = new Date(ms + 3 * 36e5).toISOString().slice(0, 10), td = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), yd = new Date(Date.now() - 864e5 + 3 * 36e5).toISOString().slice(0, 10), tm = new Date(ms).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' });
   return d === td ? 'النهارده ' + tm : d === yd ? 'امبارح ' + tm : new Date(ms).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: d.slice(0, 4) === td.slice(0, 4) ? undefined : 'numeric' }) + ' ' + tm; };
-const repRow = r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"><span class="cno ir">${esc(r.irNo || '—')}</span><div class="main"><b>${esc(r.clientName || r.project || 'بدون اسم')}</b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${relDay(r.at)}</span></div>${r.decision && DEC[r.decision] ? `<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`;
+const repRow = r => `<a class="li" data-sid="${esc(r.id)}" href="report/?id=${encodeURIComponent(r.id)}"><span class="cno ir">${esc(r.irNo || '—')}</span><div class="main"><b>${esc(r.clientName || r.project || 'بدون اسم')}</b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${relDay(r.at)}</span></div>${r.decision && DEC[r.decision] ? `<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`;
 
 /* ---------- البحث (٣ خانات مستقلة) ---------- */
 async function vSearch(forNew) {
@@ -168,6 +172,8 @@ async function vSearch(forNew) {
     $('#res').innerHTML = L.length ? L.slice(0, 80).map(c => forNew ? cRow(c).replace(`href="#c/${c.no}"`, `href="report/?client=${c.no}"`) : cRow(c)).join('') : `<p class="empty">مفيش عميل بالبيانات دي. <a href="#add" style="color:var(--red);font-weight:800">أضف عميل جديد</a></p>`;
   };
   ['qNo', 'qName', 'qDoc'].forEach(id => $('#' + id).oninput = run); run(); $('#qNo').focus();
+  // v19.21: «☑️ تحديد» العملاء + حذف (المالك)
+  if (isOwner && !forNew) SM.attach({ list: $('#res'), noun: 'عميل متعلّم', actions: [{ l: '🗑 حذف', cls: 'd', run: async ids => { const C = cl.filter(c => ids.includes(String(c.no))); const ok = await DEL.delClients(tctx(), C); if (ok) { const D = new Set(C.map(c => c.no)); cl = cl.filter(c => !D.has(c.no)); clients = null; run(); } return ok; } }] });
 }
 
 /* ---------- صفحة العميل ---------- */
@@ -202,7 +208,8 @@ async function vClient(no) {
   try {
     // v16.7: كل تقارير العميل لأي حد معاه صلاحية الإشراف (التعديل للمالك بس)
     const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.where('clientNo', '==', c.no))); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.seq || 0) - (a.seq || 0) || ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0));
-    $('#rc').textContent = L.length; $('#rl').innerHTML = L.length ? L.map(repRow).join('') : '<p class="empty">مفيش تقارير للعميل ده لسه — اضغط «تقرير جديد» فوق.</p>';
+    let RLc = L; const pr = () => { $('#rc').textContent = RLc.length; $('#rl').innerHTML = RLc.length ? RLc.map(repRow).join('') : '<p class="empty">مفيش تقارير للعميل ده لسه — اضغط «تقرير جديد» فوق.</p>'; }; pr();
+    if (isOwner && L.length) SM.attach({ list: $('#rl'), btnHost: $('#rc').parentNode, noun: 'تقرير متعلّم', actions: [{ l: '🗑 حذف', cls: 'd', run: async ids => { const ok = await DEL.delReports(tctx(), RLc.filter(r => ids.includes(r.id))); if (ok) { RLc = RLc.filter(r => !ids.includes(r.id)); pr(); } return ok; } }] });
   } catch (e) { $('#rl').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; }
   // v17: رقم الطلب + تاريخ الرفع · تعديل · حذف · تحويل لموظف
   const by = byNm();
@@ -259,7 +266,7 @@ async function vClient(no) {
     if (!q || !q.y || q.n == null) return toast('اكتبه كده: 2026/55', 1); const k = `${q.y}/${q.n}`;
     try { const L = await loadClients(true); const o = L.find(x => x.no !== c.no && CD.codesOf(x).includes(k)); if (o && !confirm(`الرقم ${k} مستخدم لـ «${o.name}». تكمّل برضه؟`)) return;
       const codes = [...CD.codesOf(c).filter(x => x !== CD.primary(c)), k]; await F.updateDoc(F.doc(db, 'clients', String(c.no)), { codes, year: q.y }); dropCache(); TK.actNote(tctx(), TK.STRUCT, `✏️ ${byNm()} غيّر رقم العميل ${CD.primary(c) || ''} ← ${k}`, c.name || '', `supervision.html#c/${c.no}`); toast('اتغيّر الرقم ✓'); vClient(c.no); } catch (e) { toast(F.authMsg(e), 1); } };
-  SX.clientExtras($('main.shell'), c, { me, isOwner, emp, toast });
+  SX.clientExtras($('main.shell'), c, { me, isOwner, emp, toast, SM, delDocs: (col, ids, what) => DEL.delDocs(tctx(), col, ids, what) });
 }
 
 /* ---------- v19.13: بيانات المشروع للتقرير (القطعة · المخطط · المدينة · النوع · المقاول · التأمين) + أكتر من رخصة ---------- */

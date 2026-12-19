@@ -1184,3 +1184,15 @@ html[data-theme=dark] .dp-c.on{background:#e7e5e0;color:#16181c}
 .rs-l{max-height:260px;overflow:auto;border:1px solid var(--line,#e3e5ea);border-radius:10px}
 .rs-r{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line,#eee);font-size:13px;cursor:pointer}.rs-r:first-child{border-top:0}.rs-r.on{background:#fdecef}.rs-r input{accent-color:#c8102e}.rs-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rs-r small{color:var(--mut)}.rs-r em{color:#b07800;font-style:normal}
 .rs-ok,.rs-warn{border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.8;margin:8px 0}.rs-ok{background:#e8f6ee;border:1px solid #bfe3cd;color:#1f7a45}.rs-warn{background:#fff4f4;border:1px solid #f3b8bf;color:#9b1020}.rs-ok:empty,.rs-warn:empty{display:none}
+/* v19.21: «☑️ تحديد» + شريط الخيارات */
+.sm-tb{display:flex;justify-content:flex-end;margin:4px 0 6px}
+.sm-go.on{background:#c8102e;color:#fff;border-color:#c8102e}
+.sec-t .sm-go,h3 .sm-go{margin-inline-start:8px;font-size:12px;vertical-align:middle}
+.sm-on [data-sid],.sm-on .nt-it[data-id],.sm-on .bk-i[data-id]{position:relative;padding-inline-start:42px!important;cursor:pointer;user-select:none;-webkit-user-select:none}
+.sm-on [data-sid]::before,.sm-on .nt-it[data-id]::before,.sm-on .bk-i[data-id]::before{content:'';position:absolute;inset-inline-start:12px;top:50%;width:20px;height:20px;margin-top:-10px;border:2px solid #c8102e;border-radius:6px;background:#fff;box-sizing:border-box}
+.sm-on .sm-sel{background:#fdecef!important}
+.sm-on .sm-sel::before{background:#c8102e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5L19 7' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat!important}
+.sm-bar{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9000;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#1d2230;color:#fff;border-radius:16px;padding:9px 10px;box-shadow:0 10px 30px #0005;max-width:760px;margin:0 auto;font-size:13px;animation:smUp .2s ease}
+.sm-bar b{flex:1;min-width:110px}.sm-bar button{background:#ffffff1a;color:#fff;border:0;border-radius:10px;padding:8px 11px;font:inherit;font-weight:700;cursor:pointer}.sm-bar button:disabled{opacity:.45;cursor:default}.sm-bar button.d{background:#c8102e}
+body.sm-open{padding-bottom:84px}
+@keyframes smUp{from{transform:translateY(20px);opacity:0}}

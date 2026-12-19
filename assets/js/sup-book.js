@@ -1,8 +1,8 @@
 // v16.9: حجز الإشراف — رابط خاص لكل عميل + قايمة الحجوزات في الإشراف + حجز من المكتب
-import * as CD from './sup-codes.js?v=19.20';
-import * as TK from './sup-task.js?v=19.20';
-import * as GR from './greet.js?v=19.20';
-import * as WT from './watarget.js?v=19.20';
+import * as CD from './sup-codes.js?v=19.21';
+import * as TK from './sup-task.js?v=19.21';
+import * as GR from './greet.js?v=19.21';
+import * as WT from './watarget.js?v=19.21';
 
 export const STAGES = ['طلب إشراف / زيارة أولى', 'أعمال تجهيز الموقع', 'بدء المشروع', 'قبل صب الأساسات', 'قبل صب الميدات', 'قبل صب سقف الدور الأرضي', 'قبل صب سقف الدور الأول', 'قبل صب سقف الملحق', 'نهاية أعمال العظم', 'نهاية الواجهات والعزل', 'نهاية التمديدات الإلكتروميكانيكية', 'البلاط والنوافذ والأبواب', 'التسليم النهائي', 'شهادة الإشغال', 'أخرى'];
 // v19.11: بنود الإشراف — «شامل» كل البنود · «عادي» البنود المختارة بس (نوع الإشراف مش بيظهر للعميل)
@@ -265,6 +265,8 @@ export async function vBookings(host, ctx) {
         <div class="bk-a">${b.status !== 'ok' && b.status !== 'done' ? '<button class="btn btn-ok sm" data-s="ok">✓ تأكيد</button>' : ''}<button class="btn btn-ghost sm" data-mv>🗓 تغيير الموعد</button>${b.status !== 'done' ? '<button class="btn btn-ghost sm" data-s="done">✔ تم</button>' : ''}${b.status !== 'cancel' ? '<button class="btn btn-ghost sm" data-s="cancel">✕ إلغاء</button>' : ''}${b.status === 'ok' && b.clientNo != null ? `<button class="btn btn-ghost sm" data-fw>↪️ ${b.fwName ? 'غيّر الموظف' : 'تحويل لموظف'}</button>` : ''}<button class="btn btn-ghost sm" data-wa>💬 واتساب</button>${b.clientNo != null ? `<a class="btn btn-ghost sm" href="#c/${b.clientNo}">📂 ملف العميل</a>` : ''}</div></div>`; }).join('') : '<p class="empty">مفيش حجوزات هنا.</p>';
   };
   host.querySelector('#bkF').onclick = e => { const b = e.target.closest('button'); if (!b) return; ty = b.dataset.t; host.querySelectorAll('#bkF button').forEach(x => x.classList.toggle('on', x === b)); paint(); };
+  // v19.21: «☑️ تحديد» الحجوزات + حذف (المالك)
+  if (ctx.isOwner && ctx.SM && ctx.delDocs) ctx.SM.attach({ list: host.querySelector('#bkList'), attr: 'data-id', noun: 'حجز متعلّم', actions: [{ l: '🗑 حذف', cls: 'd', run: async ids => { const X = B.filter(b => ids.includes(b.id)); const ok = await ctx.delDocs('bookings', ids, `حذف ${ids.length} حجز نهائي: ${X.slice(0, 8).map(b => `${b.code || ''} ${b.name || ''} (${b.date || ''})`).join('، ')}`); if (ok) { B = B.filter(b => !ids.includes(b.id)); paint(); } return ok; } }] });
   host.querySelector('#bkList').onclick = async e => {
     const it = e.target.closest('.bk-i'); if (!it) return; const b = B.find(x => x.id === it.dataset.id); const s = e.target.closest('[data-s]'), c = byNo[b.clientNo];
     if (e.target.closest('[data-mv]')) return mvModal(b, c, ctx, paint);
