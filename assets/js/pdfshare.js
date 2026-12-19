@@ -4,7 +4,7 @@ const LIB = { h2i: [new URL('../vendor/html-to-image-1.11.13.js', import.meta.ur
 const loaded = {};
 const load1 = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = () => { s.remove(); rej(new Error('تعذّر تحميل أداة الـ PDF — اتأكد من النت')); }; document.head.appendChild(s); });
 export function loadScript(u) { const L = Array.isArray(u) ? u : [u], k = L[0]; return loaded[k] || (loaded[k] = (async () => { let err; for (const x of L) { try { return await load1(x); } catch (e) { err = e; } } delete loaded[k]; throw err; })()); }
-export const isTouch = () => matchMedia('(hover:none) and (pointer:coarse)').matches;
+export const isTouch = () => matchMedia('(hover:none) and (pointer:coarse)').matches || !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()); // v19.36: جوه التطبيق دايماً قايمة المشاركة
 export const waNo = p => { const d = String(p || '').replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g, ''); return d ? '966' + d.replace(/^966/, '').replace(/^0/, '') : ''; };
 
 // صورة للصفحة بمقاسها الحقيقي (من غير التصغير اللي على الموبايل)
@@ -71,7 +71,19 @@ export async function makePdf(el, landscape = true) { return pdfFromImage(await 
 // صورة صغيرة كفاية تتحفظ في قاعدة البيانات (< 900KB)
 export async function smallImage(el) { for (const [r, q] of [[1.8, .82], [1.5, .75], [1.25, .7], [1, .65]]) { const d = await pageImage(el, { ratio: r, quality: q }); if (d.length < 900000) return d; } return pageImage(el, { ratio: .9, quality: .6 }); }
 
-export function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+// v19.36: جوه تطبيق الأندرويد (Capacitor) الـ WebView مابيعرفش يشارك ملف ولا ينزّله ⇒ بنستخدم أدوات الجهاز (Filesystem + Share)
+const CAP = () => { const C = window.Capacitor; return C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() ? C : null; };
+const NP = () => { const C = CAP(), P = (C && C.Plugins) || {}; return P.Filesystem && P.Share ? P : null; };
+export const APK_URL = 'https://github.com/alshomrani-co/website/releases/latest/download/shamrani-app.apk';
+const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+const safeName = n => String(n || 'report.pdf').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 120);
+function appOld() { note('⚠️ نسخة التطبيق دي قديمة ومابتعرفش تحفظ أو تبعت ملفات — دوس هنا تنزّل النسخة الجديدة وثبّتها فوق القديمة'); const e = document.getElementById('psNote'); if (!e) return; e.style.cursor = 'pointer'; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 20000); e.onclick = () => { try { window.open(APK_URL, '_system'); } catch (x) { location.href = APK_URL; } }; }
+async function nativeShare(P, blob, name, text) { const w = await P.Filesystem.writeFile({ path: safeName(name), data: await b64(blob), directory: 'CACHE' });
+  try { await P.Share.share({ title: name, text: text || undefined, files: [w.uri], dialogTitle: 'إرسال التقرير' }); return 'shared'; } catch (e) { if (/cancel/i.test(String(e && (e.message || e)))) return 'cancel'; throw e; } }
+async function nativeSave(P, blob, name) { const data = await b64(blob);
+  try { await P.Filesystem.writeFile({ path: 'Shamrani/' + safeName(name), data, directory: 'DOCUMENTS', recursive: true }); note('✓ الملف اتحفظ في الموبايل: Documents ← Shamrani'); return 'saved'; }
+  catch (e) { return nativeShare(P, blob, name, ''); } } // لو الحفظ اتمنع ⇒ قايمة المشاركة (حفظ في الملفات / Drive)
+export function download(blob, name) { if (CAP()) { const P = NP(); if (!P) { appOld(); return 'old'; } nativeSave(P, blob, name).catch(e => alert('تعذّر حفظ الملف: ' + (e && e.message || e))); return 'saved'; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 // مشاركة الملف (الموبايل: قايمة المشاركة ← واتساب) وإلا تنزيل
 // v19.27: واتساب على الآيفون (وخصوصاً Business) بيفشل «Couldn't send message» لو الملف والنص اتبعتوا مع بعض
 // ⇒ بنبعت الملف لوحده، والرسالة بتتنسخ تلصقها تحت الملف (أو تتبعت لوحدها بعده)
@@ -80,6 +92,7 @@ function note(msg) { let e = document.getElementById('psNote'); if (!e) { e = do
 function copyBtn(text) { note('✓ الملف اتبعت — دوس هنا تنسخ الرسالة وتلصقها في المحادثة'); const e = document.getElementById('psNote'); e.style.cursor = 'pointer'; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 15000);
   e.onclick = async () => { const ok = await copyText(text); e.onclick = null; e.textContent = ok ? '📋 اتنسخت — الصقها في محادثة العميل' : 'ماقدرتش أنسخ — اكتبها يدوي'; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 4000); }; }
 export async function shareFile(blob, name, text) {
+  if (CAP()) { const P = NP(); if (!P) { appOld(); return 'old'; } await copyText(text); return nativeShare(P, blob, name, text); }
   const f = new File([blob], name, { type: blob.type || 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     const cp = await copyText(text); // لازم قبل المشاركة (لسه جوه ضغطة الزرار)
