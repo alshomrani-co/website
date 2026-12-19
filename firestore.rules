@@ -223,6 +223,23 @@ service cloud.firestore {
       allow update: if hasMod('survey');
       allow delete: if isOwner();
     }
+    // ===== v19.25: شيت الدفعات (المساحة) — كل مهندس ليه شيت · مدير القسم يحدد مين يضيف معاه =====
+    function svMgr() { return isOwner() || isMgrOf('المساحة'); }
+    function svSheetOk(sh) { return svMgr() || (hasMod('survey') && sh is string && (request.auth.uid == sh
+      || request.auth.uid in get(/databases/$(database)/documents/svpsheets/$(sh)).data.get('members', []))); }
+    match /svpsheets/{sh} {
+      allow read: if hasMod('survey') || svMgr();
+      allow create: if svMgr() || (hasMod('survey') && sh == request.auth.uid && request.resource.data.get('members', []).size() == 0);
+      allow update: if svMgr() || (hasMod('survey') && sh == request.auth.uid
+        && request.resource.data.get('members', []) == resource.data.get('members', []));
+      allow delete: if isOwner();
+    }
+    match /svpay/{id} {
+      allow read, delete: if svSheetOk(resource.data.sheet);
+      allow create: if svSheetOk(request.resource.data.sheet);
+      allow update: if svSheetOk(resource.data.sheet) && request.resource.data.sheet == resource.data.sheet;
+    }
+    match /svpmeta/{id} { allow read, write: if hasMod('survey') || svMgr(); }
     match /svSettings/{id} {
       allow read, write: if hasMod('survey');
     }

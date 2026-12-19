@@ -1,17 +1,18 @@
 // قسم المساحة: تقرير مساحي جديد (من الصك + الخريطة) ← مراجعة إجبارية ← PDF، وكل التقارير، وغرفة التحكم
-import './click.js?v=19.24';
-import * as F from './fb.js?v=19.24';
-import * as GR from './greet.js?v=19.24';
-import * as VA from './viewas.js?v=19.24';
-import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.24';
-import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.24';
-import { importGIS } from './gisimport.js?v=19.24';
-import * as DECO from './deco.js?v=19.24';
+import './click.js?v=19.25';
+import * as F from './fb.js?v=19.25';
+import * as GR from './greet.js?v=19.25';
+import * as VA from './viewas.js?v=19.25';
+import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.25';
+import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.25';
+import { importGIS } from './gisimport.js?v=19.25';
+import * as DECO from './deco.js?v=19.25';
 try { DECO.applyLite(); } catch (e) { }
 const AMANAH = 'https://maps.alriyadh.gov.sa/geoportal/geomap';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.24';
-import './uizoom.js?v=19.24';
-import * as PS from './pdfshare.js?v=19.24';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.25';
+import './uizoom.js?v=19.25';
+import * as PS from './pdfshare.js?v=19.25';
+import * as PAY from './sv-pay.js?v=19.25';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -53,6 +54,7 @@ function vHome() {
   <div class="tiles">
     <a class="tile" href="#new"><span class="ic">＋</span><h3>تقرير مساحي جديد</h3><p>ارفع الصك وحدد الأركان على الخريطة</p></a>
     <a class="tile" href="#list"><span class="ic">▤</span><h3>كل التقارير</h3><p>بحث، طباعة، وتعديل</p></a>
+    <a class="tile" href="#pay"><span class="ic">💰</span><h3>شيت الدفعات</h3><p>العملاء والمبالغ المتفق عليها · مطالبات وإيصالات</p></a>
     <a class="tile" href="#ctl"><span class="ic">⚙</span><h3>غرفة التحكم</h3><p>الترقيم، المساحين، التوقيع والختم، القطاعات</p></a>
   </div>`);
 }
@@ -447,6 +449,7 @@ function route() {
   if (h.startsWith('p/')) return vPrint(h.slice(2).split('?')[0]);
   if (h === 'list') return vList();
   if (h === 'ctl') return vCtl();
+  if (h === 'pay' || h.startsWith('pay/')) return (async () => { if (!S) await loadS(); PAY.route(h, { F, db, me, emp, isOwner, viewAs: !!VA.active(), toast, frame, back, S }); })();
   vHome();
 }
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
