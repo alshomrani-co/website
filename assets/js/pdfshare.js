@@ -12,9 +12,30 @@ export async function pageImage(el, { ratio = 2.2, quality = .9, type = 'jpeg' }
   await loadScript(LIB.h2i); const H = window.htmlToImage; const w = el.offsetWidth, h = el.offsetHeight;
   const opt = { width: w, height: h, pixelRatio: ratio, quality, _type: type, backgroundColor: '#fff', cacheBust: false, style: { transform: 'none', zoom: '1', margin: '0', boxShadow: 'none' } };
   // v19.27: الصور مابتظهرش في أول رسمة على الآيفون/سفاري (مشكلة معروفة في html-to-image) ⇒ رسمة تسخين صغيرة الأول وبعدين الحقيقية
-  const own = !el._fz, unfz = freezeForms(el);
-  try { return await draw(H, el, opt); } finally { if (own) unfz(); }
+  // v19.28: الخانات الأصلية مابتدخلش الرسمة خالص (كانت بتتكرر وقيمها بتتلخبط على الآيفون) — النسخة الثابتة بس
+  opt.filter = n => !(n.tagName === 'SELECT' || n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && (FZ_IN.test(n.type || '') || n.type === 'file' || n.type === 'hidden')));
+  const own = !el._fz, unfz = freezeForms(el), unimg = hideImgs(el);
+  try { const url = await draw(H, el, opt); return unimg.L.length ? await paintImgs(url, unimg.L, w, type === 'png' ? 'image/png' : 'image/jpeg', quality) : url; } finally { unimg(); if (own) unfz(); }
 }
+// v19.28: سفاري/الآيفون بيسقط الصور جوه html-to-image ⇒ بنخفي الصور وقت الرسم، وبعدين نرسمها بنفسنا على الصورة النهائية في مكانها بالظبط
+function hideImgs(el) { const r0 = el.getBoundingClientRect(), L = [];
+  el.querySelectorAll('img').forEach(i => { const src = i.currentSrc || i.src; if (!src || !i.complete || !i.naturalWidth || i.offsetParent === null) return; if (!/^(data:|blob:)/.test(src) && new URL(src, location.href).origin !== location.origin) return;
+    const cs = getComputedStyle(i); if (cs.visibility === 'hidden' || +cs.opacity === 0) return; const r = i.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+    let c = { x: r.left, y: r.top, r: r.right, b: r.bottom }; for (let p = i.parentElement; p && p !== el.parentElement; p = p.parentElement) { const ps = getComputedStyle(p); if (ps.overflow !== 'visible' || ps.overflowX !== 'visible') { const q = p.getBoundingClientRect(); c = { x: Math.max(c.x, q.left), y: Math.max(c.y, q.top), r: Math.min(c.r, q.right), b: Math.min(c.b, q.bottom) }; } }
+    const bl = parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), bt = parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop), br = parseFloat(cs.borderRightWidth) + parseFloat(cs.paddingRight), bb = parseFloat(cs.borderBottomWidth) + parseFloat(cs.paddingBottom);
+    L.push({ i, x: r.left - r0.left + bl, y: r.top - r0.top + bt, w: r.width - bl - br, h: r.height - bt - bb, fit: cs.objectFit, pos: cs.objectPosition, rad: parseFloat(cs.borderTopLeftRadius) || 0, clip: { x: c.x - r0.left, y: c.y - r0.top, w: c.r - c.x, h: c.b - c.y }, v: i.style.visibility });
+    i.style.visibility = 'hidden'; });
+  const off = () => L.forEach(o => o.i.style.visibility = o.v); off.L = L; return off; }
+async function paintImgs(url, L, W, mime, q) { const base = new Image(); await new Promise((res, rej) => { base.onload = res; base.onerror = rej; base.src = url; });
+  const k = base.width / W, cv = document.createElement('canvas'); cv.width = base.width; cv.height = base.height; const g = cv.getContext('2d'); g.drawImage(base, 0, 0);
+  for (const o of L) { try { const nw = o.i.naturalWidth, nh = o.i.naturalHeight; if (o.w <= 0 || o.h <= 0 || o.clip.w <= 0 || o.clip.h <= 0) continue; let dw = o.w, dh = o.h;
+    if (o.fit === 'cover' || o.fit === 'contain' || o.fit === 'scale-down') { const s = o.fit === 'cover' ? Math.max(o.w / nw, o.h / nh) : Math.min(o.w / nw, o.h / nh, o.fit === 'scale-down' ? 1 : Infinity); dw = nw * s; dh = nh * s; } else if (o.fit === 'none') { dw = nw; dh = nh; }
+    const pp = String(o.pos || '50% 50%').split(' '), pc = (v, free) => /%$/.test(v) ? parseFloat(v) / 100 * free : (/px$/.test(v) ? parseFloat(v) : free / 2);
+    const dx = o.x + pc(pp[0] || '50%', o.w - dw), dy = o.y + pc(pp[1] || pp[0] || '50%', o.h - dh);
+    g.save(); g.beginPath(); const cx = Math.max(o.clip.x, o.x), cy = Math.max(o.clip.y, o.y), cr = Math.min(o.clip.x + o.clip.w, o.x + o.w), cb = Math.min(o.clip.y + o.clip.h, o.y + o.h);
+    if (g.roundRect && o.rad) g.roundRect(cx * k, cy * k, (cr - cx) * k, (cb - cy) * k, o.rad * k); else g.rect(cx * k, cy * k, (cr - cx) * k, (cb - cy) * k); g.clip();
+    g.drawImage(o.i, dx * k, dy * k, dw * k, dh * k); g.restore(); } catch (e) { } }
+  try { return cv.toDataURL(mime, q); } catch (e) { return url; } }
 async function draw(H, el, opt0) { const opt = { ...opt0, width: el.offsetWidth, height: el.offsetHeight }, type = opt0._type;
   await imgsReady(el);
   if (el.querySelector('img')) { const n = isSafari() ? 2 : 1; for (let i = 0; i < n; i++) { try { await H.toJpeg(el, { ...opt, pixelRatio: .25, quality: .3 }); } catch (e) { } } }
@@ -31,7 +52,7 @@ export function freezeForms(el) {
     ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'color', 'backgroundColor', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderTopStyle', 'borderRightStyle', 'borderBottomStyle', 'borderLeftStyle', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'borderRadius', 'textAlign', 'direction', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'letterSpacing', 'boxSizing'].forEach(k => d.style[k] = cs[k]);
     Object.assign(d.style, { display: cs.display === 'inline' ? 'inline-block' : (cs.display === 'none' ? 'block' : cs.display.replace('inline-flex', 'inline-block').replace(/^flex$/, 'block')), width: f.offsetWidth + 'px', maxWidth: '100%', minHeight: f.offsetHeight + 'px', height: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word', overflow: 'visible', appearance: 'none' });
     if (f.tagName !== 'TEXTAREA' && f.tagName !== 'SELECT' && cs.display !== 'none') d.style.width = f.offsetWidth + 'px';
-    f.parentNode.insertBefore(d, f); const pd = f.style.display; f.style.display = 'none'; done.push(() => { d.remove(); f.style.display = pd; }); });
+    f.parentNode.insertBefore(d, f); const pd = f.style.getPropertyValue('display'), pp = f.style.getPropertyPriority('display'); f.style.setProperty('display', 'none', 'important'); done.push(() => { d.remove(); f.style.setProperty('display', pd, pp); }); });
   const off = () => { done.forEach(x => x()); delete el._fz; }; el._fz = off; return off;
 }
 const isSafari = () => /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) || /iP(hone|ad|od)/.test(navigator.userAgent);

@@ -1,10 +1,10 @@
 // v19.25: قسم المساحة — «💰 شيت الدفعات»: كل مهندس ليه شيت عملاء بالمبلغ المتفق عليه والدفعات
 // مطالبة ← «تم الدفع» ← إيصال بالختم والتوقيع (PDF واتساب) · فلاتر · مدير القسم يحدد مين يضيف معاه · إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف
-import * as PS from './pdfshare.js?v=19.27';
-import * as SM from './selmode.js?v=19.27';
-import * as GR from './greet.js?v=19.27';
-import { xlsx } from './xlsx-lite.js?v=19.27';
-import { readBook } from './sup-xl.js?v=19.27';
+import * as PS from './pdfshare.js?v=19.28';
+import * as SM from './selmode.js?v=19.28';
+import * as GR from './greet.js?v=19.28';
+import { xlsx } from './xlsx-lite.js?v=19.28';
+import { readBook } from './sup-xl.js?v=19.28';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -78,12 +78,16 @@ async function vSheets() {
   const mine = Object.values(SHEETS).filter(x => canSheet(x.id));
   if (!isMgr() && mine.length <= 1) { location.replace('#pay/' + C.me.uid); return; }
   C.frame(`${C.back('#', 'قسم المساحة')}<h1 class="sv-h">💰 شيتات الدفعات</h1><p class="desc">${isMgr() ? 'كل شيتات مهندسين القسم — وتوتل القسم كله.' : 'شيتك والشيتات اللي مدير القسم ضافك فيها.'}</p>
-    <div id="spK"></div><div class="sp-row"><button class="btn btn-ghost sm" id="spX">⬇ إكسل القسم كله</button></div><div class="list" id="spL"><p class="empty">جارٍ التحميل…</p></div>`);
+    <div id="spK"></div><div class="sp-row">${isMgr() ? `<button class="btn btn-red sm" id="spMy">${SHEETS[C.me.uid] ? '💰 شيتي' : '＋ شيت ليّا (أضيف عملاء بنفسي)'}</button>` : ''}<button class="btn btn-ghost sm" id="spX">⬇ إكسل القسم كله</button></div><div class="list" id="spL"><p class="empty">جارٍ التحميل…</p></div>`);
   let all = []; try { all = isMgr() ? await loadClients(null) : (await Promise.all(mine.map(x => loadClients(x.id)))).flat(); } catch (e) { $('#spL').innerHTML = `<p class="empty">${esc(C.F.authMsg(e))}</p>`; return; }
   $('#spK').innerHTML = kpis(sums(all));
   const L = (isMgr() ? Object.values(SHEETS) : mine).map(x => ({ x, S: sums(all.filter(c => c.sheet === x.id)) })).sort((a, b) => b.S.total - a.S.total);
-  $('#spL').innerHTML = L.length ? L.map(({ x, S }) => `<a class="li" href="#pay/${esc(x.id)}"><span class="cno">💰</span><div class="main"><b>${esc(x.name || 'شيت')}${x.id === C.me.uid ? ' <em class="sp-t n">شيتي</em>' : ''}</b><span>${S.n} عميل · متفق ${money(S.total)} · مدفوع ${money(S.paid)} · <b style="color:#c01818">باقي ${money(S.rest)}</b>${(x.members || []).length ? ` · 👥 ${(x.members || []).length}` : ''}</span></div><span class="chip ${S.pct >= 80 ? 'ok' : S.pct >= 40 ? 'warn' : 'red'}">${S.pct}%</span></a>`).join('') : '<p class="empty">لسه مفيش شيتات — أول ما أي مهندس يفتح «شيت الدفعات» بيتعمله شيت.</p>';
+  $('#spL').innerHTML = L.length ? L.map(({ x, S }) => `<a class="li" href="#pay/${esc(x.id)}"><span class="cno">💰</span><div class="main"><b>${esc(x.name || 'شيت')}${x.id === C.me.uid ? ' <em class="sp-t n">شيتي</em>' : ''}</b><span>${S.n} عميل · متفق ${money(S.total)} · مدفوع ${money(S.paid)} · <b style="color:#c01818">باقي ${money(S.rest)}</b>${(x.members || []).length ? ` · 👥 ${(x.members || []).length}` : ''}</span></div><span class="chip ${S.pct >= 80 ? 'ok' : S.pct >= 40 ? 'warn' : 'red'}">${S.pct}%</span></a>`).join('') : '<p class="empty">لسه مفيش شيتات — أول ما أي مهندس يفتح «شيت الدفعات» بيتعمله شيت.<br>عايز تضيف عميل بنفسك؟ دوس «＋ شيت ليّا» فوق، أو افتح شيت أي مهندس ودوس «＋ عميل جديد».</p>';
   $('#spX').onclick = () => exportXl(all, 'القسم كله');
+  // v19.28: المالك/المدير يقدر يعمل شيت باسمه ويضيف عملاء بنفسه (العملاء بيتضافوا جوه أي شيت ← «＋ عميل جديد»)
+  const my = $('#spMy'); if (my) my.onclick = async () => { const u = C.me.uid; if (!SHEETS[u]) { if (C.viewAs) return C.toast('وضع العرض — مينفعش', 1); my.disabled = true;
+    const d = { uid: u, name: myName(), members: [], names: { [u]: myName() }, at: Date.now() }; try { await C.F.setDoc(C.F.doc(C.db, 'svpsheets', u), d); } catch (e) { my.disabled = false; return C.toast(C.F.authMsg(e), 1); } }
+    location.hash = '#pay/' + u; };
 }
 const kpis = S => `<div class="sp-k"><div><small>إجمالي المتفق عليه</small><b>${money(S.total)}</b></div><div class="g"><small>المدفوع</small><b>${money(S.paid)}</b></div><div class="r"><small>الباقي على العملاء</small><b>${money(S.rest)}</b></div><div><small>مطالبات مستنية</small><b>${money(S.req)}</b></div></div>`;
 
