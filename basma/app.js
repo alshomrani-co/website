@@ -1,4 +1,4 @@
-import { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } from './config.js?v=19.18';
+import { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } from './config.js?v=19.19';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, setPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot, collection, query, where, orderBy, limit, serverTimestamp, getDocs, writeBatch, deleteField, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -199,13 +199,14 @@ function autoRec(r, key, emp) {
   return o;
 }
 // لون الوقت: g أخضر (في السماح)، y أصفر (تأخير)، r أحمر (تأخير كبير)
-function lvlOf(f, t, P) {
+function lvlOf(f, t, P, r) {
   if (t == null || !P || P.off) return '';
+  if (r && r.noLate && (f === 'in' || f === 'in2')) return 'g'; // التأخير اتلغى من المالك
   if (f === 'in') { const d = t - P.start; return d <= grace() ? 'g' : d <= redIn() ? 'y' : 'r'; }
   if (f === 'in2' && P.two) { const d = t - P.b2; return d <= brG() ? 'g' : d <= brR() ? 'y' : 'r'; }
   return 'n';
 }
-const tv = (f, r, P, withLbl) => `<span class="tv tv-${lvlOf(f, r[f], P) || 'n'}">${withLbl ? FL[f] + ' ' : ''}${tm(r[f])}${r.m && r.m[f] === 'auto' ? ' <i>تلقائي</i>' : ''}</span>`;
+const tv = (f, r, P, withLbl) => `<span class="tv tv-${lvlOf(f, r[f], P, r) || 'n'}">${withLbl ? FL[f] + ' ' : ''}${tm(r[f])}${r.m && r.m[f] === 'auto' ? ' <i>تلقائي</i>' : ''}</span>`;
 const isSup = e => !!e && !!deptRule(e.dept).any;
 const sites = () => Array.isArray(settings.sites) ? settings.sites : [];
 
@@ -243,6 +244,7 @@ function docToRec(d) {
   r.lph = [d.late_note, d.late_note2].filter(x => x && x.thumb).map((x, i) => ({ thumb: x.thumb, media: x.media || '', text: x.text || '' }));
   if (d.late_note2 && d.late_note2.text) r.note2 = d.late_note2.text;
   if (d.out_note && d.out_note.text) r.outNote = d.out_note.text;
+  if (d.noLate) r.noLate = { by: d.noLateBy || 'المالك' }; // v19.19: «إلغاء التأخير»
   return (r.in == null && r.in2 == null && r.out == null) ? null : r;
 }
 function empFromDoc(s) {
@@ -253,7 +255,7 @@ function empFromDoc(s) {
 
 /* ========== day logic ========== */
 const earlyBy = (r, P) => (r && r.in != null && !P.off && r.in < P.start) ? P.start - r.in : 0;
-const isLate = (r, P) => (r.in != null && r.in > P.start + grace()) || (P.two && r.in2 != null && r.in2 > P.b2 + brG());
+const isLate = (r, P) => !r.noLate && (r.in != null && r.in > P.start + grace()) || (P.two && r.in2 != null && r.in2 > P.b2 + brG());
 // الإجازات: من يوم «from» لحد اليوم اللي قبل «back» (يوم العودة)
 const LEAVE_T = { annual: 'سنوية', sick: 'مرضية', urgent: 'اضطرارية', unpaid: 'بدون راتب', other: 'أخرى' };
 const onLeave = (emp, key) => (emp && Array.isArray(emp.leaves) ? emp.leaves.find(l => l.from <= key && key < l.back) : null) || null;
@@ -910,7 +912,7 @@ function updateEmpLive(full) { if (meEmp && meEmp.noAtt) return;
     $('devline').innerHTML = window.__bio ? (emp.cred ? `${ic('device', 13)} بصمة جهازك مربوطة بحسابك` : `${ic('device', 13)} أول بصمة إصبع هتربط هذا الجوال بحسابك`) : `${ic('device', 13)} بصمة الإصبع غير متاحة على هذا الجهاز`;
     const fs = P.off ? [] : P.fields;
     $('slots').innerHTML = fs.map(f => {
-      const v = r && r[f] != null, lv = v ? lvlOf(f, r[f], P) : '', late = lv === 'y' || lv === 'r';
+      const v = r && r[f] != null, lv = v ? lvlOf(f, r[f], P, r) : '', late = lv === 'y' || lv === 'r';
       const missed = !v && n > P.W[f][1];
       const m = v && r.m[f] ? MI[r.m[f]] : null;
       const cls = v ? (lv === 'r' ? 'vlate' : late ? 'late' : 'done') : missed ? 'missed' : (f === A.f ? 'next' : '');
@@ -1173,7 +1175,7 @@ function dayStatus(e, k) {
   const P = planKey(k, e), r = getRec(e, k);
   if (e.noAtt || k < e.start) return { s: 'na' };
   if (r && (r.in != null || r.in2 != null)) {
-    const lv = r.in != null ? lvlOf('in', r.in, P) : lvlOf('in2', r.in2, P);
+    const lv = r.in != null ? lvlOf('in', r.in, P, r) : lvlOf('in2', r.in2, P, r);
     return { s: P.off ? 'extra' : r.in != null && r.in < P.start ? 'early' : lv === 'r' ? 'vlate' : lv === 'y' ? 'late' : 'ok', r, P };
   }
   if (onLeave(e, k)) return { s: 'leave', P };
@@ -1294,8 +1296,8 @@ async function buildReport(fromK, toK) {
       pr++; const w = worked(r, k, e); mins += w;
       let st = 'حضر في إجازة', late = 0;
       if (!P.off) {
-        const lv = r.in != null ? lvlOf('in', r.in, P) : lvlOf('in2', r.in2, P);
-        late = (r.in != null ? Math.max(0, r.in - P.start - grace()) : 0) + (P.two && r.in2 != null ? Math.max(0, r.in2 - P.b2 - brG()) : 0);
+        const lv = r.in != null ? lvlOf('in', r.in, P, r) : lvlOf('in2', r.in2, P, r);
+        late = r.noLate ? 0 : (r.in != null ? Math.max(0, r.in - P.start - grace()) : 0) + (P.two && r.in2 != null ? Math.max(0, r.in2 - P.b2 - brG()) : 0);
         if (r.in != null && r.in < P.start) { st = 'بدري'; ea++; } else if (lv === 'r') { st = 'تأخير كبير'; vl++; } else if (lv === 'y') { st = 'متأخر'; la++; } else { st = 'في الموعد'; ok++; }
         lm += late;
       }
@@ -1384,10 +1386,10 @@ function shiftExplain(e, k) {
   if (e.start && k < e.start && !r) return 'بيبدأ تسجيل حضوره من ' + (e.start === keyOfIdx(todayIdx() + 1) ? 'بكره' : dFmt.format(fromKey(e.start)));
   if (lv) return 'في إجازة ' + (LEAVE_T[lv.type] || '') + ' · العودة ' + dFmt.format(fromKey(lv.back));
   if (P.off) return 'يوم إجازة (مفيش دوام)';
-  let a = r && r.in != null ? 'حضر ' + tm(r.in) + (lvlOf('in', r.in, P) === 'g' ? (r.in < P.start ? ' (بدري)' : ' (في الموعد)') : ' (متأخر ' + dur(r.in - P.start) + ')') : (isT && n <= P.start + grace() ? 'دوامه لسه ما بدأش (من ' + tm(P.start) + ')' : isT && n <= absT(P) ? 'متأخر · لسه ما وصلش (يتحسب غياب ' + tm(absT(P)) + ')' : 'غايب · ما سجّلش حضور ✗');
+  let a = r && r.in != null ? 'حضر ' + tm(r.in) + (lvlOf('in', r.in, P, r) === 'g' ? (r.in < P.start ? ' (بدري)' : ' (في الموعد)') : ' (متأخر ' + dur(r.in - P.start) + ')') : (isT && n <= P.start + grace() ? 'دوامه لسه ما بدأش (من ' + tm(P.start) + ')' : isT && n <= absT(P) ? 'متأخر · لسه ما وصلش (يتحسب غياب ' + tm(absT(P)) + ')' : 'غايب · ما سجّلش حضور ✗');
   if (!(r && (r.in != null || r.in2 != null))) a += ' · دوامه النهارده ' + P.shifts.map(([x, y]) => tm(x) + '–' + tm(y)).join(' و ') + (e.sched && e.sched.mode === 'custom' ? ' (خاص)' : ' (العام)');
   if (!P.two) return a + (r && r.out != null ? ' · انصرف ' + tm(r.out) + (r.m.out === 'auto' ? ' (تلقائي)' : '') : '');
-  const b = r && r.in2 != null ? 'رجع ' + tm(r.in2) + (lvlOf('in2', r.in2, P) === 'g' ? ' ✓' : ' (متأخر ' + dur(r.in2 - P.b2) + ')') : (isT && n < P.b2 + brG() ? (n >= P.b1 ? 'في البريك دلوقتي' : 'لسه ما بدأتش') : isT && n <= P.end ? 'لسه ما رجعش (الفترة لحد ' + tm(P.end) + ')' : 'ما رجعش بعد البريك ✗');
+  const b = r && r.in2 != null ? 'رجع ' + tm(r.in2) + (lvlOf('in2', r.in2, P, r) === 'g' ? ' ✓' : ' (متأخر ' + dur(r.in2 - P.b2) + ')') : (isT && n < P.b2 + brG() ? (n >= P.b1 ? 'في البريك دلوقتي' : 'لسه ما بدأتش') : isT && n <= P.end ? 'لسه ما رجعش (الفترة لحد ' + tm(P.end) + ')' : 'ما رجعش بعد البريك ✗');
   return 'الفترة الأولى: ' + a + ' · الفترة التانية: ' + b;
 }
 function profInfo(emp) {
@@ -1678,7 +1680,7 @@ function paintVisits() {
 
 /* ----- سبب التأخير: يكتبه الموظف، أو يكلّم المدير، أو يكتب في الشات ----- */
 function lateInfo() {
-  const r = myRec(), P = todayPlan(), G = grace(); if (!r || P.off) return null;
+  const r = myRec(), P = todayPlan(), G = grace(); if (!r || P.off || r.noLate) return null;
   if (r.in != null && r.in > P.start + G && !r.note) return { f: 'in', by: r.in - P.start };
   if (P.two && r.in2 != null && r.in2 > P.b2 + brG() && !r.note2) return { f: 'in2', by: r.in2 - P.b2 };
   return null;
@@ -2568,7 +2570,7 @@ const inDept = e => deptFilter === 'all' || e.dept === deptFilter;
 const SF = {
   present: e => { const r = getRec(e, todayKey()); return !!(r && (r.in != null || r.in2 != null)); },
   late: e => SF.notyet(e) || SF.lateIn(e),
-  lateIn: e => { const r = getRec(e, todayKey()), P = todayPlan(e); return !!(r && !P.off && ((r.in != null && lvlOf('in', r.in, P) !== 'g') || (P.two && r.in2 != null && lvlOf('in2', r.in2, P) !== 'g'))); },
+  lateIn: e => { const r = getRec(e, todayKey()), P = todayPlan(e); return !!(r && !P.off && ((r.in != null && lvlOf('in', r.in, P, r) !== 'g') || (P.two && r.in2 != null && lvlOf('in2', r.in2, P, r) !== 'g'))); },
   early: e => { const r = getRec(e, todayKey()), P = todayPlan(e); return !!(r && !P.off && r.in != null && r.in <= P.start + grace()); },
   absent: e => { const k = todayKey(), P = todayPlan(e), r = getRec(e, k); if (P.off || onLeave(e, k) || k < e.start) return false; if (r && (r.in != null || r.in2 != null)) return false; return nowMin() > absT(P); },
   notyet: e => { const k = todayKey(), P = todayPlan(e), r = getRec(e, k); if (P.off || onLeave(e, k) || k < e.start || (r && (r.in != null || r.in2 != null))) return false; const n = nowMin(); return n > P.start + grace() && n <= absT(P); },
@@ -2631,7 +2633,7 @@ function renderOwnerInner() {
     ${stFilter !== 'all' ? `<div class="sfbar">${ic('search', 14)} بيعرض: <b>${({ present: 'الحاضرين', absent: 'الغايبين (عدّى ساعة على دوامهم ومسجّلوش)', late: 'المتأخرين واللي لسه ما وصلوش (قبل ما تعدّي ساعة)', early: 'اللي حضروا قبل نهاية فترة السماح (مثلاً لحد ' + tm((P.start || 540) + grace()) + ')', leave: 'اللي في إجازة', live: 'اللي شغّالين لايف لوكيشن دلوقتي' })[stFilter]}</b><button type="button" id="sfClear">${ic('x', 13)} الكل</button></div>` : ''}
     <div id="empList">${list.length ? list.map(e => {
       const s = liveStatus(e), r = getRec(e, key), o = stats(e, ma, mb), P = todayPlan(e);
-      const eb = earlyBy(r, P), lb = r && r.in != null && !P.off && r.in > P.start + grace() ? r.in - P.start : 0;
+      const eb = earlyBy(r, P), lb = r && r.in != null && !P.off && !r.noLate && r.in > P.start + grace() ? r.in - P.start : 0;
       const line = (!e.active ? 'الحساب موقوف' : e.noAtt ? '💻 موقع وبوابة بس — من غير بصمة' : r ? ALL.filter(f => r[f] != null).map(f => tv(f, r, P, true)).join(' ') : (s === 'off' ? 'إجازة' : 'لا توجد بصمة اليوم')) + (eb ? ` · <em class="early">بدري ${dur(eb)}</em>` : lb ? ` · <em class="lateby">متأخر ${dur(lb)}</em>` : '') + (r && (r.note || r.note2) ? ` · <em class="lnote">السبب: ${esc(r.note || r.note2)}</em>` : '') + (r && r.outNote ? ` · <em class="lnote">سبب الانصراف: ${esc(r.outNote)}</em>` : '');
       const av = e.photoSm || e.photo || (r && ALL.map(f => r.ph[f]).filter(Boolean).pop()); const lv = fresh(lives[e.id]);
       return `<button class="emp" data-emp="${e.id}" data-q="${esc(empHay(e))}"><div class="av ${lv ? 'liveav' : ''}">${av ? `<img src="${av}" alt="">` : esc(initials(e.name))}</div><div class="info"><b>${esc(e.name)} <span class="muted small">${esc(e.dept || 'بدون قسم')}</span></b><span>${line}</span>${e.active ? `<small class="sexp">${esc(shiftExplain(e, key))}</small>` : ''}</div><span class="chip c-${s}">${STL[s]}</span><div class="mini"><small class="num">${o.days ? ar(o.pct) + '٪' : '—'}</small><div class="t"><div data-w="${o.pct}" style="background:${o.pct >= 90 ? 'var(--ok)' : o.pct >= 75 ? 'var(--warn)' : 'var(--bad)'}"></div></div></div></button>`;
@@ -2764,7 +2766,8 @@ function openSheet(id) {
       <div class="fl"><label for="lvFrom">أول يوم إجازة</label><input type="date" id="lvFrom" value="${todayKey()}"></div>
       <div class="fl"><label for="lvBack">يوم العودة للدوام</label><input type="date" id="lvBack"></div>
      </div>
-     <button class="btn primary" type="button" id="lvAdd" style="width:100%">${ic('plus', 16)} إضافة الإجازة</button>
+     <div class="lv3"><button class="btn lv3-a" type="button" id="lvAdd">🌴 إجازة</button><button class="btn lv3-r" type="button" id="lvRet">↩️ عودة من الإجازة</button><button class="btn lv3-l" type="button" id="lvLate">⏱ إلغاء التأخير</button></div>
+     <div class="lv3-n" id="lvInfo"></div>
      <div class="err" id="lvErr"></div>
     </div>
     <div class="card ctlbox" style="padding:14px;margin:0 0 12px">
@@ -2815,12 +2818,29 @@ function openSheet(id) {
   };
   const sl = $('shLive'); if (sl) sl.onclick = () => { closeSheet(); renderMap(); setTimeout(() => { const l = lives[emp.id]; if (ownMap && l) ownMap.setView([l.lat, l.lng], 17); }, 900); };
   $('shActive').onclick = async () => { try { await updateDoc(doc(db, 'employees', emp.id), { active: !emp.active }); closeSheet(); toast('ok', emp.active ? 'تم إيقاف حساب ' + emp.name : 'تم تفعيل حساب ' + emp.name, '', 'الإدارة'); } catch (e) { $('shErr').textContent = 'تعذّر الحفظ'; } };
-  const paintLv = () => {
+  let paintLv = () => {
     const L = (emp.leaves || []).slice().sort((a, b) => a.from < b.from ? 1 : -1), t = todayKey();
     $('lvList').innerHTML = L.length ? L.map(l => { const st = l.back <= t ? 'انتهت' : l.from <= t ? 'دلوقتي' : 'جاية'; const days = idxOfKey(l.back) - idxOfKey(l.from);
       return `<div class="lvrow ${st === 'دلوقتي' ? 'now' : ''}"><span class="chip ${st === 'دلوقتي' ? 'c-leave' : 'c-off'}">${st}</span><div><b>${LEAVE_T[l.type] || 'إجازة'} · ${ar(days)} يوم</b><small>من ${dFmt.format(fromKey(l.from))} · العودة ${dFmt.format(fromKey(l.back))}${l.note ? ' · ' + esc(l.note) : ''}</small></div><button class="navb" type="button" data-lvdel="${l.id}" aria-label="مسح الإجازة">${ic('trash', 14)}</button></div>`; }).join('') : '<p class="muted small" style="margin:6px 0 0">مفيش إجازات متسجلة.</p>';
   };
+  // v19.19: «↩️ عودة من الإجازة» (الإجازة الحالية بتخلص والموظف يرجع النهارده) · «⏱ إلغاء التأخير» (تأخير النهارده بيتشال)
+  const curLv = () => onLeave(emp, todayKey());
+  const rawLate = () => { const r = getRec(emp, todayKey()), P = todayPlan(emp); return !!(r && !P.off && ((r.in != null && r.in > P.start + grace()) || (P.two && r.in2 != null && r.in2 > P.b2 + brG()))); };
+  const paintLv3 = () => { const lv = curLv(), r = getRec(emp, todayKey()), nl = !!(r && r.noLate), late = rawLate();
+    $('lvRet').hidden = !lv || !isOwner; $('lvLate').hidden = !isOwner || !(late || nl); $('lvLate').textContent = nl ? '↺ رجّع التأخير' : '⏱ إلغاء التأخير'; $('lvLate').classList.toggle('lv3-u', nl);
+    const n = 1 + !$('lvRet').hidden + !$('lvLate').hidden; $('lvAdd').parentNode.style.gridTemplateColumns = `repeat(${n},minmax(0,1fr))`;
+    $('lvInfo').innerHTML = [lv ? `↩️ في إجازة ${esc(LEAVE_T[lv.type] || '')} لحد ${dFmt.format(fromKey(lv.back))} — «عودة من الإجازة» يرجّعه دوامه النهارده.` : '', nl ? `<span class="lv3-ok">✓ التأخير اتلغى النهارده — ${esc(r.noLate.by)}</span>` : late ? `⏱ متأخر النهارده — «إلغاء التأخير» يحسبه في الموعد.` : ''].filter(Boolean).join('<br>'); };
+  const _pl = paintLv; paintLv = () => { _pl(); paintLv3(); };
   paintLv();
+  $('lvRet').onclick = async () => { const lv = curLv(), t = todayKey(), er = $('lvErr'); er.textContent = ''; if (!lv) return paintLv3();
+    if (!confirm(`${emp.name} يرجع من الإجازة النهارده (${dFmt.format(fromKey(t))})؟`)) return;
+    const L = lv.from >= t ? (emp.leaves || []).filter(l => l.id !== lv.id) : (emp.leaves || []).map(l => l.id === lv.id ? { ...l, back: t, cut: true } : l);
+    try { await updateDoc(doc(db, 'employees', emp.id), { leaves: L }); emp.leaves = L; paintLv(); toast('ok', 'رجع من الإجازة', emp.name + ' · دوامه من النهارده', 'الإدارة'); } catch (x) { er.textContent = errWhy(x); } };
+  $('lvLate').onclick = async () => { const r = getRec(emp, todayKey()), nl = !!(r && r.noLate), idx = todayIdx(), er = $('lvErr'); er.textContent = '';
+    const data = nl ? { noLate: deleteField(), noLateBy: deleteField(), noLateAt: deleteField() } : { uid: emp.id, day: idx, dept: emp.dept || '', noLate: true, noLateBy: 'المالك', noLateAt: Date.now() };
+    try { await setDoc(doc(db, 'days', emp.id + '_' + idx), data, { merge: true });
+      const R0 = recs[emp.id] && recs[emp.id][todayKey()]; if (R0) { if (nl) delete R0.noLate; else R0.noLate = { by: 'المالك' }; }
+      paintLv(); toast('ok', nl ? 'رجع التأخير' : 'اتلغى التأخير', emp.name + ' · النهارده', 'الإدارة'); } catch (x) { er.textContent = errWhy(x); } };
   $('lvAdd').onclick = async () => {
     const from = $('lvFrom').value, back = $('lvBack').value, er = $('lvErr'); er.textContent = '';
     if (!from || !back) { er.textContent = 'حدد أول يوم إجازة ويوم العودة'; return; }
@@ -3262,7 +3282,7 @@ async function exportCsv() {
     emps.forEach(e => Object.keys(recs[e.id] || {}).sort().forEach(k => {
       const r = getRec(e, k); if (!r) return; const P = planKey(k, e);
       const t = f => r[f] != null ? tm(r[f]) + (r.m[f] === 'auto' ? ' (تلقائي)' : r.m[f] === 'manual' ? ' (يدوي)' : '') : '';
-      const lv = r.in != null ? lvlOf('in', r.in, P) : '';
+      const lv = r.in != null ? lvlOf('in', r.in, P, r) : '';
       rows.push([e.name, e.dept, e.num, k, t('in'), t('out1'), t('in2'), t('out'), r.in == null ? 'نصف يوم' : r.in < (P.start || 0) ? 'بدري' : (L[lv] || ''), [r.note, r.note2].filter(Boolean).join(' / '), r.outNote || '', [r.site && r.site.in, r.site && r.site.in2].filter(Boolean).join(' / ')]);
     }));
     const csv = '\ufeff' + rows.map(r => r.map(x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(',')).join('\r\n');
@@ -3432,7 +3452,7 @@ onAuthStateChanged(auth, u => {
 function startSession(u) {
   setTimeout(() => { paintBell(); paintPray(); nativeSchedule(); }, 0);
   // v17.2: تنبيهات الشركة (طلب محوّل · عميل جديد · طلب إشراف) — التنبيه بيطلع في نص الصفحة لو ما اتفتحش خلال دقيقتين
-  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=19.18'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
+  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=19.19'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
     if (!document.getElementById('shNtCss')) { const l = document.createElement('link'); l.id = 'shNtCss'; l.rel = 'stylesheet'; l.href = '../assets/css/notif-pop.css?v=17.4'; document.head.appendChild(l); }
     sl.innerHTML = ''; const go = () => { if (me !== u) return; if (!isOwner && !meEmp) return setTimeout(go, 2000); TK.mountBell(sl, { F: { getDocs, query, collection, where, orderBy, limit, getDoc, doc, updateDoc }, db, me: u, emp: meEmp, isOwner }); }; go(); } catch (e) { console.warn('notif', e); } }, 4000);
   if (isViewer) $('userChip').textContent = viewerName + ' · متابعة';
