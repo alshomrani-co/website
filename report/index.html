@@ -340,18 +340,26 @@ input[type="radio"].hidden-radio{display:none;}
   /* v19.32: الخيارات التلاتة بتظهر في الـ PDF زي الأبلكيشن — المختار بلونه والباقي باهت */
   .radio-btn{display:flex!important;border:1.2px solid #cfd3da!important;background:#fff!important;color:#b8bcc6!important;
     -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-  .radio-btn.active-ok{background:#d4edda!important;border:2px solid #1a7a4a!important;color:#1a7a4a!important;}
-  .radio-btn.active-fail{background:#fde8e8!important;border:2px solid #c8102e!important;color:#c8102e!important;}
-  .radio-btn.active-na{background:#e8e8ec!important;border:2px solid #555!important;color:#333!important;}
+  /* v19.33: ألوان صريحة — ✓ أخضر · ✗ أحمر · — رمادي (مليان وعلامة بيضا) + صف الغلط بخلفية حمرا خفيفة */
+  .radio-btn.active-ok{background:#15803d!important;border:2px solid #15803d!important;color:#fff!important;}
+  .radio-btn.active-fail{background:#c8102e!important;border:2px solid #c8102e!important;color:#fff!important;}
+  .radio-btn.active-na{background:#6b7280!important;border:2px solid #6b7280!important;color:#fff!important;}
+  .checklist-table tbody tr:has(.radio-btn.active-fail) td{background:#fdecee!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  .checklist-table tbody tr:has(.radio-btn.active-fail) td:first-child{box-shadow:inset -4px 0 0 #c8102e!important;}
+  .checklist-table tbody tr:has(.radio-btn.active-ok) td:first-child{box-shadow:inset -4px 0 0 #15803d!important;}
+  .checklist-table tbody tr:has(.radio-btn.active-fail) .notes-print-div,.checklist-table tbody tr:has(.radio-btn.active-fail) .notes-input-small{border-color:#c8102e!important;color:#8a0c20!important;}
 
   .decision-card{border:1.5px solid #ddd!important;box-shadow:none!important;}
   .decision-grid:has(.selected-approved) .decision-card:not(.selected-approved),
   .decision-grid:has(.selected-conditional) .decision-card:not(.selected-conditional),
   .decision-grid:has(.selected-rejected) .decision-card:not(.selected-rejected){
     opacity:.18!important;filter:grayscale(80%)!important;}
-  .decision-card.selected-approved{border:2.5px solid #1a7a4a!important;background:#edf7f1!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-  .decision-card.selected-conditional{border:2.5px solid #b87a00!important;background:#fdf8ec!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-  .decision-card.selected-rejected{border:2.5px solid #c8102e!important;background:#fdf0f0!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  .decision-card.selected-approved{border:3px solid #15803d!important;background:#dcfce7!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  .decision-card.selected-conditional{border:3px solid #d97706!important;background:#fef3c7!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  .decision-card.selected-rejected{border:3px solid #c8102e!important;background:#fee2e2!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  .decision-card.selected-approved .dec-label-ar,.decision-card.selected-approved .dec-label-en{color:#15803d!important;font-weight:800!important;}
+  .decision-card.selected-conditional .dec-label-ar,.decision-card.selected-conditional .dec-label-en{color:#b45309!important;font-weight:800!important;}
+  .decision-card.selected-rejected .dec-label-ar,.decision-card.selected-rejected .dec-label-en{color:#c8102e!important;font-weight:800!important;}
 
   /* Photos: flex 2-col (playbook §5.2 — never inline-block), natural
      aspect ratios (§5.8), NO forced page breaks (v19 FIX #1+#2). */
@@ -1694,10 +1702,10 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=19.32';
-import * as CD from '../assets/js/sup-codes.js?v=19.32';
-import * as LP from '../assets/js/locpick.js?v=19.32';
-import * as GR from '../assets/js/greet.js?v=19.32';
+import * as F from '../assets/js/fb.js?v=19.33';
+import * as CD from '../assets/js/sup-codes.js?v=19.33';
+import * as LP from '../assets/js/locpick.js?v=19.33';
+import * as GR from '../assets/js/greet.js?v=19.33';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1737,7 +1745,7 @@ async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports
   await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=19.32');
+  const PS = await import('../assets/js/pdfshare.js?v=19.33');
   window.applyPrintLayout(); document.querySelectorAll('.checklist-continued-row').forEach(r => r.remove()); try { await window.pdfImages(); } catch (e) { } // v19.32: «تابع» للطباعة بس — الـ PDF بيتقسم لوحده
   const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
   const st = document.createElement('style'); st.textContent = css.join('\n') + '\n#district-field:not(.district-other-active) #district-custom{display:none!important}.page-wrap{width:190mm!important;max-width:190mm!important;margin:0!important;padding:0!important}body{background:#fff!important}'; document.head.appendChild(st);
@@ -1781,7 +1789,7 @@ async function shareUI() {
     <button type="button" class="sh-b sh-x" data-a="pr">🖨 طباعة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=19.32');
+  const PSp = import('../assets/js/pdfshare.js?v=19.33');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const wb = e.target.closest('[data-wt]'); if (wb) { grp = wb.dataset.wt === 'g'; ov.querySelectorAll('#shWt button').forEach(x => x.classList.toggle('on', x === wb)); ov.querySelector('#shPF').hidden = grp; ov.querySelector('#shGh').hidden = !grp; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove(); if (a === 'pr') { ov.remove(); return window.prepareAndPrint(); }
     try { const PS = await PSp; const f = await get(b), name = repName();
@@ -2006,6 +2014,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=19.32"></script>
+<script src="../assets/js/autoupd.js?v=19.33"></script>
 </body>
 </html>
