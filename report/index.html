@@ -955,7 +955,7 @@ html.cloud-loading #cloud-veil{display:grid}
 <div class="arch-save no-print" id="archWrap">
   <button type="button" class="arch-btn" id="cloudBtn2" hidden>
     <span class="ab-ic"><svg viewBox="0 0 24 24" class="ab-cloud"><path d="M7 18h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.3 10.1 4 4 0 0 0 7 18z"/><path d="M12 15V10m0 0-2.2 2.2M12 10l2.2 2.2"/></svg><i class="ab-spin"></i><svg viewBox="0 0 24 24" class="ab-ok"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17.2 9"/></svg><svg viewBox="0 0 24 24" class="ab-err"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg></span>
-    <span class="ab-t"><b id="abT">حفظ في الأرشيف</b><small id="abS">يتحفظ في ملف العميل ويتشاف من أي جهاز</small></span>
+    <span class="ab-t"><b id="abT">حفظ في الأرشيف</b><small id="abS">وبعدين إرسال واتساب / PDF / طباعة</small></span>
   </button>
 </div>
 
@@ -1691,10 +1691,10 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=19.29';
-import * as CD from '../assets/js/sup-codes.js?v=19.29';
-import * as LP from '../assets/js/locpick.js?v=19.29';
-import * as GR from '../assets/js/greet.js?v=19.29';
+import * as F from '../assets/js/fb.js?v=19.30';
+import * as CD from '../assets/js/sup-codes.js?v=19.30';
+import * as LP from '../assets/js/locpick.js?v=19.30';
+import * as GR from '../assets/js/greet.js?v=19.30';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1734,7 +1734,7 @@ async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports
   await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=19.29');
+  const PS = await import('../assets/js/pdfshare.js?v=19.30');
   window.applyPrintLayout(); try { await window.pdfImages(); } catch (e) { }
   const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
   const st = document.createElement('style'); st.textContent = css.join('\n') + '\n.page-wrap{width:190mm!important;max-width:190mm!important;margin:0!important;padding:0!important}body{background:#fff!important}'; document.head.appendChild(st);
@@ -1770,12 +1770,12 @@ async function shareUI() {
     <div id="shPF" class="sh-pf" ${grp ? 'hidden' : ''}><label>📱 رقم واتساب العميل${ph0 ? '' : ' <small>(هيتحفظ في ملفه)</small>'}</label><input id="shP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${ph0.replace(/"/g, '')}"></div><p class="sh-h" id="shGh" ${grp ? '' : 'hidden'}>واتساب هيفتح قايمة المحادثات — اختار ${c && c.waGroup ? 'الجروب: <b>' + String(c.waGroup).replace(/[<>&"]/g, '') + '</b>' : 'الجروب أو المحادثة'}.</p>
     <label>🗨 الرسالة — عدّل فيها زي ما تحب</label><textarea id="shM"></textarea>
     <button type="button" class="sh-b sh-wa" data-a="wa">📤 إرسال واتساب</button><p class="sh-h">${touch ? 'هتفتح شاشة المشاركة والملف متشال فيها — اختار واتساب وبعدين الشخص.' : 'على الكمبيوتر: الملف هينزل وواتساب ويب هيفتح على رقم العميل — اسحب الملف جوه المحادثة.'}</p>
-    <button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
+    <button type="button" class="sh-b sh-x" data-a="pr">🖨 طباعة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=19.29');
+  const PSp = import('../assets/js/pdfshare.js?v=19.30');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const wb = e.target.closest('[data-wt]'); if (wb) { grp = wb.dataset.wt === 'g'; ov.querySelectorAll('#shWt button').forEach(x => x.classList.toggle('on', x === wb)); ov.querySelector('#shPF').hidden = grp; ov.querySelector('#shGh').hidden = !grp; return; }
-    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove(); if (a === 'pr') { ov.remove(); return window.prepareAndPrint(); }
     try { const PS = await PSp; const f = await get(b), name = repName();
       if (a === 'save') { PS.download(f, name); return; }
       const p = grp ? '' : F.toEn(ov.querySelector('#shP').value).replace(/\D/g, ''), txt = ov.querySelector('#shM').value.trim();
@@ -1918,9 +1918,9 @@ async function save() {
     }
     fillBack(cNo).catch(() => { });
     say('اتحفظ ✓', true, 'done', data.irNo ? 'رقم التقرير ' + data.irNo : 'محفوظ في الأرشيف'); if (navigator.vibrate) navigator.vibrate([30, 60, 40]);
-    finUI();
+    finUI(); btn.disabled = false; btn.classList.remove('saving'); return true;
   } catch (e) { console.error(e); say('فشل', false, 'err', F.authMsg(e) + ' — التقرير محفوظ على الجهاز ده'); if (navigator.vibrate) navigator.vibrate(120); }
-  btn.disabled = false; btn.classList.remove('saving');
+  btn.disabled = false; btn.classList.remove('saving'); return false;
 }
 
 let cust = null;
@@ -1976,7 +1976,7 @@ F.onAuthStateChanged(auth, async u => {
     return;
   }
   const nm = isOwner ? 'المالك' : (emp && emp.name) || ''; who.textContent = nm.trim().slice(0, 1); who.title = nm; who.onclick = () => alert(nm);
-  btn.hidden = !canMod('report') && !isOwner; btn.onclick = save; if (big) { big.hidden = btn.hidden; big.onclick = save; }
+  btn.hidden = !canMod('report') && !isOwner; btn.onclick = save; if (big) { big.hidden = btn.hidden; big.onclick = async () => { if (await save()) shareUI(); }; /* v19.30: بعد الحفظ ⇒ خيارات الحفظ والإرسال على طول */ }
   if (window.CLOUD_ID) await loadCloud(window.CLOUD_ID);
   else if (!canMod('report')) { location.replace('../supervision.html'); return; }
   else {
@@ -1995,6 +1995,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=19.29"></script>
+<script src="../assets/js/autoupd.js?v=19.30"></script>
 </body>
 </html>
