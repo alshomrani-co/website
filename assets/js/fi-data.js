@@ -32,5 +32,25 @@ export const itemKey = (t, i) => `${t}-${i}`; // «-» مش «.» علشان ا�
 export function scoreOf(items, keys) { const V = keys.map(k => (items[k] || {}).v).filter(Boolean); if (!V.length) return null; return Math.round(V.reduce((s, v) => s + (v === 'g' ? 1 : v === 'y' ? .5 : 0), 0) / V.length * 100); }
 export function counts(items, keys) { const c = { g: 0, y: 0, r: 0 }; keys.forEach(k => { const v = (items[k] || {}).v; if (c[v] != null) c[v]++; }); return c; }
 export const keysOf = (types, custom = {}) => types.flatMap(t => [...(TMAP[t] ? TMAP[t].items.map((_, i) => itemKey(t, i)) : []), ...(custom[t] || []).map((_, i) => itemKey(t, 'c' + i))]);
-export const titleOf = types => { const n = types.map(t => TMAP[t] && TMAP[t].t).filter(Boolean); if (!n.length) return 'تقرير فحص عقار'; if (n.length > 3) return 'تقرير فحص عقار شامل'; return 'تقرير فحص ' + n.join(' و'); };
+export const titleOf = (types, fv) => { const n = types.map(t => TMAP[t] && TMAP[t].t).filter(Boolean); if (fv) return n.length ? 'تقرير فني عن أعمال التشطيب وفحص ' + (n.length > 3 ? 'شامل' : n.join(' و')) : 'تقرير فني عن أعمال التشطيب'; if (!n.length) return 'تقرير فحص عقار'; if (n.length > 3) return 'تقرير فحص عقار شامل'; return 'تقرير فحص ' + n.join(' و'); };
 export const grade = s => s == null ? '' : s >= 85 ? 'حالة جيدة' : s >= 70 ? 'محتاج إصلاحات بسيطة' : s >= 50 ? 'محتاج إصلاحات' : 'حالة سيئة';
+// v19.23: «تقرير فني عن أعمال التشطيب» — ملاحظات حسب المكان (مترقّمة) + تقييم مالي (المنفّذ · المعيب · اللي لم يُنفذ)
+export const FV_T = 'تقرير فني عن أعمال التشطيب';
+export const AREAS = [['📦', 'المستودع'], ['🛋', 'الصالة العائلية'], ['🛏', 'غرفة النوم الماستر'], ['🛏', 'غرف النوم'], ['🧺', 'غرفة الغسيل'], ['🍳', 'المطبخ'], ['🚿', 'دورات المياه'], ['🛋', 'المجلس'], ['🏠', 'القبو'], ['🪜', 'الدرج'], ['🪑', 'الأثاث / الطاولات'], ['🌳', 'الحوش / الخارج'], ['🧱', 'الواجهات']];
+export const NST = { d: ['معيب', 'Defective'], u: ['لم يُنفذ', 'Not executed'], n: ['ملاحظة', 'Note'] };
+export const USES = ['سكني', 'تجاري', 'سكني تجاري', 'إداري', 'صناعي'];
+export const OFFICE = { name: 'سعد مفرح الشمراني للاستشارات الهندسية', addr: '2837 حي العارض — الرياض 13338-8161', mob: '0570086833', cr: '1010786222', gm: 'م/ سعد مفرح الشمراني' };
+export const num = s => { const v = parseFloat(String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫]/g, '.').replace(/[,،\s]/g, '')); return isFinite(v) ? v : null; };
+export const money = v => v == null ? '—' : (Math.round(v * 100) / 100).toLocaleString('en-US');
+// ترقيم الملاحظات على مستوى التقرير كله: ملحوظة رقم (1) … بالترتيب حسب المكان
+export function noteNos(areas = []) { const M = {}; let n = 0; areas.forEach(a => (a.notes || []).forEach(x => { M[x.id] = ++n; })); return M; }
+export function fvCalc(fv = {}, areas = []) {
+  const N = noteNos(areas), all = areas.flatMap(a => a.notes || []);
+  const pick = st => { const L = all.filter(x => x.st === st && (String(x.t || '').trim() || num(x.val) != null)); return { nos: L.map(x => N[x.id]), sum: L.reduce((s, x) => s + (num(x.val) || 0), 0), any: L.some(x => num(x.val) != null) }; };
+  const D = pick('d'), U = pick('u');
+  const contract = num(fv.contract), def = num(fv.def) ?? (D.any ? D.sum : null), un = num(fv.un) ?? (U.any ? U.sum : null);
+  const exec = num(fv.exec) ?? (contract != null && un != null ? contract - un : null);
+  const net = exec != null ? exec - (def || 0) : null, base = contract || exec || 0;
+  const pct = contract && exec != null ? exec / contract * 100 : null;
+  return { contract, exec, execAuto: num(fv.exec) == null && exec != null, def, defAuto: num(fv.def) == null, defNos: D.nos, un, unAuto: num(fv.un) == null, unNos: U.nos, net, pct, base, notes: all.length };
+}

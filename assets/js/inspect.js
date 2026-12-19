@@ -1,14 +1,14 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.22';
-import * as F from './fb.js?v=19.22';
-import * as VA from './viewas.js?v=19.22';
-import * as PS from './pdfshare.js?v=19.22';
-import * as LP from './locpick.js?v=19.22';
-import * as GR from './greet.js?v=19.22';
-import * as SM from './selmode.js?v=19.22';
-import * as D from './fi-data.js?v=19.22';
-import { ownerGuard } from './sup-task.js?v=19.22';
-import './uizoom.js?v=19.22';
+import './click.js?v=19.23';
+import * as F from './fb.js?v=19.23';
+import * as VA from './viewas.js?v=19.23';
+import * as PS from './pdfshare.js?v=19.23';
+import * as LP from './locpick.js?v=19.23';
+import * as GR from './greet.js?v=19.23';
+import * as SM from './selmode.js?v=19.23';
+import * as D from './fi-data.js?v=19.23';
+import { ownerGuard } from './sup-task.js?v=19.23';
+import './uizoom.js?v=19.23';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -50,24 +50,24 @@ async function vHome() {
 }
 
 /* ================= التقرير ================= */
-const blank = () => ({ no: '', title: '', client: { name: '', phone: '', purpose: '' }, prop: { type: '', city: 'الرياض', district: '', area: '', age: '', floors: '', deed: '', plot: '', plan: '' }, loc: null, visit: { date: dk(Date.now()), time: '' },
-  types: [], custom: {}, items: {}, read: {}, decision: '', recs: '', summary: '', insp: { name: myName(), title: 'مهندس فحص' }, sig: { x: '', c: '' }, draft: true });
+const blank = () => ({ no: '', title: '', client: { name: '', phone: '', purpose: '' }, prop: { type: '', use: '', city: 'الرياض', district: '', area: '', age: '', floors: '', deed: '', plot: '', plan: '', contractor: '' }, loc: null, visit: { date: dk(Date.now()), time: '' },
+  types: [], custom: {}, items: {}, read: {}, decision: '', recs: '', summary: '', insp: { name: myName(), title: 'مهندس فحص' }, sig: { x: '', c: '', m: '' }, fv: { on: false, contract: '', exec: '', def: '', un: '', vat: 'ex' }, areas: [], draft: true });
 let R = null, RID = null, MEDIA = [], dirty = false, saving = null, savedAt = 0, readOnly = false;
 const get = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
 const set = (o, p, v) => { const k = p.split('.'), l = k.pop(); let a = o; k.forEach(x => { if (a[x] == null || typeof a[x] !== 'object') a[x] = {}; a = a[x]; }); a[l] = v; };
 const inp = (p, ph = '', o = {}) => `<input class="fi-in" data-f="${p}" value="${esc(get(R, p) ?? '')}" placeholder="${esc(ph)}" ${o.dir ? `dir="${o.dir}"` : ''} ${o.type ? `type="${o.type}"` : ''} ${o.im ? `inputmode="${o.im}"` : ''}>`;
 const sel = (p, L, ph = '— اختار —') => `<select class="fi-in" data-f="${p}"><option value="">${ph}</option>${L.map(x => `<option ${get(R, p) === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
 const fld = (ar, en, html) => `<div class="fi-fld"><label>${ar} <small>/ ${en}</small></label>${html}</div>`;
-const sec = (n, ar, en) => `<div class="fi-sec"><i>${n}</i><b>${ar}</b><small>${en}</small></div>`;
+const sec = (n, ar, en, id) => `<div class="fi-sec"${id ? ` id="${id}"` : ''}><i>${n}</i><b>${ar}</b><small>${en}</small></div>`;
 const keys = () => D.keysOf(R.types, R.custom);
-const itemName = k => { const [t, i] = k.split('-'); if (String(i).startsWith('c')) return ((R.custom || {})[t] || [])[+i.slice(1)] || ''; return (D.TMAP[t] || { items: [] }).items[+i] || ''; };
+const itemName = k => { if (k === 'facade') return 'واجهة المشروع'; if (k.startsWith('n:')) return `ملحوظة رقم (${D.noteNos(R.areas)[k.slice(2)] || ''})`; const [t, i] = k.split('-'); if (String(i).startsWith('c')) return ((R.custom || {})[t] || [])[+i.slice(1)] || ''; return (D.TMAP[t] || { items: [] }).items[+i] || ''; };
 const typeItems = t => [...(D.TMAP[t] ? D.TMAP[t].items.map((_, i) => D.itemKey(t, i)) : []), ...((R.custom || {})[t] || []).map((_, i) => D.itemKey(t, 'c' + i))];
 
 async function vForm(id) {
   document.body.classList.add('fi-form'); RID = id || null; MEDIA = []; dirty = false; savedAt = 0; readOnly = false;
   root.innerHTML = `<p class="empty" style="padding:60px">جارٍ التحميل…</p>`;
   R = blank();
-  if (RID) { try { const s = await F.getDoc(F.doc(db, 'freports', RID)); if (!s.exists()) { frame(`${back('#', 'قسم الفحص')}<p class="empty">التقرير ده مش موجود أو اتمسح.</p>`); return; } const d = s.data(); R = Object.assign(blank(), d); savedAt = ms(d.upd) || Date.now();
+  if (RID) { try { const s = await F.getDoc(F.doc(db, 'freports', RID)); if (!s.exists()) { frame(`${back('#', 'قسم الفحص')}<p class="empty">التقرير ده مش موجود أو اتمسح.</p>`); return; } const d = s.data(); R = Object.assign(blank(), d); R.fv = Object.assign(blank().fv, d.fv || {}); R.areas = d.areas || []; R.sig = Object.assign({ x: '', c: '', m: '' }, d.sig || {}); savedAt = ms(d.upd) || Date.now();
       const m = await F.getDocs(F.query(F.collection(db, 'fmedia'), F.where('rid', '==', RID))); MEDIA = m.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (a.t || 0) - (b.t || 0));
       readOnly = !isOwner && d.by !== me.uid; } catch (e) { frame(`${back('#', 'قسم الفحص')}<p class="empty">${esc(F.authMsg(e))}</p>`); return; } }
   root.innerHTML = `<div class="fi-tb no-print"><a class="fi-bk" href="#">→ رجوع</a><span class="fi-tt">تقرير فحص <b id="tbNo">${esc(R.no)}</b></span><span id="svSt" class="fi-st"></span><span style="flex:1"></span>
@@ -78,39 +78,45 @@ async function vForm(id) {
   $('#tbSh').onclick = shareUI; $('#tbPr').onclick = doPrint;
 }
 function paintPage() {
-  const pg = $('#pg'); const yr = R.visit.date || dk(Date.now());
+  const pg = $('#pg'); const yr = R.visit.date || dk(Date.now()); let sn = 0; const S = () => sn++;
   pg.innerHTML = `<div class="fi-hd fi-blk"><img src="assets/img/mark.png" alt=""><div class="co">شركة سعد مفرح الشمراني للاستشارات الهندسية</div><div class="en">Saad M. Al-Shamrani Engineering Consultancy</div>
-    <h1 id="fiTitle">${esc(D.titleOf(R.types))}</h1><div class="sb">PROPERTY INSPECTION REPORT</div>
+    <h1 id="fiTitle">${esc(ttl())}</h1><div class="sb">${FV() ? 'FINISHING WORKS TECHNICAL REPORT' : 'PROPERTY INSPECTION REPORT'}</div>
     <div class="fi-no"><span>رقم التقرير / Report No</span><b id="pgNo">${esc(R.no || 'FI-' + yr.slice(0, 4) + '/—')}</b><span>تاريخ الزيارة ${esc(R.visit.date || '')}${R.visit.time ? ' · ' + esc(R.visit.time) : ''}</span></div></div>
-  ${sec(0, 'بيانات الطلب', 'Request')}
+  ${FV() ? `${sec('★', 'بيانات المكتب الاستشاري', 'Consultant')}<div class="fi-blk"><table class="fi-off"><tr><td>اسم المكتب</td><td>${esc(D.OFFICE.name)}</td></tr><tr><td>العنوان</td><td>${esc(D.OFFICE.addr)}</td></tr><tr><td>الجوال</td><td dir="ltr">${D.OFFICE.mob}</td></tr><tr><td>السجل التجاري</td><td dir="ltr">${D.OFFICE.cr}</td></tr><tr><td>المدير العام</td><td>${esc(D.OFFICE.gm)}</td></tr></table></div>` : ''}
+  ${sec(S(), 'بيانات الطلب', 'Request')}
   <div class="fi-blk">${fld('اسم العميل', 'Client', inp('client.name', 'اسم العميل'))}<div class="fi-r2">${fld('الجوال', 'Mobile', inp('client.phone', '05xxxxxxxx', { dir: 'ltr', im: 'tel' }))}${fld('الغرض من الفحص', 'Purpose', sel('client.purpose', D.PURPOSES))}</div>
     <div class="fi-r2">${fld('تاريخ الزيارة', 'Visit date', inp('visit.date', '', { type: 'date' }))}${fld('وقت الزيارة', 'Visit time', inp('visit.time', '', { type: 'time' }))}</div></div>
-  ${sec(1, 'بيانات العقار', 'Property')}
-  <div class="fi-blk"><div class="fi-r2">${fld('نوع العقار', 'Type', sel('prop.type', D.PTYPES))}${fld('المدينة', 'City', inp('prop.city', 'الرياض'))}</div>
+  ${sec(S(), FV() ? 'بيانات المبنى' : 'بيانات العقار', FV() ? 'Building' : 'Property')}
+  <div class="fi-blk"><div class="fi-r2">${fld('نوع العقار', 'Type', sel('prop.type', D.PTYPES))}${fld('نوع المبنى', 'Use', sel('prop.use', D.USES))}</div>
+    <div class="fi-r2">${fld('المدينة', 'City', inp('prop.city', 'الرياض'))}${FV() ? fld('المقاول / المنفّذ', 'Contractor', inp('prop.contractor', 'اختياري')) : ''}</div>
     <div class="fi-r2">${fld('الحي', 'District', inp('prop.district', 'الحي'))}${fld('المساحة م²', 'Area', inp('prop.area', '', { im: 'decimal', dir: 'ltr' }))}</div>
     <div class="fi-r3">${fld('عمر المبنى', 'Age', inp('prop.age', 'سنين'))}${fld('عدد الأدوار', 'Floors', inp('prop.floors', '', { im: 'numeric' }))}${fld('رقم الصك', 'Deed', inp('prop.deed', '', { dir: 'ltr' }))}</div>
     <div class="fi-r2">${fld('رقم القطعة', 'Plot', inp('prop.plot', '', { dir: 'ltr' }))}${fld('رقم المخطط', 'Plan', inp('prop.plan', '', { dir: 'ltr' }))}</div>
-    <div id="locB"></div></div>
-  ${sec(2, 'الفحوصات المطلوبة', 'Scope')}
-  <div class="fi-blk no-pdf"><p class="fi-h">علّم فحص أو أكتر — البنود اللي تحت بتظهر للفحوصات اللي اخترتها بس. الباقة بتعلّم فحوصاتها كلها وتقدر تشيل أو تزوّد.</p>
+    <div id="locB"></div>${FV() ? `<div class="fi-fac" id="facB"></div>` : ''}</div>
+  ${sec(S(), 'الفحوصات المطلوبة', 'Scope', 'scH')}
+  <div class="fi-blk no-pdf"><button type="button" class="fi-fvb ${FV() ? 'on' : ''}" data-fv="1">${FV() ? '✓ ' : ''}🧾 ${D.FV_T} <small>(حصر وتقييم مالي)</small></button>
+    ${FV() ? `<div class="fi-sum">✓ بيتضاف للتقرير: <b>الملاحظات حسب المكان</b> بأرقام وصور + <b>التقييم المالي</b> (المنفّذ · المعيب «الخساير» · اللي لم يُنفذ)${R.types.length ? '' : ' — وتقدر تعلّم فحوصات تانية معاه'}</div>` : ''}
+    <p class="fi-h">علّم فحص أو أكتر — البنود اللي تحت بتظهر للفحوصات اللي اخترتها بس. الباقة بتعلّم فحوصاتها كلها وتقدر تشيل أو تزوّد.</p>
     <div class="fi-chips fi-pk">${D.PACKS.map(p => `<button type="button" data-pack="${p.k}">${p.ic} ${esc(p.t)}</button>`).join('')}</div>
     <div class="fi-chips" id="tyC">${D.TYPES.map(t => `<button type="button" data-ty="${t.k}" class="${R.types.includes(t.k) ? 'on' : ''}">${R.types.includes(t.k) ? '✓ ' : ''}${t.ic} ${esc(t.t)}</button>`).join('')}</div><div id="tySum" class="fi-sum"></div></div>
   <div class="fi-blk pdf-only" id="tyPdf"></div>
-  ${sec(3, 'بنود الفحص', 'Inspection Checklist')}<div class="fi-blk" id="chk"></div>
-  <div data-opt="read">${sec(4, 'قراءات الأجهزة', 'Readings')}<div class="fi-blk"><div class="fi-rd">${D.READINGS.map(([k, l, u]) => `<label class="${get(R, 'read.' + k) ? '' : 'pdf-hide'}"><input class="fi-in" data-f="read.${k}" value="${esc(get(R, 'read.' + k) || '')}" inputmode="decimal" dir="ltr" placeholder="—"><span>${l} <small dir="ltr">${u}</small></span></label>`).join('')}</div></div></div>
-  <div data-opt="ph">${sec(5, 'الصور والتوثيق', 'Photos')}<div class="fi-blk"><div class="fi-ph" id="phG"></div><button type="button" class="fi-btn red no-pdf" data-cam="" ${readOnly ? 'hidden' : ''}>+ إضافة صورة</button></div></div>
-  ${sec(6, 'النتيجة والتوصيات', 'Result')}<div class="fi-blk"><div id="res"></div>
+  ${FV() && !R.types.length ? '<div id="chk" hidden></div>' : `${sec(S(), 'بنود الفحص', 'Inspection Checklist')}<div class="fi-blk" id="chk"></div>`}
+  ${FV() ? `${sec(S(), 'الملاحظات حسب المكان', 'Findings by area')}<div class="fi-blk" id="arB"></div>
+  ${sec(S(), 'التقييم المالي', 'Valuation')}<div class="fi-blk" id="fvB"></div>` : ''}
+  <div data-opt="read">${sec(S(), 'قراءات الأجهزة', 'Readings')}<div class="fi-blk"><div class="fi-rd">${D.READINGS.map(([k, l, u]) => `<label class="${get(R, 'read.' + k) ? '' : 'pdf-hide'}"><input class="fi-in" data-f="read.${k}" value="${esc(get(R, 'read.' + k) || '')}" inputmode="decimal" dir="ltr" placeholder="—"><span>${l} <small dir="ltr">${u}</small></span></label>`).join('')}</div></div></div>
+  <div data-opt="ph">${sec(S(), 'الصور والتوثيق', 'Photos')}<div class="fi-blk"><div class="fi-ph" id="phG"></div><button type="button" class="fi-btn red no-pdf" data-cam="" ${readOnly ? 'hidden' : ''}>+ إضافة صورة</button></div></div>
+  ${sec(S(), R.types.length || !FV() ? 'النتيجة والتوصيات' : 'التوصيات', 'Result', 'rsH')}<div class="fi-blk"><div id="res" ${FV() && !R.types.length ? 'hidden' : ''}></div>
     <div class="fi-dec">${Object.entries(D.DECS).map(([k, [e, a, en]]) => `<button type="button" data-dec="${k}" class="${R.decision === k ? 'on ' + k : ''}"><span>${e}</span>${a}<small>${en}</small></button>`).join('')}</div>
     ${fld('التوصيات وتكلفة الإصلاح التقديرية', 'Recommendations', `<textarea class="fi-in" data-f="recs" rows="4" placeholder="• البند — الإصلاح المطلوب — التكلفة التقديرية">${esc(R.recs || '')}</textarea>`)}
     ${fld('ملخص للعميل', 'Summary', `<textarea class="fi-in" data-f="summary" rows="2" placeholder="ملخص قصير بحالة العقار">${esc(R.summary || '')}</textarea>`)}</div>
-  ${sec(7, 'التوقيعات', 'Signatures')}<div class="fi-blk"><div class="fi-r2"><div class="fi-sg">${fld('المهندس الفاحص', 'Inspector', inp('insp.name', 'الاسم'))}${sigPad('x')}</div><div class="fi-sg">${fld('العميل', 'Client', `<input class="fi-in" value="${esc(R.client.name || '')}" disabled>`)}${sigPad('c')}</div></div></div>
+  ${sec(S(), 'التوقيعات', 'Signatures')}<div class="fi-blk">${FV() ? `<div class="fi-sg fi-gm">${fld('المدير العام', 'General Manager', `<input class="fi-in" value="${esc(D.OFFICE.gm)}" disabled>`)}${sigPad('m', '✍️ التوقيع + الختم')}</div>` : ''}<div class="fi-r2"><div class="fi-sg">${fld('المهندس الفاحص', 'Inspector', inp('insp.name', 'الاسم'))}${sigPad('x')}</div><div class="fi-sg">${fld('العميل', 'Client', `<input class="fi-in" value="${esc(R.client.name || '')}" disabled>`)}${sigPad('c')}</div></div></div>
   <div class="fi-auto no-pdf" id="autoB"></div>
   <button type="button" class="fi-save no-pdf" id="fiSave" ${readOnly ? 'hidden' : ''}><span>☁️</span><div><b>حفظ في الأرشيف</b><small>بيتحفظ في أرشيف قسم الفحص ويتشاف من أي جهاز</small></div></button>
   <div class="fi-ft fi-blk">شركة سعد مفرح الشمراني للاستشارات الهندسية · الرياض، حي العارض · واتساب 0570086833</div>`;
   if (readOnly) $$('.fi-in, [data-ty], [data-pack], [data-dec]', pg).forEach(x => x.disabled = true);
-  paintTypes(); paintChecks(); paintRes(); paintPhotos(); paintLoc(); wireSig(); wire();
+  paintTypes(); paintChecks(); paintRes(); paintPhotos(); paintLoc(); if (FV()) { paintAreas(); paintFv(); paintFacade(); } wireSig(); wire();
 }
-function sigPad(w) { return `<div class="fi-pad" data-sig="${w}"><canvas width="600" height="200"></canvas>${R.sig[w] ? `<img src="${R.sig[w]}" alt="">` : '<span>✍️ وقّع هنا</span>'}${readOnly ? '' : '<button type="button" class="no-pdf" data-sclr="' + w + '">مسح</button>'}</div>`; }
+function sigPad(w, ph = '✍️ وقّع هنا') { return `<div class="fi-pad" data-sig="${w}"><canvas width="600" height="200"></canvas>${R.sig[w] ? `<img src="${R.sig[w]}" alt="">` : `<span>${ph}</span>`}${readOnly ? '' : '<button type="button" class="no-pdf" data-sclr="' + w + '">مسح</button>'}</div>`; }
 function wireSig() {
   if (readOnly) return;
   $$('.fi-pad').forEach(p => { const cv = p.querySelector('canvas'), g = cv.getContext('2d'), w = p.dataset.sig; let on = false, n = 0;
@@ -120,12 +126,19 @@ function wireSig() {
     cv.onpointerup = () => { if (!on) return; on = false; if (n > 2) { R.sig[w] = cv.toDataURL('image/png'); touch(); } }; });
 }
 function wire() {
-  const pg = $('#pg');
-  pg.addEventListener('input', e => { const f = e.target.closest('[data-f]'); if (!f) return; set(R, f.dataset.f, f.value); if (f.dataset.f === 'client.name') { const c = $('.fi-sg:last-child input', pg); if (c) c.value = f.value; } if (f.dataset.f.startsWith('visit.')) $('.fi-no span:last-child').textContent = `تاريخ الزيارة ${R.visit.date || ''}${R.visit.time ? ' · ' + R.visit.time : ''}`; if (f.dataset.f.startsWith('items.')) paintRes(); touch(); });
-  pg.addEventListener('change', e => { const f = e.target.closest('[data-f]'); if (f) { set(R, f.dataset.f, f.value); touch(); } });
+  const pg = $('#pg'); const io0 = () => { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !readOnly && (dirty || !RID) && hasData()) save({ auto: true }); }, { threshold: .4 }); io.observe($('#fiSave')); $('#fiSave').onclick = () => save({ manual: true }); };
+  if (pg._w) return io0(); pg._w = 1; // paintPage بيتنادى تاني (تقرير التشطيب) — الـ listeners مرة واحدة بس
+  pg.addEventListener('input', e => { const f = e.target.closest('[data-f]'); if (!f) return; set(R, f.dataset.f, f.value); if (f.dataset.f === 'client.name') { const c = $('.fi-sg:last-child input', pg); if (c) c.value = f.value; } if (f.dataset.f.startsWith('visit.')) $('.fi-no span:last-child').textContent = `تاريخ الزيارة ${R.visit.date || ''}${R.visit.time ? ' · ' + R.visit.time : ''}`; if (f.dataset.f.startsWith('items.')) paintRes(); if (/^(areas|fv)\./.test(f.dataset.f)) { if (f.tagName === 'TEXTAREA') fit(f); if (/\.(val|st)$|^fv\./.test(f.dataset.f)) paintFv(); } touch(); });
+  pg.addEventListener('change', e => { const f = e.target.closest('[data-f]'); if (!f) return; set(R, f.dataset.f, f.value); if (/\.st$/.test(f.dataset.f)) { f.className = 'fi-in st-' + f.value; paintFv(); } touch(); });
   pg.addEventListener('click', async e => {
     if (readOnly) return;
     const ty = e.target.closest('[data-ty]'); if (ty) return toggleType(ty.dataset.ty);
+    if (e.target.closest('[data-fv]')) return toggleFv();
+    const aa = e.target.closest('[data-arn]'); if (aa) return addArea(aa.dataset.arn);
+    const ax = e.target.closest('[data-arx]'); if (ax) return delArea(+ax.dataset.arx);
+    const na = e.target.closest('[data-nadd]'); if (na) { const A = R.areas[+na.dataset.nadd]; A.notes.push({ id: PS.tok(6), t: '', st: 'd', val: '' }); paintAreas(); paintFv(); touch(); const L = $$(`[data-ai="${na.dataset.nadd}"] textarea`); if (L.length) L[L.length - 1].focus(); return; }
+    const nx = e.target.closest('[data-ntx]'); if (nx) return delNote(nx.dataset.ntx);
+    const vt = e.target.closest('[data-vat]'); if (vt) { R.fv.vat = vt.dataset.vat; paintFv(); touch(); return; }
     const pk = e.target.closest('[data-pack]'); if (pk) { const P = D.PACKS.find(x => x.k === pk.dataset.pack); P.types.forEach(t => { if (!R.types.includes(t)) R.types.push(t); }); R.pack = P.k; afterTypes(); return; }
     const v = e.target.closest('[data-v]'); if (v) { const k = v.closest('[data-it]').dataset.it; const it = R.items[k] = R.items[k] || {}; it.v = it.v === v.dataset.v ? '' : v.dataset.v; paintChecks(); paintRes(); touch(); return; }
     const dc = e.target.closest('[data-dec]'); if (dc) { R.decision = R.decision === dc.dataset.dec ? '' : dc.dataset.dec; $$('[data-dec]', pg).forEach(b => b.className = R.decision === b.dataset.dec ? 'on ' + b.dataset.dec : ''); touch(); return; }
@@ -135,21 +148,73 @@ function wire() {
     const sc = e.target.closest('[data-sclr]'); if (sc) { R.sig[sc.dataset.sclr] = ''; const p = sc.closest('.fi-pad'); p.querySelector('canvas').getContext('2d').clearRect(0, 0, 600, 200); const im = p.querySelector('img'); if (im) im.remove(); touch(); return; }
     const lc = e.target.closest('[data-loc]'); if (lc) return pinLoc();
   });
-  $('#fiSave').onclick = () => save({ manual: true });
   // v19.22: أول ما تنزل لآخر التقرير بيتحفظ لوحده (مسودة) — حتى لو مادستش حفظ
-  const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !readOnly && (dirty || !RID) && hasData()) save({ auto: true }); }, { threshold: .4 }); io.observe($('#fiSave'));
+  io0();
 }
-const hasData = () => !!(R.client.name || R.client.phone || R.prop.district || R.types.length || Object.keys(R.items).length);
+const hasData = () => !!(R.client.name || R.client.phone || R.prop.district || R.types.length || Object.keys(R.items).length || FV() || R.areas.length);
+const FV = () => !!(R && R.fv && R.fv.on);
+const ttl = () => D.titleOf(R.types, FV());
+const fit = t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; };
+/* ---------- v19.23: تقرير فني عن أعمال التشطيب ---------- */
+function toggleFv() {
+  if (FV()) { const n = R.areas.reduce((s, a) => s + a.notes.length, 0); if ((n || D.num(R.fv.contract) != null) && !confirm(`تشيل «${D.FV_T}» من التقرير؟${n ? ` (فيه ${n} ملاحظة — بيتحفظوا لو رجّعته)` : ''}`)) return; R.fv.on = false; }
+  else { R.fv.on = true; if (!R.areas.length) R.areas = []; }
+  R.title = ttl(); paintPage(); touch();
+}
+function addArea(n) { let ic = '📍', name = n; const P = D.AREAS.find(a => a[1] === n); if (P) ic = P[0]; else { name = (prompt('اسم المكان:') || '').trim().slice(0, 60); if (!name) return; }
+  R.areas.push({ id: PS.tok(6), ic, name, notes: [{ id: PS.tok(6), t: '', st: 'd', val: '' }] }); paintAreas(); paintFv(); touch(); const L = $$(`[data-ai="${R.areas.length - 1}"] textarea`); if (L[0]) L[0].focus(); }
+async function delArea(i) { const A = R.areas[i]; if (!A) return; if (A.notes.some(x => x.t || x.val) && !confirm(`تمسح «${A.name}» بملاحظاته (${A.notes.length}) وصورها؟`)) return;
+  for (const x of A.notes) await dropPhotos('n:' + x.id); R.areas.splice(i, 1); paintAreas(); paintFv(); touch(); }
+async function delNote(id) { const A = R.areas.find(a => a.notes.some(x => x.id === id)); if (!A) return; const x = A.notes.find(x => x.id === id); if ((x.t || x.val || MEDIA.some(m => m.item === 'n:' + id)) && !confirm('تمسح الملاحظة دي؟')) return;
+  await dropPhotos('n:' + id); A.notes = A.notes.filter(y => y.id !== id); paintAreas(); paintFv(); touch(); }
+async function dropPhotos(item) { const L = MEDIA.filter(m => m.item === item); for (const m of L) { try { await F.deleteDoc(F.doc(db, 'fmedia', m.id)); } catch (e) { } } MEDIA = MEDIA.filter(m => m.item !== item); }
+function paintAreas() {
+  const b = $('#arB'); if (!b) return; const N = D.noteNos(R.areas), ro = readOnly ? 'disabled' : '';
+  b.innerHTML = (R.areas.length ? R.areas.map((A, ai) => `<div class="fi-ar" data-ai="${ai}"><h5><span>${A.ic || '📍'}</span><input class="fi-in fi-arn" data-f="areas.${ai}.name" value="${esc(A.name)}" ${ro}><small>${A.notes.length} ملاحظة</small>${readOnly ? '' : `<button type="button" class="no-pdf" data-arx="${ai}" title="امسح المكان" aria-label="امسح المكان">✕</button>`}</h5>
+    ${A.notes.map((x, ni) => { const P = MEDIA.filter(m => m.item === 'n:' + x.id), p = `areas.${ai}.notes.${ni}`;
+      return `<div class="fi-nl ${x.t || x.val ? '' : 'pdf-hide'}" data-nt="${x.id}"><div class="fi-nh"><span class="n">ملحوظة رقم (${N[x.id]})</span>
+        <select class="fi-in st-${x.st || 'n'}" data-f="${p}.st" ${ro}>${Object.entries(D.NST).map(([k, [a]]) => `<option value="${k}" ${x.st === k ? 'selected' : ''}>${a}</option>`).join('')}</select>
+        <label class="fi-pv ${D.num(x.val) == null ? 'pdf-e' : ''}"><input class="fi-in" data-f="${p}.val" value="${esc(x.val || '')}" inputmode="decimal" dir="ltr" placeholder="القيمة" ${ro}><small>ر.س</small></label>
+        ${readOnly ? '' : `<button type="button" class="fi-cam no-pdf" data-cam="n:${x.id}" title="صورة للملاحظة">📷${P.length ? ' ' + P.length : ''}</button><button type="button" class="fi-cam no-pdf" data-ntx="${x.id}" title="امسح الملاحظة" aria-label="امسح الملاحظة">🗑</button>`}</div>
+        <textarea class="fi-in" data-f="${p}.t" rows="1" placeholder="اكتب الملاحظة — مثال: شروخ في ديكور CNC" ${ro}>${esc(x.t || '')}</textarea>${P.length ? `<div class="fi-ph sm">${P.map(phHtml).join('')}</div>` : ''}</div>`; }).join('')}
+    ${readOnly ? '' : `<button type="button" class="fi-nadd no-pdf" data-nadd="${ai}">+ ملاحظة في ${esc(A.name)}</button>`}</div>`).join('') : '<p class="fi-h">ضيف المكان (المستودع، الصالة…) وبعدين ملاحظاته — كل ملاحظة بتترقّم لوحدها «ملحوظة رقم (1)» ومعاها صورة.</p>')
+    + (readOnly ? '' : `<div class="fi-chips no-pdf fi-arc">${D.AREAS.map(([ic, n]) => `<button type="button" data-arn="${esc(n)}">+ ${ic} ${esc(n)}</button>`).join('')}<button type="button" data-arn="">+ مكان تاني…</button></div>
+    <p class="fi-h no-pdf">الحالة: <b>معيب</b> (خساير) · <b>لم يُنفذ</b> · <b>ملاحظة</b> — والقيمة اختيارية لكل ملاحظة وبتتجمع في التقييم المالي.</p>`);
+  $$('textarea', b).forEach(fit);
+}
+function paintFv() {
+  const b = $('#fvB'); if (!b) return; const C = D.fvCalc(R.fv, R.areas), M = D.money, ro = readOnly ? 'disabled' : '';
+  const nos = L => L.length ? `الملاحظات (${L.join('، ')})` : '', ph = v => v == null ? '' : M(v);
+  const fi = (k, ar, en, auto) => fld(ar, en, `<input class="fi-in" data-f="fv.${k}" value="${esc(R.fv[k] || '')}" inputmode="decimal" dir="ltr" placeholder="${auto != null ? 'تلقائي: ' + ph(auto) : '0'}" ${ro}>`);
+  const pc = v => C.base ? Math.max(0, Math.round(v / C.base * 1000) / 10) : 0;
+  const sound = C.net != null ? pc(C.net) : 0, bad = C.def ? pc(C.def) : 0, rest = C.contract && C.exec != null ? pc(C.contract - C.exec) : 0;
+  const vat = R.fv.vat === 'in' ? 'الأسعار شاملة ضريبة القيمة المضافة 15%' : 'الأسعار غير شاملة ضريبة القيمة المضافة';
+  if ($('#fvS', b)) { [['exec', C.execAuto ? C.exec : null], ['def', C.defAuto ? C.def : null], ['un', C.unAuto ? C.un : null]].forEach(([k, v]) => { const i = $(`[data-f="fv.${k}"]`, b); if (i) i.placeholder = v != null ? 'تلقائي: ' + ph(v) : '0'; }); }
+  else b.innerHTML = `<div class="no-pdf"><div class="fi-r2">${fi('contract', 'قيمة التشطيب الكامل (العقد)', 'Contract value')}${fi('exec', 'قيمة الأعمال المنفّذة بالموقع', 'Executed', C.execAuto ? C.exec : null)}</div>
+    <div class="fi-r2">${fi('def', 'قيمة الأعمال المعيبة (الخساير)', 'Defective', C.defAuto ? C.def : null)}${fi('un', 'قيمة الأعمال اللي لم تُنفذ', 'Not executed', C.unAuto ? C.un : null)}</div>
+    <p class="fi-h">سيب الخانة فاضية وهي تتحسب لوحدها من قيم الملاحظات — أو اكتب الرقم بإيدك.</p></div><div id="fvS"></div>`;
+  $('#fvS', b).innerHTML = `<table class="fi-ft2"><tr class="tot"><td>قيمة التشطيب الكامل</td><td>${C.contract != null ? M(C.contract) + ' ر.س' : '—'}</td></tr>
+    <tr><td>قيمة الأعمال المنفّذة بالموقع${C.pct != null ? `<small>نسبة الإنجاز ${Math.round(C.pct * 10) / 10}%</small>` : ''}</td><td>${C.exec != null ? M(C.exec) + ' ر.س' : '—'}</td></tr>
+    <tr class="ls"><td>قيمة الأعمال المعيبة (الخساير)<small>${nos(C.defNos)}</small></td><td>${C.def != null ? M(C.def) + ' ر.س' : '—'}</td></tr>
+    <tr class="un"><td>قيمة الأعمال اللي لم تُنفذ<small>${nos(C.unNos)}</small></td><td>${C.un != null ? M(C.un) + ' ر.س' : '—'}</td></tr>
+    <tr class="ok"><td>صافي قيمة الأعمال السليمة<small>المنفّذ − المعيب</small></td><td>${C.net != null ? M(C.net) + ' ر.س' : '—'}</td></tr></table>
+    ${C.base ? `<div class="fi-bar"><b style="width:${sound}%"></b><i style="width:${bad}%"></i><u style="width:${rest}%"></u></div><div class="fi-leg"><span style="--c:#1a9a52">سليم ${sound}%</span><span style="--c:#d62424">معيب ${bad}%</span>${rest ? `<span style="--c:#e8a200">لم يُنفذ / متبقّي ${rest}%</span>` : ''}</div>` : ''}
+    <div class="fi-vat no-pdf"><button type="button" data-vat="ex" class="${R.fv.vat !== 'in' ? 'on' : ''}" ${ro}>الأسعار غير شاملة الضريبة</button><button type="button" data-vat="in" class="${R.fv.vat === 'in' ? 'on' : ''}" ${ro}>شاملة ضريبة 15%</button></div>
+    <p class="fi-vt">* ${vat}</p>`;
+}
+function paintFacade() { const b = $('#facB'); if (!b) return; const P = MEDIA.filter(m => m.item === 'facade');
+  b.className = 'fi-fac' + (P.length ? '' : ' pdf-e'); b.innerHTML = `<label class="fi-lb">📷 صورة واجهة المشروع <small>/ Facade</small></label>${P.length ? `<div class="fi-ph fi-fph">${P.map(phHtml).join('')}</div>` : ''}${readOnly ? '' : `<button type="button" class="fi-btn gh no-pdf" data-cam="facade">${P.length ? '+ صورة تانية للواجهة' : '+ صورة الواجهة'}</button>`}`; }
+const repaintFor = it => !it ? paintPhotos() : it === 'facade' ? paintFacade() : it.startsWith('n:') ? paintAreas() : paintChecks();
 function toggleType(t) {
   const i = R.types.indexOf(t);
   if (i >= 0) { const used = typeItems(t).filter(k => R.items[k] && (R.items[k].v || R.items[k].note)).length; if (used && !confirm(`«${D.TMAP[t].t}» فيه ${used} بند متقيّم — تشيله من التقرير؟ (التقييمات بتتحفظ لو رجّعته)`)) return; R.types.splice(i, 1); }
   else R.types.push(t);
   afterTypes();
 }
-function afterTypes() { R.types.sort((a, b) => D.TYPES.findIndex(x => x.k === a) - D.TYPES.findIndex(x => x.k === b)); R.title = D.titleOf(R.types); $('#fiTitle').textContent = R.title; paintTypes(); paintChecks(); paintRes(); touch(); }
+function afterTypes() { R.types.sort((a, b) => D.TYPES.findIndex(x => x.k === a) - D.TYPES.findIndex(x => x.k === b)); R.title = ttl(); if (FV() && (R.types.length ? !$('#chk').closest('.fi-blk') : $('#chk').closest('.fi-blk'))) { paintPage(); touch(); return; } $('#fiTitle').textContent = R.title; paintTypes(); paintChecks(); paintRes(); touch(); }
 function paintTypes() {
   $$('#tyC [data-ty]').forEach(b => { const on = R.types.includes(b.dataset.ty), t = D.TMAP[b.dataset.ty]; b.className = on ? 'on' : ''; b.textContent = `${on ? '✓ ' : ''}${t.ic} ${t.t}`; });
-  const n = keys().length; $('#tySum').innerHTML = R.types.length ? `✓ <b>${R.types.length} فحص متعلّم:</b> ${esc(R.types.map(t => D.TMAP[t].t).join(' · '))} — ${n} بند` : '<span class="fi-w">⚠️ لسه مفيش فحص متعلّم</span>';
+  const n = keys().length; $('#tySum').innerHTML = R.types.length ? `✓ <b>${R.types.length} فحص متعلّم:</b> ${esc(R.types.map(t => D.TMAP[t].t).join(' · '))} — ${n} بند` : FV() ? '<span>✓ تقرير التشطيب بس — ولو عايز تضيف فحص علّمه من فوق</span>' : '<span class="fi-w">⚠️ لسه مفيش فحص متعلّم</span>';
   $('#tyPdf').innerHTML = `<div class="fi-chips">${R.types.map(t => `<span class="on">${D.TMAP[t].ic} ${esc(D.TMAP[t].t)}</span>`).join('')}</div>`;
 }
 function paintChecks() {
@@ -170,12 +235,12 @@ function paintRes() {
 const phHtml = m => `<figure><img src="${m.src}" alt="">${m.cap ? `<figcaption>${esc(m.cap)}</figcaption>` : ''}${readOnly ? '' : `<button type="button" class="no-pdf" data-phx="${m.id}" aria-label="شيل الصورة">✕</button>`}</figure>`;
 function paintPhotos() { const G = MEDIA.filter(m => !m.item); $('#phG').innerHTML = G.length ? G.map(phHtml).join('') : '<p class="fi-h pdf-hide">لسه مفيش صور — صور البنود بتظهر تحت كل بند.</p>'; }
 async function addPhoto(item) {
-  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = !item; fi.onchange = async () => { const L = [...fi.files]; if (!L.length) return;
+  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = !item || item.startsWith('n:'); fi.onchange = async () => { const L = [...fi.files]; if (!L.length) return;
     try { await save({ quiet: true }); if (!RID) return; for (const f of L) { const src = await F.compressImage(f, 1400, .72); const cap = item ? itemName(item) : ''; const id = RID + '_' + PS.tok(8); const d = { rid: RID, item: item || '', src, cap, by: me.uid, t: Date.now() };
-      await F.setDoc(F.doc(db, 'fmedia', id), d); MEDIA.push({ id, ...d }); } item ? paintChecks() : paintPhotos(); toast(`اتضاف ${L.length} صورة ✓`); } catch (e) { toast(F.authMsg(e), 1); } };
+      await F.setDoc(F.doc(db, 'fmedia', id), d); MEDIA.push({ id, ...d }); } repaintFor(item); toast(`اتضاف ${L.length} صورة ✓`); } catch (e) { toast(F.authMsg(e), 1); } };
   fi.click();
 }
-async function delPhoto(id) { if (!confirm('تشيل الصورة دي؟')) return; try { await F.deleteDoc(F.doc(db, 'fmedia', id)); const m = MEDIA.find(x => x.id === id); MEDIA = MEDIA.filter(x => x.id !== id); m && m.item ? paintChecks() : paintPhotos(); } catch (e) { toast(F.authMsg(e), 1); } }
+async function delPhoto(id) { if (!confirm('تشيل الصورة دي؟')) return; try { await F.deleteDoc(F.doc(db, 'fmedia', id)); const m = MEDIA.find(x => x.id === id); MEDIA = MEDIA.filter(x => x.id !== id); repaintFor(m && m.item); } catch (e) { toast(F.authMsg(e), 1); } }
 function paintLoc() {
   const L = R.loc, b = $('#locB'); b.innerHTML = L ? `<div class="fi-loc ok">📍 <b>موقع العقار اتحفظ</b> · <span dir="ltr">${(+L.lat).toFixed(5)}, ${(+L.lng).toFixed(5)}</span>${L.acc ? ` · دقة ${Math.round(L.acc)} م` : ''} <a href="https://maps.google.com/?q=${L.lat},${L.lng}" target="_blank" rel="noopener">فتح الخريطة ↗</a>${readOnly ? '' : ' <button type="button" class="no-pdf" data-loc="1">✏️ تغيير</button>'}</div>`
     : readOnly ? '' : `<button type="button" class="fi-loc wait no-pdf" data-loc="1">📍 حفظ موقع العقار <small>(GPS أو من الخريطة / لينك)</small></button>`;
@@ -198,7 +263,7 @@ async function save({ auto, manual, quiet } = {}) {
   if (readOnly) return; if (saving) { await saving; if (!dirty && RID) return; }
   clearTimeout(tmr);
   saving = (async () => { stState();
-    const data = JSON.parse(JSON.stringify({ ...R, title: D.titleOf(R.types), score: D.scoreOf(R.items, keys()), counts: D.counts(R.items, keys()) }));
+    const data = JSON.parse(JSON.stringify({ ...R, title: ttl(), score: D.scoreOf(R.items, keys()), counts: D.counts(R.items, keys()), fvSum: FV() ? D.fvCalc(R.fv, R.areas) : null }));
     if (manual) data.draft = false;
     data.upd = F.serverTimestamp(); data.updBy = me.uid;
     if (!RID) { const N = await newNo(); Object.assign(data, N, { by: me.uid, byName: myName(), at: F.serverTimestamp() }); Object.assign(R, N); const ref = F.doc(F.collection(db, 'freports')); RID = ref.id; await F.setDoc(ref, data); history.replaceState(null, '', '#r/' + RID); }
@@ -210,11 +275,17 @@ async function save({ auto, manual, quiet } = {}) {
 
 /* ---------- PDF · واتساب · تنزيل · طباعة (وكلهم بيحفظوا في الأرشيف الأول) ---------- */
 function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.classList.toggle('fi-pdf', on);
-  $$('.pdf-e', pg).forEach(e => e.classList.remove('pdf-e')); if (!on) return;
+  $$('.pdf-e', pg).forEach(e => e.classList.remove('pdf-e')); $$('.fi-sec i[data-n0]', pg).forEach(i => { i.textContent = i.dataset.n0; i.removeAttribute('data-n0'); }); if (!on) return;
+  if (!R.types.length && !R.decision && !String(R.recs || '').trim() && !String(R.summary || '').trim()) { const h = $('#rsH'); if (h) { h.classList.add('pdf-e'); h.nextElementSibling.classList.add('pdf-e'); } }
   $$('.fi-fld', pg).forEach(f => { const i = f.querySelector('.fi-in'); if (i && !String(i.value || '').trim()) f.classList.add('pdf-e'); });
   const rd = $('[data-opt="read"]', pg); if (rd && !D.READINGS.some(([k]) => get(R, 'read.' + k))) rd.classList.add('pdf-e');
   const ph = $('[data-opt="ph"]', pg); if (ph && !MEDIA.some(m => !m.item)) ph.classList.add('pdf-e');
-  $$('.fi-pad', pg).forEach(p => { if (!p.querySelector('img') && !R.sig[p.dataset.sig]) p.classList.add('pdf-e'); }); }
+  $$('.fi-pad', pg).forEach(p => { if (!p.querySelector('img') && !R.sig[p.dataset.sig]) p.classList.add('pdf-e'); });
+  $$('.fi-nl', pg).forEach(n => { const t = n.querySelector('textarea'), v = n.querySelector('.fi-pv input'); if (!String(t && t.value || '').trim() && !String(v && v.value || '').trim()) n.classList.add('pdf-e'); else n.classList.remove('pdf-hide'); if (v && !String(v.value).trim()) v.closest('.fi-pv').classList.add('pdf-e'); else if (v) v.closest('.fi-pv').classList.remove('pdf-e'); });
+  $$('textarea', $('#arB') || pg).forEach(fit); const fb = $('#facB'); if (fb && !MEDIA.some(m => m.item === 'facade')) fb.classList.add('pdf-e');
+  if (!R.types.length) { const h = $('#scH'); if (h) h.classList.add('pdf-e'); }
+  $$('.fi-ar', pg).forEach(a => { if (!$$('.fi-nl', a).some(n => !n.classList.contains('pdf-e'))) a.classList.add('pdf-e'); });
+  let k = 0; $$('.fi-sec', pg).forEach(h => { const i = h.querySelector('i'); if (!i || i.textContent === '★' || h.closest('.pdf-e') || h.offsetParent === null) return; i.dataset.n0 = i.textContent; i.textContent = ++k; }); }
 async function buildPdf() {
   prepPdf(true); const el = $('#pg'); const PHs = $$('[placeholder]', el).map(e => [e, e.getAttribute('placeholder')]); PHs.forEach(([e]) => e.removeAttribute('placeholder'));
   try { await new Promise(r => setTimeout(r, 200)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 297 / 210);
@@ -226,9 +297,10 @@ async function buildPdf() {
     return await PS.pdfFromPages(pages);
   } finally { PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); prepPdf(false); }
 }
-const pdfName = () => `تقرير فحص ${R.no || ''} ${R.client.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
-const waMsg = () => `السلام عليكم ورحمة الله${R.client.name ? '\n' + GR.greet(R.client.name) : ''}\n\nمرفق لكم ${D.titleOf(R.types)}:\nرقم التقرير: *${R.no}*${R.prop.type ? `\nالعقار: *${R.prop.type}${R.prop.district ? ' — ' + R.prop.district : ''}*` : ''}${R.score != null ? `\nالتقييم العام: *${R.score}/100 — ${D.grade(R.score)}*` : ''}${R.visit.date ? `\nتاريخ الزيارة: *${R.visit.date}*` : ''}\n\nلأي استفسار يسعدنا تواصلكم.\n\n*شركة سعد الشمراني للاستشارات الهندسية*`;
-async function ensureSaved(b) { if (readOnly) return true; if (!hasData()) { toast('اكتب بيانات التقرير الأول', 1); return false; } if (!R.types.length) { toast('علّم فحص واحد على الأقل', 1); return false; } const t = b && b.textContent; if (b) { b.disabled = true; b.textContent = '☁️ بيتحفظ في الأرشيف…'; } try { await save({ manual: true }); return true; } catch (e) { return false; } finally { if (b) { b.disabled = false; b.textContent = t; } } }
+const pdfName = () => `${FV() ? 'تقرير فني تشطيب' : 'تقرير فحص'} ${R.no || ''} ${R.client.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
+const fvMsg = () => { if (!FV()) return ''; const C = D.fvCalc(R.fv, R.areas), M = D.money; return [C.contract != null && `قيمة التشطيب الكامل: *${M(C.contract)} ر.س*`, C.exec != null && `قيمة الأعمال المنفّذة: *${M(C.exec)} ر.س*`, C.def != null && `قيمة الأعمال المعيبة: *${M(C.def)} ر.س*`, C.un != null && `قيمة الأعمال اللي لم تُنفذ: *${M(C.un)} ر.س*`].filter(Boolean).map(x => '\n' + x).join(''); };
+const waMsg = () => `السلام عليكم ورحمة الله${R.client.name ? '\n' + GR.greet(R.client.name) : ''}\n\nمرفق لكم ${ttl()}:\nرقم التقرير: *${R.no}*${R.prop.type ? `\nالعقار: *${R.prop.type}${R.prop.district ? ' — ' + R.prop.district : ''}*` : ''}${R.score != null ? `\nالتقييم العام: *${R.score}/100 — ${D.grade(R.score)}*` : ''}${R.visit.date ? `\nتاريخ الزيارة: *${R.visit.date}*` : ''}${fvMsg()}\n\nلأي استفسار يسعدنا تواصلكم.\n\n*شركة سعد الشمراني للاستشارات الهندسية*`;
+async function ensureSaved(b) { if (readOnly) return true; if (!hasData()) { toast('اكتب بيانات التقرير الأول', 1); return false; } if (!R.types.length && !FV()) { toast('علّم فحص واحد على الأقل', 1); return false; } const t = b && b.textContent; if (b) { b.disabled = true; b.textContent = '☁️ بيتحفظ في الأرشيف…'; } try { await save({ manual: true }); return true; } catch (e) { return false; } finally { if (b) { b.disabled = false; b.textContent = t; } } }
 function shareUI() {
   const ov = document.createElement('div'); ov.className = 'sh-ov'; const touchD = PS.isTouch();
   ov.innerHTML = `<div class="sh-box"><h3>⬇ حفظ / 📤 إرسال التقرير</h3><p class="sh-h">PDF بنفس شكل الطباعة — مقسوم صفحات A4. <b>أي اختيار بيحفظ التقرير في الأرشيف الأول.</b></p>
