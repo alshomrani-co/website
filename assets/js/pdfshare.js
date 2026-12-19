@@ -1,17 +1,43 @@
 // v17.1: صفحة A4 ← صورة / ملف PDF (نفس الشكل على كل الأجهزة) + مشاركة واتساب
-const LIB = { h2i: 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js', pdf: 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js' };
+// v19.27: أدوات الـ PDF بقت على الموقع نفسه (أسرع ومابتتحجبش) — والـ CDN احتياطي
+const LIB = { h2i: [new URL('../vendor/html-to-image-1.11.13.js', import.meta.url).href, 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js'], pdf: [new URL('../vendor/pdf-lib-1.17.1.min.js', import.meta.url).href, 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'] };
 const loaded = {};
-export function loadScript(u) { return loaded[u] || (loaded[u] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = () => { delete loaded[u]; rej(new Error('تعذّر تحميل أداة الـ PDF — اتأكد من النت')); }; document.head.appendChild(s); })); }
+const load1 = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = () => { s.remove(); rej(new Error('تعذّر تحميل أداة الـ PDF — اتأكد من النت')); }; document.head.appendChild(s); });
+export function loadScript(u) { const L = Array.isArray(u) ? u : [u], k = L[0]; return loaded[k] || (loaded[k] = (async () => { let err; for (const x of L) { try { return await load1(x); } catch (e) { err = e; } } delete loaded[k]; throw err; })()); }
 export const isTouch = () => matchMedia('(hover:none) and (pointer:coarse)').matches;
 export const waNo = p => { const d = String(p || '').replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g, ''); return d ? '966' + d.replace(/^966/, '').replace(/^0/, '') : ''; };
 
 // صورة للصفحة بمقاسها الحقيقي (من غير التصغير اللي على الموبايل)
 export async function pageImage(el, { ratio = 2.2, quality = .9, type = 'jpeg' } = {}) {
   await loadScript(LIB.h2i); const H = window.htmlToImage; const w = el.offsetWidth, h = el.offsetHeight;
-  const opt = { width: w, height: h, pixelRatio: ratio, quality, backgroundColor: '#fff', cacheBust: false, style: { transform: 'none', zoom: '1', margin: '0', boxShadow: 'none' } };
+  const opt = { width: w, height: h, pixelRatio: ratio, quality, _type: type, backgroundColor: '#fff', cacheBust: false, style: { transform: 'none', zoom: '1', margin: '0', boxShadow: 'none' } };
+  // v19.27: الصور مابتظهرش في أول رسمة على الآيفون/سفاري (مشكلة معروفة في html-to-image) ⇒ رسمة تسخين صغيرة الأول وبعدين الحقيقية
+  const own = !el._fz, unfz = freezeForms(el);
+  try { return await draw(H, el, opt); } finally { if (own) unfz(); }
+}
+async function draw(H, el, opt0) { const opt = { ...opt0, width: el.offsetWidth, height: el.offsetHeight }, type = opt0._type;
+  await imgsReady(el);
+  if (el.querySelector('img')) { const n = isSafari() ? 2 : 1; for (let i = 0; i < n; i++) { try { await H.toJpeg(el, { ...opt, pixelRatio: .25, quality: .3 }); } catch (e) { } } }
   try { return type === 'png' ? await H.toPng(el, opt) : await H.toJpeg(el, opt); }
   catch (e) { return type === 'png' ? H.toPng(el, { ...opt, skipFonts: true }) : H.toJpeg(el, { ...opt, skipFonts: true }); } // لو الخطوط ماتحمّلتش
 }
+// v19.27: الخانات في الـ PDF ⇒ نص ثابت بكل اللي مكتوب (القوايم كانت بتطلع «— اختار —» والكلام الطويل بيتقص)
+const FZ_IN = /^(text|tel|search|email|number|url|date|time|datetime-local|month|)$/;
+const fmtV = el => { if (el.tagName === 'SELECT') { const o = el.options[el.selectedIndex]; return o && o.value !== '' ? o.text : (o ? o.text : ''); } const v = el.value || ''; if (el.type === 'date' && /^\d{4}-\d\d-\d\d$/.test(v)) { const [y, m, d] = v.split('-'); return `${d}/${m}/${y}`; } return v; };
+export function freezeForms(el) {
+  if (el._fz) return el._fz; const done = [];
+  el.querySelectorAll('input,textarea,select').forEach(f => { if (f.tagName === 'INPUT' && !FZ_IN.test(f.type || '')) return; if (f.offsetParent === null) return;
+    const cs = getComputedStyle(f), d = document.createElement('div'); d.className = f.className + ' pdf-fz'; d.textContent = fmtV(f) || '\u00a0';
+    ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'color', 'backgroundColor', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderTopStyle', 'borderRightStyle', 'borderBottomStyle', 'borderLeftStyle', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'borderRadius', 'textAlign', 'direction', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft', 'letterSpacing', 'boxSizing'].forEach(k => d.style[k] = cs[k]);
+    Object.assign(d.style, { display: cs.display === 'inline' ? 'inline-block' : (cs.display === 'none' ? 'block' : cs.display.replace('inline-flex', 'inline-block').replace(/^flex$/, 'block')), width: f.offsetWidth + 'px', maxWidth: '100%', minHeight: f.offsetHeight + 'px', height: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word', overflow: 'visible', appearance: 'none' });
+    if (f.tagName !== 'TEXTAREA' && f.tagName !== 'SELECT' && cs.display !== 'none') d.style.width = f.offsetWidth + 'px';
+    f.parentNode.insertBefore(d, f); const pd = f.style.display; f.style.display = 'none'; done.push(() => { d.remove(); f.style.display = pd; }); });
+  const off = () => { done.forEach(x => x()); delete el._fz; }; el._fz = off; return off;
+}
+const isSafari = () => /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) || /iP(hone|ad|od)/.test(navigator.userAgent);
+// كل الصور تكون اتحمّلت واتفكّت قبل الرسم (وأي صورة lazy تتحمّل)
+async function imgsReady(el) { const I = [...el.querySelectorAll('img')]; I.forEach(i => { if (i.loading === 'lazy') i.loading = 'eager'; });
+  await Promise.race([Promise.all(I.map(i => (i.complete && i.naturalWidth ? Promise.resolve() : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })).then(() => i.decode ? i.decode().catch(() => { }) : 0))), new Promise(r => setTimeout(r, 4000))]); }
 // ملف PDF من صورة (A4 بالعرض أو بالطول)
 export async function pdfFromImage(dataUrl, landscape = true) {
   await loadScript(LIB.pdf); const { PDFDocument } = window.PDFLib; const doc = await PDFDocument.create();
@@ -26,9 +52,18 @@ export async function smallImage(el) { for (const [r, q] of [[1.8, .82], [1.5, .
 
 export function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 // مشاركة الملف (الموبايل: قايمة المشاركة ← واتساب) وإلا تنزيل
+// v19.27: واتساب على الآيفون (وخصوصاً Business) بيفشل «Couldn't send message» لو الملف والنص اتبعتوا مع بعض
+// ⇒ بنبعت الملف لوحده، والرسالة بتتنسخ تلصقها تحت الملف (أو تتبعت لوحدها بعده)
+export async function copyText(t) { if (!t) return false; try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (x) { return false; } } }
+function note(msg) { let e = document.getElementById('psNote'); if (!e) { e = document.createElement('div'); e.id = 'psNote'; e.style.cssText = 'position:fixed;inset-inline:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:100000;background:#16171A;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px/1.6 system-ui,sans-serif;direction:rtl;text-align:center;box-shadow:0 10px 30px #0006;max-width:520px;margin:0 auto'; document.body.appendChild(e); } e.textContent = msg; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 6000); }
+function copyBtn(text) { note('✓ الملف اتبعت — دوس هنا تنسخ الرسالة وتلصقها في المحادثة'); const e = document.getElementById('psNote'); e.style.cursor = 'pointer'; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 15000);
+  e.onclick = async () => { const ok = await copyText(text); e.onclick = null; e.textContent = ok ? '📋 اتنسخت — الصقها في محادثة العميل' : 'ماقدرتش أنسخ — اكتبها يدوي'; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 4000); }; }
 export async function shareFile(blob, name, text) {
-  const f = new File([blob], name, { type: blob.type });
-  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text, title: name }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
+  const f = new File([blob], name, { type: blob.type || 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    const cp = await copyText(text); // لازم قبل المشاركة (لسه جوه ضغطة الزرار)
+    if (cp) note('📋 الرسالة اتنسخت — بعد ما تختار العميل وتبعت الملف، الصقها في المحادثة');
+    try { await navigator.share({ files: [f] }); if (!cp && text) copyBtn(text); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
   download(blob, name); return 'downloaded';
 }
 // فتح ملف PDF على الموبايل (للطباعة أو الحفظ)

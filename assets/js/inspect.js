@@ -1,14 +1,14 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.26';
-import * as F from './fb.js?v=19.26';
-import * as VA from './viewas.js?v=19.26';
-import * as PS from './pdfshare.js?v=19.26';
-import * as LP from './locpick.js?v=19.26';
-import * as GR from './greet.js?v=19.26';
-import * as SM from './selmode.js?v=19.26';
-import * as D from './fi-data.js?v=19.26';
-import { ownerGuard } from './sup-task.js?v=19.26';
-import './uizoom.js?v=19.26';
+import './click.js?v=19.27';
+import * as F from './fb.js?v=19.27';
+import * as VA from './viewas.js?v=19.27';
+import * as PS from './pdfshare.js?v=19.27';
+import * as LP from './locpick.js?v=19.27';
+import * as GR from './greet.js?v=19.27';
+import * as SM from './selmode.js?v=19.27';
+import * as D from './fi-data.js?v=19.27';
+import { ownerGuard } from './sup-task.js?v=19.27';
+import './uizoom.js?v=19.27';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -288,14 +288,14 @@ function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.class
   let k = 0; $$('.fi-sec', pg).forEach(h => { const i = h.querySelector('i'); if (!i || i.textContent === '★' || h.closest('.pdf-e') || h.offsetParent === null) return; i.dataset.n0 = i.textContent; i.textContent = ++k; }); }
 async function buildPdf() {
   prepPdf(true); const el = $('#pg'); const PHs = $$('[placeholder]', el).map(e => [e, e.getAttribute('placeholder')]); PHs.forEach(([e]) => e.removeAttribute('placeholder'));
-  try { await new Promise(r => setTimeout(r, 200)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 297 / 210);
+  let unfz = () => { }; try { await new Promise(r => setTimeout(r, 200)); unfz = PS.freezeForms(el); await new Promise(r => setTimeout(r, 60)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 297 / 210);
     const ys = $$('.fi-sec,.fi-blk,tr,.fi-fld,figure', el).filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top - top0)).filter(y => y > 0).sort((a, b) => a - b);
     const cuts = [0]; let y = 0; while (H - y > PH) { let c = 0; for (const t of ys) if (t > y + PH * .45 && t <= y + PH) c = t; if (!c) c = y + PH; cuts.push(c); y = c; } cuts.push(H);
     const url = await PS.pageImage(el, { ratio: Math.max(1, Math.min(2, Math.sqrt(14e6 / (W * H)))), quality: .9 }); const im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
     const k = im.width / W, pages = [], cv = document.createElement('canvas'), g = cv.getContext('2d');
     for (let i = 0; i < cuts.length - 1; i++) { const a = Math.round(cuts[i] * k), h = Math.round((cuts[i + 1] - cuts[i]) * k); if (h < 8) continue; cv.width = im.width; cv.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, h); g.drawImage(im, 0, a, im.width, h, 0, 0, im.width, h); pages.push(cv.toDataURL('image/jpeg', .82)); }
     return await PS.pdfFromPages(pages);
-  } finally { PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); prepPdf(false); }
+  } finally { unfz(); PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); prepPdf(false); }
 }
 const pdfName = () => `${FV() ? 'تقرير فني تشطيب' : 'تقرير فحص'} ${R.no || ''} ${R.client.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
 const fvMsg = () => { if (!FV()) return ''; const C = D.fvCalc(R.fv, R.areas), M = D.money; return [C.contract != null && `قيمة التشطيب الكامل: *${M(C.contract)} ر.س*`, C.exec != null && `قيمة الأعمال المنفّذة: *${M(C.exec)} ر.س*`, C.def != null && `قيمة الأعمال المعيبة: *${M(C.def)} ر.س*`, C.un != null && `قيمة الأعمال اللي لم تُنفذ: *${M(C.un)} ر.س*`].filter(Boolean).map(x => '\n' + x).join(''); };
