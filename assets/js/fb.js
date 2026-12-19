@@ -1,5 +1,5 @@
 // اتصال Firebase المشترك بين الموقع وبوابة الموظفين ولوحة التحكم
-import * as CFG from '../../config.js?v=19.21';
+import * as CFG from '../../config.js?v=19.22';
 const { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } = CFG;
 export const OWNER_UIDS = [OWNER_UID, ...((CFG.OWNER_UIDS || []).filter(Boolean))];
 export const isOwnerUid = uid => !!uid && OWNER_UIDS.includes(uid);
@@ -86,6 +86,7 @@ export const MODULES = {
   report: { t: 'الإشراف', d: 'العملاء والتقارير الميدانية', href: 'supervision.html', ic: 'clip' },
   survey: { t: 'قسم المساحة', d: 'التقارير المساحية وكروكي القطعة', href: 'survey.html', ic: 'compass' },
   arch: { t: 'قسم المعماري', d: 'التقارير الفنية والتعهدات والنماذج', href: 'arch.html', ic: 'build' },
+  inspect: { t: 'قسم الفحص', d: 'فحص العقارات والتقارير الفنية', href: 'inspect.html', ic: 'search' },
   struct: { t: 'قسم الإتمام', d: 'طلبات المراحل ومتابعتها', href: 'supervision.html#struct', ic: 'beam' },
   reports: { t: 'كل تقارير المهندسين', d: 'صلاحية مشاهدة تقارير الكل', href: 'supervision.html', ic: 'folder', tile: false },
   support: { t: 'الدعم والمحادثات', d: 'طلبات العملاء والشات المباشر', href: 'portal.html#support', ic: 'chat' },

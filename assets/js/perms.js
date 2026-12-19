@@ -94,7 +94,7 @@ export function registerPush(opts = {}) {
   if (tokP) return tokP.then(t => (save(t, opts), t));
   tokP = (async () => {
     if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return null;
-    const F = await import('./fb.js?v=19.21'); let vapid = '';
+    const F = await import('./fb.js?v=19.22'); let vapid = '';
     try { const s = await F.getDoc(F.doc(F.db, 'site', 'push')); vapid = s.exists() ? (s.data().vapid || '') : ''; } catch (e) { }
     if (!vapid) return null;
     const M = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
@@ -106,7 +106,7 @@ export function registerPush(opts = {}) {
   return tokP.then(t => (save(t, opts), t));
 }
 async function save(t, { chatId } = {}) {
-  if (!t) return; const F = await import('./fb.js?v=19.21'); const u = F.auth.currentUser;
+  if (!t) return; const F = await import('./fb.js?v=19.22'); const u = F.auth.currentUser;
   try { if (u) await F.setDoc(F.doc(F.db, 'pushTokens', t.slice(-60)), { token: t, uid: u.uid, role: ls('sh.staff') === '1' ? 'staff' : 'cust', at: F.serverTimestamp(), ua: navigator.userAgent.slice(0, 80) }); } catch (e) { }
   try { if (chatId) await F.updateDoc(F.doc(F.db, 'chats', chatId), { push: t }); } catch (e) { }
 }

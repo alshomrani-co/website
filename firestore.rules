@@ -335,6 +335,22 @@ service cloud.firestore {
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msgs', 'upd'])
             && request.resource.data.msgs.size() == resource.data.msgs.size());
     }
+    // v19.22: قسم الفحص — تقارير الفحص وصورها وعدّاد الأرقام
+    match /freports/{id} {
+      allow read: if hasMod('inspect') || (signedIn() && resource.data.by == request.auth.uid);
+      allow create: if hasMod('inspect') && request.resource.data.by == request.auth.uid;
+      allow update: if isOwner() || (hasMod('inspect') && resource.data.by == request.auth.uid && request.resource.data.by == resource.data.by);
+      allow delete: if isOwner();
+    }
+    match /fmedia/{id} {
+      allow read: if hasMod('inspect');
+      allow create, update: if hasMod('inspect') && request.resource.data.by == request.auth.uid
+        && request.resource.data.src is string && request.resource.data.src.size() < 1000000;
+      allow delete: if isOwner() || (hasMod('inspect') && resource.data.by == request.auth.uid);
+    }
+    match /fmeta/{id} {
+      allow read, write: if hasMod('inspect');
+    }
     match /clients/{no} {
       allow read: if hasMod('report') || hasMod('reports') || hasMod('struct') || hasMod('arch') || (isActiveEmp() && empDoc().data.get('mgr', '') != '');
       allow get: if isCust() && custNo() != null && string(custNo()) == no;
