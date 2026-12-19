@@ -1,10 +1,10 @@
 // v19.25: قسم المساحة — «💰 شيت الدفعات»: كل مهندس ليه شيت عملاء بالمبلغ المتفق عليه والدفعات
 // مطالبة ← «تم الدفع» ← إيصال بالختم والتوقيع (PDF واتساب) · فلاتر · مدير القسم يحدد مين يضيف معاه · إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف
-import * as PS from './pdfshare.js?v=19.36';
-import * as SM from './selmode.js?v=19.36';
-import * as GR from './greet.js?v=19.36';
-import { xlsx } from './xlsx-lite.js?v=19.36';
-import { readBook } from './sup-xl.js?v=19.36';
+import * as PS from './pdfshare.js?v=19.37';
+import * as SM from './selmode.js?v=19.37';
+import * as GR from './greet.js?v=19.37';
+import { xlsx } from './xlsx-lite.js?v=19.37';
+import { readBook } from './sup-xl.js?v=19.37';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -268,7 +268,7 @@ const docMsg = (kind, c, p) => { const g = c.name ? GR.greet(c.name) + '\n' : ''
   if (kind === 'rc') return `السلام عليكم ورحمة الله\n${g}\nنشكركم على السداد ✓\nمرفق إيصال استلام مبلغ *${money(p.amt)} ر.س*\nرقم الإيصال: *${p.rc}*${tx ? `\nالمعاملة: *${tx}*` : ''}\n${r > 0 ? `الباقي: *${money(r)} ر.س*` : 'تم سداد كامل المبلغ ✓'}\n\n*شركة سعد الشمراني للاستشارات الهندسية*`;
   return `السلام عليكم ورحمة الله\n${g}\nمرفق كشف حسابكم${tx ? ` عن معاملة *${tx}*` : ''}:\nالإجمالي: *${money(num(c.total))} ر.س*\nالمدفوع: *${money(paidOf(c))} ر.س*\nالباقي: *${money(r)} ر.س*\n\n*شركة سعد الشمراني للاستشارات الهندسية*`; };
 function sendDoc(kind, c, p, onSent) {
-  const ov = document.createElement('div'); ov.className = 'sh-ov'; const touch = PS.isTouch();
+  const ov = document.createElement('div'); ov.className = 'sh-ov'; const touch = PS.isTouch() || PS.canShareFiles();
   ov.innerHTML = `<div class="sh-box"><h3>${{ req: '📤 إرسال مطالبة', rc: '🧾 إيصال السداد', st: '📄 كشف حساب' }[kind]} — ${esc(c.name || '')}</h3><p class="sh-h">${(C.S || {}).stamp && (C.S || {}).mgrSig ? 'PDF بختم وتوقيع الشركة ✓' : '⚠️ الختم أو التوقيع لسه مش مرفوعين — مدير القسم يرفعهم من «🖋 الختم والتوقيع» في الشيت.'}</p>
     <label>📱 رقم واتساب العميل</label><input id="sdP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(c.phone || '')}"><label>🗨 الرسالة</label><textarea id="sdM"></textarea>
     <button type="button" class="sh-b sh-wa" data-a="wa">📤 إرسال PDF واتساب</button><button type="button" class="sh-b sh-sv" data-a="dl">💾 تنزيل على الجهاز</button><button type="button" class="sh-b sh-pr" data-a="pv">👁 معاينة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;

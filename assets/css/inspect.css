@@ -94,3 +94,8 @@ body.fi-pdf .fi-ar h5 .fi-arn{border:0}body.fi-pdf .fi-nh select.fi-in{border-wi
 .fi-ft2 tr.ls .fi-no{background:#c8102e}.fi-ft2 tr.un .fi-no{background:#b87a00}
 .fi-ft2 tr td:first-child{font-weight:700}
 .fi-vt{color:#c8102e!important;font-weight:800!important;font-size:15px!important;text-align:center;margin:12px 0 2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fi-src{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}
+.fi-srcb{background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.fi-srcb button{font:inherit;font-size:16px;font-weight:700;padding:14px;border-radius:12px;border:1px solid #e5e7eb;background:#f8fafc;color:#0f172a;cursor:pointer}
+.fi-srcb button[data-s="c"]{background:#c8102e;color:#fff;border-color:#c8102e}
+.fi-srcb button[data-s=""]{background:#fff;color:#64748b}

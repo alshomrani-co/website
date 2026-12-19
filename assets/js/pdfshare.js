@@ -4,6 +4,8 @@ const LIB = { h2i: [new URL('../vendor/html-to-image-1.11.13.js', import.meta.ur
 const loaded = {};
 const load1 = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = () => { s.remove(); rej(new Error('تعذّر تحميل أداة الـ PDF — اتأكد من النت')); }; document.head.appendChild(s); });
 export function loadScript(u) { const L = Array.isArray(u) ? u : [u], k = L[0]; return loaded[k] || (loaded[k] = (async () => { let err; for (const x of L) { try { return await load1(x); } catch (e) { err = e; } } delete loaded[k]; throw err; })()); }
+// v19.37: الكمبيوتر كمان (كروم/إيدج على ويندوز) بيقدر يبعت الملف لواتساب ديسكتوب من شاشة المشاركة ⇒ من غير تنزيل
+export const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; } };
 export const isTouch = () => matchMedia('(hover:none) and (pointer:coarse)').matches || !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()); // v19.36: جوه التطبيق دايماً قايمة المشاركة
 export const waNo = p => { const d = String(p || '').replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g, ''); return d ? '966' + d.replace(/^966/, '').replace(/^0/, '') : ''; };
 

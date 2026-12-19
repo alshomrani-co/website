@@ -1,14 +1,14 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.36';
-import * as F from './fb.js?v=19.36';
-import * as VA from './viewas.js?v=19.36';
-import * as PS from './pdfshare.js?v=19.36';
-import * as LP from './locpick.js?v=19.36';
-import * as GR from './greet.js?v=19.36';
-import * as SM from './selmode.js?v=19.36';
-import * as D from './fi-data.js?v=19.36';
-import { ownerGuard } from './sup-task.js?v=19.36';
-import './uizoom.js?v=19.36';
+import './click.js?v=19.37';
+import * as F from './fb.js?v=19.37';
+import * as VA from './viewas.js?v=19.37';
+import * as PS from './pdfshare.js?v=19.37';
+import * as LP from './locpick.js?v=19.37';
+import * as GR from './greet.js?v=19.37';
+import * as SM from './selmode.js?v=19.37';
+import * as D from './fi-data.js?v=19.37';
+import { ownerGuard } from './sup-task.js?v=19.37';
+import './uizoom.js?v=19.37';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -236,8 +236,16 @@ function paintRes() {
 }
 const phHtml = m => `<figure><img src="${m.src}" alt="">${m.cap ? `<figcaption>${esc(m.cap)}</figcaption>` : ''}${readOnly ? '' : `<button type="button" class="no-pdf" data-phx="${m.id}" aria-label="شيل الصورة">✕</button>`}</figure>`;
 function paintPhotos() { const G = MEDIA.filter(m => !m.item); $('#phG').innerHTML = G.length ? G.map(phHtml).join('') : '<p class="fi-h pdf-hide">لسه مفيش صور — صور البنود بتظهر تحت كل بند.</p>'; }
+function pickSrc() {
+  if (!PS.isTouch()) return Promise.resolve('g');
+  return new Promise(res => { const ov = document.createElement('div'); ov.className = 'fi-src';
+    ov.innerHTML = `<div class="fi-srcb"><button type="button" data-s="c">📷 صوّر بالكاميرا</button><button type="button" data-s="g">🖼 اختار من المعرض</button><button type="button" data-s="">إلغاء</button></div>`;
+    ov.onclick = e => { const b = e.target.closest('[data-s]'); if (!b && e.target !== ov) return; ov.remove(); res(b ? b.dataset.s : ''); };
+    document.body.appendChild(ov); });
+}
 async function addPhoto(item) {
-  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = !item || item.startsWith('n:'); fi.onchange = async () => { const L = [...fi.files]; if (!L.length) return;
+  const src0 = await pickSrc(); if (!src0) return;
+  const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; if (src0 === 'c') fi.setAttribute('capture', 'environment'); fi.multiple = src0 !== 'c' && (!item || item.startsWith('n:')); fi.onchange = async () => { const L = [...fi.files]; if (!L.length) return;
     try { await save({ quiet: true }); if (!RID) return; for (const f of L) { const src = await F.compressImage(f, 1400, .72); const cap = item ? itemName(item) : ''; const id = RID + '_' + PS.tok(8); const d = { rid: RID, item: item || '', src, cap, by: me.uid, t: Date.now() };
       await F.setDoc(F.doc(db, 'fmedia', id), d); MEDIA.push({ id, ...d }); } repaintFor(item); toast(`اتضاف ${L.length} صورة ✓`); } catch (e) { toast(F.authMsg(e), 1); } };
   fi.click();
@@ -304,7 +312,7 @@ const fvMsg = () => { if (!FV()) return ''; const C = D.fvCalc(R.fv, R.areas), M
 const waMsg = () => `السلام عليكم ورحمة الله${R.client.name ? '\n' + GR.greet(R.client.name) : ''}\n\nمرفق لكم ${ttl()}:\nرقم التقرير: *${R.no}*${R.prop.type ? `\nالعقار: *${R.prop.type}${R.prop.district ? ' — ' + R.prop.district : ''}*` : ''}${R.score != null ? `\nالتقييم العام: *${R.score}/100 — ${D.grade(R.score)}*` : ''}${R.visit.date ? `\nتاريخ الزيارة: *${R.visit.date}*` : ''}${fvMsg()}\n\nلأي استفسار يسعدنا تواصلكم.\n\n*شركة سعد الشمراني للاستشارات الهندسية*`;
 async function ensureSaved(b) { if (readOnly) return true; if (!hasData()) { toast('اكتب بيانات التقرير الأول', 1); return false; } if (!R.types.length && !FV()) { toast('علّم فحص واحد على الأقل', 1); return false; } const t = b && b.textContent; if (b) { b.disabled = true; b.textContent = '☁️ بيتحفظ في الأرشيف…'; } try { await save({ manual: true }); return true; } catch (e) { return false; } finally { if (b) { b.disabled = false; b.textContent = t; } } }
 function shareUI() {
-  const ov = document.createElement('div'); ov.className = 'sh-ov'; const touchD = PS.isTouch();
+  const ov = document.createElement('div'); ov.className = 'sh-ov'; const touchD = PS.isTouch() || PS.canShareFiles();
   ov.innerHTML = `<div class="sh-box"><h3>⬇ حفظ / 📤 إرسال التقرير</h3><p class="sh-h">PDF بنفس شكل الطباعة — مقسوم صفحات A4. <b>أي اختيار بيحفظ التقرير في الأرشيف الأول.</b></p>
     <label>📱 رقم واتساب العميل</label><input id="shP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(R.client.phone || '')}">
     <label>🗨 الرسالة — عدّل فيها زي ما تحب</label><textarea id="shM"></textarea>

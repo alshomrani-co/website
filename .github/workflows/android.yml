@@ -72,12 +72,27 @@ jobs:
           rm -rf app/src/main/res/mipmap-anydpi-v26
           python3 -c "import PIL" 2>/dev/null || pip3 install --quiet --break-system-packages pillow
           python3 - <<'PY'
-          from PIL import Image
-          src = Image.open('../../assets/img/icon-512.png').convert('RGBA')
+          import sys
+          from PIL import Image, ImageDraw
+          mk = Image.open('../../assets/img/mark.png').convert('RGBA'); out = 'app/src/main/res'
+          def fg(px, frac):
+              c = Image.new('RGBA', (px, px), (0, 0, 0, 0)); h = int(px * frac); w = int(h * mk.width / mk.height)
+              m = mk.resize((w, h), Image.LANCZOS); c.alpha_composite(m, ((px - w) // 2, (px - h) // 2)); return c
+          def legacy(px, rnd):
+              c = Image.new('RGBA', (px, px), (0, 0, 0, 0)); d = ImageDraw.Draw(c)
+              if rnd: d.ellipse((0, 0, px - 1, px - 1), fill='white')
+              else: d.rounded_rectangle((0, 0, px - 1, px - 1), radius=int(px * .22), fill='white')
+              c.alpha_composite(fg(px, .62 if not rnd else .56)); return c
+          import os
           for n, px in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
-              im = src.resize((px, px), Image.LANCZOS)
-              for f in ('ic_launcher', 'ic_launcher_round', 'ic_launcher_foreground'):
-                  im.save('app/src/main/res/mipmap-%s/%s.png' % (n, f))
+              d = os.path.join(out, 'mipmap-' + n); os.makedirs(d, exist_ok=True)
+              legacy(px, False).save(d + '/ic_launcher.png'); legacy(px, True).save(d + '/ic_launcher_round.png')
+              fg(px * 9 // 4, .5).save(d + '/ic_launcher_foreground.png')
+          d = os.path.join(out, 'mipmap-anydpi-v26'); os.makedirs(d, exist_ok=True)
+          x = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n  <background android:drawable="@color/shm_icon_bg"/>\n  <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n'
+          for f in ('ic_launcher', 'ic_launcher_round'): open(d + '/' + f + '.xml', 'w').write(x)
+          d = os.path.join(out, 'values'); os.makedirs(d, exist_ok=True)
+          open(d + '/shm_icon_bg.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="shm_icon_bg">#FFFFFF</color></resources>\n')
           PY
 
       - name: Native permissions plugin (battery, background location, exact alarms)
