@@ -1441,12 +1441,18 @@ function scheduleSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveState, 500);
 }
+// v19.29: خانات التقرير بس (أي حاجة برّه الورقة — شريط المدير، نافذة الإرسال — مابتدخلش ⇒ الترتيب مابيتزحلقش)
+function stateEls() { var seen = {};
+  return Array.prototype.filter.call(document.querySelectorAll('input[type=text],input[type=date],input[type=time],select,textarea'), function(el) {
+    return !(el.closest('#checklist-container') || el.closest('.photo-caption') || el.hasAttribute('data-xf') || el.closest('.no-state') || el.closest('.mgr-bar') || el.closest('.sh-ov') || !el.closest('.page-wrap'));
+  }).map(function(el) { var k = el.id || (el.tagName + ':' + (el.getAttribute('placeholder') || '') + ':' + ((el.closest('[id]') || {}).id || '')); seen[k] = (seen[k] || 0) + 1; el._sk = k + '#' + seen[k]; return el; }); }
+// v19.29: تقارير اتحفظت والقيم متزحلقة (شريط المدير كان بيتعدّ أول خانة) ⇒ نلاقي الإزاحة ونرجّعها
+function fixShift(f, s) { if (!f || !f.length) return f; var D = /^\d{4}-\d\d-\d\d$/, T = /^\d\d:\d\d/, irn = (window.__IRNO || '');
+  var sc = function(k) { var x = 0; if (irn && f[k] === irn) x += 3; else if (/^[\w-]*\d+\/\d+/.test(f[k] || '')) x += 1; if (D.test(f[k + 1] || '')) x += 1; if (T.test(f[k + 2] || '')) x += 1; if (s.inspectionType && f[k + 4] === s.inspectionType) x += 2; if (D.test(f[k + 6] || '')) x += 1; if (T.test(f[k + 7] || '')) x += 1; return x; };
+  var best = 0, bs = sc(0); for (var k = 1; k <= 4; k++) { var v = sc(k); if (v > bs) { bs = v; best = k; } } return best ? f.slice(best) : f; }
 function collectState() {
   var s = { fields: [], radios: [], notes: [], photos: [], excluded: [], sitePhoto: '', decision: '', sigs: {} };
-  document.querySelectorAll('input[type=text],input[type=date],input[type=time],select,textarea').forEach(function(el, i) {
-    if (el.closest('#checklist-container') || el.closest('.photo-caption') || el.hasAttribute('data-xf') || el.closest('.no-state')) return;
-    s.fields.push(el.value);
-  });
+  s.fk = {}; stateEls().forEach(function(el) { s.fields.push(el.value); s.fk[el._sk] = el.value; }); // v19.29: كمان بمفتاح ثابت لكل خانة (مش بالترتيب بس)
   s.xf = {}; document.querySelectorAll('[data-xf]').forEach(function(el) { s.xf[el.dataset.xf] = el.value; }); // v19.13: القطعة والمخطط (برّه الترتيب القديم)
   s.inspectionType = document.getElementById('inspection-type').value;
   document.querySelectorAll('#checklist-container tbody tr:not(.checklist-continued-row)').forEach(function(tr) {
@@ -1495,11 +1501,10 @@ function restoreState(given) {
     document.getElementById('inspection-type').value = s.inspectionType;
     updateChecklist();
   }
-  var i = 0;
-  document.querySelectorAll('input[type=text],input[type=date],input[type=time],select,textarea').forEach(function(el) {
-    if (el.closest('#checklist-container') || el.closest('.photo-caption') || el.hasAttribute('data-xf') || el.closest('.no-state')) return;
-    if (s.fields[i] !== undefined && s.fields[i] !== '') { if (el.tagName === 'SELECT' && el.id === 'visit-no' && ![].some.call(el.options, function(o){ return o.value === s.fields[i]; })) el.add(new Option(s.fields[i], s.fields[i])); el.value = s.fields[i]; }
-    i++;
+  var i = 0, FF = s.fk ? null : fixShift(s.fields || [], s);
+  stateEls().forEach(function(el) {
+    var v = s.fk ? s.fk[el._sk] : FF[i]; i++;
+    if (v !== undefined && v !== null && v !== '') { if (el.tagName === 'SELECT' && ![].some.call(el.options, function(o){ return o.value === v; })) { if (el.id === 'visit-no') el.add(new Option(v, v)); else return; } el.value = v; }
   });
   if (s.xf) document.querySelectorAll('[data-xf]').forEach(function(el) { if (s.xf[el.dataset.xf]) el.value = s.xf[el.dataset.xf]; });
   // District "other" state
@@ -1686,10 +1691,10 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=19.28';
-import * as CD from '../assets/js/sup-codes.js?v=19.28';
-import * as LP from '../assets/js/locpick.js?v=19.28';
-import * as GR from '../assets/js/greet.js?v=19.28';
+import * as F from '../assets/js/fb.js?v=19.29';
+import * as CD from '../assets/js/sup-codes.js?v=19.29';
+import * as LP from '../assets/js/locpick.js?v=19.29';
+import * as GR from '../assets/js/greet.js?v=19.29';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1729,7 +1734,7 @@ async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports
   await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=19.28');
+  const PS = await import('../assets/js/pdfshare.js?v=19.29');
   window.applyPrintLayout(); try { await window.pdfImages(); } catch (e) { }
   const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
   const st = document.createElement('style'); st.textContent = css.join('\n') + '\n.page-wrap{width:190mm!important;max-width:190mm!important;margin:0!important;padding:0!important}body{background:#fff!important}'; document.head.appendChild(st);
@@ -1768,7 +1773,7 @@ async function shareUI() {
     <button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=19.28');
+  const PSp = import('../assets/js/pdfshare.js?v=19.29');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const wb = e.target.closest('[data-wt]'); if (wb) { grp = wb.dataset.wt === 'g'; ov.querySelectorAll('#shWt button').forEach(x => x.classList.toggle('on', x === wb)); ov.querySelector('#shPF').hidden = grp; ov.querySelector('#shGh').hidden = !grp; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
     try { const PS = await PSp; const f = await get(b), name = repName();
@@ -1784,7 +1789,7 @@ async function shareUI() {
 $('#shareBtn').onclick = shareUI;
 // v19: مدير الإشراف (والمالك) — «👁 تم المشاهدة» أو «📝 ملحوظة للموظف» ⇒ بتوصل للموظف في «مهامي ← الملحوظات»
 function mgrBar() { if (!meta || !window.CLOUD_ID || !me || meta.by === me.uid || !(isOwner || (emp && emp.mgr === 'الإشراف'))) return; if ($('#mgrBar')) return;
-  const w = document.createElement('div'); w.id = 'mgrBar'; w.className = 'mgr-bar no-print'; w.innerHTML = `<b>👔 تقرير ${String(meta.byName || 'موظف').replace(/[<>&]/g, '')}</b><button type="button" id="mbSeen">👁 تم المشاهدة</button><button type="button" id="mbNote">📝 ملحوظة للموظف</button><div id="mbBox" hidden><textarea id="mbT" rows="3" maxlength="280" placeholder="اكتب الملحوظة للموظف…"></textarea><button type="button" id="mbGo">إرسال</button></div>`;
+  const w = document.createElement('div'); w.id = 'mgrBar'; w.className = 'mgr-bar no-print no-state'; w.innerHTML = `<b>👔 تقرير ${String(meta.byName || 'موظف').replace(/[<>&]/g, '')}</b><button type="button" id="mbSeen">👁 تم المشاهدة</button><button type="button" id="mbNote">📝 ملحوظة للموظف</button><div id="mbBox" hidden><textarea id="mbT" rows="3" maxlength="280" placeholder="اكتب الملحوظة للموظف…"></textarea><button type="button" id="mbGo">إرسال</button></div>`;
   document.querySelector('.page-wrap').prepend(w); const nm = isOwner ? 'المالك' : (emp && emp.name) || 'المدير', ttl = `${meta.irNo || ''} ${meta.clientName || meta.project || ''}`.trim(), url = 'report/?id=' + window.CLOUD_ID;
   $('#mbSeen').onclick = async () => { await ntf('u:' + meta.by, 'rseen', `👁 ${nm} شاف تقريرك ${meta.irNo || ''}`, ttl, url); $('#mbSeen').textContent = '✓ اتبعت إنك شفته'; $('#mbSeen').disabled = true; };
   $('#mbNote').onclick = () => { $('#mbBox').hidden = !$('#mbBox').hidden; if (!$('#mbBox').hidden) $('#mbT').focus(); };
@@ -1942,7 +1947,7 @@ async function loadCloud(id) {
   veil(true);
   try {
     const r = await F.getDoc(F.doc(db, 'reports', id)); if (!r.exists()) throw new Error('not-found');
-    meta = r.data();
+    meta = r.data(); window.__IRNO = meta.irNo || '';
     const s = JSON.parse(meta.state || '{}'); s.photos = []; s.sigs = {};
     const docs = await Promise.all(Array.from({ length: meta.mediaCount || 0 }, (_, i) => F.getDoc(F.doc(db, 'rmedia', id + '_' + i)).catch(() => null)));
     docs.forEach(d => { if (!d || !d.exists()) return; const m = d.data(); if (m.kind === 'site') s.sitePhoto = m.src; else if (m.kind === 'photo') s.photos.push({ src: m.src, cap: m.cap }); else if (m.kind === 'sig1') s.sigs[1] = m.src; else if (m.kind === 'sig2') s.sigs[2] = m.src; });
@@ -1990,6 +1995,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=19.28"></script>
+<script src="../assets/js/autoupd.js?v=19.29"></script>
 </body>
 </html>
