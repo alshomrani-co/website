@@ -337,10 +337,12 @@ input[type="radio"].hidden-radio{display:none;}
   .decision-grid{break-inside:avoid;page-break-inside:avoid;}
   .site-photo-wrapper{break-inside:avoid;page-break-inside:avoid;}
 
-  .radio-btn{display:none!important;}
-  .radio-btn.active-ok,.radio-btn.active-fail,.radio-btn.active-na{
-    display:flex!important;border:1.5px solid #333!important;
-    background:transparent!important;color:#000!important;}
+  /* v19.32: الخيارات التلاتة بتظهر في الـ PDF زي الأبلكيشن — المختار بلونه والباقي باهت */
+  .radio-btn{display:flex!important;border:1.2px solid #cfd3da!important;background:#fff!important;color:#b8bcc6!important;
+    -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  .radio-btn.active-ok{background:#d4edda!important;border:2px solid #1a7a4a!important;color:#1a7a4a!important;}
+  .radio-btn.active-fail{background:#fde8e8!important;border:2px solid #c8102e!important;color:#c8102e!important;}
+  .radio-btn.active-na{background:#e8e8ec!important;border:2px solid #555!important;color:#333!important;}
 
   .decision-card{border:1.5px solid #ddd!important;box-shadow:none!important;}
   .decision-grid:has(.selected-approved) .decision-card:not(.selected-approved),
@@ -1692,10 +1694,10 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=19.31';
-import * as CD from '../assets/js/sup-codes.js?v=19.31';
-import * as LP from '../assets/js/locpick.js?v=19.31';
-import * as GR from '../assets/js/greet.js?v=19.31';
+import * as F from '../assets/js/fb.js?v=19.32';
+import * as CD from '../assets/js/sup-codes.js?v=19.32';
+import * as LP from '../assets/js/locpick.js?v=19.32';
+import * as GR from '../assets/js/greet.js?v=19.32';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1735,10 +1737,12 @@ async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports
   await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=19.31');
-  window.applyPrintLayout(); try { await window.pdfImages(); } catch (e) { }
+  const PS = await import('../assets/js/pdfshare.js?v=19.32');
+  window.applyPrintLayout(); document.querySelectorAll('.checklist-continued-row').forEach(r => r.remove()); try { await window.pdfImages(); } catch (e) { } // v19.32: «تابع» للطباعة بس — الـ PDF بيتقسم لوحده
   const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
   const st = document.createElement('style'); st.textContent = css.join('\n') + '\n#district-field:not(.district-other-active) #district-custom{display:none!important}.page-wrap{width:190mm!important;max-width:190mm!important;margin:0!important;padding:0!important}body{background:#fff!important}'; document.head.appendChild(st);
+  // v19.32: الـ PDF من الموبايل = نفس اللي من الكمبيوتر (تنسيقات الشاشات الصغيرة بتتقفل وقت الرسم ⇒ جدول البنود مش كروت)
+  const MQ = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /screen/.test(r.media.mediaText) && /max-width|hover:\s*none|pointer:\s*coarse/.test(r.media.mediaText) || (r.media && /hover:\s*none/.test(r.media.mediaText))) { MQ.push([r, r.media.mediaText]); try { r.media.mediaText = 'not all'; } catch (e) { } } }
   const el = $('.page-wrap'); const prevS = scrollY; const PH = [...el.querySelectorAll('[placeholder]')].map(e => [e, e.getAttribute('placeholder')]); PH.forEach(([e]) => e.removeAttribute('placeholder')); // التلميحات مش بتطلع في الـ PDF
   let unfz = () => { }; try {
     await new Promise(r => setTimeout(r, 150)); unfz = PS.freezeForms(el); await new Promise(r => setTimeout(r, 60)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 281 / 190);
@@ -1752,7 +1756,7 @@ async function reportPdf() {
     const k = im.width / W, pages = [], cv = document.createElement('canvas'), g = cv.getContext('2d');
     for (let i = 0; i < cuts.length - 1; i++) { const a = Math.round(cuts[i] * k), h = Math.round((cuts[i + 1] - cuts[i]) * k); if (h < 8) continue; cv.width = im.width; cv.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, h); g.drawImage(im, 0, a, im.width, h, 0, 0, im.width, h); pages.push(cv.toDataURL('image/jpeg', .82)); }
     return await PS.pdfFromPages(pages);
-  } finally { unfz(); PH.forEach(([e, v]) => e.setAttribute('placeholder', v)); st.remove(); window.dispatchEvent(new Event('afterprint')); scrollTo(0, prevS); }
+  } finally { unfz(); MQ.forEach(([r, t]) => { try { r.media.mediaText = t; } catch (e) { } }); PH.forEach(([e, v]) => e.setAttribute('placeholder', v)); st.remove(); window.dispatchEvent(new Event('afterprint')); scrollTo(0, prevS); }
 }
 const repName = () => { const ir = ($('#ir-number') && $('#ir-number').value.trim()) || ''; const nm = (client && client.name) || (meta && (meta.clientName || meta.project)) || (inp('أدخل اسم المشروع') && inp('أدخل اسم المشروع').value) || ''; return `تقرير ${ir} ${nm}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf'; };
 const selTxt = id => { const e = $('#' + id); return e && e.selectedIndex > 0 ? e.options[e.selectedIndex].text : ''; };
@@ -1777,7 +1781,7 @@ async function shareUI() {
     <button type="button" class="sh-b sh-x" data-a="pr">🖨 طباعة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=19.31');
+  const PSp = import('../assets/js/pdfshare.js?v=19.32');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const wb = e.target.closest('[data-wt]'); if (wb) { grp = wb.dataset.wt === 'g'; ov.querySelectorAll('#shWt button').forEach(x => x.classList.toggle('on', x === wb)); ov.querySelector('#shPF').hidden = grp; ov.querySelector('#shGh').hidden = !grp; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove(); if (a === 'pr') { ov.remove(); return window.prepareAndPrint(); }
     try { const PS = await PSp; const f = await get(b), name = repName();
@@ -2002,6 +2006,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=19.31"></script>
+<script src="../assets/js/autoupd.js?v=19.32"></script>
 </body>
 </html>
