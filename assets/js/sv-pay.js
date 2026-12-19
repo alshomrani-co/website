@@ -1,10 +1,10 @@
 // v19.25: قسم المساحة — «💰 شيت الدفعات»: كل مهندس ليه شيت عملاء بالمبلغ المتفق عليه والدفعات
 // مطالبة ← «تم الدفع» ← إيصال بالختم والتوقيع (PDF واتساب) · فلاتر · مدير القسم يحدد مين يضيف معاه · إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف
-import * as PS from './pdfshare.js?v=19.25';
-import * as SM from './selmode.js?v=19.25';
-import * as GR from './greet.js?v=19.25';
-import { xlsx } from './xlsx-lite.js?v=19.25';
-import { readBook } from './sup-xl.js?v=19.25';
+import * as PS from './pdfshare.js?v=19.26';
+import * as SM from './selmode.js?v=19.26';
+import * as GR from './greet.js?v=19.26';
+import { xlsx } from './xlsx-lite.js?v=19.26';
+import { readBook } from './sup-xl.js?v=19.26';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -93,7 +93,7 @@ async function vSheet(s) {
   const sh = SHEETS[s] || { id: s, name: 'شيت' };
   C.frame(`${C.back('#pay', 'الشيتات')}<h1 class="sv-h">💰 شيت الدفعات — ${esc(sh.name || '')}</h1>
     <div id="spK"></div>
-    <div class="sp-row"><a class="btn btn-red" href="#pay/${esc(s)}/c/new">＋ عميل جديد</a><button class="btn btn-ghost sm" id="spX">⬇ تنزيل الشيت (إكسل)</button><button class="btn btn-ghost sm" id="spI">⬆ تحميل شيت</button><button class="btn btn-ghost sm" id="spT">📄 نموذج إكسل فاضي</button>${isMgr() ? '<button class="btn btn-ghost sm" id="spM">👥 مين يضيف في الشيت</button>' : ''}</div>
+    <div class="sp-row"><a class="btn btn-red" href="#pay/${esc(s)}/c/new">＋ عميل جديد</a><button class="btn btn-ghost sm" id="spX">⬇ تنزيل الشيت (إكسل)</button><button class="btn btn-ghost sm" id="spI">⬆ تحميل شيت</button><button class="btn btn-ghost sm" id="spT">📄 نموذج إكسل فاضي</button>${isMgr() ? '<button class="btn btn-ghost sm" id="spM">👥 مين يضيف في الشيت</button><button class="btn btn-ghost sm" id="spB">🖋 الختم والتوقيع</button>' : ''}</div>
     <div class="sp-f" id="spF1">${[['all', 'الكل'], ['unpaid', '💸 لسه مدفعش'], ['paid', '✓ مدفوع كامل'], ['req', '⏳ عليه مطالبة']].map(([k, l]) => `<button type="button" data-pay="${k}">${l} <i data-n="${k}"></i></button>`).join('')}</div>
     <div class="sp-f" id="spF2">${[['', 'جديد وقديم'], ['new', '🆕 جديد'], ['old', '📁 قديم']].map(([k, l]) => `<button type="button" data-kind="${k}">${l}</button>`).join('')}<span class="sp-sep"></span>${[['', 'كل الحالات'], ['w', '🔨 شغالة'], ['d', '✅ خلصت']].map(([k, l]) => `<button type="button" data-st="${k}">${l}</button>`).join('')}<select class="in sp-fol" id="spFol"><option value="">كل الموظفين (تابع مين)</option></select></div>
     <input class="in" id="spQ" placeholder="🔍 بحث بالاسم أو رقم العميل أو رقم المعاملة" value="${esc(F_.q)}">
@@ -117,6 +117,7 @@ async function vSheet(s) {
   $('#spFol').onchange = e => { F_.fol = e.target.value; paint(); }; $('#spQ').oninput = e => { F_.q = e.target.value; paint(); };
   $('#spX').onclick = () => exportXl(view(), sh.name || ''); $('#spI').onclick = () => importXl(s, () => vSheet(s));
   if ($('#spM')) $('#spM').onclick = () => membersUI(s);
+  if ($('#spB')) $('#spB').onclick = brandUI;
   $('#spT').onclick = () => PS.download(xlsx([{ name: 'العملاء', rows: [['اسم العميل', 'رقم العميل', 'نوع المعاملة', 'رقم المعاملة', 'تابع مين', 'الحالة (شغالة / خلصت)', 'جديد / قديم', 'المتفق عليه', 'المدفوع', 'ملاحظات'], ['مثال: محمد عبدالله', '0501234567', 'رفع مساحي', '4471236', 'م/ أحمد', 'شغالة', 'قديم', 5000, 2000, '']] }]), 'نموذج شيت الدفعات.xlsx');
   paint();
   SM.attach({ list: $('#spL'), btnHost: $('#spH'), noun: 'عميل متعلّم', actions: [
@@ -205,6 +206,31 @@ async function vClient(s, id) {
   paintPays();
 }
 
+/* ---------- v19.26: الختم والتوقيع — بيترفعوا مرة واحدة ويفضلوا ثابتين على كل مطالبة وإيصال وكشف حساب ---------- */
+// PNG بيحافظ على الشفافية (الختم من غير خلفية بيطلع فوق التوقيع طبيعي)
+function imgData(file, max) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = () => rej(new Error('الصورة مش مقروءة'));
+  im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+    let d = cv.toDataURL('image/png'); if (d.length > 400000) d = cv.toDataURL('image/webp', .9); res(d); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
+function brandUI() {
+  const S = C.S = C.S || {}, cur = { stamp: S.stamp || '', mgrSig: S.mgrSig || '', mgr: S.mgr || 'م/ سعد مفرح الشمراني' };
+  const box = (k, l, h) => `<div class="sp-br"><b>${l}</b><div class="pv" data-pv="${k}">${cur[k] ? `<img src="${cur[k]}" alt="">` : '<small>لسه ما اترفعش</small>'}</div><small class="hint">${h}</small><input type="file" accept="image/*" data-f="${k}" hidden><div class="sp-row"><button type="button" class="btn btn-red sm" data-up="${k}">⬆ ارفع</button><button type="button" class="btn btn-ghost sm" data-rm="${k}">شيل</button></div></div>`;
+  const M = modal(`<h3>🖋 الختم والتوقيع</h3><p class="hint">بيترفعوا مرة واحدة ويفضلوا <b>ثابتين</b> على كل مطالبة وإيصال وكشف حساب (وتقارير المساحة كمان). الأفضل صورة PNG من غير خلفية.</p>
+    <div class="sp-brs">${box('stamp', '🔵 ختم الشركة', 'بيتحط فوق التوقيع')}${box('mgrSig', '✍️ توقيع المدير العام', 'تحت اسم المدير')}</div>
+    <div class="fld"><label>اسم المدير العام (تحت التوقيع)</label><input class="in" id="brN" value="${esc(cur.mgr)}"></div>
+    <p class="hint">معاينة:</p><div class="sp-brp" id="brP"></div><p class="err" id="brE"></p>
+    <div class="xl-acts"><button class="btn btn-red" id="brS">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
+  M.ov.addEventListener('click', e => { if (e.target === M.ov || e.target.closest('[data-close]')) M.close(); });
+  const prev = () => { M.$('#brP').innerHTML = `<div class="pd-sg"><div class="m"><small>المدير العام</small><b>${esc(M.$('#brN').value)}</b>${cur.mgrSig ? `<img class="pd-sig" src="${cur.mgrSig}" alt="">` : '<i class="pd-line"></i>'}${cur.stamp ? `<img class="pd-stp" src="${cur.stamp}" alt="">` : ''}</div></div>`;
+    ['stamp', 'mgrSig'].forEach(k => { M.$(`[data-pv="${k}"]`).innerHTML = cur[k] ? `<img src="${cur[k]}" alt="">` : '<small>لسه ما اترفعش</small>'; }); };
+  M.$('#brN').oninput = prev;
+  M.$$('[data-up]').forEach(b => b.onclick = () => M.$(`[data-f="${b.dataset.up}"]`).click());
+  M.$$('[data-rm]').forEach(b => b.onclick = () => { cur[b.dataset.rm] = ''; prev(); });
+  M.$$('[data-f]').forEach(i => i.onchange = async () => { const f = i.files[0]; if (!f) return; try { cur[i.dataset.f] = await imgData(f, i.dataset.f === 'stamp' ? 520 : 460); prev(); } catch (e) { M.$('#brE').textContent = e.message; } i.value = ''; });
+  M.$('#brS').onclick = async () => { const b = M.$('#brS'); b.disabled = true; const d = { stamp: cur.stamp, mgrSig: cur.mgrSig, mgr: M.$('#brN').value.trim() || cur.mgr, brandBy: myName(), brandAt: Date.now() };
+    try { await C.F.setDoc(C.F.doc(C.db, 'svSettings', 'main'), d, { merge: true }); Object.assign(S, d); M.close(); C.toast('اتحفظ الختم والتوقيع ✓ — ثابتين على كل الإيصالات'); } catch (e) { M.$('#brE').textContent = C.F.authMsg(e); b.disabled = false; } };
+  prev();
+}
+
 /* ================= مستندات PDF: مطالبة · إيصال · كشف حساب (بالختم والتوقيع) ================= */
 export function docHtml(kind, c, p) {
   const S = C.S || {}, H = S.hdr || {}, pd = paidOf(c), t = num(c.total), r = restOf(c);
@@ -219,7 +245,7 @@ export function docHtml(kind, c, p) {
     : row('العميل', `<b>${esc(c.name)}</b>`) + row('المعاملة', tx) + row('الإجمالي المتفق عليه', money(t) + ' ر.س');
   const tb = kind === 'st' ? `<table class="pd-l"><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>الحالة</th><th>المبلغ</th></tr>${(c.pays || []).map((x, i) => `<tr><td>${i + 1}</td><td>${dAr(x.paidAt || x.at)}</td><td>${esc(x.note || 'دفعة')}</td><td>${x.st === 'paid' ? 'مدفوع' + (x.rc ? ' · ' + esc(x.rc) : '') : 'مطالبة'}</td><td>${money(x.amt)}</td></tr>`).join('')}
       <tr class="g"><td colspan="4">إجمالي المدفوع</td><td>${money(pd)}</td></tr><tr class="r"><td colspan="4">الباقي</td><td>${money(r)}</td></tr></table>` : '';
-  const stamp = S.stamp ? `<img class="pd-stp" src="${S.stamp}" alt="">` : `<div class="pd-stpc">${esc(H.ar || 'شركة سعد الشمراني للاستشارات الهندسية')}<br>الرياض</div>`;
+  const stamp = S.stamp ? `<img class="pd-stp" src="${S.stamp}" alt="">` : '';
   return `<div class="pd-pg"><div class="pd-hd"><img src="${esc(S.logo || 'assets/img/mark.png')}" alt=""><div><b>${esc(H.ar || 'شركة سعد مفرح الشمراني للاستشارات الهندسية')}</b><small dir="ltr">${esc(H.en || 'Saad Al-Shamrani Engineering Consultancy')}</small><small>${esc(H.addr || 'حي العارض - الرياض')} · سجل تجاري ${OFFICE.cr} · ${OFFICE.mob}</small></div></div>
     <h1>${T[0]}<small>${T[1]}</small></h1><div class="pd-no"><span>رقم: <b dir="ltr">${esc(no)}</b></span><span>التاريخ: <b>${dAr(kind === 'rc' ? p.paidAt : kind === 'req' ? p.at : Date.now())}</b></span></div>
     <table class="pd-t">${body}</table>${tb}
@@ -239,7 +265,7 @@ const docMsg = (kind, c, p) => { const g = c.name ? GR.greet(c.name) + '\n' : ''
   return `السلام عليكم ورحمة الله\n${g}\nمرفق كشف حسابكم${tx ? ` عن معاملة *${tx}*` : ''}:\nالإجمالي: *${money(num(c.total))} ر.س*\nالمدفوع: *${money(paidOf(c))} ر.س*\nالباقي: *${money(r)} ر.س*\n\n*شركة سعد الشمراني للاستشارات الهندسية*`; };
 function sendDoc(kind, c, p, onSent) {
   const ov = document.createElement('div'); ov.className = 'sh-ov'; const touch = PS.isTouch();
-  ov.innerHTML = `<div class="sh-box"><h3>${{ req: '📤 إرسال مطالبة', rc: '🧾 إيصال السداد', st: '📄 كشف حساب' }[kind]} — ${esc(c.name || '')}</h3><p class="sh-h">PDF بختم وتوقيع الشركة.</p>
+  ov.innerHTML = `<div class="sh-box"><h3>${{ req: '📤 إرسال مطالبة', rc: '🧾 إيصال السداد', st: '📄 كشف حساب' }[kind]} — ${esc(c.name || '')}</h3><p class="sh-h">${(C.S || {}).stamp && (C.S || {}).mgrSig ? 'PDF بختم وتوقيع الشركة ✓' : '⚠️ الختم أو التوقيع لسه مش مرفوعين — مدير القسم يرفعهم من «🖋 الختم والتوقيع» في الشيت.'}</p>
     <label>📱 رقم واتساب العميل</label><input id="sdP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(c.phone || '')}"><label>🗨 الرسالة</label><textarea id="sdM"></textarea>
     <button type="button" class="sh-b sh-wa" data-a="wa">📤 إرسال PDF واتساب</button><button type="button" class="sh-b sh-sv" data-a="dl">💾 تنزيل على الجهاز</button><button type="button" class="sh-b sh-pr" data-a="pv">👁 معاينة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#sdM').value = docMsg(kind, c, p); let blob = null;

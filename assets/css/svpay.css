@@ -30,3 +30,7 @@
 .pd-stp{position:absolute;width:130px;height:130px;object-fit:contain;left:calc(50% - 150px);bottom:-6px;opacity:.9}
 .pd-stpc{position:absolute;left:calc(50% - 150px);bottom:-4px;width:120px;height:120px;border:4px double #1d4ed8;border-radius:50%;color:#1d4ed8;font-size:11px;font-weight:800;display:grid;place-items:center;text-align:center;transform:rotate(-14deg);padding:12px;box-sizing:border-box;opacity:.85}
 .pd-ft{margin-top:26px;background:#e02828;color:#fff;text-align:center;font-size:12.5px;padding:10px;border-radius:8px}
+/* v19.26: رفع الختم والتوقيع */
+.sp-brs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}@media (max-width:480px){.sp-brs{grid-template-columns:1fr}}
+.sp-br{border:1px solid var(--line,#e7e2da);border-radius:12px;padding:10px;display:grid;gap:6px}.sp-br .pv{height:120px;border:1.5px dashed #cfcac2;border-radius:10px;display:grid;place-items:center;background:#fcfbf9 repeating-conic-gradient(#f1efe9 0 25%,#fff 0 50%) 0 0/16px 16px}.sp-br .pv img{max-width:100%;max-height:112px;object-fit:contain}
+.sp-brp{background:#fff;border:1px solid #e5e2dc;border-radius:12px;padding:16px 10px 20px;overflow:hidden}.sp-brp .pd-sg{padding-top:0;justify-content:center}
