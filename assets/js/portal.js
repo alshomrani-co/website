@@ -1,13 +1,14 @@
-import './click.js?v=19.23';
+import './click.js?v=19.24';
 // بوابة الموظفين: دخول، تسجيل بكود دعوة، انتظار موافقة، الأقسام، الدعم الفني، أرشيف التقارير
-import * as F from './fb.js?v=19.23';
-import * as VA from './viewas.js?v=19.23';
-import * as PN from './pnotes.js?v=19.23';
-import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.23';
-import * as DECO from './deco.js?v=19.23';
-import * as PERM from './perms.js?v=19.23';
-import './uizoom.js?v=19.23';
-import * as TK from './sup-task.js?v=19.23';
+import * as F from './fb.js?v=19.24';
+import * as VA from './viewas.js?v=19.24';
+import * as PN from './pnotes.js?v=19.24';
+import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.24';
+import * as DECO from './deco.js?v=19.24';
+import * as PERM from './perms.js?v=19.24';
+import './uizoom.js?v=19.24';
+import * as TK from './sup-task.js?v=19.24';
+import * as SMP from './selmode.js?v=19.24';
 // تذكّرني + الخروج + الخلفية (نجدي افتراضي للبوابة)
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
@@ -126,7 +127,7 @@ function viewHome() {
   const stt = $('.tile[data-k=struct]'); if (stt) stt.addEventListener('click', () => markSeen('struct'));
 }
 // v18: كارت «قسم الإنشائي» بينوّر بعدد الطلبات الجديدة
-async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js?v=19.23'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
+async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js?v=19.24'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
   b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
   let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); } ln.innerHTML = `<span>📩 ${n} جديد</span>`; } catch (e) { } }
 // v17.8: كارت «الدعم والمحادثات» بينوّر ويبيّن العدد لو فيه طلب أو رسالة جديدة
@@ -171,8 +172,12 @@ function viewSupport() {
 function paintTickets() {
   const el = $('#tl'); if (!el) return; const q = ($('#q') || {}).value || '';
   const L = tickets.filter(t => (tFilter === 'all' || (tFilter === 'active' ? t.status !== 'done' : t.status === tFilter)) && (!q || (t.name + t.phone + t.code + t.msg).includes(q)));
-  el.innerHTML = L.length ? L.map(t => `<div class="li ${!t.seen && t.status === 'new' ? 'unseen' : ''}" data-id="${esc(t.id)}"><div class="main"><b>${esc(t.name)} · <span style="display:inline;color:var(--red)">${esc(t.code)}</span></b><span>${esc(t.dept)} — ${esc(t.msg || '')}</span></div><span class="chip ${STS[t.status] ? STS[t.status][1] : ''}">${STS[t.status] ? STS[t.status][0] : t.status}</span></div>`).join('') : '<p class="empty">مفيش طلبات هنا 🎉</p>';
+  el.innerHTML = L.length ? L.map(t => `<div class="li ${!t.seen && t.status === 'new' ? 'unseen' : ''}" data-id="${esc(t.id)}" data-sid="${esc(t.id)}"><div class="main"><b>${esc(t.name)} · <span style="display:inline;color:var(--red)">${esc(t.code)}</span></b><span>${esc(t.dept)} — ${esc(t.msg || '')}</span></div><span class="chip ${STS[t.status] ? STS[t.status][1] : ''}">${STS[t.status] ? STS[t.status][0] : t.status}</span></div>`).join('') : '<p class="empty">مفيش طلبات هنا 🎉</p>';
   $$('.li', el).forEach(li => li.onclick = () => openTicket(li.dataset.id));
+  // v19.24: تحديد أكتر من طلب → حذف / تم الحل
+  SMP.attach({ list: el, noun: 'طلب متعلّم', actions: [
+    { l: '✓ تم الحل', run: async ids => { try { const wb = F.writeBatch(db); ids.forEach(id => wb.update(F.doc(db, 'tickets', id), { status: 'done', seen: true })); await wb.commit(); toast(`اتعلّم ${ids.length} طلب «تم الحل» ✓`); return true; } catch (e) { toast(F.authMsg(e), 1); return false; } } },
+    { l: '🗑 حذف', cls: 'd', run: async ids => { if (!confirm(`حذف ${ids.length} طلب نهائياً؟`)) return false; try { const wb = F.writeBatch(db); ids.forEach(id => wb.delete(F.doc(db, 'tickets', id))); await wb.commit(); tickets = tickets.filter(t => !ids.includes(t.id)); paintTickets(); toast(`اتحذف ${ids.length} طلب ✓`); return true; } catch (e) { toast(F.authMsg(e), 1); return false; } } }] });
 }
 function openTicket(id) {
   const t = tickets.find(x => x.id === id); if (!t) return;
@@ -224,11 +229,14 @@ function viewReviews() {
 function paintReviews() {
   const el = $('#rvl'); if (!el) return; const f = ($('#rvF a.on') || {}).dataset ? $('#rvF a.on').dataset.f : 'pending';
   const L = reviews.filter(r => f === 'all' || (r.status || 'pending') === f);
-  el.innerHTML = L.length ? L.map(r => { const st = RST[r.status] || RST.pending; return `<div class="li rv-li ${r.status === 'pending' ? 'unseen' : ''}" style="display:block"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(r.name || '')}</b>${r.uid ? '<span class="chip ok">✓ عميل موثّق</span>' : ''}<span style="color:#f5a623;letter-spacing:2px">${'★'.repeat(r.stars || 0)}<span style="opacity:.25">${'★'.repeat(5 - (r.stars || 0))}</span></span><span class="chip ${st[1]}">${st[0]}</span><small style="color:var(--mut);margin-inline-start:auto">${r.at && r.at.toDate ? r.at.toDate().toLocaleString('ar-SA') : ''}</small></div>
+  el.innerHTML = L.length ? L.map(r => { const st = RST[r.status] || RST.pending; return `<div class="li rv-li ${r.status === 'pending' ? 'unseen' : ''}" data-sid="${esc(r.id)}" style="display:block"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(r.name || '')}</b>${r.uid ? '<span class="chip ok">✓ عميل موثّق</span>' : ''}<span style="color:#f5a623;letter-spacing:2px">${'★'.repeat(r.stars || 0)}<span style="opacity:.25">${'★'.repeat(5 - (r.stars || 0))}</span></span><span class="chip ${st[1]}">${st[0]}</span><small style="color:var(--mut);margin-inline-start:auto">${r.at && r.at.toDate ? r.at.toDate().toLocaleString('ar-SA') : ''}</small></div>
     ${r.svc ? `<small style="color:var(--mut)">${esc(r.svc)}</small>` : ''}<p style="margin:8px 0;white-space:pre-wrap;line-height:1.8">${esc(r.text || '')}</p>${r.phone ? `<small dir="ltr" style="color:var(--mut)">${esc(r.phone)}</small>` : ''}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${r.status !== 'approved' ? `<button class="btn btn-red sm" data-rv="approved" data-id="${r.id}" style="background:#1f9d55">✓ نشر</button>` : `<button class="btn btn-ghost sm" data-rv="hidden" data-id="${r.id}">🙈 إخفاء من الموقع</button>`}${r.status !== 'rejected' && r.status !== 'approved' ? `<button class="btn btn-ghost sm" data-rv="rejected" data-id="${r.id}">✕ رفض</button>` : ''}<button class="btn btn-ghost sm" data-rvdel="${r.id}" style="color:#c0262b">🗑 حذف</button></div></div>`; }).join('') : '<p class="empty">مفيش آراء هنا.</p>';
   $$('[data-rv]', el).forEach(b => b.onclick = async () => { b.disabled = true; try { await F.updateDoc(F.doc(db, 'reviews', b.dataset.id), { status: b.dataset.rv, by: me.uid, dec: F.serverTimestamp() }); toast(b.dataset.rv === 'approved' ? 'اتنشر على الموقع ✓' : 'اتحفظ ✓'); } catch (e) { toast(F.authMsg(e), 1); b.disabled = false; } });
   $$('[data-rvdel]', el).forEach(b => b.onclick = async () => { if (!confirm('حذف الرأي نهائياً؟')) return; try { await F.deleteDoc(F.doc(db, 'reviews', b.dataset.rvdel)); toast('اتحذف'); } catch (e) { toast(F.authMsg(e), 1); } });
+  const bulk = (st, msg) => async ids => { try { const wb = F.writeBatch(db); ids.forEach(id => wb.update(F.doc(db, 'reviews', id), { status: st, by: me.uid, dec: F.serverTimestamp() })); await wb.commit(); toast(`${ids.length} ${msg} ✓`); return true; } catch (e) { toast(F.authMsg(e), 1); return false; } };
+  SMP.attach({ list: el, noun: 'رأي متعلّم', actions: [{ l: '✓ نشر', run: bulk('approved', 'رأي اتنشر') }, { l: '🙈 إخفاء', run: bulk('hidden', 'رأي اتخفى') },
+    { l: '🗑 حذف', cls: 'd', run: async ids => { if (!confirm(`حذف ${ids.length} رأي نهائياً؟`)) return false; try { const wb = F.writeBatch(db); ids.forEach(id => wb.delete(F.doc(db, 'reviews', id))); await wb.commit(); toast(`اتحذف ${ids.length} رأي ✓`); return true; } catch (e) { toast(F.authMsg(e), 1); return false; } } }] });
 }
 /* التنبيهات: صوت + اهتزاز + رقم في عنوان الصفحة + إشعار المتصفح */
 const baseTitle = document.title; let lastN = -1, blink = null;
@@ -252,8 +260,11 @@ function viewChats() {
 }
 function paintChats() {
   const el = $('#cl'); if (!el) return;
-  el.innerHTML = chats.length ? chats.map(c => { const last = (c.msgs || []).slice(-1)[0] || {}; return `<div class="li ${c.unread ? 'unseen' : ''}" data-id="${esc(c.id)}"><div class="main"><b>${esc(c.name)}${c.phone ? ` · <span style="display:inline;color:var(--mut)" dir="ltr">${esc(c.phone)}</span>` : ''}${c.uid ? ' <span class="chip ok" style="display:inline-flex">عميل مسجّل</span>' : ''}</b><span>${last.from === 'c' ? '' : '↩ '}${esc((last.text || '').slice(0, 80))}</span></div>${c.unread ? `<span class="chip red">${c.unread}</span>` : '<span class="chip ok">مقروءة</span>'}</div>`; }).join('') : '<p class="empty">مفيش محادثات لسه</p>';
+  el.innerHTML = chats.length ? chats.map(c => { const last = (c.msgs || []).slice(-1)[0] || {}; return `<div class="li ${c.unread ? 'unseen' : ''}" data-id="${esc(c.id)}" data-sid="${esc(c.id)}"><div class="main"><b>${esc(c.name)}${c.phone ? ` · <span style="display:inline;color:var(--mut)" dir="ltr">${esc(c.phone)}</span>` : ''}${c.uid ? ' <span class="chip ok" style="display:inline-flex">عميل مسجّل</span>' : ''}</b><span>${last.from === 'c' ? '' : '↩ '}${esc((last.text || '').slice(0, 80))}</span></div>${c.unread ? `<span class="chip red">${c.unread}</span>` : '<span class="chip ok">مقروءة</span>'}</div>`; }).join('') : '<p class="empty">مفيش محادثات لسه</p>';
   $$('.li', el).forEach(li => li.onclick = () => openChatSheet(li.dataset.id));
+  SMP.attach({ list: el, noun: 'محادثة متعلّمة', actions: [{ l: '🗑 حذف المحادثات', cls: 'd', run: async ids => { if (!confirm(`حذف ${ids.length} محادثة نهائياً بالملفات والفويسات؟`)) return false;
+    try { for (const id of ids) { const c = chats.find(x => x.id === id) || {}; const M = (c.msgs || []).filter(m => m.file && m.file.id).map(m => m.file.id); await F.deleteDoc(F.doc(db, 'chats', id)); F.deleteDoc(F.doc(db, 'chatMeta', id)).catch(() => { }); M.forEach(m => F.deleteDoc(F.doc(db, 'chatmedia', m)).catch(() => { })); }
+      chats = chats.filter(c => !ids.includes(c.id)); paintChats(); toast(`اتحذف ${ids.length} محادثة ✓`); return true; } catch (e) { toast(F.authMsg(e), 1); return false; } } }] });
   if (openChat) renderChatSheet();
 }
 function openChatSheet(id) {

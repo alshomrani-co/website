@@ -1,4 +1,4 @@
-import { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } from './config.js?v=19.23';
+import { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } from './config.js?v=19.24';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, setPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot, collection, query, where, orderBy, limit, serverTimestamp, getDocs, writeBatch, deleteField, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -2818,10 +2818,15 @@ function openSheet(id) {
   };
   const sl = $('shLive'); if (sl) sl.onclick = () => { closeSheet(); renderMap(); setTimeout(() => { const l = lives[emp.id]; if (ownMap && l) ownMap.setView([l.lat, l.lng], 17); }, 900); };
   $('shActive').onclick = async () => { try { await updateDoc(doc(db, 'employees', emp.id), { active: !emp.active }); closeSheet(); toast('ok', emp.active ? 'تم إيقاف حساب ' + emp.name : 'تم تفعيل حساب ' + emp.name, '', 'الإدارة'); } catch (e) { $('shErr').textContent = 'تعذّر الحفظ'; } };
+  // v19.24: «☑️ تحديد» الإجازات → مسح المتعلّم مرة واحدة
+  const lvSel = { on: false, S: new Set() };
+  const lvBar = () => { let b = $('lvSelB'); if (!b) { b = document.createElement('div'); b.id = 'lvSelB'; b.className = 'lvselb'; $('lvList').parentNode.insertBefore(b, $('lvList')); }
+    const n = (emp.leaves || []).length; b.hidden = !isOwner || !n;
+    b.innerHTML = lvSel.on ? `<b>☑️ ${lvSel.S.size} متعلّم</b><button type="button" data-ls="all">تحديد الكل</button><button type="button" data-ls="old">المنتهية</button><button type="button" data-ls="del" class="d" ${lvSel.S.size ? '' : 'disabled'}>🗑 مسح المتعلّم</button><button type="button" data-ls="x">✕</button>` : `<button type="button" data-ls="on">☑️ تحديد</button>`; };
   let paintLv = () => {
     const L = (emp.leaves || []).slice().sort((a, b) => a.from < b.from ? 1 : -1), t = todayKey();
     $('lvList').innerHTML = L.length ? L.map(l => { const st = l.back <= t ? 'انتهت' : l.from <= t ? 'دلوقتي' : 'جاية'; const days = idxOfKey(l.back) - idxOfKey(l.from);
-      return `<div class="lvrow ${st === 'دلوقتي' ? 'now' : ''}"><span class="chip ${st === 'دلوقتي' ? 'c-leave' : 'c-off'}">${st}</span><div><b>${LEAVE_T[l.type] || 'إجازة'} · ${ar(days)} يوم</b><small>من ${dFmt.format(fromKey(l.from))} · العودة ${dFmt.format(fromKey(l.back))}${l.note ? ' · ' + esc(l.note) : ''}</small></div><button class="navb" type="button" data-lvdel="${l.id}" aria-label="مسح الإجازة">${ic('trash', 14)}</button></div>`; }).join('') : '<p class="muted small" style="margin:6px 0 0">مفيش إجازات متسجلة.</p>';
+      return `<div class="lvrow ${st === 'دلوقتي' ? 'now' : ''} ${lvSel.on ? 'lvsm' : ''} ${lvSel.S.has(l.id) ? 'lvon' : ''}" data-lvid="${l.id}">${lvSel.on ? `<i class="lvck"></i>` : ''}<span class="chip ${st === 'دلوقتي' ? 'c-leave' : 'c-off'}">${st}</span><div><b>${LEAVE_T[l.type] || 'إجازة'} · ${ar(days)} يوم</b><small>من ${dFmt.format(fromKey(l.from))} · العودة ${dFmt.format(fromKey(l.back))}${l.note ? ' · ' + esc(l.note) : ''}</small></div><button class="navb" type="button" data-lvdel="${l.id}" aria-label="مسح الإجازة">${ic('trash', 14)}</button></div>`; }).join('') : '<p class="muted small" style="margin:6px 0 0">مفيش إجازات متسجلة.</p>';
   };
   // v19.19: «↩️ عودة من الإجازة» (الإجازة الحالية بتخلص والموظف يرجع النهارده) · «⏱ إلغاء التأخير» (تأخير النهارده بيتشال)
   const curLv = () => onLeave(emp, todayKey());
@@ -2830,7 +2835,13 @@ function openSheet(id) {
     $('lvRet').hidden = !lv || !isOwner; $('lvLate').hidden = !isOwner || !(late || nl); $('lvLate').textContent = nl ? '↺ رجّع التأخير' : '⏱ إلغاء التأخير'; $('lvLate').classList.toggle('lv3-u', nl);
     const n = 1 + !$('lvRet').hidden + !$('lvLate').hidden; $('lvAdd').parentNode.style.gridTemplateColumns = `repeat(${n},minmax(0,1fr))`;
     $('lvInfo').innerHTML = [lv ? `↩️ في إجازة ${esc(LEAVE_T[lv.type] || '')} لحد ${dFmt.format(fromKey(lv.back))} — «عودة من الإجازة» يرجّعه دوامه النهارده.` : '', nl ? `<span class="lv3-ok">✓ التأخير اتلغى النهارده — ${esc(r.noLate.by)}</span>` : late ? `⏱ متأخر النهارده — «إلغاء التأخير» يحسبه في الموعد.` : ''].filter(Boolean).join('<br>'); };
-  const _pl = paintLv; paintLv = () => { _pl(); paintLv3(); };
+  const _pl = paintLv; paintLv = () => { _pl(); paintLv3(); lvBar(); };
+  document.addEventListener('click', async e => { const b = e.target.closest('#lvSelB [data-ls]'); if (!b || !$('lvList')) return; const k = b.dataset.ls, t = todayKey();
+    if (k === 'on') lvSel.on = true; else if (k === 'x') { lvSel.on = false; lvSel.S.clear(); }
+    else if (k === 'all') (emp.leaves || []).forEach(l => lvSel.S.add(l.id)); else if (k === 'old') { lvSel.S.clear(); (emp.leaves || []).filter(l => l.back <= t).forEach(l => lvSel.S.add(l.id)); }
+    else if (k === 'del') { if (!lvSel.S.size || !confirm(`مسح ${lvSel.S.size} إجازة من سجل ${emp.name}؟`)) return; const L = (emp.leaves || []).filter(l => !lvSel.S.has(l.id));
+      try { await updateDoc(doc(db, 'employees', emp.id), { leaves: L }); const n = lvSel.S.size; emp.leaves = L; lvSel.on = false; lvSel.S.clear(); toast('ok', `اتمسح ${n} إجازة`, emp.name, 'الإدارة'); } catch (x) { $('lvErr').textContent = errWhy(x); return; } }
+    paintLv(); });
   paintLv();
   $('lvRet').onclick = async () => { const lv = curLv(), t = todayKey(), er = $('lvErr'); er.textContent = ''; if (!lv) return paintLv3();
     if (!confirm(`${emp.name} يرجع من الإجازة النهارده (${dFmt.format(fromKey(t))})؟`)) return;
@@ -2849,6 +2860,7 @@ function openSheet(id) {
     try { await updateDoc(doc(db, 'employees', emp.id), { leaves: L }); emp.leaves = L; paintLv(); $('lvNote').value = ''; $('lvBack').value = ''; toast('ok', 'اتسجلت الإجازة', emp.name + ' · العودة ' + dFmt.format(fromKey(back)), 'الإدارة'); } catch (x) { er.textContent = errWhy(x); }
   };
   $('lvList').onclick = async e => {
+    if (lvSel.on) { const r = e.target.closest('[data-lvid]'); if (r) { const id = r.dataset.lvid; lvSel.S.has(id) ? lvSel.S.delete(id) : lvSel.S.add(id); paintLv(); } return; }
     const b = e.target.closest('[data-lvdel]'); if (!b) return;
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.classList.add('danger'); return; }
     const L = (emp.leaves || []).filter(l => l.id !== b.dataset.lvdel);
@@ -3452,7 +3464,7 @@ onAuthStateChanged(auth, u => {
 function startSession(u) {
   setTimeout(() => { paintBell(); paintPray(); nativeSchedule(); }, 0);
   // v17.2: تنبيهات الشركة (طلب محوّل · عميل جديد · طلب إشراف) — التنبيه بيطلع في نص الصفحة لو ما اتفتحش خلال دقيقتين
-  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=19.23'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
+  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=19.24'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
     if (!document.getElementById('shNtCss')) { const l = document.createElement('link'); l.id = 'shNtCss'; l.rel = 'stylesheet'; l.href = '../assets/css/notif-pop.css?v=17.4'; document.head.appendChild(l); }
     sl.innerHTML = ''; const go = () => { if (me !== u) return; if (!isOwner && !meEmp) return setTimeout(go, 2000); TK.mountBell(sl, { F: { getDocs, query, collection, where, orderBy, limit, getDoc, doc, updateDoc }, db, me: u, emp: meEmp, isOwner }); }; go(); } catch (e) { console.warn('notif', e); } }, 4000);
   if (isViewer) $('userChip').textContent = viewerName + ' · متابعة';

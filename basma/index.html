@@ -809,6 +809,8 @@ button.okpi.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
 .lvrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .lvrow div{flex:1;display:flex;flex-direction:column}.lvrow small{font-size:12px;color:var(--muted)}
 .lvrow.now b{color:#5a4bc2}
+.lvselb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin:6px 0}.lvselb b{flex:1;font-size:13px}.lvselb button{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--surface2,#f3f2ef);color:inherit;border-radius:10px;padding:6px 10px;cursor:pointer}.lvselb button.d{background:#c8102e;color:#fff;border-color:#c8102e}.lvselb button:disabled{opacity:.45}
+.lvrow.lvsm{cursor:pointer;user-select:none}.lvrow.lvsm [data-lvdel]{display:none}.lvck{width:20px;height:20px;border:2px solid #c8102e;border-radius:6px;flex:none;box-sizing:border-box}.lvrow.lvon{background:#fdecef}.lvrow.lvon .lvck{background:#c8102e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5L19 7' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E") center/14px no-repeat}
 .lv3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.lv3 .btn{width:100%;padding:10px 6px;font-size:13px;font-weight:600;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv3 [hidden]{display:none!important}
 .lv3-a{background:#c8102e;color:#fff;border-color:#c8102e}.lv3-r{background:#1f9d55;color:#fff;border-color:#1f9d55}.lv3-l{background:#f0a500;color:#2a1c00;border-color:#f0a500}.lv3-l.lv3-u{background:transparent;color:#b07800;border:1px dashed #f0a500}
 .lv3-n{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.8}.lv3-n:empty{display:none}.lv3-ok{color:#1f9d55;font-weight:600}
@@ -1000,8 +1002,8 @@ button.wrow:active{background:var(--surface2)}
 <input type="file" id="cam" accept="image/*" capture="user" hidden>
 
 <a href="../portal.html" id="toPortal" title="بوابة الموظفين" style="position:fixed;left:0;top:42%;z-index:25;background:#16171A;color:#fff;font:700 11px/1.2 system-ui,sans-serif;padding:10px 6px 10px 5px;border-radius:0 10px 10px 0;text-decoration:none;opacity:.55;writing-mode:vertical-rl;box-shadow:0 6px 16px -8px rgba(0,0,0,.5)">⌂ البوابة</a>
-<script type="module" src="app.js?v=50"></script>
-<script type="module">import('../assets/js/deco.js?v=19.23').then(D => { try { D.applyLite(); } catch (e) { } }).catch(() => { });</script>
-<script src="../assets/js/autoupd.js?v=19.23"></script>
+<script type="module" src="app.js?v=51"></script>
+<script type="module">import('../assets/js/deco.js?v=19.24').then(D => { try { D.applyLite(); } catch (e) { } }).catch(() => { });</script>
+<script src="../assets/js/autoupd.js?v=19.24"></script>
 </body>
 </html>

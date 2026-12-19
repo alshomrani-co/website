@@ -1,6 +1,7 @@
 // أجزاء لوحة التحكم المتقدمة: التصميم، الفيديو، ترتيب الصفحة، الإنجليزي، الإحصائيات، العملاء المحتملين
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+import * as SMX from './selmode.js?v=19.24';
 
 // v18.2: رسالة «تابع مشروعك» (pm1) بقت تظهر في الموقع والأبلكيشن — لحد ما تغيّرها بإيدك
 const pmW = x => x.id === 'pm1' && !x.wv ? 'both' : (x.where || 'app');
@@ -20,8 +21,8 @@ const FONTS = { kufi: 'نوتو كوفي + بلكس (الحالي)', cairo: 'Cai
 const PRESETS = [['#E1262B', '#C9A24B', 'أحمر الشركة'], ['#B91D22', '#D4AF37', 'أحمر غامق'], ['#0F766E', '#C9A24B', 'أخضر'], ['#1D4ED8', '#E0B04B', 'أزرق'], ['#111827', '#C9A24B', 'أسود ودهبي']];
 
 /* ---------- التصميم ---------- */
-import { PAGE_BLOCKS } from './data.js?v=19.23';
-import { SOUNDS, play, setCfg as sndCfg } from './click.js?v=19.23';
+import { PAGE_BLOCKS } from './data.js?v=19.24';
+import { SOUNDS, play, setCfg as sndCfg } from './click.js?v=19.24';
 let dsPg = 'all';
 const dsTabs = D => `<div class="ds-tabs">${[['all', 'كل الموقع (عام)'], ...Object.keys(PAGE_BLOCKS).map(k => [k, PAGE_BLOCKS[k].t])].map(([k, t]) => `<button data-ds="${k}" class="${k === dsPg ? 'on' : ''} ${k !== 'all' && D.design.pageStyle && D.design.pageStyle[k] ? 'mod' : ''}">${t}</button>`).join('')}</div>`;
 function vDesignPage(mp, c) {
@@ -374,7 +375,7 @@ async function vDevices(host, c, L, online, days) {
   const paint = () => {
     const R = filt();
     $('#dvN', box).textContent = `${R.length} من ${L.length} · ${Object.keys(byPh).length} عميل معروف · ${online.size} متصل`;
-    $('#dvL', box).innerHTML = R.length ? `<div class="dv-tbl"><div class="dv-r dv-hd"><span>الزائر</span><span>الجهاز</span><span>المكان</span><span>جه منين</span><span>أول زيارة</span><span>آخر زيارة</span><span>زيارات</span></div>${R.map(v => `<button type="button" class="dv-r" data-id="${esc(v.id)}">
+    $('#dvL', box).innerHTML = R.length ? `<div class="dv-tbl"><div class="dv-r dv-hd"><span>الزائر</span><span>الجهاز</span><span>المكان</span><span>جه منين</span><span>أول زيارة</span><span>آخر زيارة</span><span>زيارات</span></div>${R.map(v => `<button type="button" class="dv-r" data-id="${esc(v.id)}" data-sid="${esc(v.id)}">
       <span class="dv-who"><b>${v.phone ? esc(v.name || 'عميل') : 'زائر'} ${isNew(v) ? '<em class="tg n">🆕 جديد</em>' : '<em class="tg r">🔁 رجع</em>'}${v.phone && byPh[v.phone] > 1 ? ` <em class="dv-mul" title="نفس الرقم على ${byPh[v.phone]} أجهزة">📱×${byPh[v.phone]}</em>` : ''}</b>${v.phone ? `<small dir="ltr">${esc(v.phone)}</small>` : v.page ? `<small>آخر صفحة: ${esc(pageL(v.page))}</small>` : ''}</span>
       <span><i class="dv-dot ${online.has(v.id) ? 'on' : ''}"></i>${devL(v)}<small>${esc([v.os, v.br].filter(Boolean).join(' · ') || '—')}</small></span>
       <span>${flag(v.cc)} ${esc(v.city || ccName(v.cc))}<small class="dv-org">${esc(v.org || v.country || '')}</small></span>
@@ -382,13 +383,17 @@ async function vDevices(host, c, L, online, days) {
       <span>${ago(tsMs(v.first))}</span><span>${online.has(v.id) ? '<b style="color:#1f9d55">🟢 دلوقتي</b>' : ago(tsMs(v.last))}</span>
       <span><b>${+v.visits || 1}</b>${(Array.isArray(v.chats) ? v.chats : []).length ? ' 💬' : ''}${(Array.isArray(v.tickets) ? v.tickets : []).length ? ' 🎫' : ''}</span></button>`).join('')}</div>` : '<p class="empty">مفيش أجهزة بالفلتر ده.</p>';
   };
+  // v19.24: تحديد أكتر من جهاز → مسح بياناته
+  SMX.attach({ list: $('#dvL', box), noun: 'جهاز متعلّم', actions: [{ l: '🗑 مسح البيانات', cls: 'd', run: async ids => { if (!confirm(`تمسح بيانات ${ids.length} جهاز (الزيارات والرحلة)؟ مفيش رجوع.`)) return false;
+    let n = 0; for (const id of ids) { try { const hs = await F.getDocs(F.collection(c.db, 'visitors', id, 'hits')); await Promise.all(hs.docs.map(d => F.deleteDoc(d.ref))); await F.deleteDoc(F.doc(c.db, 'visitors', id)); n++; } catch (e) { } }
+    const gone = new Set(ids); for (let i = L.length - 1; i >= 0; i--) if (gone.has(L[i].id)) L.splice(i, 1); paint(); c.toast(`اتمسح ${n} جهاز ✓`); return true; } }] });
   $('#dvQ', box).oninput = paint;
   $('#dvX', box).onclick = async () => {
     const R = filt(); if (!R.length) return c.toast('مفيش حاجة تتصدّر', 1);
     const d8 = ms => ms ? new Date(ms).toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) : '';
     const rows = [['الاسم', 'رقم الجوال', 'واتساب', 'جديد / رجع', 'الجهاز', 'النظام', 'المتصفح', 'الدولة', 'المدينة', 'المنطقة', 'مزوّد الإنترنت', 'جه منين (أول مرة)', 'جه منين (آخر مرة)', 'آخر صفحة', 'عدد الزيارات', 'محادثات', 'أول زيارة', 'آخر زيارة']];
     R.forEach(v => rows.push([v.name || '', v.phone || '', v.phone ? 'https://wa.me/' + waNum(v.phone) : '', isNew(v) ? 'جديد' : 'رجع', devL(v).replace(/^\S+\s/, ''), v.os || '', v.br || '', v.country || ccName(v.cc), v.city || '', v.region || '', v.org || '', SRC[v.src0] || v.src0 || '', SRC[v.src] || v.src || '', pageL(v.page), +v.visits || 1, (Array.isArray(v.chats) ? v.chats : []).length, d8(tsMs(v.first)), d8(tsMs(v.last))]));
-    const { xlsx, download } = await import('./xlsx.js?v=19.23');
+    const { xlsx, download } = await import('./xlsx.js?v=19.24');
     download(xlsx(rows, { sheet: 'الزوار', widths: [20, 14, 26, 10, 14, 14, 12, 12, 14, 16, 24, 16, 16, 16, 10, 9, 19, 19] }), `Alshomrani-Visitors-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
   $('#dvClean', box).onclick = async () => {
@@ -476,7 +481,7 @@ async function vLeads(mp, c) {
   $$('#lq,#lsv,#lct,#lpd', mp).forEach(e => e.oninput = e.onchange = paint);
   $('#ll', mp).onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('.cu-r[data-i]'); if (r) cuDetail(c, R[+r.dataset.i], fdate); };
   $('#lx', mp).onclick = async () => {
-    const { xlsx, download } = await import('./xlsx.js?v=19.23');
+    const { xlsx, download } = await import('./xlsx.js?v=19.24');
     const rows = [['الاسم', 'الجوال', 'واتساب', 'المدينة', 'الدولة', 'الإيميل', 'الخدمات اللي مهتم بيها', 'جه منين', 'أول تواصل', 'آخر تواصل', 'عدد الزيارات', 'عدد المحادثات', 'عدد طلبات الخدمة', 'آخر طلب', 'المهندس اللي رد', 'عنده حساب', 'كل الأسماء اللي كتبها']];
     R.forEach(x => { const tk = x.tickets.sort((a, b) => b.at - a.at)[0], ch = x.chats.sort((a, b) => b.at - a.at)[0]; rows.push([x.name, x.phone, 'https://wa.me/966' + x.k, x.city, x.country, x.email, x.svcL.join('، '), [...x.src].join('، '), x.first ? new Date(x.first).toLocaleDateString('en-GB') : '', x.last ? new Date(x.last).toLocaleDateString('en-GB') : '', x.visits, x.chats.length, x.tickets.length, tk ? [tk.dept, tk.msg].filter(Boolean).join(' — ').slice(0, 300) : (ch ? ch.first.slice(0, 300) : ''), ch ? ch.by : '', x.acct ? 'نعم' : '', [...x.names.keys()].join(' / ')]); });
     download(xlsx(rows, { sheet: 'العملاء', widths: [22, 14, 26, 14, 14, 24, 34, 22, 13, 13, 11, 11, 13, 50, 18, 10, 30] }), `Alshomrani-Customers-${new Date().toISOString().slice(0, 10)}.xlsx`);

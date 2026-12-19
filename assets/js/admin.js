@@ -1,14 +1,15 @@
-import { setCfg as sndCfg } from './click.js?v=19.23';
+import { setCfg as sndCfg } from './click.js?v=19.24';
 // لوحة التحكم الكاملة: كل محتوى الموقع + الصور + الموظفين + كود الدعوة + النسخ الاحتياطي
-import * as F from './fb.js?v=19.23';
-import { DEFAULT, migrate } from './data.js?v=19.23';
-import * as V5 from './admin-v5.js?v=19.23';
-import { EN } from './data-en.js?v=19.23';
-import * as X from './admin-x.js?v=19.23';
-import * as ALOG from './admin-log.js?v=19.23';
-import * as V15 from './admin-v15.js?v=19.23';
-import * as DECO from './deco.js?v=19.23';
-import './uizoom.js?v=19.23';
+import * as F from './fb.js?v=19.24';
+import { DEFAULT, migrate } from './data.js?v=19.24';
+import * as V5 from './admin-v5.js?v=19.24';
+import { EN } from './data-en.js?v=19.24';
+import * as X from './admin-x.js?v=19.24';
+import * as ALOG from './admin-log.js?v=19.24';
+import * as V15 from './admin-v15.js?v=19.24';
+import * as DECO from './deco.js?v=19.24';
+import './uizoom.js?v=19.24';
+import * as SMA from './selmode.js?v=19.24';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db, MODULES } = F;
 const $ = (s, r = document) => r.querySelector(s);
@@ -393,7 +394,7 @@ async function loadTeam() {
 }
 function paintReqs() {
   const el = $('#rq'); if (!el) return; $('#rqC').textContent = reqs.length;
-  el.innerHTML = reqs.length ? reqs.map(r => `<div class="card" data-id="${r.id}" style="display:grid;gap:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${esc(r.name)}</b><span class="chip">${esc(r.num)}</span><span class="chip">${esc(r.dept)}</span>${r.phone ? `<a dir="ltr" href="tel:${esc(r.phone)}" style="color:var(--mut)">${esc(r.phone)}</a>` : ''}</div>${modsBox(['basma'], 'rm' + r.id)}<div style="display:flex;gap:8px"><button class="btn btn-ok sm" data-ok>موافقة وتفعيل</button><button class="btn btn-ghost sm" data-no style="color:var(--red)">رفض</button></div></div>`).join('') : '<p class="empty">مفيش طلبات جديدة</p>';
+  el.innerHTML = reqs.length ? reqs.map(r => `<div class="card" data-id="${r.id}" data-sid="${r.id}" style="display:grid;gap:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>${esc(r.name)}</b><span class="chip">${esc(r.num)}</span><span class="chip">${esc(r.dept)}</span>${r.phone ? `<a dir="ltr" href="tel:${esc(r.phone)}" style="color:var(--mut)">${esc(r.phone)}</a>` : ''}</div>${modsBox(['basma'], 'rm' + r.id)}<div style="display:flex;gap:8px"><button class="btn btn-ok sm" data-ok>موافقة وتفعيل</button><button class="btn btn-ghost sm" data-no style="color:var(--red)">رفض</button></div></div>`).join('') : '<p class="empty">مفيش طلبات جديدة</p>';
   $$('[data-id]', el).forEach(c => {
     const r = reqs.find(x => x.id === c.dataset.id);
     $('[data-ok]', c).onclick = async () => {
@@ -401,6 +402,8 @@ function paintReqs() {
     };
     $('[data-no]', c).onclick = async () => { if (!confirm('رفض الطلب؟ (الحساب هيفضل بدون صلاحيات — تقدر تحذفه من Firebase Authentication)')) return; try { await F.deleteDoc(F.doc(db, 'requests', r.id)); loadTeam(); } catch (e) { toast(F.authMsg(e), 1); } };
   });
+  // v19.24: تحديد أكتر من طلب تسجيل → رفض / حذف
+  SMA.attach({ list: el, noun: 'طلب متعلّم', actions: [{ l: '✕ رفض وحذف', cls: 'd', run: async ids => { if (!confirm(`رفض وحذف ${ids.length} طلب تسجيل؟`)) return false; try { const wb = F.writeBatch(db); ids.forEach(id => wb.delete(F.doc(db, 'requests', id))); await wb.commit(); toast(`اتحذف ${ids.length} طلب ✓`); loadTeam(); return true; } catch (e) { toast(F.authMsg(e), 1); return false; } } }] });
 }
 function paintEmps() {
   const el = $('#em'); if (!el) return; const q = $('#eq').value.trim(); $('#emC').textContent = emps.length;

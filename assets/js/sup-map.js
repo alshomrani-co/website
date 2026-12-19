@@ -10,7 +10,7 @@ const decOf = d => DEC[d] || ['جديد', '#1d4ed8'];
 const ms = x => (x && x.toMillis ? x.toMillis() : (+x || 0));
 
 export async function vMap(host, ctx) {
-  const { F, db, toast } = ctx;
+  const { F, db, toast, isOwner, SM } = ctx;
   host.innerHTML = `<a class="back" href="#">→ الإشراف</a>
   <div class="hello"><div><h1>🗺️ خريطة المواقع</h1><p>كل موقع عليه آخر تقرير إشراف اتعمل فيه. اضغط على الدبوس تشوف الصورة والعميل والتقرير.</p></div></div>
   <div class="mp-tools"><input class="in" id="mpQ" placeholder="🔍 ابحث باسم العميل أو رقم الملف"><span class="mp-leg">${Object.values(DEC).map(([l, c]) => `<i style="background:${c}"></i>${l}`).join(' ')} <i style="background:#1d4ed8"></i>جديد</span><span class="chip" id="mpN">…</span></div>
@@ -37,16 +37,23 @@ export async function vMap(host, ctx) {
   const pin = c => L.divIcon({ className: '', html: `<span class="mp-pin" style="--c:${c}"></span>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] });
   const pop = x => { const [dl, dc] = decOf(x.decision); return `<div class="mp-pop">${x.thumb ? `<img src="${x.thumb}" alt="">` : ''}<b>${esc(x.name || 'عميل')}</b><small>ملف ${esc(x.code || x.clientNo || '')}${x.license ? ' · رخصة ' + esc(x.license) : ''}</small>
     <small>آخر تقرير: <b dir="ltr">${esc(x.irNo || '')}</b>${x.type ? ' · ' + esc(x.type) : ''}</small><small>المهندس: ${esc(x.byName || '')} · ${new Date(ms(x.at) || Date.now()).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: 'numeric' })}</small>
-    <span class="mp-dec" style="background:${dc}">${dl}</span><div class="mp-act">${x.rid ? `<a class="btn btn-red sm" href="report/?id=${encodeURIComponent(x.rid)}">📄 التقرير</a>` : ''}${x.clientNo != null ? `<a class="btn btn-ghost sm" href="#c/${encodeURIComponent(x.clientNo)}">📁 ملف العميل</a>` : ''}<a class="btn btn-ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}">🧭 اتجاهات</a></div></div>`; };
+    <span class="mp-dec" style="background:${dc}">${dl}</span><div class="mp-act">${x.rid ? `<a class="btn btn-red sm" href="report/?id=${encodeURIComponent(x.rid)}">📄 التقرير</a>` : ''}${x.clientNo != null ? `<a class="btn btn-ghost sm" href="#c/${encodeURIComponent(x.clientNo)}">📁 ملف العميل</a>` : ''}<a class="btn btn-ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}">🧭 اتجاهات</a>${isOwner ? `<button type="button" class="btn btn-ghost sm mp-del" data-mpdel="${esc(x.id)}">🗑 حذف الموقع</button>` : ''}</div></div>`; };
   const M = S.map(x => { const m = L.marker([x.lat, x.lng], { icon: pin(decOf(x.decision)[1]), title: x.name || '' }).bindPopup(pop(x), { maxWidth: 280, minWidth: 240 }); m._x = x; return m; });
   const grp = L.featureGroup(M).addTo(map);
   if (M.length) map.fitBounds(grp.getBounds().pad(.2), { maxZoom: 16 });
   const norm = s => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').toLowerCase();
   const list = () => { const q = norm(host.querySelector('#mpQ').value.trim()); const V = M.filter(m => !q || norm(`${m._x.name} ${m._x.code} ${m._x.clientNo} ${m._x.irNo}`).includes(q));
     M.forEach(m => V.includes(m) ? grp.addLayer(m) : grp.removeLayer(m)); host.querySelector('#mpN').textContent = `${V.length} موقع`;
-    host.querySelector('#mpL').innerHTML = V.length ? V.slice(0, 60).map(m => { const x = m._x, [dl, dc] = decOf(x.decision); return `<div class="li" data-go="${esc(x.id)}"><span class="cno" style="background:${dc}">📍</span><div class="main"><b>${esc(x.name || '')}</b><span>${esc(x.code || '')} · ${esc(x.irNo || '')} · ${dl}</span></div><span class="btn btn-ghost sm">على الخريطة</span></div>`; }).join('') : '<p class="empty">لسه مفيش مواقع متسجّلة — أول ما المهندس يعمل تقرير بصورة الموقع هيظهر هنا.</p>';
+    host.querySelector('#mpL').innerHTML = V.length ? V.slice(0, 60).map(m => { const x = m._x, [dl, dc] = decOf(x.decision); return `<div class="li" data-go="${esc(x.id)}" data-sid="${esc(x.id)}"><span class="cno" style="background:${dc}">📍</span><div class="main"><b>${esc(x.name || '')}</b><span>${esc(x.code || '')} · ${esc(x.irNo || '')} · ${dl}</span></div><span class="btn btn-ghost sm">على الخريطة</span></div>`; }).join('') : '<p class="empty">لسه مفيش مواقع متسجّلة — أول ما المهندس يعمل تقرير بصورة الموقع هيظهر هنا.</p>';
     if (q && V.length === 1) { map.setView(V[0].getLatLng(), 16); V[0].openPopup(); } };
   host.querySelector('#mpQ').oninput = list; list();
+  // v19.24: حذف موقع (المالك) — من الدبوس أو بالتحديد من القايمة · التقارير نفسها مابتتمسحش
+  const delSites = async ids => { try { const wb = F.writeBatch(db); ids.forEach(id => wb.delete(F.doc(db, 'sites', id))); await wb.commit(); } catch (e) { toast(F.authMsg(e), 1); return false; }
+    for (let i = M.length - 1; i >= 0; i--) if (ids.includes(M[i]._x.id)) { grp.removeLayer(M[i]); M.splice(i, 1); } map.closePopup(); list(); toast(`اتحذف ${ids.length} موقع من الخريطة ✓`); return true; };
+  if (isOwner) {
+    map.on('popupopen', e => { const b = e.popup.getElement() && e.popup.getElement().querySelector('[data-mpdel]'); if (b) b.onclick = () => { const x = (M.find(m => m._x.id === b.dataset.mpdel) || {})._x || {}; if (confirm(`تحذف موقع «${x.name || ''}» من الخريطة؟ (التقارير مش هتتمسح)`)) delSites([b.dataset.mpdel]); }; });
+    if (SM) SM.attach({ list: host.querySelector('#mpL'), noun: 'موقع متعلّم', actions: [{ l: '🗑 حذف من الخريطة', cls: 'd', run: async ids => confirm(`تحذف ${ids.length} موقع من الخريطة؟ (التقارير مش هتتمسح)`) && delSites(ids) }] });
+  }
   host.querySelector('#mpL').onclick = e => { const r = e.target.closest('[data-go]'); if (!r) return; const m = M.find(y => y._x.id === r.dataset.go); if (m) { host.querySelector('#mpBox').scrollIntoView({ behavior: 'smooth' }); map.setView(m.getLatLng(), 17); m.openPopup(); } };
   // ملء الشاشة: Fullscreen API الحقيقي (التصغير بـ zoom على <html> كان بيبوّظ position:fixed)، والكلاس احتياطي للمتصفحات اللي ما بتدعمهوش
   const box = host.querySelector('#mpBox'), fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
