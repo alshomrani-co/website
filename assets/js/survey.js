@@ -1,18 +1,18 @@
 // قسم المساحة: تقرير مساحي جديد (من الصك + الخريطة) ← مراجعة إجبارية ← PDF، وكل التقارير، وغرفة التحكم
-import './click.js?v=19.34';
-import * as F from './fb.js?v=19.34';
-import * as GR from './greet.js?v=19.34';
-import * as VA from './viewas.js?v=19.34';
-import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.34';
-import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.34';
-import { importGIS } from './gisimport.js?v=19.34';
-import * as DECO from './deco.js?v=19.34';
+import './click.js?v=19.35';
+import * as F from './fb.js?v=19.35';
+import * as GR from './greet.js?v=19.35';
+import * as VA from './viewas.js?v=19.35';
+import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.35';
+import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.35';
+import { importGIS } from './gisimport.js?v=19.35';
+import * as DECO from './deco.js?v=19.35';
 try { DECO.applyLite(); } catch (e) { }
 const AMANAH = 'https://maps.alriyadh.gov.sa/geoportal/geomap';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.34';
-import './uizoom.js?v=19.34';
-import * as PS from './pdfshare.js?v=19.34';
-import * as PAY from './sv-pay.js?v=19.34';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.35';
+import './uizoom.js?v=19.35';
+import * as PS from './pdfshare.js?v=19.35';
+import * as PAY from './sv-pay.js?v=19.35';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -44,8 +44,10 @@ const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[
 const top = () => `<header class="top"><div class="top-in"><a class="brand" href="portal.html"><img src="assets/img/mark.png" data-brand="logo" alt="">قسم المساحة</a><div class="who">${AVN(isOwner ? 'المالك' : (emp && emp.name), emp)}<button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>`;
 const back = (href, label = 'رجوع') => `<a class="glass-back" href="${href}" data-back>→ ${label}</a>`;
 // v19.17: الرجوع بيرجّع للصفحة اللي كنت فاتحها قبل كده (مش للّينك الثابت) — لو مفيش صفحة قبلها بيروح للّينك
-let navN = 0; addEventListener('hashchange', () => { navN++; });
-document.addEventListener('click', e => { const a = e.target.closest('a[data-back]'); if (!a || e.ctrlKey || e.metaKey || !navN) return; e.preventDefault(); navN = Math.max(0, navN - 2); history.back(); });
+// v19.35: الرجوع بيروح للمكتوب على الزرار — ولو هو نفس الصفحة اللي قبلها بيرجع بالـ history (بنفس مكان الصفحة)
+const NH = []; let navCur = location.hash || '#'; addEventListener('hashchange', () => { const h = location.hash || '#'; if (NH.length && NH[NH.length - 1] === h) NH.pop(); else NH.push(navCur); navCur = h; });
+document.addEventListener('click', e => { const a = e.target.closest('a[data-back]'); if (!a || e.ctrlKey || e.metaKey) return; const href = a.getAttribute('href') || ''; if (!href.startsWith('#')) return;
+  if (NH.length && NH[NH.length - 1] === (href || '#')) { e.preventDefault(); history.back(); } });
 function frame(html) { root.innerHTML = top() + `<main class="shell sv">${html}</main>`; $('#lo').onclick = () => F.signOut(auth); }
 
 /* ---------- الرئيسية ---------- */
