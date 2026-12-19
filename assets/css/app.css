@@ -1172,3 +1172,15 @@ html[data-theme=dark] .hold-box{background:#2a2119;border-color:#5a3d22}html[dat
 html[data-theme=dark] .dp-c.on{background:#e7e5e0;color:#16181c}
 .lk-rq{display:block;font-size:12.5px;margin-top:3px;color:var(--mut)}.lk-rq.ok{color:var(--ok)}.lk-rq.bad{color:var(--warn)}
 .sb-res .li.on{outline:2px solid var(--red);outline-offset:-2px}
+/* v19.20: ريستارت الإشراف + رجوع التقارير مع الإكسل */
+.xl-sum{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+.xl-sum .xl-rl{background:#e8f6ee;outline:2px solid #1f9d55}.xl-sum .xl-rl b{color:#1f9d55}
+.xl-rld{background:#f4fbf7;border:1px solid #cfe9da;border-radius:12px;padding:8px 12px;margin:10px 0}.xl-rld summary{font-weight:800;color:#1f7a45;cursor:pointer}.xl-rld li{margin:4px 0;font-size:13px}
+.rs-open{color:#c8102e;border-color:#c8102e}
+.rs-box{max-width:620px}
+.rs-ck{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,#e3e5ea);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer}.rs-ck input{width:18px;height:18px;accent-color:#c8102e;flex:none;margin-top:3px}.rs-ck small{display:block;color:var(--mut);font-size:12px;line-height:1.7}
+.rs-rp{cursor:default}
+.rs-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.rs-bar .in{flex:1;min-width:160px}
+.rs-l{max-height:260px;overflow:auto;border:1px solid var(--line,#e3e5ea);border-radius:10px}
+.rs-r{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line,#eee);font-size:13px;cursor:pointer}.rs-r:first-child{border-top:0}.rs-r.on{background:#fdecef}.rs-r input{accent-color:#c8102e}.rs-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rs-r small{color:var(--mut)}.rs-r em{color:#b07800;font-style:normal}
+.rs-ok,.rs-warn{border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.8;margin:8px 0}.rs-ok{background:#e8f6ee;border:1px solid #bfe3cd;color:#1f7a45}.rs-warn{background:#fff4f4;border:1px solid #f3b8bf;color:#9b1020}.rs-ok:empty,.rs-warn:empty{display:none}

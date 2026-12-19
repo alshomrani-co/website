@@ -251,6 +251,8 @@ service cloud.firestore {
         || myClient(resource.data.get('clientNo', null));
       allow create: if hasMod('report') && request.resource.data.by == request.auth.uid
         && (isOwner() || request.resource.data.get('draft', false) == true);
+      // v19.20: رجوع التقرير لعميله بعد ريستارت الإشراف (مع الإكسل) — بيغيّر العميل المربوط بس
+      allow update: if hasMod('reports') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientCode', 'clientName', 'relinkAt']);
       allow update: if isOwner() || (hasMod('report') && resource.data.by == request.auth.uid
                                      && request.resource.data.by == request.auth.uid
                                      && resource.data.get('draft', false) == true);
@@ -337,6 +339,7 @@ service cloud.firestore {
       allow read: if hasMod('report') || hasMod('reports') || hasMod('struct') || hasMod('arch') || (isActiveEmp() && empDoc().data.get('mgr', '') != '');
       allow get: if isCust() && custNo() != null && string(custNo()) == no;
       allow create, update: if hasMod('report') || hasMod('reports');
+      allow delete: if isOwner(); // v19.20: ريستارت الإشراف
       // v19.7: قسم الإتمام (الإنشائي) يضيف عميل جديد بس — من غير تعديل أو مسح
       allow create: if hasMod('struct') || hasMod('arch') || (isActiveEmp() && (empDoc().data.get('dept', '') in ['الإنشائي', 'المعماري'] || empDoc().data.get('mgr', '') in ['الإنشائي', 'المعماري']));
       // v17.6: موظفين الإنشائي/الإشراف بيكتبوا رقم الطلب وتاريخه بس

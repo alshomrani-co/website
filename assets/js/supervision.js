@@ -1,25 +1,26 @@
-import './click.js?v=19.19';
+import './click.js?v=19.20';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.19';
-import * as VA from './viewas.js?v=19.19';
-import { xlsx } from './xlsx-lite.js?v=19.19';
+import * as F from './fb.js?v=19.20';
+import * as VA from './viewas.js?v=19.20';
+import { xlsx } from './xlsx-lite.js?v=19.20';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.19';
-import * as CD from './sup-codes.js?v=19.19';
-import * as SXL from './sup-xl.js?v=19.19';
-import * as SHT from './sup-sheet.js?v=19.19';
-import * as BK from './sup-book.js?v=19.19';
-import * as DPK from './datepick.js?v=19.19';
-import * as GT from './greet.js?v=19.19';
-import * as SXE from './sup-xled.js?v=19.19';
-import * as TK from './sup-task.js?v=19.19';
-import * as DP from './sup-dup.js?v=19.19';
-import * as BS from './sup-stage.js?v=19.19';
-import * as DECO from './deco.js?v=19.19';
-import * as GR from './sup-grid.js?v=19.19';
-import * as MP from './sup-map.js?v=19.19';
-import * as PN from './pnotes.js?v=19.19';
-import './uizoom.js?v=19.19';
+import * as SX from './sup-x.js?v=19.20';
+import * as CD from './sup-codes.js?v=19.20';
+import * as SXL from './sup-xl.js?v=19.20';
+import * as SHT from './sup-sheet.js?v=19.20';
+import * as BK from './sup-book.js?v=19.20';
+import * as DPK from './datepick.js?v=19.20';
+import * as GT from './greet.js?v=19.20';
+import * as SXE from './sup-xled.js?v=19.20';
+import * as TK from './sup-task.js?v=19.20';
+import * as DP from './sup-dup.js?v=19.20';
+import * as BS from './sup-stage.js?v=19.20';
+import * as DECO from './deco.js?v=19.20';
+import * as GR from './sup-grid.js?v=19.20';
+import * as MP from './sup-map.js?v=19.20';
+import * as PN from './pnotes.js?v=19.20';
+import * as RST from './sup-reset.js?v=19.20';
+import './uizoom.js?v=19.20';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -113,18 +114,21 @@ setInterval(() => { if (document.querySelector('[data-nb]')) homeBadges(); }, 90
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
-  ${isMgr() ? '' : '<a class="btn btn-red my-big nb-h" href="#my" data-nb="my">📋 مهامي</a>'}<div class="row-acts"><a class="btn btn-red nb-h" href="#bookings" data-nb="bk">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost nb-h" href="#sheet" data-nb="add">➕ إضافة عملاء (إكسل)</a>${isMgr() ? '<a class="btn btn-red nb-h" href="#follow" data-nb="fl">📋 متابعة الطلبات</a><a class="btn btn-ghost nb-h" href="#my" data-nb="my">📋 مهامي</a><a class="btn btn-ghost nb-h" href="#bystage" data-nb="bs">📊 حسب المرحلة</a>' : ''}<button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button><a class="btn btn-blue" href="#map">🗺️ خريطة المواقع</a>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button>' : ''}</div>
+  ${isMgr() ? '' : '<a class="btn btn-red my-big nb-h" href="#my" data-nb="my">📋 مهامي</a>'}<div class="row-acts"><a class="btn btn-red nb-h" href="#bookings" data-nb="bk">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost nb-h" href="#sheet" data-nb="add">➕ إضافة عملاء (إكسل)</a>${isMgr() ? '<a class="btn btn-red nb-h" href="#follow" data-nb="fl">📋 متابعة الطلبات</a><a class="btn btn-ghost nb-h" href="#my" data-nb="my">📋 مهامي</a><a class="btn btn-ghost nb-h" href="#bystage" data-nb="bs">📊 حسب المرحلة</a>' : ''}<button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button><a class="btn btn-blue" href="#map">🗺️ خريطة المواقع</a>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button><button class="btn btn-ghost rs-open" id="rsOpen">🔄 ريستارت الإشراف</button>' : ''}</div>
   <section id="repSec"><h3 class="sec-t">التقارير</h3><div class="rp-f"><div class="rp-b" id="rpF">${[['today', 'النهارده'], ['yest', 'امبارح'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل'], ['rg', '📅 من … لـ …']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === 'today' ? 'on' : ''}">${l}${k === 'rg' ? '' : ` <i data-n="${k}">0</i>`}</button>`).join('')}</div>
     <div class="st-rg" id="rpRg" hidden><label>من <input type="date" id="rpA"></label><label>لـ <input type="date" id="rpB"></label><button class="btn btn-red sm" id="rpGo">عرض</button></div></div>
   <div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div><button class="btn btn-ghost" id="rpMore" hidden style="margin:10px auto;display:block">عرض المزيد</button></section>`);
   const xl = $('#xl'); if (xl) xl.onclick = exportExcel;
+  const rso = $('#rsOpen'); if (rso) rso.onclick = () => RST.restartModal(tctx({ done: () => { dropCache(); clients = null; vHome(); } }));
   SX.homeExtras($('main.shell'), toast, tctx()); $('main.shell').appendChild($('#repSec')); // v17.2: التقارير تحت
   BK.convertNew(tctx()).then(() => BK.newCount(F, db)).then(n => { const b = $('#bkN'); if (b && n) { b.hidden = false; b.textContent = n + ' جديد'; } });
   homeBadges();
   try {
     const cl = setDup(await loadClients());
     if (cl.length && await ensureCodes(cl)) { setDup(clients = await fetchClients()); }
-    if (isOwner && !cl.length) { const b = $('#seed'); b.hidden = false; b.onclick = seedClients; toast('قاعدة العملاء فاضية — اضغط «تحميل عملاء الإكسل»'); }
+    if (isOwner && !cl.length) { let rs = false; try { const m = await F.getDoc(F.doc(db, 'meta', 'relink')); rs = m.exists() && (m.data().list || []).length > 0; } catch (e) { }
+      if (rs) toast('اتعمل ريستارت — ارفع شيت الإكسل الجديد من «➕ إضافة عملاء (إكسل)» والتقارير هترجع لعملائها'); // v19.20
+      else { const b = $('#seed'); b.hidden = false; b.onclick = seedClients; toast('قاعدة العملاء فاضية — اضغط «تحميل عملاء الإكسل»'); } }
   } catch (e) { toast(F.authMsg(e), 1); }
   // v17.2: فلتر التقارير بالتاريخ (النهارده · امبارح · ٧ · ٣٠ · الكل · من…لـ)
   let RL = []; try { const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc'), F.limit(400))); RL = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0)); }

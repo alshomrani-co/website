@@ -1,7 +1,8 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
-import * as CD from './sup-codes.js?v=19.19';
-import * as TP from './sup-tpl.js?v=19.19';
+import * as CD from './sup-codes.js?v=19.20';
+import * as TP from './sup-tpl.js?v=19.20';
+import * as RS from './sup-reset.js?v=19.20';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
@@ -204,12 +205,16 @@ export async function importSheet(file, clients, ctx) {
   // صورة من بيانات الشيت وقت الاستيراد: التنزيل بعد كده بيكتب في الشيت اللي اتغيّر في الإشراف بس
   plan.upd.forEach(u => { const nb = { ...(u.c.xlBase || {}) }; u.years.forEach(y => nb[y] = clientRows(u.c)); if (JSON.stringify(nb) !== JSON.stringify(u.c.xlBase || {})) u.ch.xlBase = nb; });
   plan.upd = plan.upd.filter(u => Object.keys(u.ch).length);
+  // v19.20: بعد «ريستارت الإشراف» — التقارير القديمة بترجع لنفس العميل (الاسم + رقم الرخصة)
+  const REL = plan.add.length ? await RS.relinkPlan(F, db, plan.add) : null;
   if (ctx.onPlan) ctx.onPlan(plan);
   const yrs = sheets.map(s => `${s.year}: ${s.projects.length} مشروع`).join(' · ');
   const B = ov.querySelector('#xlB'), esc = s => String(s ?? '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));
   const vis = plan.upd.filter(u => !u.quiet);
   B.innerHTML = `<p class="hint">الملف فيه: <b>${yrs}</b></p>
-    <div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 عميل جديد</span></div><div><b>${vis.length}</b><span>✏️ هيتحدّث</span></div><div><b>${plan.same}</b><span>✓ زي ما هو</span></div></div>
+    <div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 عميل جديد</span></div><div><b>${vis.length}</b><span>✏️ هيتحدّث</span></div><div><b>${plan.same}</b><span>✓ زي ما هو</span></div>${REL ? `<div class="xl-rl"><b>${REL.reps}</b><span>📋 تقرير هيرجع</span></div>` : ''}</div>
+    ${REL && REL.match.length ? `<details open class="xl-rld"><summary>📋 التقارير اللي هترجع لعملائها (${REL.reps} تقرير · ${REL.match.length} عميل)</summary><ul>${REL.match.slice(0, 60).map(a => `<li><b dir="ltr">${esc(a.rel.code || '')}</b> ${esc(a.rel.name)} ← رخصة <b dir="ltr">${esc(a.rel.lic.join('، '))}</b> · ${a.rel.n || 0} تقرير</li>`).join('')}${REL.match.length > 60 ? '<li>…</li>' : ''}</ul></details>` : ''}
+    ${REL && REL.miss.length ? `<details class="xl-warn"><summary>⚠️ ${REL.miss.reduce((s, o) => s + o.n, 0)} تقرير مالقيتلهمش عميل بنفس الاسم والرخصة في الشيت (${REL.miss.length} عميل)</summary><ul>${REL.miss.slice(0, 40).map(o => `<li><b dir="ltr">${esc(o.code || '')}</b> ${esc(o.name)}${o.lic.length ? ' · رخصة ' + esc(o.lic.join('، ')) : ' · من غير رخصة'} · ${o.n} تقرير</li>`).join('')}</ul><p class="hint">هيفضلوا محفوظين ويرجعوا لو رفعت شيت فيه العميل ده باسمه ورخصته.</p></details>` : ''}
     ${(plan.warn || []).length ? `<details open class="xl-warn"><summary>⚠️ رخص مكتوبة على عميلين (${plan.warn.length})</summary><ul>${plan.warn.slice(0, 30).map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
     ${plan.add.length ? `<details open><summary>العملاء الجداد (${plan.add.length})</summary><ul>${plan.add.slice(0, 60).map(a => `<li><b dir="ltr">${a.code || a.year + '/—'}</b> ${esc(a.p.name)}</li>`).join('')}${plan.add.length > 60 ? '<li>…</li>' : ''}</ul></details>` : ''}
     ${vis.length ? `<details><summary>اللي هيتحدّث (${vis.length})</summary><ul>${vis.slice(0, 80).map(u => `<li><b dir="ltr">${esc(CD.label(u.c))}</b> ${esc(u.c.name)} — ${Object.keys(u.ch).filter(k => k !== 'refs').map(k => ({ rowColor: 'لون الصف', stages: `${u.stCh} مرحلة`, licenses: 'الرخص', codes: 'رقم السنة', phones: 'الجوال', notes: 'الملاحظات', occupancy: 'شهادة الإشغال', name: 'الاسم', type: 'الوصف', district: 'الحي', service: 'رقم الخدمة', serviceYear: 'سنة الخدمة' }[k] || k)).join('، ')}</li>`).join('')}</ul></details>` : ''}
@@ -230,11 +235,12 @@ export async function importSheet(file, clients, ctx) {
       const ops = [];
       P.textContent = 'جارٍ حفظ نسخة الشيت (علشان التنزيل يطلع بنفس التنسيق)…';
       await TP.saveTemplate(F, db, fileBuf, { name: file.name, at: new Date().toISOString(), by: ctx.byName || '' });
-      plan.add.forEach((a, i) => { const no = base + i + 1, y = a.year; ops.push(['set', String(no), { ...a.nc, no, codes: [a.code], year: y, refs: [`${y}#${a.p.num ?? ''}`], xlRows: { [y]: [a.p.row] }, xlBase: { [y]: clientRows(a.nc) }, reportsCount: 0, search: [no, a.code, normName(a.nc.name)].join(' '), imported: new Date().toISOString().slice(0, 10), createdAt: F.serverTimestamp(), createdBy: ctx.me.uid, createdByName: ctx.byName + ' (من الإكسل)' }]); });
+      plan.add.forEach((a, i) => { const no = base + i + 1, y = a.year; a.no = no; ops.push(['set', String(no), { ...a.nc, no, codes: [a.code], year: y, refs: [`${y}#${a.p.num ?? ''}`], xlRows: { [y]: [a.p.row] }, xlBase: { [y]: clientRows(a.nc) }, reportsCount: a.rel ? Math.max(a.rel.rc || 0, a.rel.n || 0) : 0, search: [no, a.code, normName(a.nc.name)].join(' '), imported: new Date().toISOString().slice(0, 10), createdAt: F.serverTimestamp(), createdBy: ctx.me.uid, createdByName: ctx.byName + ' (من الإكسل)' }]); });
       plan.upd.forEach(u => { const ch = { ...u.ch }; delete ch.years; if (ch.codes) ch.year = +ch.codes[ch.codes.length - 1].split('/')[0]; ch.importedAt = new Date().toISOString().slice(0, 10); ops.push(['update', String(u.c.no), ch]); });
       for (let i = 0; i < ops.length; i += 400) { const wb = F.writeBatch(db); ops.slice(i, i + 400).forEach(([t, id, d]) => t === 'set' ? wb.set(F.doc(db, 'clients', id), d) : wb.update(F.doc(db, 'clients', id), d)); await wb.commit(); P.textContent = `${Math.min(ops.length, i + 400)} / ${ops.length}`; }
-      toast(`اتستورد ✓ — ${plan.add.length} جديد · ${vis.length} اتحدّث`);
-      B.innerHTML = `<div class="xl-done"><b>✓ الاستيراد خلص</b><div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 اتضاف</span></div><div><b>${vis.length}</b><span>✏️ اتحدّث</span></div><div><b>${plan.upd.length + plan.add.length}</b><span>🔗 اتربط بصفوف الشيت</span></div></div><p class="hint">اتحفظت نسخة من الشيت «${esc(file.name)}» — زرار «تنزيل» هيطلّع الشيت ده نفسه بنفس الألوان والتنسيق ومحدّث بآخر بيانات.</p><div class="xl-acts"><button class="btn btn-red" id="xlOk">تمام</button></div></div>`;
+      let rln = 0; if (REL && REL.match.length) rln = await RS.applyRelink(F, db, REL, (a, b) => P.textContent = `📋 رجوع التقارير لعملائها… ${a}/${b}`);
+      toast(`اتستورد ✓ — ${plan.add.length} جديد · ${vis.length} اتحدّث${rln ? ` · ${rln} تقرير رجع` : ''}`);
+      B.innerHTML = `<div class="xl-done"><b>✓ الاستيراد خلص</b><div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 اتضاف</span></div><div><b>${vis.length}</b><span>✏️ اتحدّث</span></div><div><b>${plan.upd.length + plan.add.length}</b><span>🔗 اتربط بصفوف الشيت</span></div>${rln ? `<div class="xl-rl"><b>${rln}</b><span>📋 تقرير رجع لعميله</span></div>` : ''}</div><p class="hint">اتحفظت نسخة من الشيت «${esc(file.name)}» — زرار «تنزيل» هيطلّع الشيت ده نفسه بنفس الألوان والتنسيق ومحدّث بآخر بيانات.</p><div class="xl-acts"><button class="btn btn-red" id="xlOk">تمام</button></div></div>`;
       B.querySelector('#xlOk').onclick = () => { close(); ctx.done && ctx.done(); };
     } catch (e) { console.error(e); P.innerHTML = '<b style="color:#E1262B">حصلت مشكلة ومحدش اتحفظ للآخر: ' + esc(F.authMsg ? F.authMsg(e) : e.message) + '</b>'; go.disabled = false; B.querySelector('#xlC').disabled = false; }
   };
