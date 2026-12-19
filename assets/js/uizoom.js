@@ -17,7 +17,7 @@ applyZoom(get());
 const thGet = () => { const g = gGet().theme || 'light'; if (GLOBAL()) return g; try { return localStorage.getItem('sh.theme') || g; } catch (e) { return g; } };
 export function applyTheme(m) { const d = document.documentElement, dk = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); if (dk) d.dataset.theme = 'dark'; else delete d.dataset.theme; }
 applyTheme(thGet());
-(async () => { try { const F = await import('./fb.js?v=19.30'); const d = await F.getDoc(F.doc(F.db, 'site', 'content')); if (!d.exists()) return; const x = d.data(), c = x.json ? JSON.parse(x.json) : x.data || {}, ds = c.design || {}; const o = { d: +ds.scaleD || 100, m: +ds.scaleM || 100, theme: ds.theme || 'light' }; const old = JSON.stringify(gGet()); gSet(o); if (JSON.stringify(gGet()) !== old) { applyZoom(get()); applyTheme(thGet()); document.querySelectorAll('.uiz').forEach(w => w._sync && w._sync()); } } catch (e) { } })();
+(async () => { try { const F = await import('./fb.js?v=19.31'); const d = await F.getDoc(F.doc(F.db, 'site', 'content')); if (!d.exists()) return; const x = d.data(), c = x.json ? JSON.parse(x.json) : x.data || {}, ds = c.design || {}; const o = { d: +ds.scaleD || 100, m: +ds.scaleM || 100, theme: ds.theme || 'light' }; const old = JSON.stringify(gGet()); gSet(o); if (JSON.stringify(gGet()) !== old) { applyZoom(get()); applyTheme(thGet()); document.querySelectorAll('.uiz').forEach(w => w._sync && w._sync()); } } catch (e) { } })();
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => thGet() === 'auto' && applyTheme('auto')); } catch (e) { }
 function css() {
   if (document.getElementById('uizCss')) return; const s = document.createElement('style'); s.id = 'uizCss';
