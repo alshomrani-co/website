@@ -90,8 +90,8 @@ body.fi-pdf .fi-ar h5 .fi-arn{border:0}body.fi-pdf .fi-nh select.fi-in{border-wi
 
 /* v19.34: التقييم المالي بصياغة التقرير الفني */
 .fi-intro{font-weight:800;font-size:14.5px;margin:6px 0 8px;color:#16171a;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
-.fi-no{display:inline-block;text-align:center;line-height:22px;width:22px;height:22px;padding:0!important;box-sizing:content-box;border-radius:50%;background:#16171a;color:#fff;font-style:normal;font-size:12px;font-weight:800;margin-inline-end:8px;vertical-align:middle;font-family:Inter,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.fi-ft2 tr.ls .fi-no{background:#c8102e}.fi-ft2 tr.un .fi-no{background:#b87a00}
+.fi-vn{display:inline-block;text-align:center;line-height:22px;width:22px;height:22px;padding:0!important;box-sizing:content-box;border-radius:50%;background:#16171a;color:#fff;font-style:normal;font-size:12px;font-weight:800;margin-inline-end:8px;vertical-align:middle;font-family:Inter,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fi-ft2 tr.ls .fi-vn{background:#c8102e}.fi-ft2 tr.un .fi-vn{background:#b87a00}
 .fi-ft2 tr td:first-child{font-weight:700}
 .fi-vt{color:#c8102e!important;font-weight:800!important;font-size:15px!important;text-align:center;margin:12px 0 2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .fi-src{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}

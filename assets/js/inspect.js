@@ -1,14 +1,14 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.38';
-import * as F from './fb.js?v=19.38';
-import * as VA from './viewas.js?v=19.38';
-import * as PS from './pdfshare.js?v=19.38';
-import * as LP from './locpick.js?v=19.38';
-import * as GR from './greet.js?v=19.38';
-import * as SM from './selmode.js?v=19.38';
-import * as D from './fi-data.js?v=19.38';
-import { ownerGuard } from './sup-task.js?v=19.38';
-import './uizoom.js?v=19.38';
+import './click.js?v=19.39';
+import * as F from './fb.js?v=19.39';
+import * as VA from './viewas.js?v=19.39';
+import * as PS from './pdfshare.js?v=19.39';
+import * as LP from './locpick.js?v=19.39';
+import * as GR from './greet.js?v=19.39';
+import * as SM from './selmode.js?v=19.39';
+import * as D from './fi-data.js?v=19.39';
+import { ownerGuard } from './sup-task.js?v=19.39';
+import './uizoom.js?v=19.39';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -196,9 +196,9 @@ function paintFv() {
   // v19.34: نفس صياغة التقرير الفني — جملة تمهيد + بنود مترقّمة وأرقام الملاحظات جوه البند
   const R$ = v => v != null ? M(v) + ' ريال' : '—', inN = L => L.length ? ` (${L.join('، ')})` : '';
   $('#fvS', b).innerHTML = `<p class="fi-intro">وبعد ذكر الملاحظات وحصر ما تم تنفيذه بالموقع تبيّن الآتي:-</p><table class="fi-ft2"><tr class="tot"><td>قيمة التشطيب الكامل (العقد)</td><td>${R$(C.contract)}</td></tr>
-    <tr><td><em class="fi-no">1</em>قيمة الأعمال التي تم تنفيذها بالموقع${C.pct != null ? `<small>نسبة الإنجاز ${Math.round(C.pct * 10) / 10}%</small>` : ''}</td><td>${R$(C.exec)}</td></tr>
-    <tr class="ls"><td><em class="fi-no">2</em>قيمة الأعمال المعيبة في الملاحظات${inN(C.defNos)}</td><td>${R$(C.def)}</td></tr>
-    <tr class="un"><td><em class="fi-no">3</em>قيمة الأعمال التي لم يتم تنفيذها في الملاحظات${inN(C.unNos)}</td><td>${R$(C.un)}</td></tr>
+    <tr><td><em class="fi-vn">1</em>قيمة الأعمال التي تم تنفيذها بالموقع${C.pct != null ? `<small>نسبة الإنجاز ${Math.round(C.pct * 10) / 10}%</small>` : ''}</td><td>${R$(C.exec)}</td></tr>
+    <tr class="ls"><td><em class="fi-vn">2</em>قيمة الأعمال المعيبة في الملاحظات${inN(C.defNos)}</td><td>${R$(C.def)}</td></tr>
+    <tr class="un"><td><em class="fi-vn">3</em>قيمة الأعمال التي لم يتم تنفيذها في الملاحظات${inN(C.unNos)}</td><td>${R$(C.un)}</td></tr>
     <tr class="ok"><td>صافي قيمة الأعمال السليمة<small>المنفّذ − المعيب</small></td><td>${R$(C.net)}</td></tr></table>
     ${C.base ? `<div class="fi-bar"><b style="width:${sound}%"></b><i style="width:${bad}%"></i><u style="width:${rest}%"></u></div><div class="fi-leg"><span style="--c:#1a9a52">سليم ${sound}%</span><span style="--c:#d62424">معيب ${bad}%</span>${rest ? `<span style="--c:#e8a200">لم يُنفذ / متبقّي ${rest}%</span>` : ''}</div>` : ''}
     <div class="fi-vat no-pdf"><button type="button" data-vat="ex" class="${R.fv.vat !== 'in' ? 'on' : ''}" ${ro}>الأسعار غير شاملة الضريبة</button><button type="button" data-vat="in" class="${R.fv.vat === 'in' ? 'on' : ''}" ${ro}>شاملة ضريبة 15%</button></div>

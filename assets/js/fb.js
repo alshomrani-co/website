@@ -1,5 +1,5 @@
 // اتصال Firebase المشترك بين الموقع وبوابة الموظفين ولوحة التحكم
-import * as CFG from '../../config.js?v=19.38';
+import * as CFG from '../../config.js?v=19.39';
 const { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } = CFG;
 export const OWNER_UIDS = [OWNER_UID, ...((CFG.OWNER_UIDS || []).filter(Boolean))];
 export const isOwnerUid = uid => !!uid && OWNER_UIDS.includes(uid);

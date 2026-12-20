@@ -1,18 +1,18 @@
 // قسم المساحة: تقرير مساحي جديد (من الصك + الخريطة) ← مراجعة إجبارية ← PDF، وكل التقارير، وغرفة التحكم
-import './click.js?v=19.38';
-import * as F from './fb.js?v=19.38';
-import * as GR from './greet.js?v=19.38';
-import * as VA from './viewas.js?v=19.38';
-import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.38';
-import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.38';
-import { importGIS } from './gisimport.js?v=19.38';
-import * as DECO from './deco.js?v=19.38';
+import './click.js?v=19.39';
+import * as F from './fb.js?v=19.39';
+import * as GR from './greet.js?v=19.39';
+import * as VA from './viewas.js?v=19.39';
+import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.39';
+import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.39';
+import { importGIS } from './gisimport.js?v=19.39';
+import * as DECO from './deco.js?v=19.39';
 try { DECO.applyLite(); } catch (e) { }
 const AMANAH = 'https://maps.alriyadh.gov.sa/geoportal/geomap';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.38';
-import './uizoom.js?v=19.38';
-import * as PS from './pdfshare.js?v=19.38';
-import * as PAY from './sv-pay.js?v=19.38';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.39';
+import './uizoom.js?v=19.39';
+import * as PS from './pdfshare.js?v=19.39';
+import * as PAY from './sv-pay.js?v=19.39';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
