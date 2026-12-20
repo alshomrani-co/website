@@ -79,7 +79,7 @@ h1,h2,h3,h4{font-family:var(--hd);font-weight:800;line-height:1.35}
 .seg{display:inline-flex;background:#E9E6E0;border-radius:12px;padding:3px}
 .seg button{padding:7px 14px;border-radius:9px;font-weight:700;font-size:13.5px;color:var(--mut)}
 .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.list{display:grid;gap:10px}
+.list{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);min-width:0}
 .li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;gap:14px;align-items:center;cursor:pointer;transition:.2s}
 .li:hover{border-color:var(--ink)}
 .li .main{flex:1;min-width:0}
@@ -1200,3 +1200,6 @@ body.sm-open{padding-bottom:84px}
 .nt-perm{display:block;width:100%;margin:8px 0;padding:10px 12px;border-radius:12px;border:1.5px dashed #c8102e;background:#fff5f5;color:#c8102e;font:inherit;font-weight:800;font-size:13px;cursor:pointer;text-align:center}
 .nt-perm:hover{background:#c8102e;color:#fff}.nt-perm.off{border-color:#9aa0aa;background:#f4f2ee;color:#555;font-weight:600;cursor:default}
 html[data-theme=dark] .nt-perm{background:#2a1b1d}
+/* v19.42: صف التقرير يفضل جوه الشاشة والحالة باينة على الموبايل */
+.li{min-width:0;max-width:100%;box-sizing:border-box}.li>.chip{flex:none;white-space:nowrap}
+@media (max-width:600px){.li{padding:10px 12px;gap:10px;border-radius:14px}.li .cno{font-size:12.5px;padding:6px 9px;flex:none}.li .main b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li .main span{font-size:12px}.li>.chip{font-size:12px;padding:4px 9px}}

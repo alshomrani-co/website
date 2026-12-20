@@ -1,7 +1,7 @@
 // الإشراف v5: ربط حساب العميل بملفه، ملفات المشروع (لينكات جوجل درايف)، وتعليقات العميل والرد عليها
-import * as F from './fb.js?v=19.41';
-import { ownerGuard } from './sup-task.js?v=19.41';
-import * as CD from './sup-codes.js?v=19.41';
+import * as F from './fb.js?v=19.42';
+import { ownerGuard } from './sup-task.js?v=19.42';
+import * as CD from './sup-codes.js?v=19.42';
 const { db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

@@ -73,6 +73,25 @@ export async function pdfFromImage(dataUrl, landscape = true) {
   return new Blob([await doc.save()], { type: 'application/pdf' });
 }
 export async function makePdf(el, landscape = true) { return pdfFromImage(await pageImage(el), landscape); }
+// v19.42: قطع الصفحات — أقرب مكان لآخر الصفحة مايقطعش صورة أو سطر أو صف ⇒ مفيش فراغات بيضا كبيرة
+// العنوان مايفضلش لوحده آخر الصفحة، والصورة/الصف/السطر مايتقسمش. PH = طول الصفحة بنفس وحدة العرض
+const ATOM = '.fi-fld,.field-group,.form-group,img,svg,canvas,figure,tr,button,input,textarea,select,.pdf-fz,h1,h2,h3,h4,h5,h6,p,li,label,figcaption,.photo-slot,.radio-btn,.sig-field,.site-photo-fixed,.decision-card,.fi-sco,.fi-vt';
+export function pageCuts(el, PH, { heads = '.section-header,.fi-sec', min = .35 } = {}) {
+  const top0 = el.getBoundingClientRect().top, H = el.scrollHeight, R = [];
+  const add = e => { if (!e.offsetParent && e.tagName !== 'TR') return; const r = e.getBoundingClientRect(); if (r.height < 1 || r.width < 1) return; R.push([Math.round(r.top - top0), Math.round(r.bottom - top0)]); };
+  el.querySelectorAll(ATOM).forEach(add); el.querySelectorAll('*').forEach(e => { if (!e.firstElementChild && e.textContent.trim() && !e.closest(ATOM)) add(e); });
+  const hs = [...el.querySelectorAll(heads)].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top - top0), Math.round(r.bottom - top0)]; });
+  R.sort((a, b) => a[0] - b[0]);
+  const safe = y => !R.some(([a, b]) => a < y - 1 && b > y + 1);
+  const cand = [...new Set(R.flatMap(([a, b]) => [a - 4, b + 4]).concat(hs.map(([a]) => a - 4)))].filter(y => y > 0 && y < H).sort((a, b) => b - a);
+  const cuts = [0]; let y = 0;
+  while (H - y > PH) { const lim = y + PH; let c = 0;
+    for (const t of cand) { if (t > lim) continue; if (t <= y + PH * min) break; if (safe(t)) { c = t; break; } }
+    if (!c) c = lim; // مفيش مكان آمن (عنصر أطول من صفحة) ⇒ قطع عادي
+    // عنوان قسم قريب من آخر الصفحة ومحتواه في الصفحة اللي بعدها ⇒ العنوان ينزل معاه
+    const h = hs.find(([a, b]) => a < c && b > c - 150 && a > y + PH * .25 && c - b < 150 && !hs.some(([a2]) => a2 > b && a2 < c)); if (h && safe(h[0] - 4)) c = h[0] - 4;
+    cuts.push(c); y = c; }
+  cuts.push(H); return cuts; }
 // صورة صغيرة كفاية تتحفظ في قاعدة البيانات (< 900KB)
 export async function smallImage(el) { for (const [r, q] of [[1.8, .82], [1.5, .75], [1.25, .7], [1, .65]]) { const d = await pageImage(el, { ratio: r, quality: q }); if (d.length < 900000) return d; } return pageImage(el, { ratio: .9, quality: .6 }); }
 

@@ -1,10 +1,10 @@
 // v19.25: قسم المساحة — «💰 شيت الدفعات»: كل مهندس ليه شيت عملاء بالمبلغ المتفق عليه والدفعات
 // مطالبة ← «تم الدفع» ← إيصال بالختم والتوقيع (PDF واتساب) · فلاتر · مدير القسم يحدد مين يضيف معاه · إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف
-import * as PS from './pdfshare.js?v=19.41';
-import * as SM from './selmode.js?v=19.41';
-import * as GR from './greet.js?v=19.41';
-import { xlsx } from './xlsx-lite.js?v=19.41';
-import { readBook } from './sup-xl.js?v=19.41';
+import * as PS from './pdfshare.js?v=19.42';
+import * as SM from './selmode.js?v=19.42';
+import * as GR from './greet.js?v=19.42';
+import { xlsx } from './xlsx-lite.js?v=19.42';
+import { readBook } from './sup-xl.js?v=19.42';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
