@@ -1,6 +1,6 @@
 // v16.8: شيت الإكسل الأصلي كقالب — التنزيل بيكتب البيانات جوه شيت الشركة نفسه فيفضل بنفس التنسيق والألوان بالظبط
 // + قراية ألوان الخلايا (أصفر/أزرق/أحمر/برتقالي) كحالة لكل مرحلة
-import * as CD from './sup-codes.js?v=19.43';
+import * as CD from './sup-codes.js?v=19.44';
 
 /* ---------------- ZIP: قراية بالتفاصيل + كتابة (مع ضغط) ---------------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -100,7 +100,7 @@ export function sheetEditor(doc) {
     restyle(n, c, s) { cell(n, c).setAttribute('s', s); }
   };
 }
-export async function exportFromTemplate({ buf, clients, X }) {
+export async function exportFromTemplate({ buf, clients, X, more }) {
   const z = await zipRead(buf);
   const wbx = new DOMParser().parseFromString(await z.text('xl/workbook.xml'), 'application/xml');
   const rels = new DOMParser().parseFromString(await z.text('xl/_rels/workbook.xml.rels'), 'application/xml');
@@ -201,6 +201,13 @@ export async function exportFromTemplate({ buf, clients, X }) {
     }
     if (changed[path]) { const dim = doc.getElementsByTagNameNS(NS, 'dimension')[0]; if (dim) { const m2 = /^([A-Z]+\d+):([A-Z]+)(\d+)$/.exec(dim.getAttribute('ref') || ''); if (m2 && +m2[3] < next) dim.setAttribute('ref', `${m2[1]}:${m2[2]}${next}`); } changed[path] = new XMLSerializer().serializeToString(doc); }
   }
+  // v19.44: شيتات السجل (الطلبات · التقارير · الحجوزات · الأرشيف) بتتضاف في آخر الملف
+  if (more && more.length) { const RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', fx = rgb => xfWithFill(0, fillFor(rgb)), MAP = { h: fx('FF1F7244'), on: fx('FFE6F6EC'), cur: fx('FF1F9D55'), t: fx('FFFDF3E1'), x: 0 };
+    const sheetsEl = wbx.getElementsByTagNameNS(NS, 'sheets')[0], shEls = () => [...wbx.getElementsByTagNameNS(NS, 'sheet')], names = new Set(shEls().map(e => e.getAttribute('name')));
+    for (const m of more) { const nums = [...z.list.map(e => e.name), ...Object.keys(extra)].map(n => +((/^xl\/worksheets\/sheet(\d+)\.xml$/.exec(n) || [])[1] || 0)); const N = Math.max(0, ...nums) + 1, path = `xl/worksheets/sheet${N}.xml`; let rid = 'rIdR' + N; while (rmap[rid]) rid += 'x';
+      extra[path] = m.xml(MAP); rmap[rid] = `worksheets/sheet${N}.xml`; relAdd += `<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${N}.xml"/>`; ctAdd += `<Override PartName="/${path}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`;
+      let nm = String(m.sh.name).replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31); { const n0 = nm.slice(0, 27); let i = 2; while (names.has(nm)) nm = n0 + ' ' + i++; } names.add(nm);
+      const el = wbx.createElementNS(NS, 'sheet'); el.setAttribute('name', nm); el.setAttribute('sheetId', Math.max(0, ...shEls().map(e => +e.getAttribute('sheetId') || 0)) + 1); el.setAttributeNS(RNS, 'r:id', rid); sheetsEl.appendChild(el); wbChanged = true; } }
   // نشيل calcChain علشان Excel يحسبها من جديد من غير رسالة إصلاح
   const out = []; let ct = await z.text('[Content_Types].xml'), wr = await z.text('xl/_rels/workbook.xml.rels');
   ct = ct.replace(/<Override[^>]*calcChain[^>]*\/>/g, ''); wr = wr.replace(/<Relationship[^>]*calcChain[^>]*\/>/g, '');

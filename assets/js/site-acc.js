@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl = s => esc(s).replace(/\n/g, '<br>');
-let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.43'));
+let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.44'));
 const EN = () => document.documentElement.lang === 'en';
 const T = (ar, en) => EN() ? en : ar;
 const st = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -27,7 +27,8 @@ export const CATS = {
   survey: ['📐', 'المساحة', 'Surveying'],
   safety: ['🧯', 'السلامة والدفاع المدني', 'Safety & civil defence'],
   '3d': ['🧊', 'تصاميم 3D', '3D designs'],
-  docs: ['📄', 'الرخص والمستندات', 'Permits & documents']
+  docs: ['📄', 'الرخص والمستندات', 'Permits & documents'],
+  plans: ['📐', 'المخططات', 'Drawings']
 };
 
 function toast(x) { const el = $('#toast'); if (!el) return; el.textContent = x; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600); }
@@ -156,10 +157,16 @@ export async function wireAccount() {
 }
 
 /* ---------- تابع مشروعك ---------- */
+// v19.44: صفحة مركّزة على معاملات العميل — من غير قوايم الموقع ولا «من نحن» · التواصل من الشات بس
 export function pageMy() {
-  return head(T('تابع مشروعك', 'Follow your project'), T('كل اللي يخص مشروعك في مكان واحد.', 'Everything about your project in one place.')) +
-  `<section class="sec tight" style="padding-top:10px"><div class="wrap" id="my"><p class="empty">${T('جارٍ التحميل…', 'Loading…')}</p></div></section>`;
+  return `<section class="cp" id="cpRoot"><div class="cp-w" id="my"><p class="empty">${T('جارٍ التحميل…', 'Loading…')}</p></div></section>`;
 }
+const cpTop = (u, cu) => `<header class="cp-top"><a href="#/" class="cp-lg" title="${T('الموقع', 'Website')}"><img src="assets/img/mark.png" alt=""></a><b class="cp-tt">${T('تابع مشروعك', 'Follow your project')}<small>${T('شركة سعد الشمراني للاستشارات الهندسية', 'Saad Al-Shamrani Engineering Consultancy')}</small></b>
+  <button type="button" class="cp-av" id="cpAv" aria-label="${T('حسابي', 'My account')}">${cu && cu.photo ? `<img src="${cu.photo}" alt="">` : esc(((cu && cu.name) || u.email || '؟').trim().slice(0, 1))}</button>
+  <div class="cp-menu" id="cpMenu" hidden><div class="cp-me"><b>${esc((cu && cu.name) || u.displayName || u.email)}</b><small dir="ltr">${esc(u.email && !u.email.endsWith(CDOM) ? u.email : (cu && cu.user ? '👤 ' + cu.user : ''))}</small></div><button type="button" id="myEdit">✎ ${T('بياناتي', 'My details')}</button><button type="button" onclick="window.SH_review&&SH_review()">⭐ ${T('قيّم تجربتك', 'Rate us')}</button><a href="#/">🏠 ${T('الموقع', 'Website')}</a><button type="button" id="myOut" class="out">↩ ${T('خروج', 'Sign out')}</button></div></header><div id="myProf"></div>`;
+const wireTop = (F, u, cu) => { const av = $('#cpAv'), m = $('#cpMenu'); if (av) av.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; };
+  document.addEventListener('click', e => { if (m && !m.hidden && !m.contains(e.target)) m.hidden = true; }, { once: false });
+  $('#myOut').onclick = () => out(F); $('#myEdit').onclick = () => { m.hidden = true; profile(F, u, cu); }; };
 let ctx = null;
 export async function wireMy() {
   const F = await fb(); const box = $('#my');
@@ -170,16 +177,17 @@ export async function wireMy() {
     if (!cu) { gUser = u; mode = 'up'; location.hash = '#/account'; return; }
     st('sh.custName', cu.name || ''); if (cu.phone) st('sh.custPhone', cu.phone);
     st('sh.cust', u.uid);
-    const top = `<div class="my-top glass"><span class="my-av">${cu && cu.photo ? `<img src="${cu.photo}" alt="">` : esc(((cu && cu.name) || u.email || '؟').trim().slice(0, 1))}</span><div style="flex:1;min-width:0"><b>${esc((cu && cu.name) || u.displayName || u.email)}</b><small dir="ltr">${esc(u.email && !u.email.endsWith(CDOM) ? u.email : (cu && cu.user ? '👤 ' + cu.user : ''))}</small></div><button class="btn btn-ghost sm" onclick="window.SH_review&&SH_review()">⭐ ${T('قيّم تجربتك', 'Rate us')}</button><button class="btn btn-ghost sm" id="myEdit">✎ ${T('بياناتي', 'My details')}</button><button class="btn btn-ghost sm" id="myOut">${T('خروج', 'Sign out')}</button></div><div id="myProf"></div>`;
+    const top = cpTop(u, cu), _old = `<div class="my-top glass"><span class="my-av">${cu && cu.photo ? `<img src="${cu.photo}" alt="">` : esc(((cu && cu.name) || u.email || '؟').trim().slice(0, 1))}</span><div style="flex:1;min-width:0"><b>${esc((cu && cu.name) || u.displayName || u.email)}</b><small dir="ltr">${esc(u.email && !u.email.endsWith(CDOM) ? u.email : (cu && cu.user ? '👤 ' + cu.user : ''))}</small></div><button class="btn btn-ghost sm" onclick="window.SH_review&&SH_review()">⭐ ${T('قيّم تجربتك', 'Rate us')}</button><button class="btn btn-ghost sm" id="myEdit">✎ ${T('بياناتي', 'My details')}</button><button class="btn btn-ghost sm" id="myOut">${T('خروج', 'Sign out')}</button></div><div id="myProf"></div>`;
     if (!cu || cu.clientNo == null) {
       const code = custCode(u.uid); st('sh.custLinked', '0'); st('sh.custCode', code);
-      box.innerHTML = top + `<div class="my-wait glass"><div class="ic">⏳</div><h3>${T('حسابك لسه مش مربوط بمشروع', 'Your account is not linked yet')}</h3><p>${T('المهندس المسؤول هيربط حسابك بملف مشروعك. لو عايز تسرّع، ابعتلنا رقم مشروعك أو اسم المالك مع الكود ده:', 'Our engineer will link your account to your project. To speed it up, send us your project number or owner name with this code:')}</p><div class="code" dir="ltr">${code}</div><p class="code-note">${T('إذا كان لديك مشاريع لدينا احتفظ بالكود وارسله الي المهندس او تواصل مع الدعم الفني من خلال الشات لربطك بالمشروع', 'If you have projects with us, keep this code and send it to your engineer, or contact support via chat.')}</p><a class="btn btn-red" target="_blank" rel="noopener" href="https://wa.me/966570086833?text=${encodeURIComponent(T('السلام عليكم، سجلت حساب في الموقع وعايز أربطه بمشروعي. الكود: ', 'Hello, I created an account and want to link it to my project. Code: ') + code)}">${T('ابعت الكود واتساب', 'Send code on WhatsApp')}</a></div><div class="my-wait glass" id="myLk"></div>`;
+      box.innerHTML = top + `<div class="cp-b"><div class="my-wait cp-card"><div class="ic">⏳</div><h3>${T('حسابك لسه مش مربوط بمشروع', 'Your account is not linked yet')}</h3><p>${T('المهندس المسؤول هيربط حسابك بملف مشروعك. لو عايز تسرّع، ابعتلنا رقم مشروعك أو اسم المالك مع الكود ده:', 'Our engineer will link your account to your project. To speed it up, send us your project number or owner name with this code:')}</p><div class="code" dir="ltr">${code}</div><p class="code-note">${T('احتفظ بالكود وابعته للدعم الفني من الشات لربطك بالمشروع', 'Keep this code and send it to support via chat to link your project.')}</p><button type="button" class="btn btn-red" id="cpCodeChat">💬 ${T('ابعت الكود في الشات', 'Send the code in chat')}</button></div><div class="my-wait cp-card" id="myLk"></div></div>`;
       linkForm($('#myLk'), u.uid, { req: cu.linkReq || null }); // v19.17: العميل يطلب الربط بنفسه
-      $('#myOut').onclick = () => out(F); $('#myEdit').onclick = () => profile(F, u, cu); return;
+      $('#cpCodeChat').onclick = () => window.SH_clientChat && SH_clientChat({ text: T('السلام عليكم، سجلت حساب في الموقع وعايز أربطه بمشروعي. الكود: ', 'Hello, I want to link my account to my project. Code: ') + code });
+      wireTop(F, u, cu); return;
     }
     ctx = { F, u, cu, no: cu.clientNo }; st('sh.custLinked', '1');
-    box.innerHTML = top + `<div class="year-note">ⓘ ${T('البيانات متاحة هنا لمدة سنة واحدة فقط على الموقع والتطبيق، وتحتفظ الشركة بنسخة كاملة دائمة في أرشيفها.', 'Data is available here for one year only on the website and app; the company keeps a complete permanent copy in its archive.')}</div><div id="myBody"><p class="empty">${T('جارٍ التحميل…', 'Loading…')}</p></div>`;
-    $('#myOut').onclick = () => out(F); $('#myEdit').onclick = () => profile(F, u, cu);
+    box.innerHTML = top + `<div class="cp-b" id="myBody"><p class="empty">${T('جارٍ التحميل…', 'Loading…')}</p></div>`;
+    wireTop(F, u, cu); void _old;
     loadMy();
   });
 }
@@ -188,7 +196,7 @@ async function out(F) { await F.signOut(F.auth); st('sh.cust', null); st('sh.cus
 let MY = { client: null, reports: [], files: [], comments: [], tasks: [] }, MY_ST = 'p';
 // v19: العميل بيشوف الأقسام اللي ربطته بس (الحسابات القديمة = الإشراف)
 const myDepts = () => (ctx && ctx.cu && Array.isArray(ctx.cu.depts)) ? ctx.cu.depts : ['الإشراف'];
-const ST_DONE = ['up', 'rep', 'occ', 'iss', 'done'], ST_LBL = { up: '⬆️ تم الرفع', iss: '✅ تم الإصدار', rep: '📄 تم تحرير التقرير الفني', occ: '🏠 تم إصدار شهادة الإشغال', done: '✅ تم الإنجاز' };
+const ST_DONE = ['up', 'rep', 'occ', 'iss', 'done', 'arc'], ST_LBL = { up: '⬆️ تم الرفع', iss: '✅ تم الإصدار', rep: '📄 تم تحرير التقرير الفني', occ: '🏠 تم إصدار شهادة الإشغال', done: '✅ تم الإنجاز', arc: '✅ تم الإنجاز' };
 async function loadMy() {
   const { F, no } = ctx; const since = Date.now() - YEAR;
   const q = (c) => F.getDocs(F.query(F.collection(F.db, c), F.where('clientNo', '==', no))).then(s => s.docs.map(d => ({ id: d.id, ...d.data() }))).catch(e => { console.warn(c, e); return []; });
@@ -205,23 +213,34 @@ function thread(kind, id, title) {
     <div class="cm-list">${L.map(c => `<div class="cm-m ${c.from === 's' ? 'staff' : ''}"><b>${esc(c.from === 's' ? (c.byName || T('المهندس', 'Engineer')) : T('أنت', 'You'))}</b>${nl(c.text)}<small>${fmt(c.at)}</small></div>`).join('') || `<p class="empty" style="padding:8px">${T('اكتب ملاحظتك أو سؤالك والمهندس هيرد عليك هنا.', 'Write your note or question; the engineer will reply here.')}</p>`}</div>
     <form class="cm-f"><textarea rows="2" maxlength="1500" placeholder="${T('اكتب تعليقك…', 'Write a comment…')}"></textarea><button class="btn btn-red sm">${T('إرسال', 'Send')}</button></form></details>`;
 }
+const ST_PEND = { bone: '🧱 ' + 'استكمال مراحل العظم', fin: '🎨 ' + 'استكمال مراحل التشطيب', docs: '📄 ' + 'ناقص مستندات', att: '📎 ' + 'استكمال المرفقات', mun: '🏛 ' + 'بانتظار رد البلدية', visit: '🚧 ' + 'بانتظار زيارة الموقع' };
+const TY_IC = st => { const s = String(st || ''); return /إشغال|اشغال|شهاد/.test(s) ? '🏠' : /تسليم/.test(s) ? '🔑' : /صب/.test(s) ? '🏗' : /نهاية|بلاط|واجه|تمديد|عظم|عزل|نوافذ/.test(s) ? '🧱' : '📋'; };
+let CP_TAB = '';
 function paintMy() {
   const el = $('#myBody'); if (!el) return; const { client, reports, files } = MY; const DEC = { approved: T('معتمد', 'Approved'), conditional: T('معتمد بشروط', 'Conditional'), rejected: T('مرفوض', 'Rejected') };
-  const groups = {}; files.forEach(f => { (groups[f.cat] = groups[f.cat] || []).push(f); });
-  const card = (k, inner, n) => { const c = CATS[k] || ['📁', k, k]; return `<section class="my-sec glass" id="cat-${k}"><h3><span class="ic">${c[0]}</span>${EN() ? c[2] : c[1]} <span class="chip">${n}</span></h3>${inner}</section>`; };
   const D = myDepts(), TS = MY.tasks, tDone = TS.filter(t => ST_DONE.includes(t.status)), tPend = TS.filter(t => !ST_DONE.includes(t.status));
-  const SX = D.includes('الإنشائي') || D.includes('المعماري'), sxT = D.includes('الإنشائي') ? (D.includes('المعماري') ? T('قسم الإتمام والمعماري', 'Completion & Architecture') : T('قسم الإتمام', 'Completion')) : T('القسم المعماري', 'Architecture');
-  const structSec = SX ? `<section class="my-sec glass" id="cat-structx"><h3><span class="ic">🏛</span>${T('معاملاتي', 'My transactions')} — ${sxT}</h3>
-    <div class="mx-2"><button type="button" class="mx-b ${MY_ST === 'p' ? 'on' : ''}" data-mx="p"><i>⏳</i>${T('قيد المعالجة', 'In progress')} <b>${tPend.length}</b></button><button type="button" class="mx-b ok ${MY_ST === 'd' ? 'on' : ''}" data-mx="d"><i>✅</i>${T('تم الإنجاز', 'Completed')} <b>${tDone.length}</b></button></div>
-    ${(MY_ST === 'p' ? tPend : tDone).map(t => `<div class="my-it mx-it"><div class="row"><b class="ttl">${esc(t.stage || '')}</b><span class="chip ${MY_ST === 'd' ? 'ok' : 'warn'}">${MY_ST === 'd' ? (ST_LBL[t.status] || ST_LBL.done) : '⏳ ' + T('قيد المعالجة', 'In progress')}</span></div><small>${t.reqNo ? T('رقم الطلب', 'Request') + ' <b dir="ltr">' + esc(t.reqNo) + '</b> · ' : ''}${fmt(t.upd || t.at)}</small></div>`).join('') || `<p class="empty">${MY_ST === 'p' ? T('مفيش معاملات قيد المعالجة دلوقتي', 'Nothing in progress') : T('لسه مفيش معاملات خلصت', 'Nothing completed yet')}</p>`}</section>` : '';
-  const tabs = [...(SX ? [['structx', TS.length]] : []), ...(D.includes('الإشراف') ? [['supervision', reports.length]] : []), ...Object.keys(CATS).filter(k => k !== 'supervision' && groups[k]).map(k => [k, groups[k].length]), ...Object.keys(groups).filter(k => !CATS[k]).map(k => [k, groups[k].length])];
-  el.innerHTML = `<div class="my-hero"><div><small>${T('رقم ملفك', 'File no.')}</small><b>${esc(ctx.no)}</b></div><div><small>${T('المشروع', 'Project')}</small><b>${esc((client && client.name) || ctx.cu.name || '')}</b></div>${client && client.district ? `<div><small>${T('الحي', 'District')}</small><b>${esc(client.district)}</b></div>` : ''}${client && client.service ? `<div><small>${T('الخدمة', 'Service')}</small><b>${esc(client.service)}</b></div>` : ''}</div>
-  <nav class="my-tabs">${tabs.map(([k, n]) => k === 'structx' ? `<a href="#cat-structx" data-jump="cat-structx">🏛 ${T('الإتمام', 'Completion')} <b>${n}</b></a>` : `<a href="#cat-${k}" data-jump="cat-${k}">${(CATS[k] || ['📁'])[0]} ${esc(EN() ? (CATS[k] || [0, 0, k])[2] : (CATS[k] || [0, k])[1])} <b>${n}</b></a>`).join('')}</nav>
-  ${structSec}${!D.includes('الإشراف') ? '' : card('supervision', reports.length ? reports.map(r => `<div class="my-it"><div class="row"><a class="ttl" href="report/?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${T('تقرير', 'Report')} <b dir="ltr">${esc(r.irNo || '')}</b> — ${esc(r.type || T('زيارة إشراف', 'Site visit'))}</a>${r.decision && DEC[r.decision] ? `<span class="chip ${r.decision === 'approved' ? 'ok' : r.decision === 'rejected' ? 'red' : 'warn'}">${DEC[r.decision]}</span>` : ''}</div><small>${esc(r.date || fmt(r.at))} · ${esc(r.byName || '')}</small>${thread('report', r.id, (r.irNo || '') + ' ' + (r.type || ''))}</div>`).join('') : `<p class="empty">${T('لسه مفيش تقارير إشراف.', 'No supervision reports yet.')}</p>`, reports.length)}
-  ${tabs.filter(([k]) => k !== 'supervision' && k !== 'structx').map(([k]) => card(k, groups[k].map(f => `<div class="my-it"><div class="row"><a class="ttl" href="${esc(f.url)}" target="_blank" rel="noopener">${/drive\.google|docs\.google/.test(f.url) ? '🟢 ' : ''}${esc(f.title)}</a><a class="btn btn-ghost sm" href="${esc(f.url)}" target="_blank" rel="noopener">${T('فتح', 'Open')}</a></div>${f.note ? `<p>${nl(f.note)}</p>` : ''}<small>${fmt(f.at)}${f.byName ? ' · ' + esc(f.byName) : ''}</small>${thread('file', f.id, f.title)}</div>`).join(''), groups[k].length)).join('')}
-  ${!files.length ? `<p class="empty glass" style="border-radius:18px;padding:22px">${T('المخططات والملفات هتظهر هنا أول ما المهندس يضيفها.', 'Drawings and files will appear here once added by your engineer.')}</p>` : ''}`;
-  $$('[data-jump]', el).forEach(a => a.onclick = e => { e.preventDefault(); const t = document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  $$('[data-mx]', el).forEach(b => b.onclick = () => { MY_ST = b.dataset.mx; paintMy(); });
+  const SX = D.includes('الإنشائي') || D.includes('المعماري'), SUPV = D.includes('الإشراف');
+  const TABS = [...(SX ? [['tx', '🏛 ' + T('معاملاتي', 'My transactions')]] : []), ...(SUPV ? [['rp', '📋 ' + T('التقارير', 'Reports')]] : []), ['fl', '📐 ' + T('الملفات', 'Files')]];
+  if (!TABS.some(x => x[0] === CP_TAB)) CP_TAB = TABS[0][0];
+  const nm = String((client && client.name) || ctx.cu.name || '').trim(), first = nm.split(/\s+/)[0] || '';
+  const row = (ic, ttl, sub, chip, cls, extra = '') => `<div class="cp-it"><span class="cp-ic">${ic}</span><div class="cp-m"><b>${ttl}</b><small>${sub}</small>${extra}</div>${chip ? `<span class="cp-ch ${cls || ''}">${chip}</span>` : ''}</div>`;
+  const tRow = (t, done) => row(TY_IC(t.stage), esc(t.stage || ''), `${t.reqNo ? T('رقم الطلب', 'Request') + ' <b dir="ltr">' + esc(t.reqNo) + '</b> · ' : ''}${fmt(t.upd || t.at)}`, done ? (ST_LBL[t.status] || ST_LBL.done) : (ST_PEND[t.status] || '⏳ ' + T('قيد المعالجة', 'In progress')), done ? 'ok' : 'warn');
+  const empty = m => `<p class="cp-empty">${m}</p>`;
+  const tx = () => `<div class="cp-lbl">⏳ ${T('قيد المعالجة', 'In progress')} <i>${tPend.length}</i></div><div class="cp-card">${tPend.map(t => tRow(t)).join('') || empty(T('مفيش معاملات قيد المعالجة دلوقتي', 'Nothing in progress'))}</div>
+    <div class="cp-lbl">✅ ${T('تم الإنجاز', 'Completed')} <i>${tDone.length}</i></div><div class="cp-card">${tDone.map(t => tRow(t, 1)).join('') || empty(T('لسه مفيش معاملات خلصت', 'Nothing completed yet'))}</div>`;
+  const rp = () => `<div class="cp-card">${reports.map(r => row('📋', `<a href="report/?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${T('تقرير', 'Report')} <span dir="ltr">${esc(r.irNo || '')}</span> — ${esc(r.type || T('زيارة إشراف', 'Site visit'))}</a>`, `${esc(r.date || fmt(r.at))}${r.byName ? ' · ' + esc(r.byName) : ''}`, r.decision && DEC[r.decision] ? DEC[r.decision] : '', r.decision === 'approved' ? 'ok' : r.decision === 'rejected' ? 'red' : 'warn', thread('report', r.id, (r.irNo || '') + ' ' + (r.type || '')))).join('') || empty(T('لسه مفيش تقارير إشراف.', 'No supervision reports yet.'))}</div>`;
+  const groups = {}; files.forEach(f => { (groups[f.cat] = groups[f.cat] || []).push(f); });
+  const fl = () => Object.keys(groups).length ? Object.keys(groups).map(k => { const c = CATS[k] || ['📁', k, k]; return `<div class="cp-lbl">${c[0]} ${esc(EN() ? c[2] : c[1])} <i>${groups[k].length}</i></div><div class="cp-card">${groups[k].map(f => row(/drive\.google|docs\.google/.test(f.url) ? '🟢' : c[0], `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a>`, `${fmt(f.at)}${f.byName ? ' · ' + esc(f.byName) : ''}`, `<a href="${esc(f.url)}" target="_blank" rel="noopener">${T('فتح', 'Open')}</a>`, 'open', (f.note ? `<p class="cp-note">${nl(f.note)}</p>` : '') + thread('file', f.id, f.title))).join('')}</div>`; }).join('') : `<div class="cp-card">${empty(T('المخططات والملفات هتظهر هنا أول ما المهندس يضيفها.', 'Drawings and files will appear here once added by your engineer.'))}</div>`;
+  const K = [...(SX ? [['tx', tPend.length, '⏳ ' + T('قيد المعالجة', 'In progress')], ['txd', tDone.length, '✅ ' + T('تم الإنجاز', 'Completed')]] : []), ...(SUPV ? [['rp', reports.length, '📋 ' + T('تقارير', 'Reports')]] : []), ['fl', files.length, '📐 ' + T('ملفات', 'Files')]];
+  el.innerHTML = `<div class="cp-hero"><h1>${T('أهلاً', 'Hi')} ${esc(first || '')} 👋</h1><p>${T('كل اللي يخص مشروعك في مكان واحد', 'Everything about your project in one place')}</p><div class="cp-chips"><span>📁 ${T('ملف رقم', 'File')} ${esc((client && (client.codes || [])[0]) || ctx.no)}</span>${client && client.district ? `<span>📍 ${esc(client.district)}</span>` : ''}${client && client.type ? `<span>🏠 ${esc(client.type)}</span>` : ''}</div></div>
+  <div class="cp-kpi">${K.map(([k, n, l]) => `<button type="button" data-kp="${k}" class="${(k === 'txd' ? 'tx' : k) === CP_TAB ? 'on' : ''}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
+  ${TABS.length > 1 ? `<nav class="cp-tabs">${TABS.map(([k, l]) => `<button type="button" data-tb="${k}" class="${k === CP_TAB ? 'on' : ''}">${l}</button>`).join('')}</nav>` : ''}
+  <div class="cp-pane">${CP_TAB === 'tx' ? tx() : CP_TAB === 'rp' ? rp() : fl()}</div>
+  <button type="button" class="cp-chat" id="cpChat"><i>💬</i><span><b>${T('اسأل عن معاملاتك', 'Ask about your transactions')}</b><small>${T('شات جوه الموقع، والرد بيوصلك هنا', 'In-site chat — replies arrive here')}</small></span><em>‹</em></button>
+  <p class="cp-yr">ⓘ ${T('البيانات متاحة هنا لمدة سنة، والشركة محتفظة بنسخة كاملة في أرشيفها.', 'Data is shown here for one year; the company keeps a full copy in its archive.')}</p>`;
+  $$('[data-tb]', el).forEach(b => b.onclick = () => { CP_TAB = b.dataset.tb; paintMy(); });
+  $$('[data-kp]', el).forEach(b => b.onclick = () => { const k = b.dataset.kp; CP_TAB = k === 'txd' ? 'tx' : k; paintMy(); if (k === 'txd') setTimeout(() => { const L = $$('.cp-lbl', el)[1]; if (L) L.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); });
+  $('#cpChat', el).onclick = () => cpAsk();
   $$('details.cm', el).forEach(d => {
     d.addEventListener('toggle', () => { if (!d.open) return; const L = MY.comments.filter(c => c.ref === d.dataset.ref && c.from === 's' && !c.seenC); L.forEach(c => { c.seenC = true; ctx.F.updateDoc(ctx.F.doc(ctx.F.db, 'ccomments', c.id), { seenC: true }).catch(() => { }); }); const n = $('.new', d); if (n) n.remove(); });
     $('form', d).onsubmit = async e => {
@@ -236,6 +255,35 @@ function paintMy() {
   });
 }
 
+/* v19.44: «💬 اسأل عن معاملاتك» — مساعد صغير: حالة المعاملات · التقارير · «معاملتي متأخرة» ⇒ شات مع الموظف المسؤول */
+const LATE_RE = /متاخر|متأخر|اتاخر|اتأخر|تاخير|تأخير|تأخرت|تاخرت|فين معاملتي|ليه لسه|لسه ما|late|delay/i;
+function cpAsk() {
+  const old = $('#cpSheet'); if (old) old.remove(); const TS = MY.tasks, pend = TS.filter(t => !ST_DONE.includes(t.status)), done = TS.length - pend.length;
+  const sh = document.createElement('div'); sh.className = 'cp-sheet'; sh.id = 'cpSheet';
+  sh.innerHTML = `<div class="cp-sbox" role="dialog" aria-label="${T('مساعد الشمراني', 'Assistant')}"><div class="cp-sh"><span>🤖</span><b>${T('مساعد الشمراني', 'Al-Shamrani assistant')}</b><small>${T('ملف', 'File')} ${esc((MY.client && (MY.client.codes || [])[0]) || ctx.no)}</small><button type="button" class="cp-sx" aria-label="✕">✕</button></div>
+    <div class="cp-msgs" id="cpMsgs"></div><form class="cp-in" id="cpIn"><input placeholder="${T('اكتب سؤالك…', 'Type your question…')}" maxlength="500" autocomplete="off"><button class="btn btn-red sm">${T('إرسال', 'Send')}</button></form></div>`;
+  document.body.appendChild(sh); const M = $('#cpMsgs', sh);
+  const say = (html, me) => { const d = document.createElement('div'); d.className = 'cp-bm ' + (me ? 'me' : 'bt'); d.innerHTML = html; M.appendChild(d); M.scrollTop = 1e6; return d; };
+  const chips = L => `<div class="cp-q">${L.map(([k, l]) => `<button type="button" data-q="${esc(k)}">${l}</button>`).join('')}</div>`;
+  const menu = () => say(`${T('تحب تسأل عن إيه؟', 'What would you like to ask?')}${chips([['st', '📋 ' + T('حالة معاملاتي', 'My transactions status')], ['late', '⏰ ' + T('معاملتي متأخرة', 'My transaction is late')], ['rep', '📄 ' + T('التقارير', 'Reports')], ['team', '👷 ' + T('كلّم فريق المتابعة', 'Talk to the team')]])}`);
+  const close = () => sh.remove();
+  const go = R => { close(); const cu = ctx.cu || {}; if (cu.name) st('sh.custName', String(cu.name).slice(0, 60)); if (cu.phone) st('sh.custPhone', String(cu.phone).slice(0, 15)); if (window.SH_clientChat) window.SH_clientChat({ cno: ctx.no, ...R }); else toast(T('الشات مش متاح دلوقتي', 'Chat unavailable')); };
+  const late = () => { const L = pend.length ? pend : TS; if (!L.length) { say(T('مفيش معاملات مسجلة على ملفك لسه — هوصلك بفريق المتابعة.', 'No transactions on your file yet — connecting you to the team.')); return setTimeout(() => go({ late: true, text: '⏰ ' + T('عندي معاملة متأخرة', 'I have a late transaction') }), 700); }
+    say(`${T('أي معاملة؟', 'Which transaction?')}<div class="cp-q">${L.slice(0, 12).map(t => `<button type="button" data-t="${esc(t.id)}">${TY_IC(t.stage)} ${esc(t.stage || '')}${t.reqNo ? ' · <span dir="ltr">' + esc(t.reqNo) + '</span>' : ''}</button>`).join('')}</div>`); };
+  sh.onclick = e => { if (e.target === sh || e.target.closest('.cp-sx')) return close();
+    const t = e.target.closest('[data-t]'); if (t) { const x = TS.find(y => y.id === t.dataset.t); if (!x) return; say(esc(t.textContent), 1); const who = x.to && x.toName ? x.toName : '';
+      say(who ? `👷 ${T('هحوّلك لـ', 'Connecting you to')} م. ${esc(who)} ${T('المسؤول عن المعاملة دي…', 'who handles this transaction…')}` : `👷 ${T('هحوّلك لفريق المتابعة…', 'Connecting you to the team…')}`);
+      setTimeout(() => go({ late: true, eng: x.to || '', engName: who, task: { id: x.id, stage: x.stage || '', reqNo: x.reqNo || '' }, text: `⏰ ${T('معاملتي متأخرة', 'My transaction is late')}: ${x.stage || ''}${x.reqNo ? ' — ' + T('طلب', 'request') + ' ' + x.reqNo : ''}` }), 900); return; }
+    const q = e.target.closest('[data-q]'); if (!q) return; const k = q.dataset.q; say(esc(q.textContent), 1);
+    if (k === 'st') { say(pend.length ? `${T('عندك', 'You have')} <b>${pend.length}</b> ${T('قيد المعالجة', 'in progress')}${done ? ` · <b>${done}</b> ${T('تم إنجازها', 'completed')}` : ''}:<ul class="cp-ul">${pend.slice(0, 10).map(t => `<li>${TY_IC(t.stage)} <b>${esc(t.stage || '')}</b> — ${ST_PEND[t.status] || '⏳ ' + T('قيد المعالجة', 'In progress')}</li>`).join('')}</ul>` : (done ? `✅ ${T('كل معاملاتك خلصت', 'All your transactions are completed')} (${done})` : T('لسه مفيش معاملات مسجلة على ملفك.', 'No transactions on your file yet.'))); setTimeout(menu, 500); }
+    else if (k === 'late') late();
+    else if (k === 'rep') { close(); CP_TAB = MY.client && myDepts().includes('الإشراف') ? 'rp' : 'fl'; paintMy(); }
+    else if (k === 'team') go({ text: '' }); };
+  $('#cpIn', sh).onsubmit = e => { e.preventDefault(); const i = $('input', e.target), v = i.value.trim(); if (!v) return; i.value = ''; say(esc(v), 1);
+    if (LATE_RE.test(v)) return late();
+    say(`👷 ${T('هبعت سؤالك لفريق المتابعة، والرد هيوصلك في الشات…', 'Sending your question to the team; the reply will arrive in chat…')}`); setTimeout(() => go({ text: v }), 800); };
+  say(`${T('أهلاً', 'Hi')} ${esc(String((MY.client && MY.client.name) || ctx.cu.name || '').trim().split(/\s+/)[0] || '')} 👋`); menu(); setTimeout(() => { const i = $('#cpIn input', sh); if (i && matchMedia('(hover:hover)').matches) i.focus(); }, 100);
+}
 /* بياناتي: صورة + بيانات اختيارية */
 function profile(F, u, cu) {
   const box = $('#myProf'); if (!box) return; if (box.innerHTML) { box.innerHTML = ''; return; } cu = cu || {};

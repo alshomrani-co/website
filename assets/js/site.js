@@ -1,14 +1,14 @@
-import { setCfg as sndCfg } from './click.js?v=19.43';
-import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.43';
-import * as DECO from './deco.js?v=19.43';
-import * as PERM from './perms.js?v=19.43';
+import { setCfg as sndCfg } from './click.js?v=19.44';
+import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.44';
+import * as DECO from './deco.js?v=19.44';
+import * as PERM from './perms.js?v=19.44';
 // شركة سعد الشمراني — الموقع العام (صفحة واحدة بروابط #) — عربي / English
-import { DEFAULT, migrate, PAGE_BLOCKS } from './data.js?v=19.43';
-import { EN } from './data-en.js?v=19.43';
-import { UI } from './i18n.js?v=19.43';
-import { makeBot } from './bot.js?v=19.43';
-import * as ACC from './site-acc.js?v=19.43';
-import { OCC, activeOcc, greeting, fxHTML, nationalNo } from './occ.js?v=19.43';
+import { DEFAULT, migrate, PAGE_BLOCKS } from './data.js?v=19.44';
+import { EN } from './data-en.js?v=19.44';
+import { UI } from './i18n.js?v=19.44';
+import { makeBot } from './bot.js?v=19.44';
+import * as ACC from './site-acc.js?v=19.44';
+import { OCC, activeOcc, greeting, fxHTML, nationalNo } from './occ.js?v=19.44';
 
 const $ = (s, r = document) => r.querySelector(s);
 const store = (k, area = 'local') => { try { return (area === 'local' ? localStorage : sessionStorage).getItem(k); } catch (e) { return null; } };
@@ -49,7 +49,7 @@ if (PREVIEW) { try { const bc = new BroadcastChannel('sh-preview'); bc.onmessage
     const want = '#/' + (m.route || ''); if (m.route != null && location.hash.replace(/\/$/, '') !== want.replace(/\/$/, '')) { location.hash = want; setTimeout(go, 500); } else go(); }); addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'preview-flag'; b.textContent = t('preview'); document.body.appendChild(b); }); }
 
 let FB = null;
-const fb = () => FB || (FB = import('./fb.js?v=19.43'));
+const fb = () => FB || (FB = import('./fb.js?v=19.44'));
 const MEDIA = {};
 try { Object.assign(MEDIA, JSON.parse(sessionStorage.getItem('sh.media') || '{}')); } catch (e) { }
 function src(s) {
@@ -826,6 +826,7 @@ function render(soft) {
   setTimeout(() => window._brandVis && window._brandVis(), 80);
   const h = location.hash.replace(/^#\/?/, ''); const [path, q] = h.split('?'); const [r, arg, arg2] = path.split('/');
   const fn = P[r] ? P[r] : P[''];
+  document.documentElement.dataset.pg = (P[r] && r) || 'home'; // v19.44: صفحة العميل من غير قوايم الموقع
   if (soft && curPath === h && r === 'request') { paintWiz(); return; }
   curPath = h;
   const app = $('#app'); app.innerHTML = r === 'service' && arg2 != null ? P.sub(decodeURIComponent(arg || ''), +arg2) : fn(r === 'service' || r === 'media' ? arg : q); app.classList.remove('page-enter'); void app.offsetWidth; app.classList.add('page-enter');
@@ -992,18 +993,31 @@ function paintSwitch(hide) {
   b.innerHTML = live ? `<span class="sw-ic">${ROBOT('sm')}</span>${LANG === 'en' ? 'Talk to the assistant' : 'تحدث مع المساعد'}` : `<span class="sw-ic eng"><img loading="lazy" decoding="async" src="assets/img/mark.png" alt=""></span>${LANG === 'en' ? 'Talk to a real engineer' : 'كلّم المهندس المختص'}`;
 }
 // المهندس: محادثة مباشرة على الموقع، من غير اسم ولا رقم. لو الاتصال فشل الرسايل بتستنى وتتبعت لوحدها
+// v19.44: صفحة «تابع مشروعك» بتفتح الشات ده — ولو «معاملتي متأخرة» المحادثة بتتحوّل للموظف المسؤول عن المعاملة
+let ROUTE = null;
+const routeOf = R => ({ eng: String(R.eng || ''), engName: String(R.engName || '').slice(0, 80), task: R.task || null, late: !!R.late, cno: R.cno ?? null });
+window.SH_clientChat = R => { ROUTE = R || {}; if (R && R.engName) storeSet('sh.chatEngN', R.engName); openBot(); startEngineer(); };
+async function routeChat(R) {
+  const msg = { from: 'c', text: String(R.text || (LANG === 'en' ? 'Question about my project' : 'استفسار عن مشروعي')).slice(0, 1500), at: Date.now() };
+  try { const F = await fb(); await F.updateDoc(F.doc(F.db, 'chats', chatId), { ...routeOf(R), msgs: F.arrayUnion(msg), upd: F.serverTimestamp(), unread: F.increment(1) }); snd('send');
+    if (!serverMsgs.some(x => x.at === msg.at && x.from === 'c')) serverMsgs = [...serverMsgs, msg]; paintChat(); }
+  catch (e) { console.warn('route', e); chatSend(msg.text); }
+}
 function startEngineer() {
   if (!chatId && !(store('sh.custName') && store('sh.custPhone'))) return engForm();
+  const R = ROUTE; ROUTE = null; const had = !!chatId && !store('sh.chatPend');
   try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { }
   if (!chatId) {
     const id = 'C' + Date.now().toString(36).toUpperCase() + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ALPH[b % ALPH.length]).join('');
     let log = []; try { log = JSON.parse(sessionStorage.getItem('sh.botlog') || '[]').slice(-8).map(x => x.q); } catch (e) { }
     const nm = (store('sh.custName') || '').slice(0, 60) || ((LANG === 'en' ? 'Visitor ' : 'زائر ') + id.slice(-4));
     chatId = id; storeSet('sh.chat', id);
-    storeSet('sh.chatPend', JSON.stringify({ id, name: nm, phone: (store('sh.custPhone') || '').slice(0, 15), uid: store('sh.cust') || '', lang: LANG, page: location.hash.slice(0, 60), botLog: log, dev: DEV, at0: Date.now() }));
+    storeSet('sh.chatPend', JSON.stringify({ id, name: nm, phone: (store('sh.custPhone') || '').slice(0, 15), uid: store('sh.cust') || '', lang: LANG, page: location.hash.slice(0, 60), botLog: log, dev: DEV, at0: Date.now(), ...(R ? routeOf(R) : {}) }));
     track('chat');
-  }
+  } else if (R && !had) { try { const p = JSON.parse(store('sh.chatPend') || 'null'); if (p) storeSet('sh.chatPend', JSON.stringify({ ...p, ...routeOf(R) })); } catch (e) { } }
+  if (R && !R.engName) storeSet('sh.chatEngN', '');
   $('#botMsgs').innerHTML = ''; startChat();
+  if (R) { if (had) routeChat(R); else if (R.text) chatSend(R.text); if (R.engName) toast(LANG === 'en' ? `👷 Connected to ${R.engName}` : `👷 حوّلناك لـ م. ${R.engName}`); }
 }
 // قبل المهندس: الاسم ورقم الجوال (بيتملوا لوحدهم لو العميل مسجّل)
 function engForm() {
@@ -1288,7 +1302,7 @@ function chatForm() {
 const chatQ = () => { try { return JSON.parse(store('sh.chatQ') || '[]'); } catch (e) { return []; } };
 const setQ = q => storeSet('sh.chatQ', JSON.stringify(q));
 let chatHeard = {}; let serverMsgs = [], flushing = false, flushT = null, staffSeen = -1, unreadC = 0;
-const ENG_HI = () => LANG === 'en' ? 'Hi 🌷 Write your question and our engineer will reply here shortly during working hours.' : 'أهلاً بك 🌷 اكتب سؤالك، والمهندس المختص هيرد عليك هنا خلال دقايق في وقت الدوام.';
+const ENG_HI = () => { const n = store('sh.chatEngN'); if (n) return LANG === 'en' ? `👷 You're connected to ${n}, who handles your transaction — they'll reply here shortly.` : `👷 حوّلناك لـ م. ${n} المسؤول عن معاملتك، وهيرد عليك هنا في أقرب وقت.`; return LANG === 'en' ? 'Hi 🌷 Write your question and our engineer will reply here shortly during working hours.' : 'أهلاً بك 🌷 اكتب سؤالك، والمهندس المختص هيرد عليك هنا خلال دقايق في وقت الدوام.'; };
 const CMEDIA = {};
 async function mediaGet(id) { if (CMEDIA[id]) return CMEDIA[id]; const F = await fb(); const d = await F.getDoc(F.doc(F.db, 'chatmedia', id)); return (CMEDIA[id] = d.exists() ? d.data() : null); }
 const fileHtml = (f, local, mine) => { if (!f) return ''; if (/^audio\//.test(f.type || '')) return voiceHTML(f.id, f.dur, 'cm-voice' + (mine && chatHeard[f.id] ? ' heard' : '')); const isImg = /^image\//.test(f.type || ''); return isImg ? `<img loading="lazy" decoding="async" class="cm-img" data-mid="${esc(f.id)}" ${local && f.data ? `src="${f.data}"` : ''} alt="${esc(f.name || '')}">` : `<button type="button" class="cm-pdf" data-mid="${esc(f.id)}"><span>PDF</span><b>${esc(f.name || 'file.pdf')}</b></button>`; };

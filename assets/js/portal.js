@@ -1,14 +1,14 @@
-import './click.js?v=19.43';
+import './click.js?v=19.44';
 // بوابة الموظفين: دخول، تسجيل بكود دعوة، انتظار موافقة، الأقسام، الدعم الفني، أرشيف التقارير
-import * as F from './fb.js?v=19.43';
-import * as VA from './viewas.js?v=19.43';
-import * as PN from './pnotes.js?v=19.43';
-import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.43';
-import * as DECO from './deco.js?v=19.43';
-import * as PERM from './perms.js?v=19.43';
-import './uizoom.js?v=19.43';
-import * as TK from './sup-task.js?v=19.43';
-import * as SMP from './selmode.js?v=19.43';
+import * as F from './fb.js?v=19.44';
+import * as VA from './viewas.js?v=19.44';
+import * as PN from './pnotes.js?v=19.44';
+import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.44';
+import * as DECO from './deco.js?v=19.44';
+import * as PERM from './perms.js?v=19.44';
+import './uizoom.js?v=19.44';
+import * as TK from './sup-task.js?v=19.44';
+import * as SMP from './selmode.js?v=19.44';
 // تذكّرني + الخروج + الخلفية (نجدي افتراضي للبوابة)
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
@@ -120,14 +120,14 @@ function viewHome() {
   { const ks = mods(), at = ks.indexOf('support'), i = at >= 0 ? at + 1 : tl.length; tl.splice(i, 0, `<a class="tile t-site" style="animation-delay:${i * 60}ms;--ti:${i}" href="index.html#/" data-k="site"><span class="ic">${IC.globe}</span><h3>🌐 الموقع</h3><p>صفحة الشركة للعملاء</p></a>`); }
   const tiles = hasM ? tl.join('') : '';
   root.innerHTML = top() + `<main class="shell"><div class="hello"><div><p>${gr} 👋</p><h1>${esc(isOwner ? 'أهلاً بالمالك' : 'أهلاً ' + ((emp && emp.name) || '').split(' ')[0])}</h1></div>${isOwner || (emp && emp.mgr) ? `<div style="display:flex;gap:8px"><a class="btn btn-ghost" href="supervision.html#follow">📋 متابعة الطلبات</a>${isOwner ? `<a class="btn btn-ghost" href="index.html#/">${IC.globe} الموقع</a><button type="button" class="btn btn-ghost" data-vapick>👁 شوف كموظف</button>` : ''}</div>` : ''}</div>
-    <div class="tiles">${tiles || '<p class="empty">لسه مفيش أقسام متحددة لحسابك — كلّم الإدارة.</p>'}</div></main>`;
+    <div id="engBx"></div><div class="tiles">${tiles || '<p class="empty">لسه مفيش أقسام متحددة لحسابك — كلّم الإدارة.</p>'}</div></main>`;
   $('#lo').onclick = logout;
   $$('.tile[data-k=support],.tile[data-k=reports]').forEach(t => t.onclick = e => { e.preventDefault(); location.hash = t.dataset.k; });
-  paintSupTile(); paintStructTile(); paintStructTile('report', 'الإشراف', 'my');
+  paintEngBox(); paintSupTile(); paintStructTile(); paintStructTile('report', 'الإشراف', 'my');
   const stt = $('.tile[data-k=struct]'); if (stt) stt.addEventListener('click', () => markSeen('struct'));
 }
 // v18: كارت «قسم الإنشائي» بينوّر بعدد الطلبات الجديدة
-async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js?v=19.43'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
+async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js?v=19.44'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
   b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
   let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); } ln.innerHTML = `<span>📩 ${n} جديد</span>`; } catch (e) { } }
 // v17.8: كارت «الدعم والمحادثات» بينوّر ويبيّن العدد لو فيه طلب أو رسالة جديدة
@@ -253,14 +253,19 @@ function notify(what) {
   lastN = n; clearInterval(blink);
   if (n) { let on = false; document.title = `(${n}) ${baseTitle}`; blink = setInterval(() => { on = !on; document.title = on ? `🔴 ${n} جديد` : `(${n}) ${baseTitle}`; }, 1500); } else document.title = baseTitle;
 }
+// v19.44: الموظف اللي اتحوّلتله محادثة من عميل («معاملتي متأخرة») بيشوفها ويرد عليها هنا
+const engOnly = () => !can('support');
+/* v19.44: الموظف اللي اتحوّلتله محادثات عملاء — رابط في الرئيسية */
+function paintEngBox() { const b = document.getElementById('engBx'); if (!b) return; if (!engOnly() || !chats.length) { b.innerHTML = ''; return; } const n = chats.filter(c => c.unread > 0).length;
+  b.innerHTML = `<a class="btn ${n ? 'btn-red' : 'btn-ghost'}" href="#chats" style="margin-bottom:14px">💬 محادثات عملائي ${n ? `<span class="chip">${n}</span>` : `(${chats.length})`}</a>`; }
 function viewChats() {
-  if (!can('support')) return viewHome();
-  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><a class="back glass-back" href="#">→ رجوع</a><h1>المحادثات المباشرة</h1><p>العملاء اللي طلبوا يكلّموا موظف من المساعد في الموقع</p></div></div>${supTabs('chats')}<div class="list" id="cl"></div></main>`;
+  if (engOnly() && !chats.length && !engLive) return viewHome();
+  root.innerHTML = top() + `<main class="shell"><div class="hello"><div><a class="back glass-back" href="#">→ رجوع</a><h1>${engOnly() ? '💬 محادثات عملائي' : 'المحادثات المباشرة'}</h1><p>${engOnly() ? 'العملاء اللي سألوا عن معاملاتهم واتحوّلوا ليك' : 'العملاء اللي طلبوا يكلّموا موظف من المساعد في الموقع'}</p></div></div>${engOnly() ? '' : supTabs('chats')}<div class="list" id="cl"></div></main>`;
   $('#lo').onclick = logout; paintChats();
 }
 function paintChats() {
   const el = $('#cl'); if (!el) return;
-  el.innerHTML = chats.length ? chats.map(c => { const last = (c.msgs || []).slice(-1)[0] || {}; return `<div class="li ${c.unread ? 'unseen' : ''}" data-id="${esc(c.id)}" data-sid="${esc(c.id)}"><div class="main"><b>${esc(c.name)}${c.phone ? ` · <span style="display:inline;color:var(--mut)" dir="ltr">${esc(c.phone)}</span>` : ''}${c.uid ? ' <span class="chip ok" style="display:inline-flex">عميل مسجّل</span>' : ''}</b><span>${last.from === 'c' ? '' : '↩ '}${esc((last.text || '').slice(0, 80))}</span></div>${c.unread ? `<span class="chip red">${c.unread}</span>` : '<span class="chip ok">مقروءة</span>'}</div>`; }).join('') : '<p class="empty">مفيش محادثات لسه</p>';
+  el.innerHTML = chats.length ? chats.map(c => { const last = (c.msgs || []).slice(-1)[0] || {}; return `<div class="li ${c.unread ? 'unseen' : ''}" data-id="${esc(c.id)}" data-sid="${esc(c.id)}"><div class="main">${c.late ? `<span class="chip warn" style="display:inline-flex;margin-bottom:3px">⏰ بيسأل عن تأخير${c.task && c.task.stage ? ' — ' + esc(c.task.stage) + (c.task.reqNo ? ' · ' + esc(c.task.reqNo) : '') : ''}</span>` : ''}${c.engName && !engOnly() ? `<span class="chip" style="display:inline-flex;margin:0 4px 3px">👷 مع ${esc(c.engName)}</span>` : ''}<b>${esc(c.name)}${c.phone ? ` · <span style="display:inline;color:var(--mut)" dir="ltr">${esc(c.phone)}</span>` : ''}${c.uid ? ' <span class="chip ok" style="display:inline-flex">عميل مسجّل</span>' : ''}</b><span>${last.from === 'c' ? '' : '↩ '}${esc((last.text || '').slice(0, 80))}</span></div>${c.unread ? `<span class="chip red">${c.unread}</span>` : '<span class="chip ok">مقروءة</span>'}</div>`; }).join('') : '<p class="empty">مفيش محادثات لسه</p>';
   $$('.li', el).forEach(li => li.onclick = () => openChatSheet(li.dataset.id));
   SMP.attach({ list: el, noun: 'محادثة متعلّمة', actions: [{ l: '🗑 حذف المحادثات', cls: 'd', run: async ids => { if (!confirm(`حذف ${ids.length} محادثة نهائياً بالملفات والفويسات؟`)) return false;
     try { for (const id of ids) { const c = chats.find(x => x.id === id) || {}; const M = (c.msgs || []).filter(m => m.file && m.file.id).map(m => m.file.id); await F.deleteDoc(F.doc(db, 'chats', id)); F.deleteDoc(F.doc(db, 'chatMeta', id)).catch(() => { }); M.forEach(m => F.deleteDoc(F.doc(db, 'chatmedia', m)).catch(() => { })); }
@@ -290,6 +295,7 @@ function renderChatSheet() {
   sh.innerHTML = `<div class="wa-win"><header class="wa-h"><button class="x wa-back" aria-label="رجوع">→</button><span class="wa-av">${esc((c.name || '؟').trim().slice(0, 1))}</span><div class="wa-who"><b>${esc(c.name)}</b><small>${online ? '<i class="wa-on"></i> متصل الآن' : (last ? 'آخر رسالة ' + tm(last.at) : '')}${c.page ? ' · من صفحة ' + esc(c.page.replace(/^#\/?/, '') || 'الرئيسية') : ''}</small></div>
     <div class="wa-acts"><button type="button" class="wa-ic" id="waMute" title="الصوت">${localStorage.getItem('sh.pmute') === '1' ? '🔕' : '🔔'}</button>${ph ? `<a href="tel:${esc(c.phone)}" title="اتصال" class="wa-ic">📞</a><a href="${waL}" target="_blank" rel="noopener" title="واتساب" class="wa-ic wa-g">${IC.wa}</a>` : '<span class="chip" title="العميل مدخلش رقم">بدون رقم</span>'}</div></header>
     <div class="wa-info" id="waInfo"><button type="button" class="btn btn-ghost sm" id="waDelChat" style="color:#c0262b;grid-column:1/-1;justify-self:start">🗑 حذف المحادثة كلها</button>${[['الاسم', c.name], ['الجوال', c.phone ? `<a href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a>` : '—', 1], ['الحساب', c.uid ? 'عميل مسجّل على الموقع' : 'زائر'], ['الجهاز', ({ iphone: 'آيفون', android: 'أندرويد', ipad: 'آيباد', desktop: 'كمبيوتر' })[c.dev] || '—'], ['من صفحة', c.page ? c.page.replace(/^#\/?/, '') || 'الرئيسية' : 'الرئيسية'], ['بدأت', c.at && c.at.toDate ? c.at.toDate().toLocaleString('ar-SA') : '']].map(([k, v, raw]) => `<div><small>${k}</small><b>${raw ? v : esc(v || '—')}</b></div>`).join('')}<div id="waCust" style="display:contents"></div></div>
+    ${c.late || c.task ? `<div class="wa-note" style="background:#fff7ed;color:#9a3412">⏰ ${c.late ? 'العميل بيسأل عن تأخير' : 'بخصوص'}: <b>${esc((c.task && c.task.stage) || '')}</b>${c.task && c.task.reqNo ? ' · طلب ' + esc(c.task.reqNo) : ''}${c.cno != null ? ' · ملف ' + esc(c.cno) : ''}${c.task && c.task.id ? ` — <a href="supervision.html#t/${encodeURIComponent(c.task.id)}" style="color:inherit;font-weight:800;text-decoration:underline">افتح المعاملة</a>` : ''}</div>` : ''}
     ${c.botLog && c.botLog.length ? `<div class="wa-note">🤖 سأل المساعد قبل كده: ${esc(c.botLog.join(' · ').slice(0, 160))}</div>` : ''}
     <div class="wa-body" id="thr">${rows}</div>
     <div class="wa-quick">${QUICK.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
@@ -381,6 +387,7 @@ function route() {
   if (['support', 'chats', 'reviews'].includes(h)) markSeen('sup');
   if (h === 'support') return viewSupport();
   if (h === 'chats') return viewChats();
+  if (h.startsWith('chats/')) { const id = decodeURIComponent(h.slice(6)); viewChats(); const op = () => { if (chats.some(c => c.id === id)) openChatSheet(id); }; op(); if (!openChat) setTimeout(op, 1500); return; }
   if (h === 'botlogs') return viewBotlogs();
   if (h === 'reviews') return viewReviews();
   if (h === 'reports') return viewReports();
@@ -415,14 +422,15 @@ F.onAuthStateChanged(auth, async u => {
     }
   }, () => viewBlocked()));
 });
-let live = false;
+let live = false, engLive = false;
 function startLive() {
   if (live) return; live = true;
-  if (can('support')) unsubs.push(F.onSnapshot(F.query(F.collection(db, 'chats'), F.orderBy('upd', 'desc'), F.limit(200)), s => {
-    const before = counts.chats; chats = s.docs.map(d => ({ id: d.id, ...d.data() })); counts.chats = chats.filter(c => c.unread > 0).length;
+  if (!can('support') && me && !isOwner) engLive = true;
+  if (can('support') || engLive) unsubs.push(F.onSnapshot(can('support') ? F.query(F.collection(db, 'chats'), F.orderBy('upd', 'desc'), F.limit(200)) : F.query(F.collection(db, 'chats'), F.where('eng', '==', me.uid), F.limit(200)), s => {
+    const before = counts.chats; chats = s.docs.map(d => ({ id: d.id, ...d.data() })); if (!can('support')) chats.sort((a, b) => ((b.upd && b.upd.seconds) || 0) - ((a.upd && a.upd.seconds) || 0)); counts.chats = chats.filter(c => c.unread > 0).length;
     if (counts.chats > before && document.hidden === false) { try { navigator.vibrate && navigator.vibrate(60); } catch (e) { } }
     if (openChat) { const oc = chats.find(x => x.id === openChat); const n = oc ? (oc.msgs || []).filter(m => m.from === 'c').length : 0; if (window._ocN != null && window._ocKey === openChat && n > window._ocN) snd('recv'); window._ocN = n; window._ocKey = openChat; }
-    if (location.hash === '#chats') paintChats(); else if (openChat) renderChatSheet();
+    if (location.hash === '#chats') paintChats(); else if (openChat) renderChatSheet(); paintEngBox();
     notify('رسالة جديدة في المحادثات المباشرة');
     PERM.badge(counts.tickets + counts.chats); paintSupTile();
     const fresh = seenC ? chats.filter(c => lastC(c) > (seenC[c.id] || 0) && c.id !== openChat) : []; seenC = {}; chats.forEach(c => seenC[c.id] = lastC(c));

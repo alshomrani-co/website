@@ -1,6 +1,6 @@
 // مشترك بين قسم المساحة وقسم المعماري: ربط قارئ الـ AI، وشريط PDF الثابت
-import * as F from './fb.js?v=19.43';
-import { setAI } from './docread.js?v=19.43';
+import * as F from './fb.js?v=19.44';
+import { setAI } from './docread.js?v=19.44';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let aiUrl = '';

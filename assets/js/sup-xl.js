@@ -1,8 +1,8 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
-import * as CD from './sup-codes.js?v=19.43';
-import * as TP from './sup-tpl.js?v=19.43';
-import * as RS from './sup-reset.js?v=19.43';
+import * as CD from './sup-codes.js?v=19.44';
+import * as TP from './sup-tpl.js?v=19.44';
+import * as RS from './sup-reset.js?v=19.44';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
@@ -38,14 +38,14 @@ function zip(files) {
 const X = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 export const colL = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
 // الستايلات: 0 عادي · 1 عنوان · 2 رأس جدول · 3 خانة · 4 اسم (يمين) · 5 أحمر · 6 أصفر · 7 أزرق · 8 رقم المشروع · 9 تاريخ · 10 شرح الألوان
-const FILLS = ['FCE4D6', 'BDD7EE', 'FF0000', 'FFFF00', '0070C0', 'E2EFDA'];
+const FILLS = ['FCE4D6', 'BDD7EE', 'FF0000', 'FFFF00', '0070C0', 'E2EFDA', '1F7244', 'E6F6EC', '1F9D55', 'FDF3E1'];
 const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="m/d/yyyy"/></numFmts>
-<fonts count="4"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="22"/><name val="Arial"/></font><font><b/><sz val="9"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts>
+<fonts count="5"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="22"/><name val="Arial"/></font><font><b/><sz val="9"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>
 <fills count="${2 + FILLS.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${FILLS.map(c => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF9BA6B5"/></left><right style="thin"><color rgb="FF9BA6B5"/></right><top style="thin"><color rgb="FF9BA6B5"/></top><bottom style="thin"><color rgb="FF9BA6B5"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="11">
+<cellXfs count="16">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
@@ -57,8 +57,15 @@ const STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styl
 <xf numFmtId="0" fontId="3" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="4" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="10" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="11" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 </cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
-function sheetXml(sh) {
+// v19.44: شيتات السجل — الخانة { v, k } ⇒ ستايل (k: h رأس · on · cur · t إجمالي · غيره خانة عادية)
+const K_ST = { h: 11, on: 12, cur: 13, t: 14 };
+export const kSheet = (sh, map = K_ST) => ({ ...sh, rows: sh.rows.map(r => r.map(c => { const o = c && typeof c === 'object' ? c : { v: c ?? '' }; return { v: o.v, s: map[o.k] != null ? map[o.k] : (map.x != null ? map.x : 3) }; })) });
+export function sheetXml(sh) {
   const rows = sh.rows.map((r, ri) => {
     const cells = []; (r || []).forEach((c, ci) => { if (c == null) return; const o = typeof c === 'object' ? c : { v: c }; const ref = colL(ci + 1) + (ri + 1), s = o.s ? ` s="${o.s}"` : '';
       if (o.v === '' || o.v == null) { if (o.s) cells.push(`<c r="${ref}"${s}/>`); return; }
@@ -285,11 +292,11 @@ function yearSheet(Y, clients) {
 }
 export async function exportSheet(clients, extra, ctx) {
   if (ctx && ctx.F) { try { const T = await TP.loadTemplate(ctx.F, ctx.db); if (T) { const X = { parseYearSheet, sameName, projFields, clientRows, sq, STAGE_COLS, splitPair };
-        const r = await TP.exportFromTemplate({ buf: T.buf, clients, X }); const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = (T.meta.name || 'شيت-المتابعة.xlsx').replace(/\.xlsx$/i, '') + `-محدث-${new Date().toISOString().slice(0, 10)}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return { template: true, ...r }; } } catch (e) { console.error('template export', e); if (ctx.toast) ctx.toast('تعذّر استخدام نسخة الشيت — بنزّل شيت عادي', 1); } }
+        const r = await TP.exportFromTemplate({ buf: T.buf, clients, X, more: (extra || []).map(sh => ({ sh, xml: map => sheetXml(kSheet(sh, map)) })) }); const a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = (T.meta.name || 'شيت-المتابعة.xlsx').replace(/\.xlsx$/i, '') + `-محدث-${new Date().toISOString().slice(0, 10)}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return { template: true, ...r }; } } catch (e) { console.error('template export', e); if (ctx.toast) ctx.toast('تعذّر استخدام نسخة الشيت — بنزّل شيت عادي', 1); } }
   const years = [...new Set(clients.flatMap(c => CD.codesOf(c).map(k => +k.split('/')[0])))].filter(y => y >= 2000).sort();
   if (!years.length) years.push(CD.nowYear());
   const sheets = years.map(Y => yearSheet(Y, clients)); sheets[sheets.length - 1].active = true;
-  if (extra) sheets.push(...extra);
+  if (extra) sheets.push(...extra.map(sh => kSheet(sh)));
   const blob = book(sheets);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `متابعة-مراحل-المشاريع-${years.join('-')}-${new Date().toISOString().slice(0, 10)}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   return sheets.map(s => s.count);
