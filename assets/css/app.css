@@ -190,7 +190,7 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .bigbtn:hover{transform:translateY(-4px);box-shadow:0 22px 44px -22px rgba(225,38,43,.55)}.bigbtn:active{transform:scale(.97)}
 .row-acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
 .sec-t{font-size:18px;margin:22px 0 10px;display:flex;gap:8px;align-items:center}
-.s3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:10px}
+.s3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:10px}
 .s3 input{font-size:16px}
 .count{color:var(--mut);font-weight:700;font-size:13px;margin:6px 2px 10px}
 .li.cl{text-decoration:none;color:inherit}
@@ -1203,3 +1203,4 @@ html[data-theme=dark] .nt-perm{background:#2a1b1d}
 /* v19.42: صف التقرير يفضل جوه الشاشة والحالة باينة على الموبايل */
 .li{min-width:0;max-width:100%;box-sizing:border-box}.li>.chip{flex:none;white-space:nowrap}
 @media (max-width:600px){.li{padding:10px 12px;gap:10px;border-radius:14px}.li .cno{font-size:12.5px;padding:6px 9px;flex:none}.li .main b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.li .main span{font-size:12px}.li>.chip{font-size:12px;padding:4px 9px}}
+.rq-box{margin:6px 0 14px}.rq-box .sec-t small{background:var(--paper,#f4f2ee);border-radius:99px;padding:1px 9px;font-size:13px}.rq-li .tsk{flex:none;font-size:12px;font-weight:800;border-radius:99px;padding:4px 10px;background:#eef3ff;color:#2a4fb8;white-space:nowrap}.rq-li .btn{flex:none}

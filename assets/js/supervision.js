@@ -1,28 +1,28 @@
-import './click.js?v=19.42';
+import './click.js?v=19.43';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.42';
-import * as VA from './viewas.js?v=19.42';
-import { xlsx } from './xlsx-lite.js?v=19.42';
+import * as F from './fb.js?v=19.43';
+import * as VA from './viewas.js?v=19.43';
+import { xlsx } from './xlsx-lite.js?v=19.43';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.42';
-import * as CD from './sup-codes.js?v=19.42';
-import * as SXL from './sup-xl.js?v=19.42';
-import * as SHT from './sup-sheet.js?v=19.42';
-import * as BK from './sup-book.js?v=19.42';
-import * as DPK from './datepick.js?v=19.42';
-import * as GT from './greet.js?v=19.42';
-import * as SXE from './sup-xled.js?v=19.42';
-import * as TK from './sup-task.js?v=19.42';
-import * as DP from './sup-dup.js?v=19.42';
-import * as BS from './sup-stage.js?v=19.42';
-import * as DECO from './deco.js?v=19.42';
-import * as GR from './sup-grid.js?v=19.42';
-import * as MP from './sup-map.js?v=19.42';
-import * as PN from './pnotes.js?v=19.42';
-import * as RST from './sup-reset.js?v=19.42';
-import * as SM from './selmode.js?v=19.42';
-import * as DEL from './sup-del.js?v=19.42';
-import './uizoom.js?v=19.42';
+import * as SX from './sup-x.js?v=19.43';
+import * as CD from './sup-codes.js?v=19.43';
+import * as SXL from './sup-xl.js?v=19.43';
+import * as SHT from './sup-sheet.js?v=19.43';
+import * as BK from './sup-book.js?v=19.43';
+import * as DPK from './datepick.js?v=19.43';
+import * as GT from './greet.js?v=19.43';
+import * as SXE from './sup-xled.js?v=19.43';
+import * as TK from './sup-task.js?v=19.43';
+import * as DP from './sup-dup.js?v=19.43';
+import * as BS from './sup-stage.js?v=19.43';
+import * as DECO from './deco.js?v=19.43';
+import * as GR from './sup-grid.js?v=19.43';
+import * as MP from './sup-map.js?v=19.43';
+import * as PN from './pnotes.js?v=19.43';
+import * as RST from './sup-reset.js?v=19.43';
+import * as SM from './selmode.js?v=19.43';
+import * as DEL from './sup-del.js?v=19.43';
+import './uizoom.js?v=19.43';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -157,16 +157,29 @@ const repRow = r => `<a class="li" data-sid="${esc(r.id)}" href="report/?id=${en
 
 /* ---------- البحث (٣ خانات مستقلة) ---------- */
 async function vSearch(forNew) {
-  const inS = SEC() !== 'sup' && !forNew; frame(`${inS ? secBack() : back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}${inS ? ' <small class="fl-dp">🏛️ قسم الإتمام</small>' : ''}</h1><p>اكتب في أي خانة — مش لازم تملا التلاتة.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${(isOwner || seeAll()) && Object.values(DUP).some(v => v.length > 1) ? '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>' : ''}<a class="btn btn-red" href="#add">➕ عميل جديد</a></div></div>
+  const inS = SEC() !== 'sup' && !forNew; frame(`${inS ? secBack() : back('#')}<div class="hello"><div><h1>${forNew ? 'تقرير جديد — لأي عميل؟' : 'ابحث عن عميل'}${inS ? ' <small class="fl-dp">🏛️ قسم الإتمام</small>' : ''}</h1><p>اكتب في أي خانة — مش لازم تملا الأربعة.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">${(isOwner || seeAll()) && Object.values(DUP).some(v => v.length > 1) ? '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>' : ''}<a class="btn btn-red" href="#add">➕ عميل جديد</a></div></div>
   <div class="s3 card"><div class="fld"><label>١. رقم العميل (السنة/الرقم)</label><input id="qNo" inputmode="text" dir="ltr" placeholder="مثلاً 2026/55 أو 55" autocomplete="off"></div>
   <div class="fld"><label>٢. الاسم (أو جزء منه)</label><input id="qName" placeholder="مثلاً الصانع" autocomplete="off"></div>
-  <div class="fld"><label>٣. رقم الرخصة أو الوثيقة</label><input id="qDoc" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة / الخدمة / الطلب" autocomplete="off"></div></div>
+  <div class="fld"><label>٣. رقم الرخصة أو الوثيقة</label><input id="qDoc" inputmode="numeric" dir="ltr" placeholder="رقم الرخصة / الوثيقة" autocomplete="off"></div>
+  <div class="fld"><label>٤. رقم الطلب (أمر الشغل)</label><input id="qReq" inputmode="numeric" dir="ltr" placeholder="مثلاً 5630" autocomplete="off"></div></div>
+  <div id="reqRes"></div>
   <p class="count" id="cnt"></p><div class="list" id="res">${LOADING()}</div>`);
   let cl; try { cl = setDup(await loadClients()); } catch (e) { $('#res').innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
   if ((isOwner || seeAll()) && !$('#dpAll') && Object.values(DUP).some(v => v.length > 1)) { const b = $('.hello a.btn-red'); if (b) b.insertAdjacentHTML('beforebegin', '<button class="btn btn-ghost" id="dpAll">🔧 تصليح الأرقام المكررة</button>'); }
+  // v19.43: البحث برقم الطلب في أوامر الشغل (المالك والمدير: كل الطلبات · الموظف: اللي معاه)
+  let TKS = null, RQ = null; const loadT = async () => { if (TKS) return TKS; const all = isOwner || seeAll() || TK.isBoss(tctx());
+    const s = await F.getDocs(all ? F.query(F.collection(db, 'tasks'), F.limit(1500)) : F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(400))); TKS = s.docs.map(d => ({ id: d.id, ...d.data() })); return TKS; };
+  const tRow = t => { const st = TK.stLabel(t) || ['🆕', 'جديد']; return `<a class="li rq-li" href="#t/${esc(t.id)}"><span class="cno ir">${esc(t.reqNo || '—')}</span><div class="main"><b>${esc(t.stage || 'طلب')} — ${esc(t.clientName || '')}</b><span>${esc([t.code, t.toName ? 'مع ' + t.toName : ''].filter(Boolean).join(' · '))}</span></div><span class="tsk st-${esc(TK.nst(t.status))}">${st[0]} ${esc(st[1])}</span>${t.clientNo ? `<button type="button" class="btn btn-ghost sm" data-cno="${esc(t.clientNo)}">👤 الملف</button>` : ''}</a>`; };
+  const runReq = async () => { const q = F.toEn($('#qReq').value).replace(/\D/g, ''), box = $('#reqRes'); if (!q) { RQ = null; box.innerHTML = ''; return run(); }
+    box.innerHTML = `<p class="count">⏳ بدوّر في أوامر الشغل…</p>`; let T; try { T = await loadT(); } catch (e) { box.innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
+    if (F.toEn($('#qReq').value).replace(/\D/g, '') !== q) return; const M = T.filter(t => F.toEn(String(t.reqNo || '')).replace(/\D/g, '').includes(q)).sort((a, b) => (tms(b.upd) || tms(b.at)) - (tms(a.upd) || tms(a.at)));
+    RQ = new Set(M.map(t => String(t.clientNo || '')).filter(Boolean));
+    box.innerHTML = `<section class="rq-box"><h3 class="sec-t">📋 أوامر شغل برقم الطلب ده <small>${M.length}</small></h3><div class="list">${M.length ? M.slice(0, 40).map(tRow).join('') : '<p class="empty">مفيش أمر شغل بالرقم ده</p>'}</div></section>`; run(); };
+  let rqT = 0; $('#qReq').oninput = () => { clearTimeout(rqT); rqT = setTimeout(runReq, 250); };
+  $('#reqRes').onclick = e => { const b = e.target.closest('[data-cno]'); if (!b) return; e.preventDefault(); e.stopPropagation(); location.hash = '#c/' + b.dataset.cno; };
   const run = () => {
     const qNo = CD.parseNo(F.toEn($('#qNo').value)), qName = norm($('#qName').value), qDoc = F.toEn($('#qDoc').value).replace(/\s/g, '');
-    const any = qNo || qName || qDoc; const L = any ? cl.filter(c => match(c, qNo, qName, qDoc)).sort((a, b) => CD.rankNo(a, qNo) - CD.rankNo(b, qNo) || CD.yearOf(b) - CD.yearOf(a) || (+String(CD.primary(a)).split('/')[1] || 1e9) - (+String(CD.primary(b)).split('/')[1] || 1e9) || a.no - b.no) : cl.slice(-30).reverse();
+    const any = qNo || qName || qDoc || RQ; const L = any ? cl.filter(c => (!RQ || RQ.has(String(c.no))) && match(c, qNo, qName, qDoc)).sort((a, b) => CD.rankNo(a, qNo) - CD.rankNo(b, qNo) || CD.yearOf(b) - CD.yearOf(a) || (+String(CD.primary(a)).split('/')[1] || 1e9) - (+String(CD.primary(b)).split('/')[1] || 1e9) || a.no - b.no) : cl.slice(-30).reverse();
     const yc = y => cl.filter(c => CD.yearOf(c) === y).length;
     $('#cnt').textContent = any ? `${L.length} نتيجة${qNo && qNo.y ? ' في سنة ' + qNo.y : ''}` : `${cl.length} عميل (2025: ${yc(2025)} · 2026: ${yc(2026)}) — دول آخر المضافين`;
     $('#res').innerHTML = L.length ? L.slice(0, 80).map(c => forNew ? cRow(c).replace(`href="#c/${c.no}"`, `href="report/?client=${c.no}"`) : cRow(c)).join('') : `<p class="empty">مفيش عميل بالبيانات دي. <a href="#add" style="color:var(--red);font-weight:800">أضف عميل جديد</a></p>`;
