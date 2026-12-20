@@ -313,7 +313,7 @@ const waMsg = () => `السلام عليكم ورحمة الله${R.client.name 
 async function ensureSaved(b) { if (readOnly) return true; if (!hasData()) { toast('اكتب بيانات التقرير الأول', 1); return false; } if (!R.types.length && !FV()) { toast('علّم فحص واحد على الأقل', 1); return false; } const t = b && b.textContent; if (b) { b.disabled = true; b.textContent = '☁️ بيتحفظ في الأرشيف…'; } try { await save({ manual: true }); return true; } catch (e) { return false; } finally { if (b) { b.disabled = false; b.textContent = t; } } }
 function shareUI() {
   const ov = document.createElement('div'); ov.className = 'sh-ov'; const touchD = PS.isTouch() || PS.canShareFiles();
-  ov.innerHTML = `<div class="sh-box"><h3>⬇ حفظ / 📤 إرسال التقرير</h3><p class="sh-h">PDF بنفس شكل الطباعة — مقسوم صفحات A4. <b>أي اختيار بيحفظ التقرير في الأرشيف الأول.</b></p>
+  ov.innerHTML = `<div class="sh-box"><button type="button" class="sh-cx" data-a="x" aria-label="إغلاق" title="إغلاق">✕</button><h3>⬇ حفظ / 📤 إرسال التقرير</h3><p class="sh-h">PDF بنفس شكل الطباعة — مقسوم صفحات A4. <b>أي اختيار بيحفظ التقرير في الأرشيف الأول.</b></p>
     <label>📱 رقم واتساب العميل</label><input id="shP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(R.client.phone || '')}">
     <label>🗨 الرسالة — عدّل فيها زي ما تحب</label><textarea id="shM"></textarea>
     <button type="button" class="sh-b sh-wa" data-a="wa">📤 إرسال PDF واتساب</button><p class="sh-h">${touchD ? 'هتفتح شاشة المشاركة والملف متشال فيها — اختار واتساب وبعدين العميل.' : 'على الكمبيوتر: الملف هينزل وواتساب ويب هيفتح على رقم العميل — اسحب الملف جوه المحادثة.'}</p>
@@ -322,16 +322,17 @@ function shareUI() {
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
     if (!await ensureSaved(b)) return;
     if (a === 'print') { ov.remove(); return doPrint(true); }
-    const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
+    const t = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; let rdy = false; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
     try { blob = blob || await buildPdf(); const name = pdfName();
       if (a === 'save') { PS.download(blob, name); toast('اتنزّل ✓ — ومحفوظ في الأرشيف'); return; }
       const p = F.toEn(ov.querySelector('#shP').value).replace(/\D/g, ''), txt = ov.querySelector('#shM').value.trim();
       if (p && p.length < 9) { ov.querySelector('#shP').focus(); return alert('رقم الواتساب ناقص'); }
       if (p && p !== F.toEn(R.client.phone || '').replace(/\D/g, '')) { R.client.phone = p; save({ quiet: true }).catch(() => { }); }
+      if (touchD && fresh && PS.isIOS()) { rdy = true; return; }
       if (touchD) { const r = await PS.shareFile(blob, name, txt); if (r === 'cancel') return; if (r === 'downloaded' && p) PS.waOpen(p, txt); }
       else { PS.download(blob, name); window.open(p ? `https://wa.me/${PS.waNo(p)}?text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, 'shamrani_wa'); }
       try { await F.updateDoc(F.doc(db, 'freports', RID), { sentAt: F.serverTimestamp(), sentBy: myName() }); } catch (x) { }
-    } catch (x) { console.error(x); alert('تعذّر عمل الـ PDF: ' + (x && x.message || x) + '\nجرّب زرار الطباعة.'); } finally { b.disabled = false; b.textContent = t; } });
+    } catch (x) { console.error(x); alert('تعذّر عمل الـ PDF: ' + (x && x.message || x) + '\nجرّب زرار الطباعة.'); } finally { b.disabled = false; b.textContent = rdy ? PS.READY : t; b.classList.toggle('rdy', rdy); } });
 }
 async function doPrint(saved) { if (!saved && !await ensureSaved()) return; prepPdf(true); const off = () => { prepPdf(false); removeEventListener('afterprint', off); }; addEventListener('afterprint', off); setTimeout(() => window.print(), 120); }
 addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, quiet: true }).catch(() => { }); } if (dirty && !RID && hasData()) { e.preventDefault(); e.returnValue = ''; } });

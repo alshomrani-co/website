@@ -93,13 +93,17 @@ export async function copyText(t) { if (!t) return false; try { await navigator.
 function note(msg) { let e = document.getElementById('psNote'); if (!e) { e = document.createElement('div'); e.id = 'psNote'; e.style.cssText = 'position:fixed;inset-inline:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:100000;background:#16171A;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px/1.6 system-ui,sans-serif;direction:rtl;text-align:center;box-shadow:0 10px 30px #0006;max-width:520px;margin:0 auto'; document.body.appendChild(e); } e.textContent = msg; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 6000); }
 function copyBtn(text) { note('✓ الملف اتبعت — دوس هنا تنسخ الرسالة وتلصقها في المحادثة'); const e = document.getElementById('psNote'); e.style.cursor = 'pointer'; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 15000);
   e.onclick = async () => { const ok = await copyText(text); e.onclick = null; e.textContent = ok ? '📋 اتنسخت — الصقها في محادثة العميل' : 'ماقدرتش أنسخ — اكتبها يدوي'; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 4000); }; }
+// v19.38: الأيفون — واتساب بيرفض الملف لو اتبعت بعد تجهيز طويل أو باسم عربي ⇒ نجهّز الأول وبعدين دوسة إرسال، واسم إنجليزي
+export const isIOS = () => !CAP() && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+export const READY = '✅ الملف جاهز — دوس هنا للإرسال';
+const asciiName = n => { const p = String(n || '').replace(/\.pdf$/i, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/[A-Za-z0-9]+/g) || []; return ('Shamrani' + (p.length ? '-' + p.join('-') : '-report')).slice(0, 60) + '.pdf'; };
 export async function shareFile(blob, name, text) {
   if (CAP()) { const P = NP(); if (!P) { appOld(); return 'old'; } await copyText(text); return nativeShare(P, blob, name, text); }
-  const f = new File([blob], name, { type: blob.type || 'application/pdf' });
+  const ios = isIOS(), f = ios ? new File([await blob.arrayBuffer()], asciiName(name), { type: 'application/pdf', lastModified: Date.now() }) : new File([blob], name, { type: blob.type || 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     const cp = await copyText(text); // لازم قبل المشاركة (لسه جوه ضغطة الزرار)
     if (cp) note('📋 الرسالة اتنسخت — بعد ما تختار العميل وتبعت الملف، الصقها في المحادثة');
-    try { await navigator.share({ files: [f] }); if (!cp && text) copyBtn(text); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
+    try { await navigator.share(ios ? { files: [f], title: '' } : { files: [f] }); if (!cp && text) copyBtn(text); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
   download(blob, name); return 'downloaded';
 }
 // فتح ملف PDF على الموبايل (للطباعة أو الحفظ)

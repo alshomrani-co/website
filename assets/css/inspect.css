@@ -99,3 +99,4 @@ body.fi-pdf .fi-ar h5 .fi-arn{border:0}body.fi-pdf .fi-nh select.fi-in{border-wi
 .fi-srcb button{font:inherit;font-size:16px;font-weight:700;padding:14px;border-radius:12px;border:1px solid #e5e7eb;background:#f8fafc;color:#0f172a;cursor:pointer}
 .fi-srcb button[data-s="c"]{background:#c8102e;color:#fff;border-color:#c8102e}
 .fi-srcb button[data-s=""]{background:#fff;color:#64748b}
+.sh-box{position:relative}.sh-cx{position:absolute;top:12px;left:12px;width:38px;height:38px;border-radius:50%;border:0;background:#f1efe9;color:#16171A;font-size:18px;font-weight:900;line-height:1;cursor:pointer;display:grid;place-items:center;z-index:2}.sh-cx:hover{background:#c8102e;color:#fff}.sh-box h3{padding-left:46px}.sh-b.rdy{animation:shRdy 1s ease-in-out infinite alternate}@keyframes shRdy{to{box-shadow:0 0 0 6px rgba(22,163,74,.3)}}

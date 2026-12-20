@@ -269,20 +269,21 @@ const docMsg = (kind, c, p) => { const g = c.name ? GR.greet(c.name) + '\n' : ''
   return `السلام عليكم ورحمة الله\n${g}\nمرفق كشف حسابكم${tx ? ` عن معاملة *${tx}*` : ''}:\nالإجمالي: *${money(num(c.total))} ر.س*\nالمدفوع: *${money(paidOf(c))} ر.س*\nالباقي: *${money(r)} ر.س*\n\n*شركة سعد الشمراني للاستشارات الهندسية*`; };
 function sendDoc(kind, c, p, onSent) {
   const ov = document.createElement('div'); ov.className = 'sh-ov'; const touch = PS.isTouch() || PS.canShareFiles();
-  ov.innerHTML = `<div class="sh-box"><h3>${{ req: '📤 إرسال مطالبة', rc: '🧾 إيصال السداد', st: '📄 كشف حساب' }[kind]} — ${esc(c.name || '')}</h3><p class="sh-h">${(C.S || {}).stamp && (C.S || {}).mgrSig ? 'PDF بختم وتوقيع الشركة ✓' : '⚠️ الختم أو التوقيع لسه مش مرفوعين — مدير القسم يرفعهم من «🖋 الختم والتوقيع» في الشيت.'}</p>
+  ov.innerHTML = `<div class="sh-box"><button type="button" class="sh-cx" data-a="x" aria-label="إغلاق" title="إغلاق">✕</button><h3>${{ req: '📤 إرسال مطالبة', rc: '🧾 إيصال السداد', st: '📄 كشف حساب' }[kind]} — ${esc(c.name || '')}</h3><p class="sh-h">${(C.S || {}).stamp && (C.S || {}).mgrSig ? 'PDF بختم وتوقيع الشركة ✓' : '⚠️ الختم أو التوقيع لسه مش مرفوعين — مدير القسم يرفعهم من «🖋 الختم والتوقيع» في الشيت.'}</p>
     <label>📱 رقم واتساب العميل</label><input id="sdP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(c.phone || '')}"><label>🗨 الرسالة</label><textarea id="sdM"></textarea>
     <button type="button" class="sh-b sh-wa" data-a="wa">📤 إرسال PDF واتساب</button><button type="button" class="sh-b sh-sv" data-a="dl">💾 تنزيل على الجهاز</button><button type="button" class="sh-b sh-pr" data-a="pv">👁 معاينة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#sdM').value = docMsg(kind, c, p); let blob = null;
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
-    const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
+    const t = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; let rdy = false; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
     try { blob = blob || await buildPdf(kind, c, p); const name = docName(kind, c, p);
       if (a === 'dl') { PS.download(blob, name); return; } if (a === 'pv') { PS.openPdf(blob, name); return; }
       const ph = String(ov.querySelector('#sdP').value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''), txt = ov.querySelector('#sdM').value.trim();
       if (ph && ph.length < 9) return alert('رقم الواتساب ناقص');
+      if (touch && fresh && PS.isIOS()) { rdy = true; return; }
       if (touch) { const r = await PS.shareFile(blob, name, txt); if (r === 'cancel') return; if (r === 'downloaded' && ph) PS.waOpen(ph, txt); }
       else { PS.download(blob, name); window.open(ph ? `https://wa.me/${PS.waNo(ph)}?text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, 'shamrani_wa'); }
       if (onSent) onSent();
-    } catch (x) { console.error(x); alert('تعذّر عمل الـ PDF: ' + (x && x.message || x)); } finally { b.disabled = false; b.textContent = t; } });
+    } catch (x) { console.error(x); alert('تعذّر عمل الـ PDF: ' + (x && x.message || x)); } finally { b.disabled = false; b.textContent = rdy ? PS.READY : t; b.classList.toggle('rdy', rdy); } });
 }
 
 /* ================= إكسل: تنزيل مقسم + تحميل شيت (بالباسورد) ================= */
