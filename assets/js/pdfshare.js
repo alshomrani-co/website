@@ -10,7 +10,10 @@ export const isTouch = () => matchMedia('(hover:none) and (pointer:coarse)').mat
 export const waNo = p => { const d = String(p || '').replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g, ''); return d ? '966' + d.replace(/^966/, '').replace(/^0/, '') : ''; };
 
 // صورة للصفحة بمقاسها الحقيقي (من غير التصغير اللي على الموبايل)
-export async function pageImage(el, { ratio = 2.2, quality = .9, type = 'jpeg' } = {}) {
+// v19.40: «حجم الصفحة» (zoom على الصفحة كلها) كان بيلخبط أماكن الصور وقطع الصفحات في الـ PDF ⇒ بيتشال وقت الرسم ويرجع بعده
+export function noZoom() { const d = document.documentElement, z = d.style.zoom; if (!z || z === '1') return () => { }; d.style.zoom = ''; return () => { d.style.zoom = z; }; }
+export async function pageImage(el, o = {}) { const rz = noZoom(); try { return await pageImage0(el, o); } finally { rz(); } }
+async function pageImage0(el, { ratio = 2.2, quality = .9, type = 'jpeg' } = {}) {
   await loadScript(LIB.h2i); const H = window.htmlToImage; const w = el.offsetWidth, h = el.offsetHeight;
   const opt = { width: w, height: h, pixelRatio: ratio, quality, _type: type, backgroundColor: '#fff', cacheBust: false, style: { transform: 'none', zoom: '1', margin: '0', boxShadow: 'none' } };
   // v19.27: الصور مابتظهرش في أول رسمة على الآيفون/سفاري (مشكلة معروفة في html-to-image) ⇒ رسمة تسخين صغيرة الأول وبعدين الحقيقية
@@ -20,12 +23,12 @@ export async function pageImage(el, { ratio = 2.2, quality = .9, type = 'jpeg' }
   try { const url = await draw(H, el, opt); return unimg.L.length ? await paintImgs(url, unimg.L, w, type === 'png' ? 'image/png' : 'image/jpeg', quality) : url; } finally { unimg(); if (own) unfz(); }
 }
 // v19.28: سفاري/الآيفون بيسقط الصور جوه html-to-image ⇒ بنخفي الصور وقت الرسم، وبعدين نرسمها بنفسنا على الصورة النهائية في مكانها بالظبط
-function hideImgs(el) { const r0 = el.getBoundingClientRect(), L = [];
+function hideImgs(el) { const r0 = el.getBoundingClientRect(), L = [], zz = el.offsetWidth ? r0.width / el.offsetWidth || 1 : 1;
   el.querySelectorAll('img').forEach(i => { const src = i.currentSrc || i.src; if (!src || !i.complete || !i.naturalWidth || i.offsetParent === null) return; if (!/^(data:|blob:)/.test(src) && new URL(src, location.href).origin !== location.origin) return;
     const cs = getComputedStyle(i); if (cs.visibility === 'hidden' || +cs.opacity === 0) return; const r = i.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
     let c = { x: r.left, y: r.top, r: r.right, b: r.bottom }; for (let p = i.parentElement; p && p !== el.parentElement; p = p.parentElement) { const ps = getComputedStyle(p); if (ps.overflow !== 'visible' || ps.overflowX !== 'visible') { const q = p.getBoundingClientRect(); c = { x: Math.max(c.x, q.left), y: Math.max(c.y, q.top), r: Math.min(c.r, q.right), b: Math.min(c.b, q.bottom) }; } }
     const bl = parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), bt = parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop), br = parseFloat(cs.borderRightWidth) + parseFloat(cs.paddingRight), bb = parseFloat(cs.borderBottomWidth) + parseFloat(cs.paddingBottom);
-    L.push({ i, x: r.left - r0.left + bl, y: r.top - r0.top + bt, w: r.width - bl - br, h: r.height - bt - bb, fit: cs.objectFit, pos: cs.objectPosition, rad: parseFloat(cs.borderTopLeftRadius) || 0, clip: { x: c.x - r0.left, y: c.y - r0.top, w: c.r - c.x, h: c.b - c.y }, v: i.style.visibility });
+    L.push({ i, x: (r.left - r0.left) / zz + bl, y: (r.top - r0.top) / zz + bt, w: r.width / zz - bl - br, h: r.height / zz - bt - bb, fit: cs.objectFit, pos: cs.objectPosition, rad: parseFloat(cs.borderTopLeftRadius) || 0, clip: { x: (c.x - r0.left) / zz, y: (c.y - r0.top) / zz, w: (c.r - c.x) / zz, h: (c.b - c.y) / zz }, v: i.style.visibility });
     i.style.visibility = 'hidden'; });
   const off = () => L.forEach(o => o.i.style.visibility = o.v); off.L = L; return off; }
 async function paintImgs(url, L, W, mime, q) { const base = new Image(); await new Promise((res, rej) => { base.onload = res; base.onerror = rej; base.src = url; });
@@ -93,13 +96,12 @@ export async function copyText(t) { if (!t) return false; try { await navigator.
 function note(msg) { let e = document.getElementById('psNote'); if (!e) { e = document.createElement('div'); e.id = 'psNote'; e.style.cssText = 'position:fixed;inset-inline:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:100000;background:#16171A;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px/1.6 system-ui,sans-serif;direction:rtl;text-align:center;box-shadow:0 10px 30px #0006;max-width:520px;margin:0 auto'; document.body.appendChild(e); } e.textContent = msg; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 6000); }
 function copyBtn(text) { note('✓ الملف اتبعت — دوس هنا تنسخ الرسالة وتلصقها في المحادثة'); const e = document.getElementById('psNote'); e.style.cursor = 'pointer'; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 15000);
   e.onclick = async () => { const ok = await copyText(text); e.onclick = null; e.textContent = ok ? '📋 اتنسخت — الصقها في محادثة العميل' : 'ماقدرتش أنسخ — اكتبها يدوي'; clearTimeout(e._t); e._t = setTimeout(() => e.remove(), 4000); }; }
-// v19.38: الأيفون — واتساب بيرفض الملف لو اتبعت بعد تجهيز طويل أو باسم عربي ⇒ نجهّز الأول وبعدين دوسة إرسال، واسم إنجليزي
+// v19.38: الأيفون — واتساب بيرفض الملف لو اتبعت بعد تجهيز طويل أو باسم عربي ⇒ نجهّز الأول وبعدين دوسة إرسال
 export const isIOS = () => !CAP() && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 export const READY = '✅ الملف جاهز — دوس هنا للإرسال';
-const asciiName = n => { const p = String(n || '').replace(/\.pdf$/i, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/[A-Za-z0-9]+/g) || []; return ('Shamrani' + (p.length ? '-' + p.join('-') : '-report')).slice(0, 60) + '.pdf'; };
 export async function shareFile(blob, name, text) {
   if (CAP()) { const P = NP(); if (!P) { appOld(); return 'old'; } await copyText(text); return nativeShare(P, blob, name, text); }
-  const ios = isIOS(), f = ios ? new File([await blob.arrayBuffer()], asciiName(name), { type: 'application/pdf', lastModified: Date.now() }) : new File([blob], name, { type: blob.type || 'application/pdf' });
+  const ios = isIOS(), f = ios ? new File([await blob.arrayBuffer()], name, { type: 'application/pdf', lastModified: Date.now() }) : new File([blob], name, { type: blob.type || 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     const cp = await copyText(text); // لازم قبل المشاركة (لسه جوه ضغطة الزرار)
     if (cp) note('📋 الرسالة اتنسخت — بعد ما تختار العميل وتبعت الملف، الصقها في المحادثة');

@@ -1197,3 +1197,6 @@ html[data-theme=dark] .dp-c.on{background:#e7e5e0;color:#16181c}
 body.sm-open{padding-bottom:84px}
 @keyframes smUp{from{transform:translateY(20px);opacity:0}}
 .mp-act .mp-del{color:#c8102e;border-color:#f3c1c6}
+.nt-perm{display:block;width:100%;margin:8px 0;padding:10px 12px;border-radius:12px;border:1.5px dashed #c8102e;background:#fff5f5;color:#c8102e;font:inherit;font-weight:800;font-size:13px;cursor:pointer;text-align:center}
+.nt-perm:hover{background:#c8102e;color:#fff}.nt-perm.off{border-color:#9aa0aa;background:#f4f2ee;color:#555;font-weight:600;cursor:default}
+html[data-theme=dark] .nt-perm{background:#2a1b1d}

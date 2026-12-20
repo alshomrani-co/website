@@ -1,6 +1,6 @@
-import * as SXL from './sup-xl.js?v=19.39';
-import * as SMOD from './selmode.js?v=19.39';
-import * as GR from './greet.js?v=19.39';
+import * as SXL from './sup-xl.js?v=19.40';
+import * as SMOD from './selmode.js?v=19.40';
+import * as GR from './greet.js?v=19.40';
 // v17: الموظفين (من حساباتهم) + تحويل رقم طلب لموظف + صفحة المهمة + الإشعارات (القسم الإنشائي)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -137,7 +137,7 @@ export function mountBell(slot, ctx) {
     const scoped = /inspect\.html$/.test(pg) ? L.filter(isInsp) : /supervision\.html$/.test(pg) ? L.filter(x => !isInsp(x)) : L;
     const seen = new Set(), clr = clrAt(), H = hid(); items = scoped.filter(x => Date.now() - x.t < 21 * 864e5 && x.t > clr && !H[x.id]).sort((a, b) => b.t - a.t).filter(x => { const k = (x.title || '') + '|' + (x.body || ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 60);
     const D = DIS.get(), fresh = items.filter(x => !x.own && !known.has(x.id) && !D[pid(x)]); items.forEach(x => known.add(x.id));
-    if (!first && fresh.length && !snoozed()) beep(); first = false;
+    if (!first && fresh.length && !snoozed()) { beep(); sysNotify(fresh, go); } first = false;
     paintBadge(); const box = document.querySelector('.nt-box'); if (box) paintBox(box); popCheck();
   };
   const go = x => { POP.add([pid(x)]); const full = abs(x.url), [pg, h] = full.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = full; };
@@ -146,9 +146,10 @@ export function mountBell(slot, ctx) {
   const row = (x, D, pop) => { const opened = !!POP.get()[pid(x)], sn = !!D[pid(x)], on = !x.own && !sn && !opened, sz = snzAt(x) > Date.now(); const [em, ttl] = ntLead(x.title), k = ntKind(x); return `<div class="nt-it nt2 k-${k} ${on ? 'new' : ''} ${x.own ? 'own' : ''} ${opened || sn ? 'done' : ''}" data-id="${esc(x.id)}"><span class="nt-ic">${em || NT_IC[k]}</span><div class="nt-tx"><b>${x.own ? '<em class="nt-you">انت</em> ' : ''}${esc(ttl)}</b>${x.body ? `<span class="nt-l2">${esc(x.body)}</span>` : ''}<small>${ntWhen(x.t)}${sz ? ` · ⏰ هيرجع ${hm(snzAt(x))}` : ''}${opened ? ' · <i class="nt-ok">✓ اتفتح</i>' : sn ? ' · <i class="nt-ok">✓ اتشاف</i>' : ''}</small></div><div class="nt-ac"><button class="btn ${on ? 'btn-red' : 'btn-ghost'} sm" data-a="open">فتح</button>${on ? `<button class="btn btn-ghost sm" data-a="dis">👁 تم المشاهدة</button>${pop ? '<button class="btn btn-ghost sm" data-a="snz1" title="فكّرني بالإشعار ده بعدين">⏰</button>' : ''}` : ''}</div></div>`; };
   const SNZ_BAR = (one) => `<div class="nt-snz2"${one ? ' data-one="' + esc(one) + '"' : ''}><span>⏰ فكّرني بعد:</span><button class="btn btn-ghost sm" data-m="5">5 د</button><button class="btn btn-ghost sm" data-m="15">15 د</button><button class="btn btn-ghost sm" data-m="30">30 د</button><button class="btn btn-ghost sm" data-m="60">ساعة</button><button class="btn btn-ghost sm" data-m="T">لبكره 9 الصبح</button><span class="nt-cm"><input type="number" min="1" max="1440" placeholder="…" aria-label="دقايق"><button class="btn btn-ghost sm" data-m="C">دقيقة ✓</button></span></div>`;
   const untilOf = (m, box) => { if (m === 'T') { const d = new Date(Date.now() + 3 * 36e5); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(6, 0, 0, 0); return d.getTime(); } if (m === 'C') { const v = +(box.querySelector('.nt-cm input') || {}).value; return v > 0 ? Date.now() + Math.min(1440, v) * 6e4 : 0; } return Date.now() + +m * 6e4; };
-  function paintBox(box) { const D = DIS.get(), U = unread(); box.innerHTML = `<div class="nt-hd"><h4>🔔 الإشعارات${U.length ? ` <small>(${U.length} جديد)</small>` : ''}</h4><div class="nt-hb">${items.length ? '<button class="btn btn-ghost sm" data-a="sel">☑️ تحديد</button><button class="btn btn-ghost sm" data-a="clr">🗑 مسح الكل</button>' : ''}<button class="btn btn-ghost sm nt-cx" data-a="close" title="قفل" aria-label="قفل">✕</button></div></div>${items.length ? items.map(x => row(x, D)).join('') : '<p class="empty">مفيش إشعارات</p>'}${REM_BAR()}`; }
+  function paintBox(box) { const D = DIS.get(), U = unread(); box.innerHTML = `<div class="nt-hd"><h4>🔔 الإشعارات${U.length ? ` <small>(${U.length} جديد)</small>` : ''}</h4><div class="nt-hb">${items.length ? '<button class="btn btn-ghost sm" data-a="sel">☑️ تحديد</button><button class="btn btn-ghost sm" data-a="clr">🗑 مسح الكل</button>' : ''}<button class="btn btn-ghost sm nt-cx" data-a="close" title="قفل" aria-label="قفل">✕</button></div></div>${PERM_BAR()}${items.length ? items.map(x => row(x, D)).join('') : '<p class="empty">مفيش إشعارات</p>'}${REM_BAR()}`; }
   const setRem = m => { ls(REMK, String(m)); document.querySelectorAll('.nt-rem [data-rem]').forEach(x => x.classList.toggle('on', +x.dataset.rem === m)); toastLite(m ? `⏰ هفكّرك كل ${m >= 60 ? 'ساعة' : m + ' دقايق'}` : '⏰ التذكير اتوقف'); };
-  const act = (e, box, onDone) => { const r = e.target.closest('[data-rem]'); if (r) { setRem(+r.dataset.rem); return true; } const b = e.target.closest('[data-a]'); if (!b) return false; const a = b.dataset.a, it = b.closest('[data-id]'), x = it && items.find(y => y.id === it.dataset.id);
+  const act = (e, box, onDone) => { const r = e.target.closest('[data-rem]'); if (r) { setRem(+r.dataset.rem); return true; }
+    if (e.target.closest('[data-a="nperm"]')) { askPerm().then(() => { if (box && document.body.contains(box)) paintBox(box); }); return true; } const b = e.target.closest('[data-a]'); if (!b) return false; const a = b.dataset.a, it = b.closest('[data-id]'), x = it && items.find(y => y.id === it.dataset.id);
     if (a === 'open' && x) { onDone && onDone(); go(x); } else if (a === 'dis' && x) DIS.add([pid(x)]); else if (a === 'disall') DIS.add(unread().map(pid));
     else if (a === 'close') { if (box) box.remove(); ls(BSK, String(Date.now())); }
     else if (a === 'sel' && box) { const api = SMOD.attach({ list: box, attr: 'data-id', btnHost: false, noun: 'إشعار متعلّم', actions: [{ l: '🗑 مسح المتعلّم', cls: 'd', run: async ids => { const H = hid(); ids.forEach(i => H[i] = Date.now()); Object.keys(H).forEach(k => { if (Date.now() - H[k] > 30 * 864e5) delete H[k]; }); ls(HIDK, JSON.stringify(H)); items = items.filter(y => !ids.includes(y.id)); paintBadge(); if (document.body.contains(box)) paintBox(box); try { paintDock(); } catch (x) { } return true; } }] }); api.on ? api.stop() : api.start(); return true; }
@@ -194,23 +195,36 @@ html[data-theme=dark] .nt-panel{background:#1d1e22;color:#eee}`; document.head.a
     const minimize = () => { setMin(); box.remove(); paintBadge(); paintDock(); };
     const paint = (one) => { const L2 = live(); if (!L2.length) { box.remove(); paintBadge(); paintDock(); return; } const D2 = DIS.get();
       box.innerHTML = `<div class="nt-pop-c" role="alertdialog" aria-live="assertive"><div class="nt-pop-h">🔔 تنبيهات <small>${L2.length}</small><button type="button" class="nt-x" data-a="min" title="صغّرها تحت" aria-label="صغّرها">✕</button></div><div class="nt-pl">${L2.map(x => row(x, D2, true) + (one === x.id ? SNZ_BAR(x.id) : '')).join('')}</div>
-        ${one ? '' : REM_BAR()}<div class="nt-pop-a"><a class="btn btn-ghost" href="${esc(abs('supervision.html#follow'))}" data-a="tasks">📋 متابعة الطلبات</a><button class="btn btn-ghost" data-a="disall2">👁 شُفتهم كلهم</button></div></div>`; };
+        ${one ? '' : PERM_BAR() + REM_BAR()}<div class="nt-pop-a"><a class="btn btn-ghost" href="${esc(abs('supervision.html#follow'))}" data-a="tasks">📋 متابعة الطلبات</a><button class="btn btn-ghost" data-a="disall2">👁 شُفتهم كلهم</button></div></div>`; };
     paint(); document.body.appendChild(box); beep();
     box.onclick = e => { if (e.target === box) { minimize(); return; } const rm = e.target.closest('[data-rem]'); if (rm) { setRem(+rm.dataset.rem); return; } const m = e.target.closest('[data-m]'); if (m) { const bar = m.closest('.nt-snz2'), t = untilOf(m.dataset.m, bar); if (!t) { const i = bar.querySelector('input'); if (i) i.focus(); return; }
         const one = bar.dataset.one, L2 = live(); snooze(one ? L2.filter(x => x.id === one) : L2, t); paint(); paintBadge(); return; }
       const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, it = b.closest('[data-id]');
       if (a === 'min') return minimize();
+      if (a === 'nperm') { askPerm().then(() => paint()); return; }
       if (a === 'tasks') { setMin(); box.remove(); return; }
       if (a === 'disall2') { DIS.add(live().map(pid)); box.remove(); paintBadge(); paintDock(); return; }
       if (a === 'snz1' && it) return paint(it.dataset.id);
       if (a === 'open') { setMin(); act(e, null, () => box.remove()); paintDock(); return; }
       act(e); paint(); };
   }
-  load(); const iv = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(iv); if (!document.hidden) load(); }, 15e3); // v19: كل 15 ثانية
+  let hc = 0; load(); const iv = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(iv); if (!document.hidden || ++hc % 2 === 0) load(); }, 15e3); // v19: كل 15 ثانية · v19.40: وفي الخلفية كل 30 ثانية
   const pc = setInterval(() => { if (!document.body.contains(btn)) return clearInterval(pc); popCheck(); }, 15e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.contains(btn)) load(); });
 }
 // صوت التنبيه (نغمتين خفاف)
+// v19.40: إشعار من الجهاز نفسه (ويندوز / ماك / أندرويد) بصوت — شغال والصفحة مصغّرة أو في تبويب تاني
+const NOK = () => 'Notification' in window;
+export const PERM_BAR = () => { if (!NOK()) return ''; const p = Notification.permission; if (p === 'granted') return '';
+  return p === 'denied' ? '<p class="nt-perm off">🔕 إشعارات الجهاز مقفولة — افتحها من قفل 🔒 جنب عنوان الموقع ← الإشعارات ← سماح</p>' : '<button type="button" class="nt-perm" data-a="nperm">🔔 فعّل إشعارات الجهاز (بصوت) — توصلك والصفحة مصغّرة</button>'; };
+export async function askPerm() { if (!NOK()) return 'unsupported'; let r = Notification.permission; if (r === 'default') { try { r = await Notification.requestPermission(); } catch (e) { } }
+  if (r === 'granted') { try { await showSys('🔔 الإشعارات اشتغلت', 'هيوصلك إشعار بصوت مع أي تنبيه جديد', location.href, 'sh-test'); } catch (e) { } } return r; }
+async function showSys(title, body, url, tag) { const o = { body, icon: abs('assets/img/icon-192.png'), badge: abs('assets/img/icon-192.png'), dir: 'rtl', lang: 'ar', tag, renotify: true, silent: false, requireInteraction: false, data: { url } };
+  try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg && reg.showNotification) { await reg.showNotification(title, o); return; } } catch (e) { }
+  const n = new Notification(title, o); n.onclick = () => { try { window.focus(); } catch (e) { } n.close(); const [pg, h] = url.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = url; }; }
+function sysNotify(L, go) { if (!NOK() || Notification.permission !== 'granted') return; if (!document.hidden && document.hasFocus()) return;
+  const x = L[0], more = L.length > 1 ? ` (+${L.length - 1} تنبيه تاني)` : ''; showSys(String(x.title || 'تنبيه جديد').slice(0, 90), String(x.body || '').slice(0, 160) + more, abs(x.url || location.href), 'sh-' + String(x.id).slice(0, 40)).catch(() => { });
+  try { if (navigator.setAppBadge) navigator.setAppBadge(L.length).catch(() => { }); } catch (e) { } }
 export function beep() { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A(); [[880, 0], [1175, .16]].forEach(([f, t0]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.2, c.currentTime + t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + .35); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + .4); }); setTimeout(() => c.close(), 1000); } catch (e) { } }
 try { const un = () => { try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const c = new A(); c.resume().then(() => c.close()); } } catch (e) { } removeEventListener('pointerdown', un, true); }; addEventListener('pointerdown', un, true); } catch (e) { }
 
@@ -403,7 +417,7 @@ const canWork = ctx => ctx.canSup || ctx.isOwner || !!mgrDept(ctx) || (ctx.emp &
 
 // v17.6: الموظف بيكتب رقم الطلب ⇒ يتسجّل في ملف العميل (رقم + تاريخ بس)
 export async function setClientStage(ctx, t, n, date) {
-  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=19.39'); const pair = stageType(t.stage) === 2;
+  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=19.40'); const pair = stageType(t.stage) === 2;
   const v = pair && date ? `${n} — ${date}` : n, ref = F.doc(db, 'clients', String(t.clientNo));
   const args = [new F.FieldPath('stages', t.stage), v]; if (!pair) args.push(new F.FieldPath('stageDates', t.stage), date || ''); args.push('stagesBy', ctx.byName, 'stagesAt', F.serverTimestamp());
   await F.updateDoc(ref, ...args);
@@ -536,7 +550,7 @@ function letterEl(t, txt) { const d = new Date(), ds = d.toLocaleDateString('ar-
   return el; }
 export async function sendClient(t, ctx, done, opt = {}) {
   const { F, db, toast, me } = ctx; let ph = '', had = false, grp = ''; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; had = !!ph; grp = s.exists() ? s.data().waGroup || '' : ''; } catch (e) { }
-  const WT = await import('./watarget.js?v=19.39'); // v19.17: رقم العميل أو جروب
+  const WT = await import('./watarget.js?v=19.40'); // v19.17: رقم العميل أو جروب
   const ldS = !opt.text && nst(t.status) === 'docs' ? lastDocs(t) : null; if (ldS) opt = { text: entryMsg(t, ldS), li: (t.log || []).lastIndexOf(ldS) }; // v19.11: ناقص مستندات ⇒ القايمة نفسها
   const full = mgrOf(ctx, t); // الموظف: بيتسجّل في السجل بس (sentAt/رقم العميل للمدير)
   const orig = opt.text || clientMsg(t), st = stOf(t); let mode = 'msg';
@@ -554,7 +568,7 @@ export async function sendClient(t, ctx, done, opt = {}) {
   let pvT = 0; T.oninput = () => { if (mode === 'pdf') { clearTimeout(pvT); pvT = setTimeout(pv, 200); } };
   M.$('#scR').onclick = () => { T.value = orig; T.focus(); pv(); };
   const fname = () => `خطاب ${t.code || ''} ${t.stage || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
-  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=19.39'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
+  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=19.40'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
   const logSent = async (txt, how) => { const p = G() ? '' : toEn(M.$('#scP').value).replace(/\D/g, ''); if (G()) how += ' — جروب';
     if (full && p.length >= 9 && (!had || toEn(ph).replace(/\D/g, '') !== p)) { try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: had ? `${ph}, ${p}` : p }); } catch (e) { } }
     const log = [...(t.log || [])]; if (opt.li != null && log[opt.li]) log[opt.li] = { ...log[opt.li], sent: Date.now() };
@@ -562,11 +576,11 @@ export async function sendClient(t, ctx, done, opt = {}) {
     const up = { log: log.slice(-80), upd: F.serverTimestamp() }; if (full) Object.assign(up, { sentAt: F.serverTimestamp(), sentBy: ctx.byName });
     try { await F.updateDoc(F.doc(db, 'tasks', t.id), up); toast('اتسجّل إنه اتبعت للعميل ✓'); } catch (e) { toast(full ? F.authMsg(e) : 'اتبعت ✓ (ماتسجّلش في السجل — الطلب متقفل)', !full ? 0 : 1); }
     done && done(); };
-  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=19.39'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
+  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=19.40'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
   M.$('#scGo').onclick = async () => {
     const p = toEn(M.$('#scP').value).replace(/\D/g, ''), txt = T.value.trim(); if (!G() && p.length < 9 && mode === 'msg') { M.$('#scE').textContent = 'اكتب رقم واتساب العميل أو اختار «👥 جروب»'; return M.$('#scP').focus(); } if (!txt) return T.focus();
     if (mode === 'msg') { const L = WT.url(G() ? '' : p, txt); const w = window.open(L, WA_WIN); M.close(); if (!w) location.href = L; return logSent(txt, 'رسالة واتساب'); }
-    const PS = await import('./pdfshare.js?v=19.39'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
+    const PS = await import('./pdfshare.js?v=19.40'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
     const short = `السلام عليكم ورحمة الله\nمرفق خطاب بخصوص ${reqName(t.stage)}${t.reqNo ? ' رقم ' + t.reqNo : ''} — مشروع ${t.code || ''}\n\n${OFFICE_NAME}`;
     const touch = PS.isTouch(), canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.pdf', { type: 'application/pdf' })] }));
     const w = !(touch && canFiles) && (G() || p.length >= 9) ? window.open('', WA_WIN) : null;
