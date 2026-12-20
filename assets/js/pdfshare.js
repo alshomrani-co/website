@@ -99,9 +99,11 @@ function copyBtn(text) { note('✓ الملف اتبعت — دوس هنا تن�
 // v19.38: الأيفون — واتساب بيرفض الملف لو اتبعت بعد تجهيز طويل أو باسم عربي ⇒ نجهّز الأول وبعدين دوسة إرسال
 export const isIOS = () => !CAP() && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 export const READY = '✅ الملف جاهز — دوس هنا للإرسال';
+// v19.41: واتساب على الأيفون بيرفض الملف لو اسمه عربي («Couldn't send message») ⇒ على الأيفون بس الاسم بالإنجليزي
+const asciiName = n => { const p = String(n || '').replace(/\.pdf$/i, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/[A-Za-z0-9]+/g) || []; return ('Shamrani' + (p.length ? '-' + p.join('-') : '-report')).slice(0, 60) + '.pdf'; };
 export async function shareFile(blob, name, text) {
   if (CAP()) { const P = NP(); if (!P) { appOld(); return 'old'; } await copyText(text); return nativeShare(P, blob, name, text); }
-  const ios = isIOS(), f = ios ? new File([await blob.arrayBuffer()], name, { type: 'application/pdf', lastModified: Date.now() }) : new File([blob], name, { type: blob.type || 'application/pdf' });
+  const ios = isIOS(), f = ios ? new File([await blob.arrayBuffer()], asciiName(name), { type: 'application/pdf', lastModified: Date.now() }) : new File([blob], name, { type: blob.type || 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     const cp = await copyText(text); // لازم قبل المشاركة (لسه جوه ضغطة الزرار)
     if (cp) note('📋 الرسالة اتنسخت — بعد ما تختار العميل وتبعت الملف، الصقها في المحادثة');
