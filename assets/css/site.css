@@ -1700,3 +1700,18 @@ html[data-pg=my] body{background:#f4f2ee}
 html[data-theme=dark][data-pg=my] body,html[data-theme=dark] .cp-sbox{background:#121316}
 html[data-theme=dark] .cp-top,html[data-theme=dark] .cp-card,html[data-theme=dark] .cp-kpi button,html[data-theme=dark] .cp-tabs,html[data-theme=dark] .cp-menu,html[data-theme=dark] .cp-sh,html[data-theme=dark] .cp-in,html[data-theme=dark] .cp-bm.bt{background:#1d1e22;border-color:#2c2d33;color:#eee}
 html[data-theme=dark] .cp-it{border-color:#2c2d33}html[data-theme=dark] .cp-ic,html[data-theme=dark] .cp-q button{background:#26272c}html[data-theme=dark] .cp-tabs .on{background:#eee;color:#111}
+/* v19.50: ربط أوتوماتيك + اختيار المشروع */
+.al-w{margin-bottom:6px}
+.al-b{display:grid;gap:8px;margin:10px 0}
+.al-b .btn{width:100%;justify-content:center;white-space:normal}
+.al-f{margin-top:4px}
+.al-wait{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:10px;padding:12px;border-radius:14px;background:rgba(225,38,43,.07);color:var(--red,#E1262B)}
+.al-wait i{width:18px;height:18px;border:2.5px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:alSp .8s linear infinite}
+.al-wait b:only-child{color:#1a8f4a}
+@keyframes alSp{to{transform:rotate(360deg)}}
+.al-or{display:flex;align-items:center;gap:10px;margin:16px 0 6px;color:var(--mut,#888);font-size:12px;font-weight:700}
+.al-or:before,.al-or:after{content:"";flex:1;height:1px;background:var(--line,#e6e2da)}
+.cp-pj{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:12px 0 4px}
+.cp-pj small{font-weight:800;color:var(--mut,#888);margin-inline-end:4px}
+.cp-pj button{border:1.5px solid var(--line,#e6e2da);background:#fff;border-radius:99px;padding:6px 13px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.cp-pj button.on{background:var(--red,#E1262B);border-color:var(--red,#E1262B);color:#fff}

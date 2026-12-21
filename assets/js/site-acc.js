@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl = s => esc(s).replace(/\n/g, '<br>');
-let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.49'));
+let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.50'));
 const EN = () => document.documentElement.lang === 'en';
 const T = (ar, en) => EN() ? en : ar;
 const st = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -82,7 +82,28 @@ function paintAcc() {
   const fg = $('#aForgot'); if (fg) fg.onclick = forgot;
 }
 // ③ ربط الحساب بالمشروع — العميل بيكتب رقم المشروع والرخصة ⇒ بيظهر عند الموظف «✓ مطابقين» أو «⚠️ مش مطابق» والموظف بيأكد
-async function linkForm(host, uid, { skip = false, req = null } = {}) {
+// v19.50: ربط أوتوماتيك برقم الهوية المسجّل بالرخصة أو برقم الرخصة — وتحتها طلب الربط/الكود زي الأول
+let CK = null; const ck = () => CK || (CK = import('./ckeys.js?v=19.50'));
+function autoForm(host, uid, onLinked) {
+  const box = document.createElement('div'); box.className = 'al-w'; host.prepend(box); let kind = '';
+  const paint = () => {
+    box.innerHTML = `<h3 class="rg-t">⚡ ${T('اربط مشاريعك في ثانية', 'Link your projects instantly')}</h3><p class="rg-s">${T('اختار طريقة — وهنربطك أوتوماتيك بكل مشاريعك المسجّلة عندنا', 'Pick a way — we will link all your registered projects automatically')}</p>
+      <div class="al-b"><button type="button" class="btn ${kind === 'i' ? 'btn-red' : 'btn-ghost'}" data-k="i">🪪 ${T('ادخل برقم الهوية المسجّل بالرخصة', 'Use the ID number on the permit')}</button><button type="button" class="btn ${kind === 'l' ? 'btn-red' : 'btn-ghost'}" data-k="l">📄 ${T('ادخل برقم الرخصة', 'Use the permit number')}</button></div>
+      ${kind ? `<form class="form al-f" id="alF"><div class="fld"><label>${kind === 'i' ? T('رقم الهوية (زي ما هو مكتوب في الرخصة)', 'ID number (as written on the permit)') : T('رقم رخصة البناء', 'Building permit number')}</label><input id="alV" dir="ltr" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="${kind === 'i' ? '1xxxxxxxxx' : '4xxxxxxx'}" required></div><button class="btn btn-red" id="alGo">${T('اربطني ✓', 'Link me ✓')}</button><p class="err" id="alE"></p></form>` : ''}
+      <div class="al-or"><span>${T('أو', 'or')}</span></div>`;
+    $$('[data-k]', box).forEach(b => b.onclick = () => { kind = b.dataset.k; paint(); const i = $('#alV', box); if (i) i.focus(); });
+    const f = $('#alF', box); if (!f) return;
+    f.onsubmit = async e => { e.preventDefault(); const v = $('#alV', box).value, er = $('#alE', box), b = $('#alGo', box); er.textContent = ''; b.disabled = true;
+      const w = document.createElement('div'); w.className = 'al-wait'; w.innerHTML = `<i></i><b>⏳ ${T('جاري ربطك بمشاريعك…', 'Linking your projects…')}</b>`; f.after(w);
+      try { const [F, K] = await Promise.all([fb(), ck()]); const r = await K.autoLink(F, uid, kind, v);
+        if (r.err) { w.remove(); b.disabled = false; er.textContent = r.err === 'bad' ? (kind === 'i' ? T('رقم الهوية لازم يكون 10 أرقام', 'Enter a valid ID number') : T('اكتب رقم الرخصة صح', 'Enter a valid permit number')) : T('مالقيناش الرقم ده في ملفاتنا — اتأكد منه أو ابعت طلب ربط للمهندس تحت 👇', 'Not found — check it or send a link request below 👇'); return; }
+        w.innerHTML = `<b>✓ ${T('اتربطت بـ', 'Linked to')} ${r.nos.length} ${r.nos.length > 1 ? T('مشاريع', 'projects') : T('مشروع', 'project')}</b>`; st('sh.custLinked', '1'); toast(T('اتربط حسابك بمشاريعك ✓', 'Your projects are linked ✓'));
+        setTimeout(() => onLinked && onLinked(r), 700);
+      } catch (x) { w.remove(); b.disabled = false; const F = await fb(); er.textContent = /permission/i.test(String(x && (x.code || x.message))) ? T('الربط الأوتوماتيك مقفول للحساب ده — ابعت طلب للمهندس تحت', 'Auto-link is blocked for this account — send a request below') : F.authMsg(x); } };
+  };
+  paint();
+}
+async function linkForm(host, uid, { skip = false, req = null, onLinked = null } = {}) {
   const code = custCode(uid);
   const done = r => `<div class="rg-ok">✓ ${T('اتبعت طلب الربط — المهندس هيراجعه ويربطك بمشروعك، وهيوصلك إشعار.', 'Link request sent — your engineer will review it and link your project.')}${r ? `<small dir="ltr">${esc(r.no)} · ${esc(r.lic)}</small>` : ''}</div>`;
   host.innerHTML = `<h3 class="rg-t">🏗 ${T('اربط حسابك بمشروعك', 'Link your account to your project')}</h3><p class="rg-s">${T('الأرقام دي موجودة في عقدك أو في رسايل المكتب', 'These numbers are in your contract or office messages')}</p>
@@ -90,6 +111,7 @@ async function linkForm(host, uid, { skip = false, req = null } = {}) {
     <div class="fld"><label>${T('رقم الرخصة', 'Permit no.')}</label><input id="lrLic" dir="ltr" inputmode="numeric" maxlength="20" placeholder="2088" required value="${esc(req ? req.lic : '')}"></div>
     <button class="btn btn-red" id="lrGo">${req ? T('تحديث الطلب', 'Update request') : T('إرسال طلب الربط ✓', 'Send link request ✓')}</button>${skip ? `<button type="button" class="link-btn" id="lrSk">${T('مش معايا الأرقام دلوقتي — تخطي', "I don't have them now — skip")}</button>` : ''}<p class="err" id="lrE"></p></form>
     <div class="rg-code">${T('أو ابعت الكود ده للمهندس:', 'Or send this code to your engineer:')} <b dir="ltr">${code}</b></div>`;
+  autoForm(host, uid, onLinked || (() => { location.hash = '#/my'; }));
   const sk = $('#lrSk', host); if (sk) sk.onclick = () => showCode(uid);
   $('#lrF', host).onsubmit = async e => { e.preventDefault(); const F = await fb(); const no = F.toEn($('#lrNo', host).value).trim().slice(0, 20), lic = F.toEn($('#lrLic', host).value).replace(/\s/g, '').slice(0, 20), b = $('#lrGo', host);
     if (!/\d/.test(no)) return $('#lrE', host).textContent = T('اكتب رقم المشروع', 'Enter the project number'); if (!/\d/.test(lic)) return $('#lrE', host).textContent = T('اكتب رقم الرخصة', 'Enter the permit number');
@@ -181,7 +203,7 @@ export async function wireMy() {
     if (!cu || cu.clientNo == null) {
       const code = custCode(u.uid); st('sh.custLinked', '0'); st('sh.custCode', code);
       box.innerHTML = top + `<div class="cp-b"><div class="my-wait cp-card"><div class="ic">⏳</div><h3>${T('حسابك لسه مش مربوط بمشروع', 'Your account is not linked yet')}</h3><p>${T('المهندس المسؤول هيربط حسابك بملف مشروعك. لو عايز تسرّع، ابعتلنا رقم مشروعك أو اسم المالك مع الكود ده:', 'Our engineer will link your account to your project. To speed it up, send us your project number or owner name with this code:')}</p><div class="code" dir="ltr">${code}</div><p class="code-note">${T('احتفظ بالكود وابعته للدعم الفني من الشات لربطك بالمشروع', 'Keep this code and send it to support via chat to link your project.')}</p><button type="button" class="btn btn-red" id="cpCodeChat">💬 ${T('ابعت الكود في الشات', 'Send the code in chat')}</button></div><div class="my-wait cp-card" id="myLk"></div></div>`;
-      linkForm($('#myLk'), u.uid, { req: cu.linkReq || null }); // v19.17: العميل يطلب الربط بنفسه
+      linkForm($('#myLk'), u.uid, { req: cu.linkReq || null, onLinked: () => wireMy() }); // v19.17: العميل يطلب الربط بنفسه
       $('#cpCodeChat').onclick = () => window.SH_clientChat && SH_clientChat({ text: T('السلام عليكم، سجلت حساب في الموقع وعايز أربطه بمشروعي. الكود: ', 'Hello, I want to link my account to my project. Code: ') + code });
       wireTop(F, u, cu); return;
     }
@@ -216,6 +238,10 @@ function thread(kind, id, title) {
 const ST_PEND = { bone: '🧱 ' + 'استكمال مراحل العظم', fin: '🎨 ' + 'استكمال مراحل التشطيب', docs: '📄 ' + 'ناقص مستندات', att: '📎 ' + 'استكمال المرفقات', mun: '🏛 ' + 'بانتظار رد البلدية', visit: '🚧 ' + 'بانتظار زيارة الموقع' };
 const TY_IC = st => { const s = String(st || ''); return /إشغال|اشغال|شهاد/.test(s) ? '🏠' : /تسليم/.test(s) ? '🔑' : /صب/.test(s) ? '🏗' : /نهاية|بلاط|واجه|تمديد|عظم|عزل|نوافذ/.test(s) ? '🧱' : '📋'; };
 let CP_TAB = '';
+// v19.50: العميل اللي ليه أكتر من مشروع (اتربط بالهوية) بيختار المشروع من فوق
+const fileLbl = (no, c) => { if (!c) return no; const v = String((c.codes || [])[0] || no) + (c.district ? ' · ' + c.district : ''); try { localStorage.setItem('sh.pj' + no, v); } catch (e) { } return (c.codes || [])[0] || no; };
+const projSw = () => { const L = (ctx.cu && ctx.cu.clientNos) || []; if (L.length < 2 || !L.includes(ctx.no)) return '';
+  return `<div class="cp-pj"><small>🏗 ${T('مشاريعك', 'Your projects')} (${L.length})</small>${L.map((n, i) => { let v = ''; try { v = localStorage.getItem('sh.pj' + n) || ''; } catch (e) { } return `<button type="button" data-pj="${n}" class="${n === ctx.no ? 'on' : ''}">${esc(v || T('مشروع', 'Project') + ' ' + (i + 1))}</button>`; }).join('')}</div>`; };
 function paintMy() {
   const el = $('#myBody'); if (!el) return; const { client, reports, files } = MY; const DEC = { approved: T('معتمد', 'Approved'), conditional: T('معتمد بشروط', 'Conditional'), rejected: T('مرفوض', 'Rejected') };
   const D = myDepts(), TS = MY.tasks, tDone = TS.filter(t => ST_DONE.includes(t.status)), tPend = TS.filter(t => !ST_DONE.includes(t.status));
@@ -232,8 +258,8 @@ function paintMy() {
   const groups = {}; files.forEach(f => { (groups[f.cat] = groups[f.cat] || []).push(f); });
   const fl = () => Object.keys(groups).length ? Object.keys(groups).map(k => { const c = CATS[k] || ['📁', k, k]; return `<div class="cp-lbl">${c[0]} ${esc(EN() ? c[2] : c[1])} <i>${groups[k].length}</i></div><div class="cp-card">${groups[k].map(f => row(/drive\.google|docs\.google/.test(f.url) ? '🟢' : c[0], `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a>`, `${fmt(f.at)}${f.byName ? ' · ' + esc(f.byName) : ''}`, `<a href="${esc(f.url)}" target="_blank" rel="noopener">${T('فتح', 'Open')}</a>`, 'open', (f.note ? `<p class="cp-note">${nl(f.note)}</p>` : '') + thread('file', f.id, f.title))).join('')}</div>`; }).join('') : `<div class="cp-card">${empty(T('المخططات والملفات هتظهر هنا أول ما المهندس يضيفها.', 'Drawings and files will appear here once added by your engineer.'))}</div>`;
   const K = [...(SX ? [['tx', tPend.length, '⏳ ' + T('قيد المعالجة', 'In progress')], ['txd', tDone.length, '✅ ' + T('تم الإنجاز', 'Completed')]] : []), ...(SUPV ? [['rp', reports.length, '📋 ' + T('تقارير', 'Reports')]] : []), ['fl', files.length, '📐 ' + T('ملفات', 'Files')]];
-  el.innerHTML = `<div class="cp-hero"><h1>${T('أهلاً', 'Hi')} ${esc(first || '')} 👋</h1><p>${T('كل اللي يخص مشروعك في مكان واحد', 'Everything about your project in one place')}</p><div class="cp-chips"><span>📁 ${T('ملف رقم', 'File')} ${esc((client && (client.codes || [])[0]) || ctx.no)}</span>${client && client.district ? `<span>📍 ${esc(client.district)}</span>` : ''}${client && client.type ? `<span>🏠 ${esc(client.type)}</span>` : ''}</div></div>
-  <div class="cp-kpi">${K.map(([k, n, l]) => `<button type="button" data-kp="${k}" class="${(k === 'txd' ? 'tx' : k) === CP_TAB ? 'on' : ''}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
+  el.innerHTML = `<div class="cp-hero"><h1>${T('أهلاً', 'Hi')} ${esc(first || '')} 👋</h1><p>${T('كل اللي يخص مشروعك في مكان واحد', 'Everything about your project in one place')}</p><div class="cp-chips"><span>📁 ${T('ملف رقم', 'File')} ${esc(fileLbl(ctx.no, client))}</span>${client && client.district ? `<span>📍 ${esc(client.district)}</span>` : ''}${client && client.type ? `<span>🏠 ${esc(client.type)}</span>` : ''}</div></div>
+  ${projSw()}<div class="cp-kpi">${K.map(([k, n, l]) => `<button type="button" data-kp="${k}" class="${(k === 'txd' ? 'tx' : k) === CP_TAB ? 'on' : ''}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
   ${TABS.length > 1 ? `<nav class="cp-tabs">${TABS.map(([k, l]) => `<button type="button" data-tb="${k}" class="${k === CP_TAB ? 'on' : ''}">${l}</button>`).join('')}</nav>` : ''}
   <div class="cp-pane">${CP_TAB === 'tx' ? tx() : CP_TAB === 'rp' ? rp() : fl()}</div>
   <button type="button" class="cp-chat" id="cpChat"><i>💬</i><span><b>${T('اسأل عن معاملاتك', 'Ask about your transactions')}</b><small>${T('شات جوه الموقع، والرد بيوصلك هنا', 'In-site chat — replies arrive here')}</small></span><em>‹</em></button>
@@ -241,6 +267,9 @@ function paintMy() {
   $$('[data-tb]', el).forEach(b => b.onclick = () => { CP_TAB = b.dataset.tb; paintMy(); });
   $$('[data-kp]', el).forEach(b => b.onclick = () => { const k = b.dataset.kp; CP_TAB = k === 'txd' ? 'tx' : k; paintMy(); if (k === 'txd') setTimeout(() => { const L = $$('.cp-lbl', el)[1]; if (L) L.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); });
   $('#cpChat', el).onclick = () => cpAsk();
+  $$('[data-pj]', el).forEach(b => b.onclick = async () => { const n = +b.dataset.pj; if (n === ctx.no) return; const { F, u } = ctx; b.disabled = true;
+    try { await F.updateDoc(F.doc(F.db, 'customers', u.uid), { clientNo: n, upd: F.serverTimestamp() }); ctx.no = n; ctx.cu.clientNo = n; CP_TAB = ''; $('#myBody').innerHTML = `<p class="empty">${T('جارٍ التحميل…', 'Loading…')}</p>`; loadMy(); }
+    catch (x) { b.disabled = false; toast(F.authMsg ? F.authMsg(x) : String(x)); } });
   $$('details.cm', el).forEach(d => {
     d.addEventListener('toggle', () => { if (!d.open) return; const L = MY.comments.filter(c => c.ref === d.dataset.ref && c.from === 's' && !c.seenC); L.forEach(c => { c.seenC = true; ctx.F.updateDoc(ctx.F.doc(ctx.F.db, 'ccomments', c.id), { seenC: true }).catch(() => { }); }); const n = $('.new', d); if (n) n.remove(); });
     $('form', d).onsubmit = async e => {

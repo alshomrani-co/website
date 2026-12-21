@@ -539,6 +539,12 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
       allow update, delete: if isOwner();
     }
+    // v19.50: مفاتيح الربط الأوتوماتيك — العميل بيجيب مفتاح بعينه بس (من غير قايمة) · الإشراف بيكتبها
+    match /clientKeys/{k} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if hasMod('report') || hasMod('reports');
+    }
     match /customers/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || hasMod('report') || hasMod('reports') || hasMod('support') || hasMod('struct') || hasMod('arch'));
       allow list: if hasMod('report') || hasMod('reports') || hasMod('struct') || hasMod('arch');
@@ -552,6 +558,14 @@ service cloud.firestore {
           && (!('linkReq' in request.resource.data) || (request.resource.data.linkReq is map && request.resource.data.linkReq.keys().hasOnly(['no', 'lic', 'at'])
               && request.resource.data.linkReq.no is string && request.resource.data.linkReq.no.size() <= 20
               && request.resource.data.linkReq.lic is string && request.resource.data.linkReq.lic.size() <= 20)))
+        // v19.50: العميل بيربط نفسه أوتوماتيك (رقم الهوية/الرخصة) — الأرقام لازم تطابق المفتاح بالظبط · ولو الموظف فك الربط (linkBlock) يتقفل
+        || (signedIn() && request.auth.uid == uid && !resource.data.get('linkBlock', false)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientNos', 'linkKey', 'linkVia', 'linkAt', 'linkSeen', 'upd'])
+          && request.resource.data.get('linkSeen', false) == false
+          && request.resource.data.linkKey is string && request.resource.data.linkKey.size() == 41
+          && exists(/databases/$(database)/documents/clientKeys/$(request.resource.data.linkKey))
+          && request.resource.data.clientNos == get(/databases/$(database)/documents/clientKeys/$(request.resource.data.linkKey)).data.nos
+          && request.resource.data.clientNo in request.resource.data.clientNos)
         || hasMod('report') || hasMod('reports')
         // v15: الدعم الفني بيربط حساب العميل بملفه من الشات
         || (hasMod('support') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientName', 'linkedBy', 'linkedAt']))

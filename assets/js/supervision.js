@@ -1,28 +1,29 @@
-import './click.js?v=19.49';
+import './click.js?v=19.50';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.49';
-import * as VA from './viewas.js?v=19.49';
-import { xlsx } from './xlsx-lite.js?v=19.49';
+import * as F from './fb.js?v=19.50';
+import * as VA from './viewas.js?v=19.50';
+import { xlsx } from './xlsx-lite.js?v=19.50';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.49';
-import * as CD from './sup-codes.js?v=19.49';
-import * as SXL from './sup-xl.js?v=19.49';
-import * as SHT from './sup-sheet.js?v=19.49';
-import * as BK from './sup-book.js?v=19.49';
-import * as DPK from './datepick.js?v=19.49';
-import * as GT from './greet.js?v=19.49';
-import * as SXE from './sup-xled.js?v=19.49';
-import * as TK from './sup-task.js?v=19.49';
-import * as DP from './sup-dup.js?v=19.49';
-import * as BS from './sup-stage.js?v=19.49';
-import * as DECO from './deco.js?v=19.49';
-import * as GR from './sup-grid.js?v=19.49';
-import * as MP from './sup-map.js?v=19.49';
-import * as PN from './pnotes.js?v=19.49';
-import * as RST from './sup-reset.js?v=19.49';
-import * as SM from './selmode.js?v=19.49';
-import * as DEL from './sup-del.js?v=19.49';
-import './uizoom.js?v=19.49';
+import * as SX from './sup-x.js?v=19.50';
+import * as CD from './sup-codes.js?v=19.50';
+import * as SXL from './sup-xl.js?v=19.50';
+import * as SHT from './sup-sheet.js?v=19.50';
+import * as BK from './sup-book.js?v=19.50';
+import * as DPK from './datepick.js?v=19.50';
+import * as GT from './greet.js?v=19.50';
+import * as SXE from './sup-xled.js?v=19.50';
+import * as TK from './sup-task.js?v=19.50';
+import * as DP from './sup-dup.js?v=19.50';
+import * as BS from './sup-stage.js?v=19.50';
+import * as DECO from './deco.js?v=19.50';
+import * as GR from './sup-grid.js?v=19.50';
+import * as MP from './sup-map.js?v=19.50';
+import * as PN from './pnotes.js?v=19.50';
+import * as RST from './sup-reset.js?v=19.50';
+import * as CK from './ckeys.js?v=19.50';
+import * as SM from './selmode.js?v=19.50';
+import * as DEL from './sup-del.js?v=19.50';
+import './uizoom.js?v=19.50';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -63,6 +64,7 @@ async function fetchClients() {
   const s = await F.getDocs(F.collection(db, 'clients'));
   const list = s.docs.map(d => d.data()).sort((a, b) => a.no - b.no);
   try { localStorage.setItem(CKEY, JSON.stringify({ t: Date.now(), list })); } catch (e) { }
+  if (isOwner || canSup()) CK.syncKeys(F, db, list).then(n => { if (n) console.info('ckeys', n); }); // v19.50: مفاتيح الربط الأوتوماتيك للعملاء
   return list;
 }
 async function loadClients(force) {
@@ -286,7 +288,7 @@ async function vClient(no) {
 /* ---------- v19.13: بيانات المشروع للتقرير (القطعة · المخطط · المدينة · النوع · المقاول · التأمين) + أكتر من رخصة ---------- */
 const PTYPES = ['شقة', 'فيلا', 'عمارة سكنية', 'دوبلكس', 'تاون هاوس', 'فيلا متلاصقة', 'عمارة تجارية', 'عمارة سكني تجاري'];
 const CITIES = ['الرياض', 'جدة', 'مكة المكرمة', 'المدينة المنورة', 'الدمام', 'أبها', 'تبوك', 'أخرى'];
-const XF = [['plot', 'رقم القطعة', 'numeric'], ['plan', 'رقم المخطط', ''], ['contractor', 'المقاول', ''], ['insNo', 'رقم وثيقة التأمين', ''], ['insRef', 'الرقم المرجعي لوثيقة التأمين', ''], ['drawRef', 'مرجع الرسم', '']];
+const XF = [['idNo', '🪪 رقم الهوية (المسجّل بالرخصة)', 'numeric'], ['plot', 'رقم القطعة', 'numeric'], ['plan', 'رقم المخطط', ''], ['contractor', 'المقاول', ''], ['insNo', 'رقم وثيقة التأمين', ''], ['insRef', 'الرقم المرجعي لوثيقة التأمين', ''], ['drawRef', 'مرجع الرسم', '']];
 const XF_L = { ptype: 'نوع المشروع', city: 'المدينة', ...Object.fromEntries(XF.map(([k, l]) => [k, l])) };
 const xfHtml = c => `<div class="row2"><div class="fld"><label>نوع المشروع <small class="hint">(في التقرير)</small></label><select class="in" id="xf_ptype"><option value="">— اختار —</option>${PTYPES.map(t => `<option ${c.ptype === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="fld"><label>المدينة / المنطقة</label><select class="in" id="xf_city">${CITIES.map(t => `<option ${(c.city || 'الرياض') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
   <div class="fld"><label>✉️ صيغة المخاطبة في الرسايل <small class="hint">(تلقائي: شركة ⇐ السادة · م. ⇐ المهندس · د. ⇐ الدكتور · غير كده ⇐ الأستاذ)</small></label><select class="in" id="xf_salut">${Object.entries(GT.SALUT).map(([k, l]) => `<option value="${k}" ${(c.salut || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>

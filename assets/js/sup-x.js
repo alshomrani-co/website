@@ -1,7 +1,7 @@
 // الإشراف v5: ربط حساب العميل بملفه، ملفات المشروع (لينكات جوجل درايف)، وتعليقات العميل والرد عليها
-import * as F from './fb.js?v=19.49';
-import { ownerGuard } from './sup-task.js?v=19.49';
-import * as CD from './sup-codes.js?v=19.49';
+import * as F from './fb.js?v=19.50';
+import { ownerGuard } from './sup-task.js?v=19.50';
+import * as CD from './sup-codes.js?v=19.50';
 const { db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -34,13 +34,25 @@ export async function homeExtras(host, toast, ctx = {}) {
     $('#pend').innerHTML = P.length ? P.map(c => `<div class="li"><div class="main"><b>${c.linkReq ? '🔗 ' : ''}${esc(c.name || 'بدون اسم')} <small style="color:var(--mut)">· كود SH-${esc(c.id.slice(0, 6).toUpperCase())}</small></b><span dir="ltr" style="text-align:right">${esc(c.email && !/@clients\.shamrani\.app$/i.test(c.email) ? c.email : (c.user ? '👤 ' + c.user : ''))} ${c.phone ? '· ' + esc(c.phone) : ''}</span>${reqTxt(c.linkReq)}</div><button type="button" class="btn btn-ink sm" data-lk="${esc(c.id)}">🔗 اربطه بملف</button></div>`).join('') : '<p class="empty" style="padding:10px">مفيش حسابات مستنية</p>';
     $$('[data-lk]', host).forEach(b => b.onclick = () => linkPicker(P.find(x => x.id === b.dataset.lk), { ...ctx, toast }, () => b.closest('.li').remove()));
   } catch (e) { $('#pend').innerHTML = `<p class="empty" style="padding:10px">${esc(F.authMsg(e))}</p>`; $('#pc').textContent = '—'; }
+  // v19.50: حسابات اتربطت أوتوماتيك (برقم الهوية/الرخصة) — للمراجعة: ✓ تمام أو ✕ فك الربط (والعميل مايقدرش يربط نفسه تاني)
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'customers'), F.where('linkVia', 'in', ['id', 'lic'])));
+    const A = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => !x.linkSeen && !x.linkBlock && x.clientNo != null).sort((a, b) => (b.linkAt || 0) - (a.linkAt || 0));
+    if (A.length) {
+      $('#hxG').insertAdjacentHTML('afterbegin', `<div class="card cx" id="hxA"><h3>⚡ اتربطوا أوتوماتيك <span class="chip" id="ac">${A.length}</span></h3><div id="alk">${A.map(c => `<div class="li"><div class="main"><b>${esc(c.name || 'بدون اسم')} <small style="color:var(--mut)">· ${c.linkVia === 'id' ? '🪪 برقم الهوية' : '📄 برقم الرخصة'}</small></b><span>${(c.clientNos || [c.clientNo]).map(n => `<a href="#c/${n}">ملف ${esc(n)}</a>`).join(' · ')}${c.phone ? ' · <span dir="ltr">' + esc(c.phone) + '</span>' : ''}${c.linkAt ? ' · ' + new Date(c.linkAt).toLocaleDateString('ar-EG') : ''}</span></div><button type="button" class="btn btn-ghost sm" data-aok="${esc(c.id)}">✓ تمام</button><button type="button" class="btn btn-ghost sm" data-aun="${esc(c.id)}" style="color:#c62828">✕ فك الربط</button></div>`).join('')}</div></div>`);
+      const left = b => { b.closest('.li').remove(); const n = $$('#alk .li', host).length; $('#ac').textContent = n; if (!n) $('#hxA').remove(); };
+      $$('[data-aok]', host).forEach(b => b.onclick = async () => { b.disabled = true; try { await F.updateDoc(F.doc(db, 'customers', b.dataset.aok), { linkSeen: true }); left(b); } catch (e) { b.disabled = false; toast(F.authMsg(e), 1); } });
+      $$('[data-aun]', host).forEach(b => b.onclick = async () => { const c = A.find(x => x.id === b.dataset.aun); if (!confirm(`فك ربط حساب «${c.name || ''}» من ملفاته؟\nالعميل مش هيقدر يربط نفسه أوتوماتيك تاني — هيستنى ربط من المكتب.`)) return; b.disabled = true;
+        try { await F.updateDoc(F.doc(db, 'customers', c.id), { clientNo: null, clientNos: [], linkKey: '', linkSeen: true, linkBlock: true, unlinkAt: Date.now(), unlinkBy: (F.auth.currentUser || {}).uid || '' }); left(b); toast('اتفك الربط ✓'); } catch (e) { b.disabled = false; toast(F.authMsg(e), 1); } });
+    }
+  } catch (e) { console.warn('autolinks', e); }
   try {
     const s = await F.getDocs(F.query(F.collection(db, 'ccomments'), F.where('seen', '==', false)));
     const L = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.from === 'c').sort((a, b) => ms(b.at) - ms(a.at));
     $('#cc').textContent = L.length; $('#hxC').hidden = !L.length;
     $('#ncm').innerHTML = L.length ? L.map(c => `<a class="li" href="#c/${c.clientNo}"><span class="dot-new"></span><div class="main"><b>${esc(c.byName || 'عميل')} · ملف ${esc(c.clientNo)}</b><span>${esc(c.refTitle || '')} — ${esc(c.text.slice(0, 70))}</span></div></a>`).join('') : '<p class="empty" style="padding:10px">مفيش تعليقات جديدة</p>';
   } catch (e) { $('#ncm').innerHTML = `<p class="empty" style="padding:10px">${esc(F.authMsg(e))}</p>`; $('#cc').textContent = '—'; }
-  const g = $('#hxG'); if (g) { const vis = [$('#hxP'), $('#hxC')].filter(x => x && !x.hidden).length; g.hidden = !vis; g.style.gridTemplateColumns = vis === 1 ? '1fr' : ''; }
+  const g = $('#hxG'); if (g) { const vis = [$('#hxA'), $('#hxP'), $('#hxC')].filter(x => x && !x.hidden).length; g.hidden = !vis; g.style.gridTemplateColumns = vis === 1 ? '1fr' : ''; }
 }
 
 /* v19.17: «🔗 اربطه بملف» — اختيار ملف العميل من البحث (طلب العميل المطابق بيظهر فوق) */
