@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl = s => esc(s).replace(/\n/g, '<br>');
-let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.45'));
+let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.46'));
 const EN = () => document.documentElement.lang === 'en';
 const T = (ar, en) => EN() ? en : ar;
 const st = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };

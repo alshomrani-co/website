@@ -1,7 +1,7 @@
 // v19: «📊 افتح في شيت» — المهام اللي اتعلّم عليها بتتحط في شيت بيتعدّل جوه الأبلكيشن
 // تكتب في أي خانة، تزوّد صفوف وأعمدة، وبعدها 🖨 PDF بلوجو الشركة أو ⬇ Excel أو 💾 حفظ على الجهاز
-import * as PS from './pdfshare.js?v=19.45';
-import { xlsx } from './xlsx.js?v=19.45';
+import * as PS from './pdfshare.js?v=19.46';
+import { xlsx } from './xlsx.js?v=19.46';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TY = { sup: '#dbeafe', pour: '#ffedd5', exec: '#ccfbf1', hand: '#dcfce7', occ: '#ede9fe' };
@@ -17,7 +17,7 @@ export function vGrid(host, ctx) {
   const today = () => new Date().toLocaleDateString('en-GB');
   const paint = () => {
     const S = saved();
-    host.innerHTML = `<a class="back" href="${esc(G.back || '#follow')}">→ ${/^#(follow|struct|sfollow)/.test(G.back || '#follow') ? 'متابعة الطلبات' : 'رجوع'}</a>
+    host.innerHTML = `<a class="glass-back" href="${esc(G.back || '#follow')}">→ ${/^#(follow|struct|sfollow)/.test(G.back || '#follow') ? 'متابعة الطلبات' : 'رجوع'}</a>
     <div class="hello"><div><h1>📊 <span contenteditable="true" id="gT" class="gr-t">${esc(G.title)}</span></h1><p>اكتب في أي خانة · ➕ صف أو عمود · وبعدها اطبعه PDF أو نزّله Excel.</p></div></div>
     <div class="gr-bar"><button class="btn btn-ghost sm" data-g="row">➕ صف</button><button class="btn btn-ghost sm" data-g="col">➕ عمود</button><button class="btn btn-ghost sm" data-g="del">🗑 حذف الصف المحدد</button><span style="flex:1"></span>
       <button class="btn btn-red" data-g="pdf">🖨 PDF</button><button class="btn btn-ok" data-g="xl">⬇ Excel</button><button class="btn btn-ink" data-g="save">💾 حفظ</button></div>

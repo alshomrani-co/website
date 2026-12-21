@@ -1,14 +1,14 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.45';
-import * as F from './fb.js?v=19.45';
-import * as VA from './viewas.js?v=19.45';
-import * as PS from './pdfshare.js?v=19.45';
-import * as LP from './locpick.js?v=19.45';
-import * as GR from './greet.js?v=19.45';
-import * as SM from './selmode.js?v=19.45';
-import * as D from './fi-data.js?v=19.45';
-import { ownerGuard } from './sup-task.js?v=19.45';
-import './uizoom.js?v=19.45';
+import './click.js?v=19.46';
+import * as F from './fb.js?v=19.46';
+import * as VA from './viewas.js?v=19.46';
+import * as PS from './pdfshare.js?v=19.46';
+import * as LP from './locpick.js?v=19.46';
+import * as GR from './greet.js?v=19.46';
+import * as SM from './selmode.js?v=19.46';
+import * as D from './fi-data.js?v=19.46';
+import { ownerGuard } from './sup-task.js?v=19.46';
+import './uizoom.js?v=19.46';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

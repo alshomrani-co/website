@@ -1222,3 +1222,7 @@ html[data-theme=dark] .nt-perm{background:#2a1b1d}
 .tk-lb .tk-lbn{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:28px}.tk-lb .tk-lbn.p{right:12px}.tk-lb .tk-lbn.n{left:12px}
 .tk-lb small{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom,0px));color:#fff;font-weight:700}
 #dlGo.arm{background:#991b1b;animation:dlArm 1s ease-in-out infinite}@keyframes dlArm{50%{box-shadow:0 0 0 6px rgba(225,38,43,.3)}}
+/* v19.46: زرار الرجوع أوضح — أبيض ثابت وإطار وسهم أحمر */
+.glass-back{background:#fff;border:1.5px solid #f1c9ca;box-shadow:0 4px 14px -6px rgba(225,38,43,.35);color:#16171A;margin-bottom:10px}
+.glass-back:hover{background:#fff5f5;border-color:#E1262B}
+[data-theme=dark] .glass-back{background:#1f2024;border-color:#5a2a2c;color:#fff}

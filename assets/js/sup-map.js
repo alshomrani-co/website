@@ -11,7 +11,7 @@ const ms = x => (x && x.toMillis ? x.toMillis() : (+x || 0));
 
 export async function vMap(host, ctx) {
   const { F, db, toast, isOwner, SM } = ctx;
-  host.innerHTML = `<a class="back" href="#">→ الإشراف</a>
+  host.innerHTML = `<a class="glass-back" href="#" data-back>→ رجوع للإشراف</a>
   <div class="hello"><div><h1>🗺️ خريطة المواقع</h1><p>كل موقع عليه آخر تقرير إشراف اتعمل فيه. اضغط على الدبوس تشوف الصورة والعميل والتقرير.</p></div></div>
   <div class="mp-tools"><input class="in" id="mpQ" placeholder="🔍 ابحث باسم العميل أو رقم الملف"><span class="mp-leg">${Object.values(DEC).map(([l, c]) => `<i style="background:${c}"></i>${l}`).join(' ')} <i style="background:#1d4ed8"></i>جديد</span><span class="chip" id="mpN">…</span></div>
   <div class="mp-box" id="mpBox"><div id="mpMap" class="mp-map"><p class="empty">جارٍ تحميل الخريطة…</p></div><button class="mp-fs" id="mpFs" title="ملء الشاشة" type="button">⛶</button></div>
