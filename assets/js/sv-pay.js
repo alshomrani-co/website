@@ -3,11 +3,12 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.50';
-import * as SM from './selmode.js?v=19.50';
-import * as GR from './greet.js?v=19.50';
-import { xlsx } from './xlsx-lite.js?v=19.50';
-import { readBook } from './sup-xl.js?v=19.50';
+import * as PS from './pdfshare.js?v=19.51';
+import * as ACC from './acc-send.js?v=19.51';
+import * as SM from './selmode.js?v=19.51';
+import * as GR from './greet.js?v=19.51';
+import { xlsx } from './xlsx-lite.js?v=19.51';
+import { readBook } from './sup-xl.js?v=19.51';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -363,7 +364,7 @@ function payUI(c, idx, inst, done) {
       Object.assign(p, { amt: a, d, paidAt: kTs(d), method: M.$('#paM').value, ref: M.$('#paR').value.trim().slice(0, 40), note: M.$('#paN').value.trim().slice(0, 140), inst: I ? I.value : '', img });
       const fresh = p.st !== 'paid'; if (fresh) { p.st = 'paid'; p.rc = await nextNo('r', (y, n) => `SV-R-${y}/${n}`); p.rcBy = myName(); }
       if (!old) (c.pays = c.pays || []).push(p);
-      M.close(); if (await done()) { C.toast(fresh ? '✓ اتسجلت الدفعة — سند القبض جاهز' : 'اتحفظ التعديل ✓'); if (fresh) docSheet('rc', c, { p }, done); }
+      M.close(); if (await done()) { if (fresh) ACC.applyPay(C.F, C.db, c.id, a, { via: p.method, d, ref: p.ref, rno: p.rc, byName: myName() }); C.toast(fresh ? '✓ اتسجلت الدفعة — سند القبض جاهز' : 'اتحفظ التعديل ✓'); if (fresh) docSheet('rc', c, { p }, done); }
     } catch (e) { M.$('#paE').textContent = C.F.authMsg ? C.F.authMsg(e) : String(e.message || e); b.disabled = false; b.textContent = 'حاول تاني'; } };
 }
 /* ---------- مصروف ---------- */
@@ -439,7 +440,9 @@ function docSheet(kind, c, o, done) {
   const logIt = async via => { if (kind !== 'req' || st.logged) return; st.logged = true; const at = Date.now();
     for (const x of projs()) { const R = claimRows(x, st.sel[x.id]); (x.claims = x.claims || []).push({ no: st.no || '', at, amt: R.amt, via, by: myName(), with: projs().length > 1 ? projs().map(y => y.id) : undefined });
       (x.inst || []).forEach(y => { if (R.ids.includes(y.id)) y.sent = at; });
-      if (x !== c) { try { await C.F.setDoc(C.F.doc(C.db, 'svpay', x.id), { claims: JSON.parse(JSON.stringify(x.claims)), inst: x.inst || [], upd: at }, { merge: true }); } catch (e) { } } }
+      if (x !== c) { try { await C.F.setDoc(C.F.doc(C.db, 'svpay', x.id), { claims: JSON.parse(JSON.stringify(x.claims)), inst: x.inst || [], upd: at }, { merge: true }); } catch (e) { } }
+      // v19.51: المطالبة بتوصل لقسم المحاسبة
+      if (st.no && R.amt > 0) ACC.upsert(C.F, C.db, ('svp_' + x.id + '_' + st.no).replace(/[\/]/g, '-'), { dept: 'sv', src: 'svpay', srcId: x.id, client: x.name || '', phone: x.phone || '', title: [x.txType || 'معاملة مساحية', x.txNo ? 'معاملة ' + x.txNo : '', x.district].filter(Boolean).join(' · '), amount: R.amt, claimNo: st.no, sentAt: at, sentVia: via, by: C.me.uid, byName: myName() }).catch(e => console.warn('acc', e)); }
     if (done) done(); };
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const tb = e.target.closest('[data-tb]'); if (tb) { st.tab = tb.dataset.tb; st.msgDirty = false; paint(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();

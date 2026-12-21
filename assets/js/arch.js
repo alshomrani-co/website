@@ -1,13 +1,13 @@
 // قسم المعماري: ملف المشروع ← 10 مستندات منفصلة، كل واحد بشكل ورقته الأصلية ← مراجعة إجبارية ← PDF
-import './click.js?v=19.50';
-import * as F from './fb.js?v=19.50';
-import * as VA from './viewas.js?v=19.50';
-import { readDoc, fileToImages, fileURL, shrink, isPdf, aiRead, aiReady, fromAI, nk, num, ownerKind } from './docread.js?v=19.50';
-import { hijri, greg } from './geo.js?v=19.50';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.50';
-import * as D from './archdocs.js?v=19.50';
-import * as DECO from './deco.js?v=19.50';
-import './uizoom.js?v=19.50';
+import './click.js?v=19.51';
+import * as F from './fb.js?v=19.51';
+import * as VA from './viewas.js?v=19.51';
+import { readDoc, fileToImages, fileURL, shrink, isPdf, aiRead, aiReady, fromAI, nk, num, ownerKind } from './docread.js?v=19.51';
+import { hijri, greg } from './geo.js?v=19.51';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.51';
+import * as D from './archdocs.js?v=19.51';
+import * as DECO from './deco.js?v=19.51';
+import './uizoom.js?v=19.51';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db } = F, { DOCS, NEEDS, LABELS, DIRS, TXT } = D;
 const $ = (s, r = document) => r.querySelector(s);

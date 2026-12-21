@@ -1,14 +1,14 @@
-import './click.js?v=19.50';
+import './click.js?v=19.51';
 // بوابة الموظفين: دخول، تسجيل بكود دعوة، انتظار موافقة، الأقسام، الدعم الفني، أرشيف التقارير
-import * as F from './fb.js?v=19.50';
-import * as VA from './viewas.js?v=19.50';
-import * as PN from './pnotes.js?v=19.50';
-import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.50';
-import * as DECO from './deco.js?v=19.50';
-import * as PERM from './perms.js?v=19.50';
-import './uizoom.js?v=19.50';
-import * as TK from './sup-task.js?v=19.50';
-import * as SMP from './selmode.js?v=19.50';
+import * as F from './fb.js?v=19.51';
+import * as VA from './viewas.js?v=19.51';
+import * as PN from './pnotes.js?v=19.51';
+import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.51';
+import * as DECO from './deco.js?v=19.51';
+import * as PERM from './perms.js?v=19.51';
+import './uizoom.js?v=19.51';
+import * as TK from './sup-task.js?v=19.51';
+import * as SMP from './selmode.js?v=19.51';
 // تذكّرني + الخروج + الخلفية (نجدي افتراضي للبوابة)
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
@@ -31,6 +31,7 @@ const IC = {
   clip: '<svg viewBox="0 0 24 24"><path d="M9 4h6v3H9z"/><path d="M9 5H6v16h12V5h-3M9 12h6M9 16h4"/></svg>',
   search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M8 10.5h5M10.5 8v5"/></svg>', compass: '<svg viewBox="0 0 24 24"><path d="M12 3v3M8.5 21 12 6l3.5 15M9.7 15.5h4.6"/><circle cx="12" cy="4.5" r="1.5"/></svg>',
   build: '<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg>',
+  coin: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>',
   folder: '<svg viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg>',
   chat: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.7 4.6V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>',
@@ -127,7 +128,7 @@ function viewHome() {
   const stt = $('.tile[data-k=struct]'); if (stt) stt.addEventListener('click', () => markSeen('struct'));
 }
 // v18: كارت «قسم الإنشائي» بينوّر بعدد الطلبات الجديدة
-async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js?v=19.50'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
+async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js?v=19.51'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
   b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
   let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); } ln.innerHTML = `<span>📩 ${n} جديد</span>`; } catch (e) { } }
 // v17.8: كارت «الدعم والمحادثات» بينوّر ويبيّن العدد لو فيه طلب أو رسالة جديدة
