@@ -152,11 +152,44 @@ function rerParse(items) {
   if (o.deedArea) o.deedArea = String(num(o.deedArea));
   return o;
 }
+/* v19.45: إحداثيات أركان خريطة الصك — قص حوالين كل ركن (من أطراف القطعة الخضرا + أماكن الأرقام في القراءة الأولى)، تكبير ×8، قراءة 6 مرات، والتصويت */
+async function rerCorners(page, ctx, cv, words, mkWorker) {
+  const S0 = cv.width / page.getViewport({ scale: 1 }).width, W = cv.width, H = cv.height, D = ctx.getImageData(0, 0, W, H).data;
+  const isG = i => D[i + 1] - D[i] >= 15 && D[i + 1] - D[i + 2] >= 10 && D[i] > 120;
+  const S = 3, gw = Math.ceil(W / S), gh = Math.ceil(H / S), grid = new Uint8Array(gw * gh), lab = new Int32Array(gw * gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (isG(((y * S) * W + x * S) * 4)) grid[y * gw + x] = 1;
+  let best = 0, bn = 0, cur = 0; const q = new Int32Array(gw * gh);
+  for (let i = 0; i < grid.length; i++) if (grid[i] && !lab[i]) { cur++; let h = 0, t = 0, n = 0; q[t++] = i; lab[i] = cur; while (h < t) { const j = q[h++]; n++; const x = j % gw; for (const k of [j - 1, j + 1, j - gw, j + gw]) { if (k < 0 || k >= grid.length || lab[k] || !grid[k]) continue; if ((k === j - 1 && x === 0) || (k === j + 1 && x === gw - 1)) continue; lab[k] = cur; q[t++] = k; } } if (n > bn) { bn = n; best = cur; } }
+  const P = []; if (best) for (let i = 0; i < lab.length; i++) if (lab[i] === best) P.push([(i % gw) * S, ((i / gw) | 0) * S]);
+  const A = []; const add = (x, y) => { if (!A.some(a => Math.hypot(a[0] - x, a[1] - y) < 45 * S0)) A.push([x, y]); };
+  words.filter(t => /\d{6,7}[.,]\d/.test(t.s)).forEach(t => add(t.x, t.y));
+  if (P.length) { const ext = f => P.reduce((a, p) => f(p) > f(a) ? p : a); [p => -p[0] - p[1], p => p[0] - p[1], p => p[0] + p[1], p => -p[0] + p[1]].forEach(f => { const v = ext(f); add(v[0], v[1]); }); }
+  if (!A.length) return [];
+  const SC = 8, k = SC / S0, BW = 150, BH = 90, w = await mkWorker('eng'); const raw = [];
+  try { await w.setParameters({ tessedit_char_whitelist: 'NE.0123456789' });
+    for (const [ax, ay] of A) { const vs = []; const cx = ax * k, cy = ay * k, sw = BW * SC, sh = BH * SC;
+      const c0 = document.createElement('canvas'); c0.width = sw; c0.height = sh; const g0 = c0.getContext('2d', { willReadFrequently: true }); g0.fillStyle = '#fff'; g0.fillRect(0, 0, sw, sh);
+      await page.render({ canvasContext: g0, viewport: page.getViewport({ scale: SC }), transform: [1, 0, 0, 1, -(cx - sw / 2), -(cy - sh / 2)] }).promise;
+      const base = g0.getImageData(0, 0, sw, sh);
+      for (const th of [0, 120, 160]) { const c2 = document.createElement('canvas'); c2.width = sw / 2; c2.height = sh / 2; const g2 = c2.getContext('2d', { willReadFrequently: true });
+        const t0 = document.createElement('canvas'); t0.width = sw; t0.height = sh; const tg = t0.getContext('2d'); const im = new ImageData(new Uint8ClampedArray(base.data), sw, sh);
+        if (th) { const d = im.data; for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i], d[i + 1], d[i + 2]); d[i] = d[i + 1] = d[i + 2] = m < th ? 0 : 255; } }
+        tg.putImageData(im, 0, 0); g2.drawImage(t0, 0, 0, c2.width, c2.height);
+        for (const psm of ['6', '11']) { await w.setParameters({ tessedit_pageseg_mode: psm }); const r = await w.recognize(c2); vs.push(String(r.data.text || '').replace(/\s+/g, ' ')); } }
+      const vote = re => { const M = {}; vs.forEach(t => { const m = t.match(re); if (m) M[m[1]] = (M[m[1]] || 0) + 1; }); const e = Object.entries(M).sort((a, b) => b[1] - a[1])[0]; return e && e[1] >= 2 ? +e[0] : NaN; };
+      const n = vote(/(2[5-9]\d{5}\.\d{1,2})/), e = vote(/(?:^|[^\d])([2-8]\d{5}\.\d{1,2})(?!\d)/);
+      if (isFinite(n) && isFinite(e)) raw.push({ e, n }); } } finally { await w.terminate(); }
+  const out = []; raw.forEach(p => { if (!out.some(o => Math.hypot(o.e - p.e, o.n - p.n) < .5)) out.push(p); });
+  // كل الأركان لازم تكون قريبة من بعض (قطعة واحدة) — نشيل اللي بعيد عن الوسيط
+  if (out.length > 2) { const md = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1], me = md(out.map(p => p.e)), mn = md(out.map(p => p.n)); return out.filter(p => Math.hypot(p.e - me, p.n - mn) < 2000); }
+  return out;
+}
 /* v17: خريطة القطعة في صك السجل العقاري صورة — بنقرا الإحداثيات بالـ OCR (أرقام إنجليزي)، ونحسب الأطوال والاتجاهات، ونعرف الجار (شارع ولا قطعة) من ألوان الخريطة */
 export async function rerMap(file, toast = () => { }) {
   const lib = await getPdfjs(), doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise; let page = null;
   for (let p = 1; p <= Math.min(doc.numPages, 4); p++) { const pg = await doc.getPage(p), tc = await pg.getTextContent(); if (tc.items.some(i => /خريطة/.test(N(i.str)) || /خريطه/.test(nk(i.str)) || /قطعة الأرض|قطعه الارض/.test(nk(i.str)) && p > 1)) { page = pg; if (tc.items.some(i => /خريط/.test(nk(i.str)))) break; } }
   if (!page) return null;
+  let ownNo = ''; try { const tc = await page.getTextContent(); ownNo = ((tc.items.map(i => i.str).join(' ').match(/\d{16}/) || [])[0]) || ''; } catch (e) { }
   const vp = page.getViewport({ scale: 3 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); await page.render({ canvasContext: ctx, viewport: vp }).promise;
   if (!tess) { await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js'); tess = window.Tesseract; }
   toast('بنقرا إحداثيات الخريطة…');
@@ -167,6 +200,8 @@ export async function rerMap(file, toast = () => { }) {
   const Es = words.filter(t => /(^|\D)[2-8]\d{5}\.\d/.test(t.s.replace(/,/g, '.')) && !/2[5-9]\d{5}\./.test(t.s)).map(t => ({ v: fnum(t.s.replace(/,/g, '.')), x: t.x, y: t.y }));
   const ids = words.filter(t => /\d{16}/.test(t.s)).map(t => ({ id: t.s.match(/\d{16}/)[0], x: t.x, y: t.y }));
   const corners = Ns.map(n => { const e = Es.slice().sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0]; return e && Math.hypot(e.x - n.x, e.y - n.y) < 200 ? { e: e.v, n: n.v } : null; }).filter(Boolean);
+  // v19.45: القراءة الدقيقة — نكبّر حتة صغيرة حوالين كل ركن ونقراها كذا مرة ونختار الأكتر تكرار (الأرقام صغيرة وفوقها خطوط الخريطة)
+  try { const fine = await rerCorners(page, ctx, cv, words, w2 => tess.createWorker(w2)); if (fine.length >= 3 && (fine.length >= corners.length || corners.length < 3)) corners.splice(0, corners.length, ...fine); } catch (e) { console.warn('rerCorners', e); }
   if (corners.length < 3) return { corners: [] };
   // ترتيب مع عقارب الساعة
   const cx = corners.reduce((a, p) => a + p.e, 0) / corners.length, cy = corners.reduce((a, p) => a + p.n, 0) / corners.length;
@@ -181,6 +216,8 @@ export async function rerMap(file, toast = () => { }) {
   let best = 0, bestN = 0, cur = 0; const q = new Int32Array(gw * gh);
   for (let i = 0; i < grid.length; i++) if (grid[i] && !lab[i]) { cur++; let h = 0, t = 0, n = 0; q[t++] = i; lab[i] = cur; while (h < t) { const j = q[h++]; n++; const x = j % gw, y = (j / gw) | 0; for (const k of [j - 1, j + 1, j - gw, j + gw]) { if (k < 0 || k >= grid.length || lab[k] || !grid[k]) continue; if ((k === j - 1 && x === 0) || (k === j + 1 && x === gw - 1)) continue; lab[k] = cur; q[t++] = k; } } if (n > bestN) { bestN = n; best = cur; } }
   for (let i = 0; i < lab.length; i++) if (lab[i] === best && best) { const x = (i % gw) * S3, y = ((i / gw) | 0) * S3; gx += x; gy += y; gn++; if (!ext.t || y < ext.t[1]) ext.t = [x, y]; if (!ext.b || y > ext.b[1]) ext.b = [x, y]; if (!ext.l || x < ext.l[0]) ext.l = [x, y]; if (!ext.r || x > ext.r[0]) ext.r = [x, y]; }
+  // v19.45: رقم القطعة نفسها (جوه المساحة الخضرا) مش جار
+  if (gn && ext.t) { const own = ids.filter(t => t.id === ownNo || (t.x > ext.l[0] && t.x < ext.r[0] && t.y > ext.t[1] && t.y < ext.b[1])); own.forEach(o => { const i = ids.indexOf(o); if (i >= 0) ids.splice(i, 1); }); }
   const out = { corners: C, ids, sides: [] };
   // v17.1: كروكي القطعة = جزء خريطة الصك نفسه حوالين القطعة (نفس شكل البوابة المكانية)
   if (gn && ext.t) { try { const x0 = ext.l[0], x1 = ext.r[0], y0 = ext.t[1], y1 = ext.b[1], cxp = (x0 + x1) / 2, cyp = (y0 + y1) / 2; let w = (x1 - x0) * 2.4, h = (y1 - y0) * 2.4; const AR = 1.7; if (w / h < AR) w = h * AR; else h = w / AR;
