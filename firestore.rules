@@ -239,6 +239,11 @@ service cloud.firestore {
       allow create: if svSheetOk(request.resource.data.sheet);
       allow update: if svSheetOk(resource.data.sheet) && request.resource.data.sheet == resource.data.sheet;
     }
+    // v19.47: صور إيصالات الدفعات والمصروفات (دفعات العملاء)
+    match /svpmedia/{id} {
+      allow read, delete: if svSheetOk(resource.data.sheet);
+      allow create: if svSheetOk(request.resource.data.sheet) && request.resource.data.img is string && request.resource.data.img.size() < 1000000;
+    }
     match /svpmeta/{id} { allow read, write: if hasMod('survey') || svMgr(); }
     match /svSettings/{id} {
       allow read, write: if hasMod('survey');

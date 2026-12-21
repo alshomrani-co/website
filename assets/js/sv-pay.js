@@ -1,10 +1,13 @@
-// v19.25: قسم المساحة — «💰 شيت الدفعات»: كل مهندس ليه شيت عملاء بالمبلغ المتفق عليه والدفعات
-// مطالبة ← «تم الدفع» ← إيصال بالختم والتوقيع (PDF واتساب) · فلاتر · مدير القسم يحدد مين يضيف معاه · إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف
-import * as PS from './pdfshare.js?v=19.46';
-import * as SM from './selmode.js?v=19.46';
-import * as GR from './greet.js?v=19.46';
-import { xlsx } from './xlsx-lite.js?v=19.46';
-import { readBook } from './sup-xl.js?v=19.46';
+// v19.47: قسم المساحة — «💰 دفعات العملاء» (كان «شيت الدفعات»)
+// كل مهندس ليه شيت عملاء · نوعين سداد: 💵 دفع حر (دفع كذا وباقي كذا — كل دفعة بتتسجل) أو 📅 دفعات مجدولة بتواريخ استحقاق (المتأخرة بالأحمر)
+// مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
+// سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
+// إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
+import * as PS from './pdfshare.js?v=19.47';
+import * as SM from './selmode.js?v=19.47';
+import * as GR from './greet.js?v=19.47';
+import { xlsx } from './xlsx-lite.js?v=19.47';
+import { readBook } from './sup-xl.js?v=19.47';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -14,15 +17,38 @@ export const num = v => { const x = parseFloat(String(v ?? '').replace(/[٠-٩]/
 export const money = v => (Math.round((+v || 0) * 100) / 100).toLocaleString('en-US');
 const dKey = t => new Date((+t || Date.now()) + 3 * 36e5).toISOString().slice(0, 10);
 const dAr = t => { const [y, m, d] = dKey(t).split('-'); return `${d}/${m}/${y}`; };
+const kAr = k => { if (!/^\d{4}-\d\d-\d\d$/.test(k || '')) return '—'; const [y, m, d] = k.split('-'); return `${d}/${m}/${y}`; };
+const kTs = k => /^\d{4}-\d\d-\d\d$/.test(k || '') ? Date.parse(k + 'T12:00:00+03:00') : Date.now();
+const addM = (k, n) => { const d = new Date(kTs(k)); d.setUTCMonth(d.getUTCMonth() + n); return dKey(d.getTime()); };
+const dDiff = (a, b) => Math.round((kTs(b) - kTs(a)) / 864e5);
+const hijri = t => { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(+t || Date.now())).replace(/\s*هـ$/, '') + 'هـ'; } catch (e) { return ''; } };
 const MGR_DEPT = 'المساحة';
 export const TX_TYPES = ['رفع مساحي', 'تحديد أركان', 'تجزئة', 'دمج', 'فرز', 'تحديث صك', 'تعديل حدود وأطوال', 'مطابقة صك', 'شهادة إطلاق', 'قرار مساحي', 'تخطيط', 'أخرى'];
+const TX_IC = { 'رفع مساحي': '🏗', 'تحديد أركان': '📐', 'تجزئة': '🧩', 'دمج': '🔗', 'فرز': '✂️', 'تحديث صك': '📜', 'مطابقة صك': '🔍', 'شهادة إطلاق': '📄', 'تخطيط': '🗺', 'قرار مساحي': '📋' };
+const METHODS = ['تحويل بنكي', 'كاش', 'شبكة (مدى)', 'شيك', 'أخرى'];
+const EXP_TYPES = [['مواصلات', '🚗'], ['رسوم حكومية', '🏛'], ['طباعة وتصوير', '🖨'], ['أجور مساح / عمالة', '👷'], ['معدات وأدوات', '🧰'], ['أخرى', '📦']];
 const OFFICE = { cr: '1010786222', mob: '0570086833' };
+const ORD = ['الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
+const ordName = i => 'الدفعة ' + (ORD[i] || (i + 1));
 
-// الحسابات
+/* ================= الحسابات ================= */
+const isSched = c => c.mode === 'sched';
 export const paidOf = c => (c.pays || []).filter(p => p.st === 'paid').reduce((s, p) => s + num(p.amt), 0);
-export const reqOf = c => (c.pays || []).filter(p => p.st === 'req').reduce((s, p) => s + num(p.amt), 0);
 export const restOf = c => Math.max(0, num(c.total) - paidOf(c));
-export function sums(L) { const o = { n: L.length, total: 0, paid: 0, rest: 0, req: 0 }; L.forEach(c => { o.total += num(c.total); o.paid += paidOf(c); o.rest += restOf(c); o.req += reqOf(c); }); o.pct = o.total ? Math.round(o.paid / o.total * 100) : 0; return o; }
+export const expOf = c => (c.exps || []).reduce((s, x) => s + num(x.amt), 0);
+// الدفعات المجدولة: المدفوع بيتوزع على الدفعات بالترتيب (الأولى فالتانية…) ⇒ الدفع الجزئي والزيادة بيتحسبوا لوحدهم
+export function instState(c) { let pool = paidOf(c); const T = dKey();
+  return (c.inst || []).map((x, i) => { const a = num(x.amt), p = Math.min(a, Math.max(0, pool)); pool -= p; const left = Math.max(0, a - p);
+    const st = left <= 0.009 ? 'paid' : x.due && x.due < T ? 'late' : x.due && dDiff(T, x.due) <= 7 ? 'due' : p > 0 ? 'part' : 'up';
+    return { ...x, i, t: x.t || ordName(i), paid: p, left, st, late: x.due && x.due < T && left > 0 ? dDiff(x.due, T) : 0 }; }); }
+export const reqOf = c => (c.pays || []).filter(p => p.st === 'req').reduce((s, p) => s + num(p.amt), 0) + (isSched(c) ? instState(c).filter(x => x.sent && x.st !== 'paid').reduce((s, x) => s + x.left, 0) : 0);
+export function stOf(c) { const t = num(c.total);
+  if (t > 0 && restOf(c) <= 0) return 'done';
+  if (isSched(c) ? instState(c).some(x => x.st === 'late') : (c.due && c.due < dKey() && restOf(c) > 0)) return 'late';
+  return 'run'; }
+const ST_TAG = { done: ['t-ok', 'مكتملة'], late: ['t-r', 'متأخرة'], run: ['t-b', 'جارية'] };
+export function sums(L) { const o = { n: L.length, total: 0, paid: 0, rest: 0, req: 0, exp: 0, late: 0 }; L.forEach(c => { o.total += num(c.total); o.paid += paidOf(c); o.rest += restOf(c); o.req += reqOf(c); o.exp += expOf(c); if (stOf(c) === 'late') o.late++; }); o.net = o.paid - o.exp; o.pct = o.total ? Math.round(o.paid / o.total * 100) : 0; return o; }
+const projLabel = c => [c.txType || 'الأعمال المساحية', c.txNo && 'معاملة رقم ' + c.txNo, c.district && 'حي ' + c.district].filter(Boolean).join(' — ');
 
 // تفقيط (المبلغ بالحروف)
 const ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
@@ -33,10 +59,11 @@ const scale = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n <= 1
 export function tafqit(v) { let n = Math.floor(+v || 0); if (!n) return 'صفر ريال'; const P = [];
   const m = Math.floor(n / 1e6); n %= 1e6; const t = Math.floor(n / 1000); n %= 1000;
   if (m) P.push(scale(m, 'مليون', 'مليونان', 'ملايين', 'مليون')); if (t) P.push(scale(t, 'ألف', 'ألفان', 'آلاف', 'ألف')); if (n) P.push(u999(n));
-  return P.join(' و') + ' ريال سعودي فقط لا غير'; }
+  return 'فقط ' + P.join(' و') + ' ريال سعودي لا غير'; }
 
-/* ================= تأكيد بباسورد الحساب (الموظف نفسه أو المالك) ================= */
-function modal(html) { const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card bk-box">${html}</div>`; document.body.appendChild(ov); const close = () => ov.remove(); return { ov, close, $: s => ov.querySelector(s), $$: s => [...ov.querySelectorAll(s)] }; }
+/* ================= نوافذ + تأكيد بباسورد الحساب ================= */
+function modal(html, cls = '') { const ov = document.createElement('div'); ov.className = 'xl-ov pp-ov'; ov.innerHTML = `<div class="xl-box card bk-box ${cls}">${html}</div>`; document.body.appendChild(ov); const close = () => ov.remove(); return { ov, close, $: s => ov.querySelector(s), $$: s => [...ov.querySelectorAll(s)] }; }
+const dismiss = M => M.ov.addEventListener('click', e => { if (e.target === M.ov || e.target.closest('[data-close]')) M.close(); });
 export function pwGuard(ctx, what, go = '🗑 حذف') {
   const { F } = ctx, u = F.auth && F.auth.currentUser; if (!u) return Promise.resolve(false);
   const pwd = (u.providerData || []).some(p => p.providerId === 'password'), goog = (u.providerData || []).some(p => p.providerId === 'google.com');
@@ -50,11 +77,56 @@ export function pwGuard(ctx, what, go = '🗑 حذف') {
   });
 }
 
-/* ================= الحالة ================= */
+/* ================= الصور ================= */
+// PNG بيحافظ على الشفافية (الختم والتوقيع واللوجو)
+function imgData(file, max) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = () => rej(new Error('الصورة مش مقروءة'));
+  im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+    let d = cv.toDataURL('image/png'); if (d.length > 300000) d = cv.toDataURL('image/webp', .9); res(d); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
+// صورة إيصال (تحويل / فاتورة مصروف) ⇒ JPEG أقل من 700KB
+function photoData(file) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = () => rej(new Error('الصورة مش مقروءة'));
+  im.onload = () => { let mx = 1600, d = ''; for (let i = 0; i < 6; i++) { const k = Math.min(1, mx / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); d = cv.toDataURL('image/jpeg', .74); if (d.length < 700000) break; mx = Math.round(mx * .78); } res(d); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
+async function putMedia(sheet, cid, img, kind) { const { F, db } = C; const ref = F.doc(F.collection(db, 'svpmedia')); await F.setDoc(ref, { sheet, cid, img, kind, by: C.me.uid, at: Date.now() }); return ref.id; }
+async function showMedia(id) { const M = modal('<p class="empty">جارٍ تحميل الصورة…</p>', 'pp-img'); dismiss(M);
+  try { const d = await C.F.getDoc(C.F.doc(C.db, 'svpmedia', id)); if (!d.exists()) throw new Error('الصورة اتمسحت'); const img = d.data().img;
+    M.ov.querySelector('.xl-box').innerHTML = `<img src="${img}" alt="الإيصال"><div class="xl-acts"><button class="btn btn-ghost" id="miD">⬇ تنزيل</button><button class="btn btn-ghost" data-close>إغلاق</button></div>`;
+    M.$('#miD').onclick = async () => PS.download(await (await fetch(img)).blob(), 'إيصال.jpg'); } catch (e) { M.ov.querySelector('.xl-box').innerHTML = `<p class="empty">${esc(e.message || C.F.authMsg(e))}</p><button class="btn btn-ghost" data-close>إغلاق</button>`; } }
+const dropMedia = id => { if (id) C.F.deleteDoc(C.F.doc(C.db, 'svpmedia', id)).catch(() => { }); };
+
+/* ================= الحالة والإعدادات ================= */
 let C = null; // ctx
 const isMgr = () => C.isOwner || (C.emp && C.emp.mgr === MGR_DEPT);
 const myName = () => C.isOwner ? 'المالك' : (C.emp && C.emp.name) || '';
 let SHEETS = {}; // uid → sheet doc
+const DOC_T = {
+  req: { t1: 'مطالبة مالية', t2: 'PAYMENT CLAIM', to: 'المكرم / {العميل}   المحترم', hi: 'السلام عليكم ورحمة الله وبركاته، تحية طيبة وبعد،',
+    intro: 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على الدفعات المتفق عليها، نأمل منكم التكرم بسداد المبلغ المستحق الموضح أدناه:',
+    outro: 'نرجو التكرم بالسداد {الميعاد}، وإرسال إشعار التحويل بعد السداد.\nوتفضلوا بقبول فائق الاحترام والتقدير،،' },
+  rc: { t1: 'سند قبض', t2: 'PAYMENT RECEIPT', to: '', hi: '',
+    intro: 'استلمنا من المكرم / {العميل} مبلغاً وقدره {المبلغ} ريال سعودي ({بالحروف}) وذلك عن {المشروع}.', outro: 'وهذا سند منا بذلك، وشاكرين لكم حسن تعاونكم.' },
+  st: { t1: 'كشف حساب عميل', t2: 'STATEMENT OF ACCOUNT', to: 'المكرم / {العميل}   المحترم', hi: 'السلام عليكم ورحمة الله وبركاته،',
+    intro: 'نرفق لكم كشف حسابكم عن {المشروع} حتى تاريخه:', outro: 'نأمل مراجعة الكشف وإفادتنا بأي ملاحظات.\nوتفضلوا بقبول فائق الاحترام والتقدير،،' } };
+const MSG_T = {
+  req: 'السلام عليكم ورحمة الله\n{التحية}\nنفيدكم بأن المبلغ المستحق حالياً *{المبلغ} ر.س*\nعن: *{المشروع}*\nالإجمالي المتفق عليه: *{الإجمالي} ر.س* — المدفوع: *{المدفوع} ر.س*\n\nنرجو التكرم بالسداد {الميعاد}{البنك}\n\nبعد السداد نرسل لكم سند القبض مباشرة.\n*{الشركة}*',
+  rc: 'السلام عليكم ورحمة الله\n{التحية}\nنشكركم على السداد ✓\nمرفق سند قبض بمبلغ *{المبلغ} ر.س*\nرقم السند: *{رقم}*\nعن: *{المشروع}*\n{الباقي}\n\n*{الشركة}*',
+  st: 'السلام عليكم ورحمة الله\n{التحية}\nمرفق كشف حسابكم عن *{المشروع}*:\nالإجمالي: *{الإجمالي} ر.س*\nالمدفوع: *{المدفوع} ر.س*\nالباقي: *{الباقي_رقم} ر.س*\n\n*{الشركة}*' };
+const DEF_SGN = { req: ['eng', 'mgr'], rc: ['eng', 'mgr'], st: ['mgr'] };
+async function loadP() { if (C.P) return C.P; let d = {}; try { const s = await C.F.getDoc(C.F.doc(C.db, 'svSettings', 'pay')); if (s.exists()) d = s.data(); } catch (e) { } C.P = d; return d; }
+// بيانات الشركة (اللي في «⚙ الهوية الرسمية» وإلا رأس تقارير المساحة)
+function ID() { const S = C.S || {}, H = S.hdr || {}, P = C.P || {}, o = P.co || {};
+  return { ar: o.ar || H.ar || 'شركة سعد مفرح الشمراني للاستشارات الهندسية', en: o.en || H.en || 'Saad Al-Shamrani Engineering Consultants', cr: o.cr || H.cr || OFFICE.cr, lic: o.lic || H.lic || '', tax: o.tax || '',
+    addr: o.addr || H.addr || 'حي العارض - الرياض', phone: o.phone || OFFICE.mob, email: o.email || H.email || '', logo: P.logo || S.logo || 'assets/img/mark.png', stamp: S.stamp || '', qr: P.qr || '', bank: P.bank || {} }; }
+function signers() { const S = C.S || {}, P = C.P || {}; const sv = (S.surveyors || [])[0] || {};
+  const L = P.signers && P.signers.length ? P.signers : [{ id: 'eng', title: 'المهندس المسؤول', name: '' }, { id: 'mgr', title: 'المدير العام', stamp: true }, { id: 'sv', title: 'المساح العام', name: sv.name || '', sig: sv.sig || '' }];
+  return L.map(x => x.id === 'mgr' ? { ...x, name: S.mgr || x.name || 'م/ سعد مفرح الشمراني', sig: S.mgrSig || '' } : { ...x }); }
+const docT = kind => Object.assign({}, DOC_T[kind], ((C.P || {}).tpl || {})[kind] || {});
+const msgT = kind => (((C.P || {}).msg || {})[kind]) || MSG_T[kind];
+const sgnOf = kind => (((C.P || {}).sgn || {})[kind]) || DEF_SGN[kind];
+const dueTxt = () => (C.P || {}).dueTxt || 'خلال سبعة أيام من تاريخه';
+const fill = (s, V) => String(s || '').replace(/\{([^{}]+)\}/g, (m, k) => V[k] !== undefined ? V[k] : m);
+const ibanN = v => String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g, '').toUpperCase();
+const ibanOk = v => /^SA\d{22}$/.test(ibanN(v));
+const ibanF = v => ibanN(v).replace(/(.{4})/g, '$1 ').trim();
+
 async function loadSheets() { const { F, db } = C; SHEETS = {};
   try { const s = await F.getDocs(F.collection(db, 'svpsheets')); s.docs.forEach(d => SHEETS[d.id] = { id: d.id, ...d.data() }); } catch (e) { }
   const u = C.me.uid; if (!SHEETS[u] && !C.isOwner && !C.viewAs) { const d = { uid: u, name: myName(), members: [], names: { [u]: myName() }, at: Date.now() }; try { await F.setDoc(F.doc(db, 'svpsheets', u), d); SHEETS[u] = { id: u, ...d }; } catch (e) { } }
@@ -63,71 +135,77 @@ const canSheet = s => isMgr() || s === C.me.uid || ((SHEETS[s] || {}).members ||
 const sheetName = s => (SHEETS[s] || {}).name || 'شيت';
 async function loadClients(s) { const { F, db } = C; const q = s ? F.query(F.collection(db, 'svpay'), F.where('sheet', '==', s)) : F.collection(db, 'svpay');
   const r = await F.getDocs(q); return r.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)); }
+async function nextNo(key, pre) { const { F, db } = C, y = new Date().getFullYear();
+  const n = await F.runTransaction(db, async tx => { const ref = F.doc(db, 'svpmeta', 'counters'); const d = await tx.get(ref); const v = ((d.exists() && d.data()[key + y]) || 0) + 1; tx.set(ref, { [key + y]: v }, { merge: true }); return v; });
+  return pre(y, String(n).padStart(4, '0')); }
 
 export async function route(h, ctx) {
-  C = ctx; const p = h.split('/'); // pay · pay/<s> · pay/<s>/c/<id>
-  await loadSheets();
+  C = Object.assign(C && C.P && ctx.S === C.S ? { P: C.P } : {}, ctx); const p = h.split('/'); // pay · pay/set · pay/<s> · pay/<s>/c/<id>
+  await Promise.all([loadSheets(), loadP()]);
   if (p.length === 1) return vSheets();
-  const s = p[1]; if (!canSheet(s)) { C.frame(`${C.back('#pay', 'شيت الدفعات')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p class="hint">الشيت ده مش بتاعك — مدير القسم هو اللي يضيفك فيه.</p></div>`); return; }
+  if (p[1] === 'set') return vSettings();
+  const s = p[1]; if (!canSheet(s)) { C.frame(`${C.back('#pay', 'دفعات العملاء')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p class="hint">الشيت ده مش بتاعك — مدير القسم هو اللي يضيفك فيه.</p></div>`); return; }
   if (p[2] === 'c') return vClient(s, p[3]);
   return vSheet(s);
 }
 
-/* ================= الشيتات ================= */
+/* ================= الشيتات (مدير القسم) ================= */
+const kpis = S => `<div class="sp-k"><div><small>المتفق عليه</small><b>${money(S.total)}</b></div><div class="g"><small>المحصّل</small><b>${money(S.paid)}</b></div><div class="r"><small>المتبقي عند العملاء</small><b>${money(S.rest)}</b></div><div><small>صافي الربح <i class="hint">(بعد المصروفات)</i></small><b>${money(S.net)}</b></div></div>`;
 async function vSheets() {
   const mine = Object.values(SHEETS).filter(x => canSheet(x.id));
   if (!isMgr() && mine.length <= 1) { location.replace('#pay/' + C.me.uid); return; }
-  C.frame(`${C.back('#', 'قسم المساحة')}<h1 class="sv-h">💰 شيتات الدفعات</h1><p class="desc">${isMgr() ? 'كل شيتات مهندسين القسم — وتوتل القسم كله.' : 'شيتك والشيتات اللي مدير القسم ضافك فيها.'}</p>
-    <div id="spK"></div><div class="sp-row">${isMgr() ? `<button class="btn btn-red sm" id="spMy">${SHEETS[C.me.uid] ? '💰 شيتي' : '＋ شيت ليّا (أضيف عملاء بنفسي)'}</button>` : ''}<button class="btn btn-ghost sm" id="spX">⬇ إكسل القسم كله</button></div><div class="list" id="spL"><p class="empty">جارٍ التحميل…</p></div>`);
+  C.frame(`${C.back('#', 'قسم المساحة')}<h1 class="sv-h">💰 دفعات العملاء</h1><p class="desc">${isMgr() ? 'كل شيتات مهندسين القسم — وتوتل القسم كله.' : 'شيتك والشيتات اللي مدير القسم ضافك فيها.'}</p>
+    <div id="spK"></div><div class="sp-row">${isMgr() ? `<button class="btn btn-red sm" id="spMy">${SHEETS[C.me.uid] ? '💰 شيتي' : '＋ شيت ليّا (أضيف عملاء بنفسي)'}</button><a class="btn btn-ghost sm" href="#pay/set">⚙ الهوية الرسمية</a>` : ''}<button class="btn btn-ghost sm" id="spX">⬇ إكسل القسم كله</button></div><div class="list" id="spL"><p class="empty">جارٍ التحميل…</p></div>`);
   let all = []; try { all = isMgr() ? await loadClients(null) : (await Promise.all(mine.map(x => loadClients(x.id)))).flat(); } catch (e) { $('#spL').innerHTML = `<p class="empty">${esc(C.F.authMsg(e))}</p>`; return; }
   $('#spK').innerHTML = kpis(sums(all));
   const L = (isMgr() ? Object.values(SHEETS) : mine).map(x => ({ x, S: sums(all.filter(c => c.sheet === x.id)) })).sort((a, b) => b.S.total - a.S.total);
-  $('#spL').innerHTML = L.length ? L.map(({ x, S }) => `<a class="li" href="#pay/${esc(x.id)}"><span class="cno">💰</span><div class="main"><b>${esc(x.name || 'شيت')}${x.id === C.me.uid ? ' <em class="sp-t n">شيتي</em>' : ''}</b><span>${S.n} عميل · متفق ${money(S.total)} · مدفوع ${money(S.paid)} · <b style="color:#c01818">باقي ${money(S.rest)}</b>${(x.members || []).length ? ` · 👥 ${(x.members || []).length}` : ''}</span></div><span class="chip ${S.pct >= 80 ? 'ok' : S.pct >= 40 ? 'warn' : 'red'}">${S.pct}%</span></a>`).join('') : '<p class="empty">لسه مفيش شيتات — أول ما أي مهندس يفتح «شيت الدفعات» بيتعمله شيت.<br>عايز تضيف عميل بنفسك؟ دوس «＋ شيت ليّا» فوق، أو افتح شيت أي مهندس ودوس «＋ عميل جديد».</p>';
+  $('#spL').innerHTML = L.length ? L.map(({ x, S }) => `<a class="li" href="#pay/${esc(x.id)}"><span class="cno">💰</span><div class="main"><b>${esc(x.name || 'شيت')}${x.id === C.me.uid ? ' <em class="sp-t n">شيتي</em>' : ''}${S.late ? ` <em class="sp-t r">متأخرة ${S.late}</em>` : ''}</b><span>${S.n} عميل · متفق ${money(S.total)} · محصّل ${money(S.paid)} · <b style="color:#c01818">باقي ${money(S.rest)}</b>${(x.members || []).length ? ` · 👥 ${(x.members || []).length}` : ''}</span></div><span class="chip ${S.pct >= 80 ? 'ok' : S.pct >= 40 ? 'warn' : 'red'}">${S.pct}%</span></a>`).join('') : '<p class="empty">لسه مفيش شيتات — أول ما أي مهندس يفتح «دفعات العملاء» بيتعمله شيت.<br>عايز تضيف عميل بنفسك؟ دوس «＋ شيت ليّا» فوق.</p>';
   $('#spX').onclick = () => exportXl(all, 'القسم كله');
-  // v19.28: المالك/المدير يقدر يعمل شيت باسمه ويضيف عملاء بنفسه (العملاء بيتضافوا جوه أي شيت ← «＋ عميل جديد»)
   const my = $('#spMy'); if (my) my.onclick = async () => { const u = C.me.uid; if (!SHEETS[u]) { if (C.viewAs) return C.toast('وضع العرض — مينفعش', 1); my.disabled = true;
     const d = { uid: u, name: myName(), members: [], names: { [u]: myName() }, at: Date.now() }; try { await C.F.setDoc(C.F.doc(C.db, 'svpsheets', u), d); } catch (e) { my.disabled = false; return C.toast(C.F.authMsg(e), 1); } }
     location.hash = '#pay/' + u; };
 }
-const kpis = S => `<div class="sp-k"><div><small>إجمالي المتفق عليه</small><b>${money(S.total)}</b></div><div class="g"><small>المدفوع</small><b>${money(S.paid)}</b></div><div class="r"><small>الباقي على العملاء</small><b>${money(S.rest)}</b></div><div><small>مطالبات مستنية</small><b>${money(S.req)}</b></div></div>`;
 
-/* ================= شيت مهندس ================= */
-let F_ = { pay: 'all', kind: '', st: '', fol: '', q: '' };
+/* ================= شيت مهندس: كروت المشاريع ================= */
+let F_ = { st: 'all', kind: '', done: '', fol: '', q: '', sort: 'new' };
 async function vSheet(s) {
   const sh = SHEETS[s] || { id: s, name: 'شيت' };
-  C.frame(`${C.back('#pay', 'الشيتات')}<h1 class="sv-h">💰 شيت الدفعات — ${esc(sh.name || '')}</h1>
+  C.frame(`${C.back(isMgr() || Object.values(SHEETS).filter(x => canSheet(x.id)).length > 1 ? '#pay' : '#', isMgr() ? 'الشيتات' : 'قسم المساحة')}<h1 class="sv-h">💰 دفعات العملاء${sh.name ? ` <small class="hint">— ${esc(sh.name)}</small>` : ''}</h1>
     <div id="spK"></div>
-    <div class="sp-row"><a class="btn btn-red" href="#pay/${esc(s)}/c/new">＋ عميل جديد</a><button class="btn btn-ghost sm" id="spX">⬇ تنزيل الشيت (إكسل)</button><button class="btn btn-ghost sm" id="spI">⬆ تحميل شيت</button><button class="btn btn-ghost sm" id="spT">📄 نموذج إكسل فاضي</button>${isMgr() ? '<button class="btn btn-ghost sm" id="spM">👥 مين يضيف في الشيت</button><button class="btn btn-ghost sm" id="spB">🖋 الختم والتوقيع</button>' : ''}</div>
-    <div class="sp-f" id="spF1">${[['all', 'الكل'], ['unpaid', '💸 لسه مدفعش'], ['paid', '✓ مدفوع كامل'], ['req', '⏳ عليه مطالبة']].map(([k, l]) => `<button type="button" data-pay="${k}">${l} <i data-n="${k}"></i></button>`).join('')}</div>
-    <div class="sp-f" id="spF2">${[['', 'جديد وقديم'], ['new', '🆕 جديد'], ['old', '📁 قديم']].map(([k, l]) => `<button type="button" data-kind="${k}">${l}</button>`).join('')}<span class="sp-sep"></span>${[['', 'كل الحالات'], ['w', '🔨 شغالة'], ['d', '✅ خلصت']].map(([k, l]) => `<button type="button" data-st="${k}">${l}</button>`).join('')}<select class="in sp-fol" id="spFol"><option value="">كل الموظفين (تابع مين)</option></select></div>
-    <input class="in" id="spQ" placeholder="🔍 بحث بالاسم أو رقم العميل أو رقم المعاملة" value="${esc(F_.q)}">
-    <h3 class="sec-t" id="spH">العملاء</h3><div class="list" id="spL"><p class="empty">جارٍ التحميل…</p></div>`);
+    <div class="sp-row"><a class="btn btn-red" href="#pay/${esc(s)}/c/new">＋ عميل جديد</a><button class="btn btn-ghost sm" id="spX">⬇ تنزيل إكسل</button><button class="btn btn-ghost sm" id="spI">⬆ تحميل شيت</button><button class="btn btn-ghost sm" id="spT">📄 نموذج إكسل فاضي</button>${isMgr() ? '<button class="btn btn-ghost sm" id="spM">👥 مين يضيف في الشيت</button><a class="btn btn-ghost sm" href="#pay/set">⚙ الهوية الرسمية</a>' : ''}</div>
+    <div class="sp-f" id="spF1">${[['all', 'الكل'], ['run', 'جارية'], ['late', 'متأخرة'], ['done', 'مكتملة']].map(([k, l]) => `<button type="button" data-st="${k}" class="${k === 'late' ? 'ltb' : ''}">${l} <i data-n="${k}"></i></button>`).join('')}</div>
+    <div class="sp-f" id="spF2">${[['', 'كل التصنيفات'], ['new', '🆕 جديد'], ['old', '📁 قديم']].map(([k, l]) => `<button type="button" data-kind="${k}">${l}</button>`).join('')}<span class="sp-sep"></span>${[['', 'كل الأعمال'], ['w', '🔨 شغالة'], ['d', '✅ خلصت']].map(([k, l]) => `<button type="button" data-done="${k}">${l}</button>`).join('')}<select class="in sp-fol" id="spFol"><option value="">كل الموظفين (تابع مين)</option></select><select class="in sp-fol" id="spSo"><option value="new">الأحدث أولاً</option><option value="old">الأقدم أولاً</option><option value="rest">الأكثر باقي</option></select></div>
+    <input class="in" id="spQ" placeholder="🔍 بحث بالاسم أو الجوال أو الحي أو رقم المعاملة" value="${esc(F_.q)}">
+    <h3 class="sec-t" id="spH">العملاء</h3><div class="list pp-list" id="spL"><p class="empty">جارٍ التحميل…</p></div>`);
   let L = []; try { L = await loadClients(s); } catch (e) { $('#spL').innerHTML = `<p class="empty">${esc(C.F.authMsg(e))}</p>`; return; }
-  const fols = [...new Set(L.map(c => c.follow).filter(Boolean))]; $('#spFol').innerHTML += fols.map(f => `<option ${F_.fol === f ? 'selected' : ''}>${esc(f)}</option>`).join('');
-  const T = { all: () => true, unpaid: c => restOf(c) > 0, paid: c => num(c.total) > 0 && restOf(c) <= 0, req: c => reqOf(c) > 0 };
-  const view = () => { const q = nrm(F_.q).trim(); return L.filter(T[F_.pay]).filter(c => (!F_.kind || (c.kind || 'new') === F_.kind) && (!F_.st || (c.done ? 'd' : 'w') === F_.st) && (!F_.fol || c.follow === F_.fol) && (!q || q.split(/\s+/).every(w => nrm([c.name, c.phone, c.txNo, c.txType, c.follow].join(' ')).includes(w)))); };
+  const fols = [...new Set(L.map(c => c.follow).filter(Boolean))]; $('#spFol').innerHTML += fols.map(f => `<option ${F_.fol === f ? 'selected' : ''}>${esc(f)}</option>`).join(''); $('#spSo').value = F_.sort;
+  const T = { all: () => true, run: c => stOf(c) === 'run', late: c => stOf(c) === 'late', done: c => stOf(c) === 'done' };
+  const SO = { new: (a, b) => (b.at || 0) - (a.at || 0), old: (a, b) => (a.at || 0) - (b.at || 0), rest: (a, b) => restOf(b) - restOf(a) };
+  const view = () => { const q = nrm(F_.q).trim(); return L.filter(T[F_.st]).filter(c => (!F_.kind || (c.kind || 'new') === F_.kind) && (!F_.done || (c.done ? 'd' : 'w') === F_.done) && (!F_.fol || c.follow === F_.fol) && (!q || q.split(/\s+/).every(w => nrm([c.name, c.phone, c.txNo, c.txType, c.follow, c.district].join(' ')).includes(w)))).sort(SO[F_.sort] || SO.new); };
+  const card = c => { const pd = paidOf(c), t = num(c.total), r = restOf(c), pc = t ? Math.min(100, Math.round(pd / t * 100)) : 0, st = stOf(c), [tc, tl] = ST_TAG[st];
+    const nx = isSched(c) ? instState(c).find(x => x.st !== 'paid') : null, late = isSched(c) ? instState(c).filter(x => x.st === 'late') : [];
+    return `<a class="li sp-c pp-c ${st === 'late' ? 'late' : ''}" data-sid="${esc(c.id)}" href="#pay/${esc(s)}/c/${esc(c.id)}"><span class="pp-ic">${TX_IC[c.txType] || '📋'}</span><div class="main">
+      <div class="pp-h"><b>${esc(c.name || 'بدون اسم')}</b><span class="tag ${tc}">${tl}</span></div>
+      <span class="pp-s">${esc([c.txType, c.district, c.txNo && 'معاملة ' + c.txNo, c.follow && 'تابع: ' + c.follow].filter(Boolean).join(' · '))}${c.kind === 'old' ? ' <em class="sp-t o">قديم</em>' : ''}${c.done ? ' <em class="sp-t d">✅ خلصت</em>' : ''}${isSched(c) ? ' <em class="sp-t n">📅 مجدولة</em>' : ''}</span>
+      <div class="sp-bar"><i style="width:${pc}%"></i></div><span class="sp-m"><span>المدفوع <b>${money(pd)}</b> من <b>${money(t)}</b> ر.س</span>${r > 0 ? `<span class="r">باقي <b>${money(r)}</b></span>` : t ? '<span class="g">خالص ✓</span>' : ''}</span>
+      ${late.length ? `<span class="pp-n r">⚠ ${late.length === 1 ? esc(late[0].t) + ' متأخرة ' + late[0].late + ' يوم' : late.length + ' دفعات متأخرة'} — ${money(late.reduce((a, x) => a + x.left, 0))} ر.س</span>` : nx ? `<span class="pp-n">الجاية: ${esc(nx.t)} · ${money(nx.left)} ر.س · ${kAr(nx.due)}</span>` : !isSched(c) && c.due && r > 0 ? `<span class="pp-n ${st === 'late' ? 'r' : ''}">موعد السداد المتوقع: ${kAr(c.due)}</span>` : ''}</div></a>`; };
   const paint = () => {
-    $$('#spF1 [data-pay]').forEach(b => { b.classList.toggle('on', b.dataset.pay === F_.pay); b.querySelector('i').textContent = L.filter(T[b.dataset.pay]).length; });
-    $$('#spF2 [data-kind]').forEach(b => b.classList.toggle('on', b.dataset.kind === F_.kind)); $$('#spF2 [data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === F_.st));
+    $$('#spF1 [data-st]').forEach(b => { b.classList.toggle('on', b.dataset.st === F_.st); b.querySelector('i').textContent = L.filter(T[b.dataset.st]).length; });
+    $$('#spF2 [data-kind]').forEach(b => b.classList.toggle('on', b.dataset.kind === F_.kind)); $$('#spF2 [data-done]').forEach(b => b.classList.toggle('on', b.dataset.done === F_.done));
     const V = view(); $('#spK').innerHTML = kpis(sums(V));
-    $('#spL').innerHTML = V.length ? V.map(c => { const pd = paidOf(c), t = num(c.total), r = restOf(c), pc = t ? Math.min(100, Math.round(pd / t * 100)) : 0;
-      return `<a class="li sp-c" data-sid="${esc(c.id)}" href="#pay/${esc(s)}/c/${esc(c.id)}"><div class="main"><b>${esc(c.name || 'بدون اسم')} ${c.kind === 'old' ? '<em class="sp-t o">قديم</em>' : '<em class="sp-t n">جديد</em>'}${c.done ? '<em class="sp-t d">✅ خلصت</em>' : '<em class="sp-t w">🔨 شغالة</em>'}${t && r <= 0 ? '<em class="sp-t d">✓ مدفوع</em>' : ''}${reqOf(c) ? `<em class="sp-t w">⏳ مطالبة ${money(reqOf(c))}</em>` : ''}</b>
-        <span>${esc([c.txType, c.txNo && 'معاملة ' + c.txNo, c.phone && 'عميل ' + c.phone, c.follow && 'تابع: ' + c.follow].filter(Boolean).join(' · '))}</span>
-        <div class="sp-bar"><i style="width:${pc}%"></i></div><span class="sp-m"><span>مدفوع <b>${money(pd)}</b> من <b>${money(t)}</b></span>${r > 0 ? `<span class="r">باقي <b>${money(r)}</b></span>` : `<span class="g">خالص ✓</span>`}</span></div></a>`; }).join('')
-      : `<p class="empty">${L.length ? 'مفيش عملاء بالفلتر ده' : 'لسه مفيش عملاء — دوس «＋ عميل جديد» أو «⬆ تحميل شيت».'}</p>`;
+    $('#spL').innerHTML = V.length ? V.map(card).join('') : `<p class="empty">${L.length ? 'مفيش عملاء بالفلتر ده' : 'لسه مفيش عملاء — دوس «＋ عميل جديد» أو «⬆ تحميل شيت».'}</p>`;
   };
-  $('#spF1').onclick = e => { const b = e.target.closest('[data-pay]'); if (b) { F_.pay = b.dataset.pay; paint(); } };
-  $('#spF2').onclick = e => { const k = e.target.closest('[data-kind]'), t = e.target.closest('[data-st]'); if (k) F_.kind = k.dataset.kind; if (t) F_.st = t.dataset.st; if (k || t) paint(); };
-  $('#spFol').onchange = e => { F_.fol = e.target.value; paint(); }; $('#spQ').oninput = e => { F_.q = e.target.value; paint(); };
+  $('#spF1').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { F_.st = b.dataset.st; paint(); } };
+  $('#spF2').onclick = e => { const k = e.target.closest('[data-kind]'), t = e.target.closest('[data-done]'); if (k) F_.kind = k.dataset.kind; if (t) F_.done = t.dataset.done; if (k || t) paint(); };
+  $('#spFol').onchange = e => { F_.fol = e.target.value; paint(); }; $('#spSo').onchange = e => { F_.sort = e.target.value; paint(); }; $('#spQ').oninput = e => { F_.q = e.target.value; paint(); };
   $('#spX').onclick = () => exportXl(view(), sh.name || ''); $('#spI').onclick = () => importXl(s, () => vSheet(s));
   if ($('#spM')) $('#spM').onclick = () => membersUI(s);
-  if ($('#spB')) $('#spB').onclick = brandUI;
-  $('#spT').onclick = () => PS.download(xlsx([{ name: 'العملاء', rows: [['اسم العميل', 'رقم العميل', 'نوع المعاملة', 'رقم المعاملة', 'تابع مين', 'الحالة (شغالة / خلصت)', 'جديد / قديم', 'المتفق عليه', 'المدفوع', 'ملاحظات'], ['مثال: محمد عبدالله', '0501234567', 'رفع مساحي', '4471236', 'م/ أحمد', 'شغالة', 'قديم', 5000, 2000, '']] }]), 'نموذج شيت الدفعات.xlsx');
+  $('#spT').onclick = () => PS.download(xlsx([{ name: 'العملاء', rows: [['اسم العميل', 'رقم العميل', 'نوع المعاملة', 'رقم المعاملة', 'الحي', 'تابع مين', 'الحالة (شغالة / خلصت)', 'جديد / قديم', 'المتفق عليه', 'المدفوع', 'ملاحظات'], ['مثال: محمد عبدالله', '0501234567', 'رفع مساحي', '4471236', 'العارض', 'م/ أحمد', 'شغالة', 'قديم', 5000, 2000, '']] }]), 'نموذج دفعات العملاء.xlsx');
   paint();
   SM.attach({ list: $('#spL'), btnHost: $('#spH'), noun: 'عميل متعلّم', actions: [
     { l: '✅ خلصت', run: async ids => bulkUpd(ids, { done: true }, L, paint) }, { l: '📁 قديم', run: async ids => bulkUpd(ids, { kind: 'old' }, L, paint) }, { l: '🆕 جديد', run: async ids => bulkUpd(ids, { kind: 'new' }, L, paint) },
     { l: '🗑 حذف', cls: 'd', run: async ids => { const X = L.filter(c => ids.includes(c.id)); if (!await pwGuard(C, `حذف ${X.length} عميل من الشيت بدفعاتهم: ${X.slice(0, 6).map(c => c.name).join('، ')}`)) return false;
-      try { const wb = C.F.writeBatch(C.db); ids.forEach(id => wb.delete(C.F.doc(C.db, 'svpay', id))); await wb.commit(); for (let i = L.length - 1; i >= 0; i--) if (ids.includes(L[i].id)) L.splice(i, 1); paint(); C.toast(`اتحذف ${ids.length} عميل ✓`); return true; } catch (e) { C.toast(C.F.authMsg(e), 1); return false; } } }] });
+      try { const wb = C.F.writeBatch(C.db); ids.forEach(id => wb.delete(C.F.doc(C.db, 'svpay', id))); await wb.commit(); X.forEach(c => [...(c.pays || []), ...(c.exps || [])].forEach(x => dropMedia(x.img))); for (let i = L.length - 1; i >= 0; i--) if (ids.includes(L[i].id)) L.splice(i, 1); paint(); C.toast(`اتحذف ${ids.length} عميل ✓`); return true; } catch (e) { C.toast(C.F.authMsg(e), 1); return false; } } }] });
 }
 async function bulkUpd(ids, ch, L, paint) { try { const wb = C.F.writeBatch(C.db); ids.forEach(id => wb.update(C.F.doc(C.db, 'svpay', id), { ...ch, upd: Date.now() })); await wb.commit(); L.forEach(c => { if (ids.includes(c.id)) Object.assign(c, ch); }); paint(); C.toast(`اتعدّل ${ids.length} عميل ✓`); return true; } catch (e) { C.toast(C.F.authMsg(e), 1); return false; } }
 
@@ -138,178 +216,420 @@ async function membersUI(s) {
   const on = new Set(sh.members || []);
   const M = modal(`<h3>👥 مين يضيف ويشوف شيت «${esc(sh.name || '')}»</h3><p class="hint">صاحب الشيت ومدير القسم والمالك بيشوفوه دايماً. اللي تعلّمه هنا يقدر يضيف عملاء ودفعات ويشوف الشيت.</p>
     <div class="sp-mem">${E.length ? E.map(e => `<label><input type="checkbox" value="${esc(e.id)}" ${on.has(e.id) ? 'checked' : ''}><b>${esc(e.name || '')}</b><small>${esc(e.dept || '')}</small></label>`).join('') : '<p class="empty">مفيش موظفين تانيين في القسم</p>'}</div>
-    <div class="xl-acts"><button class="btn btn-red" id="mmS">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
-  M.ov.addEventListener('click', e => { if (e.target === M.ov || e.target.closest('[data-close]')) M.close(); });
+    <div class="xl-acts"><button class="btn btn-red" id="mmS">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`); dismiss(M);
   M.$('#mmS').onclick = async () => { const ids = M.$$('.sp-mem input:checked').map(i => i.value), names = { ...(sh.names || {}) }; ids.forEach(id => { const e = E.find(x => x.id === id); if (e) names[id] = e.name || ''; });
     try { await F.setDoc(F.doc(db, 'svpsheets', s), { members: ids, names, membersBy: myName(), membersAt: Date.now() }, { merge: true }); sh.members = ids; sh.names = names; M.close(); C.toast('اتحفظ ✓'); } catch (e) { C.toast(F.authMsg(e), 1); } };
 }
 
-/* ================= العميل والدفعات ================= */
-const blank = s => ({ sheet: s, txType: '', name: '', phone: '', follow: '', txNo: '', done: false, kind: 'new', total: '', note: '', pays: [] });
+/* ================= صفحة العميل ================= */
+const blank = s => ({ sheet: s, txType: '', name: '', phone: '', follow: '', txNo: '', district: '', loc: '', done: false, kind: 'new', total: '', mode: 'free', due: '', inst: [], note: '', notes: [], pays: [], exps: [], claims: [] });
+let TAB = 'pay', TAB_C = '';
 async function vClient(s, id) {
   const { F, db } = C; let c = blank(s), isNew = id === 'new';
-  if (!isNew) { try { const d = await F.getDoc(F.doc(db, 'svpay', id)); if (!d.exists()) { C.frame(`${C.back('#pay/' + s, 'الشيت')}<p class="empty">العميل ده مش موجود أو اتمسح.</p>`); return; } c = Object.assign(blank(s), d.data()); } catch (e) { C.frame(`${C.back('#pay/' + s, 'الشيت')}<p class="empty">${esc(F.authMsg(e))}</p>`); return; } }
+  if (!isNew) { try { const d = await F.getDoc(F.doc(db, 'svpay', id)); if (!d.exists()) { C.frame(`${C.back('#pay/' + s, 'دفعات العملاء')}<p class="empty">العميل ده مش موجود أو اتمسح.</p>`); return; } c = Object.assign(blank(s), d.data(), { id }); } catch (e) { C.frame(`${C.back('#pay/' + s, 'دفعات العملاء')}<p class="empty">${esc(F.authMsg(e))}</p>`); return; } }
+  if (TAB_C !== id) { TAB = 'pay'; TAB_C = id; }
   const sh = SHEETS[s] || {}, fols = [...new Set([sh.name, ...Object.values(sh.names || {})].filter(Boolean))];
-  const fld = (k, l, html) => `<div class="fld"><label>${l}</label>${html}</div>`;
+  const fld = (l, html, cls = '') => `<div class="fld ${cls}"><label>${l}</label>${html}</div>`;
   const inp = (k, ph = '', o = '') => `<input class="in" data-k="${k}" value="${esc(c[k] ?? '')}" placeholder="${esc(ph)}" ${o}>`;
-  C.frame(`${C.back('#pay/' + s, 'الشيت')}<h1 class="sv-h">${isNew ? '＋ عميل جديد' : esc(c.name || 'العميل')}</h1>
-    <section class="card"><div class="sv-grid">${fld('txType', 'نوع المعاملة', `<input class="in" data-k="txType" list="spTx" value="${esc(c.txType)}" placeholder="اختار أو اكتب"><datalist id="spTx">${TX_TYPES.map(t => `<option>${t}</option>`).join('')}</datalist>`)}
-      ${fld('name', 'اسم العميل', inp('name', 'اسم العميل'))}${fld('phone', 'رقم العميل (الجوال)', inp('phone', '05xxxxxxxx', 'dir="ltr" inputmode="tel"'))}
-      ${fld('follow', 'تابع مين', `<input class="in" data-k="follow" list="spFo" value="${esc(c.follow)}" placeholder="اسم الموظف"><datalist id="spFo">${fols.map(t => `<option>${esc(t)}</option>`).join('')}</datalist>`)}
-      ${fld('txNo', 'رقم المعاملة', inp('txNo', '', 'dir="ltr"'))}
-      ${fld('done', 'الحالة', `<select class="in" data-k="done"><option value="">🔨 شغالة (لسه)</option><option value="1" ${c.done ? 'selected' : ''}>✅ خلصت</option></select>`)}
-      ${fld('kind', 'العميل', `<select class="in" data-k="kind"><option value="new">🆕 جديد</option><option value="old" ${c.kind === 'old' ? 'selected' : ''}>📁 قديم</option></select>`)}
-      ${fld('total', '💰 القيمة الأساسية المتفق عليها (ر.س)', inp('total', '0', 'dir="ltr" inputmode="decimal"'))}</div>
-      ${fld('note', 'ملاحظات', `<textarea class="in" data-k="note" rows="2">${esc(c.note || '')}</textarea>`)}
-      ${isNew ? '<button class="btn btn-red" id="cSave">حفظ العميل</button>' : '<p class="hint" id="cSt">✓ أي تعديل بيتحفظ لوحده</p>'}</section>
-    <div id="payB"></div>`);
-  const read = () => { $$('[data-k]').forEach(e => { const k = e.dataset.k; c[k] = k === 'done' ? !!e.value : e.value; }); c.total = num(c.total) || ''; };
+  C.frame(`${C.back('#pay/' + s, 'دفعات العملاء')}
+    <div id="cHd"></div>
+    <details class="card pp-ed" id="cEd" ${isNew ? 'open' : ''}><summary>${isNew ? '＋ عميل جديد — البيانات' : '✎ بيانات العميل والمشروع وطريقة السداد'}</summary>
+      <div class="sv-grid">${fld('نوع المعاملة', `<input class="in" data-k="txType" list="spTx" value="${esc(c.txType)}" placeholder="اختار أو اكتب"><datalist id="spTx">${TX_TYPES.map(t => `<option>${t}</option>`).join('')}</datalist>`)}
+      ${fld('اسم العميل', inp('name', 'اسم العميل'))}${fld('رقم العميل (الجوال)', inp('phone', '05xxxxxxxx', 'dir="ltr" inputmode="tel"'))}
+      ${fld('تابع مين', `<input class="in" data-k="follow" list="spFo" value="${esc(c.follow)}" placeholder="اسم الموظف"><datalist id="spFo">${fols.map(t => `<option>${esc(t)}</option>`).join('')}</datalist>`)}
+      ${fld('رقم المعاملة', inp('txNo', '', 'dir="ltr"'))}${fld('الحي', inp('district', 'مثال: العارض'))}${fld('رابط الموقع (اختياري)', inp('loc', 'https://maps…', 'dir="ltr"'))}
+      ${fld('حالة الشغل', `<select class="in" data-k="done"><option value="">🔨 شغالة (لسه)</option><option value="1" ${c.done ? 'selected' : ''}>✅ خلصت</option></select>`)}
+      ${fld('التصنيف', `<select class="in" data-k="kind"><option value="new">🆕 جديد</option><option value="old" ${c.kind === 'old' ? 'selected' : ''}>📁 قديم</option></select>`)}
+      ${fld('💰 القيمة المتفق عليها (ر.س)', inp('total', '0', 'dir="ltr" inputmode="decimal"'))}</div>
+      <div class="pp-mode" id="cMode"><label class="${!isSched(c) ? 'on' : ''}"><input type="radio" name="pm" value="free" ${!isSched(c) ? 'checked' : ''}><b>💵 دفع حر</b><small>من غير جدول — دفع كذا وباقي كذا، وكل ما يدفع تسجّلها</small></label><label class="${isSched(c) ? 'on' : ''}"><input type="radio" name="pm" value="sched" ${isSched(c) ? 'checked' : ''}><b>📅 دفعات مجدولة</b><small>دفعات بمبالغ وتواريخ استحقاق — المتأخرة بتتعلّم بالأحمر</small></label></div>
+      <div id="cModeB"></div>
+      ${isNew ? '<button class="btn btn-red" id="cSave">حفظ العميل</button>' : '<p class="hint" id="cSt">✓ أي تعديل بيتحفظ لوحده</p>'}</details>
+    <div id="cBody"></div>`);
+  const read = () => { $$('#cEd [data-k]').forEach(e => { const k = e.dataset.k; c[k] = k === 'done' ? !!e.value : e.value; }); c.total = num(c.total) || ''; const m = $('#cMode input:checked'); c.mode = m ? m.value : 'free';
+    $$('#cModeB [data-ik]').forEach(e => { const r = c.inst[+e.dataset.ii]; if (r) r[e.dataset.ik] = e.dataset.ik === 'amt' ? num(e.value) : e.value; }); const dd = $('#cDue'); if (dd) c.due = dd.value; };
   let tmr = null;
   const save = async () => { read(); const data = JSON.parse(JSON.stringify({ ...c, total: num(c.total), upd: Date.now(), updBy: myName() })); delete data.id;
     if (isNew) { if (!c.name.trim()) { C.toast('اكتب اسم العميل', 1); return false; } Object.assign(data, { by: C.me.uid, byName: myName(), at: Date.now() }); const ref = F.doc(F.collection(db, 'svpay')); await F.setDoc(ref, data); id = ref.id; isNew = false; c.id = id; history.replaceState(null, '', `#pay/${s}/c/${id}`); }
     else await F.setDoc(F.doc(db, 'svpay', id), data, { merge: true });
     const st = $('#cSt'); if (st) st.textContent = '✓ اتحفظ ' + new Date().toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' }); return true; };
   const safe = async () => { try { return await save(); } catch (e) { C.toast('ماتحفظش: ' + F.authMsg(e), 1); return false; } };
-  $('main').addEventListener('input', e => { if (!e.target.closest('[data-k]')) return; if (e.target.dataset.k === 'total') { read(); paintPays(); } if (!isNew) { clearTimeout(tmr); tmr = setTimeout(safe, 1200); const st = $('#cSt'); if (st) st.textContent = '● تعديلات…'; } });
-  $('main').addEventListener('change', e => { if (e.target.closest('[data-k]') && !isNew) { clearTimeout(tmr); safe(); } });
+  const later = () => { if (isNew) return; clearTimeout(tmr); tmr = setTimeout(async () => { if (await safe()) { paintHd(); paintBody(); } }, 1100); const st = $('#cSt'); if (st) st.textContent = '● تعديلات…'; };
+  const ed = $('#cEd');
+  ed.addEventListener('input', e => { if (!e.target.closest('[data-k],[data-ik],#cDue')) return; read(); if (e.target.closest('[data-ik]') || e.target.dataset.k === 'total') paintSum(); later(); });
+  ed.addEventListener('change', e => { if (e.target.name === 'pm') { read(); $$('#cMode label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); if (isSched(c) && !(c.inst || []).length) seedInst(); paintMode(); later(); return; } if (e.target.closest('[data-k],[data-ik],#cDue') && !isNew) { clearTimeout(tmr); safe().then(ok => { if (ok) { paintHd(); paintBody(); } }); } });
   const sb = $('#cSave'); if (sb) sb.onclick = async () => { sb.disabled = true; if (await safe()) { C.toast('اتحفظ العميل ✓'); vClient(s, id); } else sb.disabled = false; };
 
-  function paintPays() {
-    const b = $('#payB'); if (isNew) { b.innerHTML = '<p class="hint" style="text-align:center">احفظ العميل الأول وبعدين ضيف الدفعات.</p>'; return; }
-    const pd = paidOf(c), t = num(c.total), rq = reqOf(c), r = restOf(c);
-    b.innerHTML = `<section class="card"><h3>الدفعات</h3>
-      <div class="sp-sum"><span>المتفق عليه <b>${money(t)}</b></span><span class="g">المدفوع <b>${money(pd)}</b></span>${rq ? `<span class="w">مطالبات <b>${money(rq)}</b></span>` : ''}<span class="r">الباقي <b>${money(r)}</b></span></div>
-      ${(c.pays || []).length ? `<table class="sp-tb"><tr><th>#</th><th>التاريخ</th><th>المبلغ</th><th>الحالة</th><th></th></tr>${c.pays.map((p, i) => `<tr><td>${i + 1}</td><td>${dAr(p.paidAt || p.at)}</td><td class="n">${money(p.amt)}</td>
-        <td>${p.st === 'paid' ? `<em class="sp-t d">✓ تم الدفع${p.rc ? ' · إيصال ' + esc(p.rc) : ''}</em>` : `<em class="sp-t w">⏳ ${p.sent ? 'مطالبة اتبعتت' : 'مطالبة'}</em>`}${p.note ? `<small>${esc(p.note)}</small>` : ''}</td>
-        <td class="a">${p.st === 'paid' ? `<button class="btn btn-ghost sm" data-rc="${i}">🧾 الإيصال</button>` : `<button class="btn btn-ok sm" data-ok="${i}">✓ تم الدفع</button><button class="btn btn-ghost sm" data-rq="${i}">📤 مطالبة</button>`}<button class="btn btn-ghost sm" data-px="${i}" aria-label="حذف الدفعة">🗑</button></td></tr>`).join('')}</table>` : '<p class="hint">لسه مفيش دفعات.</p>'}
-      <div class="sp-row"><button class="btn btn-red" id="pAdd">＋ دفعة (اكتب المبلغ)</button><button class="btn btn-ghost" id="pSt">📄 كشف حساب</button>${C.isOwner ? '' : ''}<button class="btn btn-ghost" id="cDel" style="color:#c8102e;margin-inline-start:auto">🗑 حذف العميل</button></div>
-      <p class="hint">«＋ دفعة» بتسجّل المبلغ المطلوب وتقدر تبعت <b>مطالبة</b> للعميل — ولما يدفع دوس <b>«✓ تم الدفع»</b> والإيصال بيطلع جاهز بالختم والتوقيع تبعته واتساب.</p></section>`;
-    $('#pAdd').onclick = addPay; $('#pSt').onclick = () => sendDoc('st', c);
-    $('#cDel').onclick = async () => { if (!await pwGuard(C, `حذف العميل «${c.name}» بكل دفعاته من الشيت`)) return; try { await F.deleteDoc(F.doc(db, 'svpay', id)); C.toast('اتحذف ✓'); location.hash = '#pay/' + s; } catch (e) { C.toast(F.authMsg(e), 1); } };
-    $$('[data-ok]', b).forEach(x => x.onclick = () => markPaid(+x.dataset.ok));
-    $$('[data-rq]', b).forEach(x => x.onclick = () => sendDoc('req', c, c.pays[+x.dataset.rq]));
-    $$('[data-rc]', b).forEach(x => x.onclick = () => sendDoc('rc', c, c.pays[+x.dataset.rc]));
-    $$('[data-px]', b).forEach(x => x.onclick = async () => { const p = c.pays[+x.dataset.px]; if (!await pwGuard(C, `حذف دفعة ${money(p.amt)} ر.س${p.rc ? ' (إيصال ' + p.rc + ')' : ''} من «${c.name}»`)) return; c.pays.splice(+x.dataset.px, 1); if (await safe()) { paintPays(); C.toast('اتحذفت الدفعة ✓'); } });
+  // --- طريقة السداد: دفع حر (موعد متوقع) أو جدول دفعات ---
+  function seedInst() { const t = num(c.total); c.inst = t ? [{ id: PS.tok(5), t: 'الدفعة الأولى — عند التعاقد', amt: Math.round(t / 2), due: dKey() }, { id: PS.tok(5), t: 'الدفعة الثانية — عند التسليم', amt: t - Math.round(t / 2), due: addM(dKey(), 1) }] : [{ id: PS.tok(5), t: 'الدفعة الأولى — عند التعاقد', amt: 0, due: dKey() }]; }
+  function paintSum() { const b = $('#cInSum'); if (!b) return; const a = (c.inst || []).reduce((s, x) => s + num(x.amt), 0), t = num(c.total), d = Math.round((t - a) * 100) / 100;
+    b.className = 'pp-isum ' + (Math.abs(d) < .01 ? 'ok' : 'bad'); b.innerHTML = `مجموع الدفعات <b>${money(a)}</b> من <b>${money(t)}</b> ر.س ${Math.abs(d) < .01 ? '✓' : d > 0 ? `— ناقص ${money(d)}` : `— زيادة ${money(-d)}`}`; }
+  function paintMode() { const b = $('#cModeB');
+    if (!isSched(c)) { b.innerHTML = `<div class="sv-grid">${fld('📆 موعد السداد المتوقع (اختياري)', `<input class="in" type="date" id="cDue" value="${esc(c.due || '')}">`)}</div><p class="hint">لو الموعد عدّى والعميل لسه عليه فلوس، المشروع بيدخل فلتر «متأخرة».</p>`; return; }
+    b.innerHTML = `<div class="pp-ins">${(c.inst || []).map((x, i) => `<div class="pp-ir"><span class="n">${i + 1}</span><input class="in" data-ii="${i}" data-ik="t" value="${esc(x.t || '')}" placeholder="${ordName(i)} — البيان"><input class="in a" data-ii="${i}" data-ik="amt" value="${esc(x.amt || '')}" dir="ltr" inputmode="decimal" placeholder="المبلغ"><input class="in d" type="date" data-ii="${i}" data-ik="due" value="${esc(x.due || '')}" title="تاريخ الاستحقاق"><button type="button" class="btn btn-ghost sm" data-ix="${i}" aria-label="شيل الدفعة">×</button></div>`).join('')}</div>
+      <div class="sp-row"><button type="button" class="btn btn-ghost sm" id="cInA">＋ دفعة</button><button type="button" class="btn btn-ghost sm" id="cInE">⚖ قسّم بالتساوي</button><span id="cInSum"></span></div>`;
+    paintSum();
+    $('#cInA').onclick = () => { read(); const L = c.inst || (c.inst = []), last = L[L.length - 1]; L.push({ id: PS.tok(5), t: ordName(L.length), amt: Math.max(0, num(c.total) - L.reduce((a, x) => a + num(x.amt), 0)), due: addM(last && last.due || dKey(), 1) }); paintMode(); later(); };
+    $('#cInE').onclick = () => { read(); const n = parseInt(prompt('عدد الدفعات؟ (بتتقسم بالتساوي وكل دفعة بعد شهر من اللي قبلها)', String((c.inst || []).length || 3))); if (!(n > 0 && n <= 24)) return; const t = num(c.total), a = Math.floor(t / n), st = (c.inst[0] && c.inst[0].due) || dKey();
+      c.inst = Array.from({ length: n }, (_, i) => ({ id: (c.inst[i] && c.inst[i].id) || PS.tok(5), t: (c.inst[i] && c.inst[i].t) || ordName(i), amt: i === n - 1 ? t - a * (n - 1) : a, due: addM(st, i) })); paintMode(); later(); };
+    $$('[data-ix]', b).forEach(x => x.onclick = () => { read(); const r = c.inst[+x.dataset.ix]; if ((r.amt || r.t) && !confirm(`تشيل «${r.t || ordName(+x.dataset.ix)}»؟`)) return; c.inst.splice(+x.dataset.ix, 1); paintMode(); later(); }); }
+  paintMode();
+
+  // --- الرأس: المبلغ والتقدم والأزرار ---
+  function paintHd() { const b = $('#cHd'); if (isNew) { b.innerHTML = '<h1 class="sv-h">＋ عميل جديد</h1>'; return; }
+    const pd = paidOf(c), t = num(c.total), r = restOf(c), pc = t ? Math.min(100, Math.round(pd / t * 100)) : 0, st = stOf(c), [tc, tl] = ST_TAG[st], ex = expOf(c);
+    const late = isSched(c) ? instState(c).filter(x => x.st === 'late') : [];
+    b.innerHTML = `<h1 class="sv-h">${TX_IC[c.txType] || '📋'} ${esc(c.name || 'العميل')}</h1>
+      <section class="card pp-hd"><div class="pp-h"><div><small class="hint">${esc([c.txType, c.district && 'حي ' + c.district, c.txNo && 'معاملة ' + c.txNo, c.follow && 'تابع: ' + c.follow].filter(Boolean).join(' · ') || '—')}</small><b class="pp-big">${money(t)} <small>ر.س</small></b></div><span class="tag ${tc}">${st === 'late' && late.length ? 'دفعة متأخرة' : tl}</span></div>
+        <div class="sp-bar big"><i style="width:${pc}%"></i></div><div class="sp-m"><span class="g">مدفوع ${money(pd)}</span><span>${pc}%</span><span class="r">${r > 0 ? 'باقي ' + money(r) : t ? 'خالص ✓' : ''}</span></div>
+        ${ex ? `<p class="hint pp-ex">المصروفات ${money(ex)} · صافي الربح <b>${money(pd - ex)}</b> ر.س</p>` : ''}
+        <div class="sp-row">${r > 0 ? '<button class="btn btn-red sm" id="hReq">✉ مطالبة</button>' : ''}<button class="btn btn-ok sm" id="hPay">➕ سجّل دفعة</button><button class="btn btn-ghost sm" id="hSt">📄 كشف حساب</button>${c.phone ? `<a class="btn btn-ghost sm" href="tel:${esc(String(c.phone).replace(/[^\d+]/g, ''))}">📞 اتصال</a>` : ''}${/^https?:\/\//.test(c.loc || '') ? `<a class="btn btn-ghost sm" href="${esc(c.loc)}" target="_blank" rel="noopener">🗺 الموقع</a>` : ''}${isMgr() ? '<a class="btn btn-ghost sm" href="#pay/set" title="الهوية الرسمية">⚙</a>' : ''}</div></section>`;
+    const q = $('#hReq'); if (q) q.onclick = () => claimUI(c, null, refresh); $('#hPay').onclick = () => payUI(c, null, null, refresh); $('#hSt').onclick = () => docSheet('st', c, {}, refresh); }
+  // --- التبويبات ---
+  function paintBody() { const b = $('#cBody'); if (isNew) { b.innerHTML = '<p class="hint" style="text-align:center">احفظ العميل الأول وبعدين سجّل الدفعات والمصروفات.</p>'; return; }
+    b.innerHTML = `<div class="pp-tabs" id="cTabs">${[['pay', 'الدفعات'], ['exp', 'المصروفات'], ['note', 'ملاحظات']].map(([k, l]) => `<button type="button" data-tab="${k}" class="${TAB === k ? 'on' : ''}">${l}${k === 'exp' && (c.exps || []).length ? ` <i>${c.exps.length}</i>` : k === 'note' && (c.notes || []).length ? ` <i>${c.notes.length}</i>` : ''}</button>`).join('')}</div><div id="cTab"></div>
+      <div class="sp-row" style="margin-top:14px"><button class="btn btn-ghost sm" id="cDel" style="color:#c8102e;margin-inline-start:auto">🗑 حذف العميل</button></div>`;
+    $('#cTabs').onclick = e => { const x = e.target.closest('[data-tab]'); if (x) { TAB = x.dataset.tab; paintBody(); } };
+    $('#cDel').onclick = async () => { if (!await pwGuard(C, `حذف العميل «${c.name}» بكل دفعاته ومصروفاته من الشيت`)) return; try { await F.deleteDoc(F.doc(db, 'svpay', id)); [...(c.pays || []), ...(c.exps || [])].forEach(x => dropMedia(x.img)); C.toast('اتحذف ✓'); location.hash = '#pay/' + s; } catch (e) { C.toast(F.authMsg(e), 1); } };
+    (TAB === 'exp' ? tabExp : TAB === 'note' ? tabNote : tabPay)($('#cTab')); }
+  const refresh = async () => { if (await safe()) { paintHd(); paintBody(); return true; } return false; };
+
+  function tabPay(b) {
+    const P = (c.pays || []).map((p, i) => ({ ...p, i })), paid = P.filter(p => p.st === 'paid').sort((a, b) => (b.paidAt || b.at || 0) - (a.paidAt || a.at || 0)), reqs = P.filter(p => p.st === 'req');
+    const IS = isSched(c) ? instState(c) : [];
+    const tagI = x => x.st === 'paid' ? '<span class="tag t-ok">✓ مدفوعة</span>' : x.st === 'late' ? `<span class="tag t-r">متأخرة ${x.late} يوم</span>` : x.st === 'due' ? '<span class="tag t-w">مستحقة قريب</span>' : x.st === 'part' ? '<span class="tag t-b">مدفوعة جزئياً</span>' : '<span class="tag t-g">قادمة</span>';
+    b.innerHTML = `${isSched(c) ? `<h3 class="sec-t">📅 جدول الدفعات</h3>${IS.length ? IS.map(x => `<div class="pp-ins1 ${x.st === 'late' ? 'late' : ''} ${x.st === 'paid' ? 'paid' : ''}"><div class="pp-h"><b>${esc(x.t)}</b>${tagI(x)}</div>
+        <small class="hint">${money(x.amt)} ر.س · الاستحقاق ${kAr(x.due)}${x.paid > 0 && x.st !== 'paid' ? ` · اتدفع ${money(x.paid)} وباقي <b>${money(x.left)}</b>` : ''}${x.sent ? ` · ✉ اتبعتت مطالبة ${dAr(x.sent)}` : ''}</small>
+        ${x.st !== 'paid' ? `<div class="sp-row"><button class="btn ${x.st === 'late' ? 'btn-red' : 'btn-ghost'} sm" data-iq="${x.i}">✉ مطالبة</button><button class="btn btn-ok sm" data-ip="${x.i}">✓ تم الدفع</button></div>` : ''}</div>`).join('') : '<p class="hint">لسه مفيش دفعات في الجدول — افتح «✎ بيانات العميل» فوق وضيفها.</p>'}` :
+      `<div class="sp-sum"><span>المتفق عليه <b>${money(num(c.total))}</b></span><span class="g">المدفوع <b>${money(paidOf(c))}</b></span><span class="r">الباقي <b>${money(restOf(c))}</b></span>${c.due && restOf(c) > 0 ? `<span class="${c.due < dKey() ? 'r' : ''}">📆 موعد السداد <b>${kAr(c.due)}</b></span>` : ''}</div>`}
+      ${reqs.length ? `<h3 class="sec-t">⏳ مطالبات قديمة مستنية</h3>${reqs.map(p => `<div class="pp-pay w"><div class="pp-h"><b>${money(p.amt)} ر.س</b><span class="tag t-w">مطالبة${p.sent ? ' اتبعتت' : ''}</span></div><small class="hint">${dAr(p.at)}${p.note ? ' · ' + esc(p.note) : ''}</small><div class="sp-row"><button class="btn btn-ok sm" data-rok="${p.i}">✓ تم الدفع</button><button class="btn btn-ghost sm" data-px="${p.i}">🗑</button></div></div>`).join('')}` : ''}
+      <div class="pp-ph"><h3 class="sec-t">🧾 سجل المدفوعات <small class="hint">${paid.length} دفعة</small></h3><button class="btn btn-ok sm" id="pAdd">➕ سجّل دفعة</button></div>
+      ${paid.length ? paid.map(p => `<div class="pp-pay"><div class="pp-h"><b>${money(p.amt)} ر.س</b><span class="hint">${dAr(p.paidAt || p.at)}</span></div>
+        <small class="hint">${esc([p.method, p.ref && 'مرجع ' + p.ref, p.inst && (c.inst || []).find(x => x.id === p.inst) ? (c.inst.find(x => x.id === p.inst).t || '') : '', p.note, p.rc && 'سند ' + p.rc].filter(Boolean).join(' · '))}</small>
+        <div class="sp-row"><button class="btn btn-ghost sm" data-rc="${p.i}">🧾 السند</button>${p.img ? `<button class="btn btn-ghost sm" data-im="${esc(p.img)}">📎 الإيصال</button>` : ''}<button class="btn btn-ghost sm" data-pe="${p.i}">✎</button><button class="btn btn-ghost sm" data-px="${p.i}" aria-label="حذف الدفعة">🗑</button></div></div>`).join('') : '<p class="hint">لسه مفيش مدفوعات — دوس «➕ سجّل دفعة» كل ما العميل يدفع.</p>'}
+      ${(c.claims || []).length ? `<details class="pp-cl"><summary>✉ المطالبات اللي اتبعتت (${c.claims.length})</summary>${c.claims.slice().reverse().map(x => `<div><b dir="ltr">${esc(x.no || '')}</b> · ${dAr(x.at)} · ${money(x.amt)} ر.س${x.via ? ' · ' + esc(x.via) : ''}${x.by ? ' · ' + esc(x.by) : ''}</div>`).join('')}</details>` : ''}`;
+    $('#pAdd').onclick = () => payUI(c, null, null, refresh);
+    $$('[data-iq]', b).forEach(x => x.onclick = () => claimUI(c, [(c.inst[+x.dataset.iq] || {}).id], refresh));
+    $$('[data-ip]', b).forEach(x => x.onclick = () => payUI(c, null, IS.find(y => y.i === +x.dataset.ip), refresh));
+    $$('[data-rc]', b).forEach(x => x.onclick = () => docSheet('rc', c, { p: c.pays[+x.dataset.rc] }, refresh));
+    $$('[data-im]', b).forEach(x => x.onclick = () => showMedia(x.dataset.im));
+    $$('[data-pe]', b).forEach(x => x.onclick = () => payUI(c, +x.dataset.pe, null, refresh));
+    $$('[data-rok]', b).forEach(x => x.onclick = () => payUI(c, +x.dataset.rok, null, refresh));
+    $$('[data-px]', b).forEach(x => x.onclick = async () => { const p = c.pays[+x.dataset.px]; if (!await pwGuard(C, `حذف دفعة ${money(p.amt)} ر.س${p.rc ? ' (سند ' + p.rc + ')' : ''} من «${c.name}»`)) return; c.pays.splice(+x.dataset.px, 1); if (await refresh()) { dropMedia(p.img); C.toast('اتحذفت الدفعة ✓'); } });
   }
-  function addPay() {
-    const r = restOf(c) - reqOf(c);
-    const M = modal(`<h3>＋ دفعة على «${esc(c.name)}»</h3><div class="fld"><label>المبلغ (ر.س)</label><input class="in sp-big" id="paA" dir="ltr" inputmode="decimal" value="${r > 0 ? r : ''}" placeholder="0"></div><div class="fld"><label>البيان (اختياري)</label><input class="in" id="paN" placeholder="مثال: الدفعة الأولى — عند الرفع"></div><p class="err" id="paE"></p>
-      <div class="xl-acts"><button class="btn btn-red" id="paR">💾 حفظ وإرسال مطالبة</button><button class="btn btn-ok" id="paP">✓ اتدفع على طول</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
-    M.ov.addEventListener('click', e => { if (e.target === M.ov || e.target.closest('[data-close]')) M.close(); }); setTimeout(() => M.$('#paA').focus(), 50);
-    const go = async paid => { const a = num(M.$('#paA').value); if (!(a > 0)) { M.$('#paE').textContent = 'اكتب المبلغ'; return; } const p = { id: PS.tok(6), amt: a, note: M.$('#paN').value.trim().slice(0, 120), st: 'req', at: Date.now(), by: myName() }; c.pays = c.pays || []; c.pays.push(p); M.close();
-      if (paid) return markPaid(c.pays.length - 1); if (await safe()) { paintPays(); sendDoc('req', c, p, () => { p.sent = Date.now(); safe(); paintPays(); }); } };
-    M.$('#paR').onclick = () => go(false); M.$('#paP').onclick = () => go(true);
-  }
-  async function markPaid(i) {
-    const p = c.pays[i]; if (!p || p.st === 'paid') return;
-    if (!confirm(`تأكيد استلام ${money(p.amt)} ر.س من «${c.name}»؟`)) return;
-    try { const y = new Date().getFullYear(); const n = await F.runTransaction(db, async tx => { const ref = F.doc(db, 'svpmeta', 'counters'); const d = await tx.get(ref); const v = ((d.exists() && d.data()['r' + y]) || 0) + 1; tx.set(ref, { ['r' + y]: v }, { merge: true }); return v; });
-      Object.assign(p, { st: 'paid', paidAt: Date.now(), rc: `SV-R-${y}/${String(n).padStart(4, '0')}`, rcBy: myName() }); } catch (e) { C.toast(F.authMsg(e), 1); return; }
-    if (await safe()) { paintPays(); C.toast('✓ تم الدفع — الإيصال جاهز'); sendDoc('rc', c, p); }
-  }
-  paintPays();
+  function tabExp(b) { const E = (c.exps || []).map((x, i) => ({ ...x, i })).sort((a, b) => String(b.d).localeCompare(String(a.d))), ex = expOf(c), pd = paidOf(c);
+    const byT = {}; E.forEach(x => byT[x.type || 'أخرى'] = (byT[x.type || 'أخرى'] || 0) + num(x.amt));
+    b.innerHTML = `<div class="sp-sum"><span class="r">إجمالي المصروفات <b>${money(ex)}</b></span><span class="g">المحصّل <b>${money(pd)}</b></span><span>صافي الربح <b>${money(pd - ex)}</b></span></div>
+      ${Object.keys(byT).length > 1 ? `<div class="pp-bt">${Object.entries(byT).map(([k, v]) => `<span>${(EXP_TYPES.find(t => t[0] === k) || [0, '📦'])[1]} ${esc(k)} <b>${money(v)}</b></span>`).join('')}</div>` : ''}
+      <div class="pp-ph"><h3 class="sec-t">المصروفات</h3><button class="btn btn-red sm" id="eAdd">＋ مصروف</button></div>
+      ${E.length ? E.map(x => `<div class="pp-pay"><div class="pp-h"><b>${(EXP_TYPES.find(t => t[0] === x.type) || [0, '📦'])[1]} ${esc(x.type || 'أخرى')} — ${money(x.amt)} ر.س</b><span class="hint">${kAr(x.d)}</span></div>${x.note ? `<small class="hint">${esc(x.note)}</small>` : ''}
+        <div class="sp-row">${x.img ? `<button class="btn btn-ghost sm" data-im="${esc(x.img)}">📎 الإيصال</button>` : ''}<button class="btn btn-ghost sm" data-ee="${x.i}">✎</button><button class="btn btn-ghost sm" data-ex="${x.i}">🗑</button></div></div>`).join('') : '<p class="hint">مفيش مصروفات متسجلة على المشروع ده — المصروفات بتتطرح من المحصّل عشان يطلع صافي الربح.</p>'}`;
+    $('#eAdd').onclick = () => expUI(c, null, refresh);
+    $$('[data-ee]', b).forEach(x => x.onclick = () => expUI(c, +x.dataset.ee, refresh));
+    $$('[data-im]', b).forEach(x => x.onclick = () => showMedia(x.dataset.im));
+    $$('[data-ex]', b).forEach(x => x.onclick = async () => { const e = c.exps[+x.dataset.ex]; if (!await pwGuard(C, `حذف مصروف «${e.type}» ${money(e.amt)} ر.س`)) return; c.exps.splice(+x.dataset.ex, 1); if (await refresh()) { dropMedia(e.img); C.toast('اتحذف ✓'); } }); }
+  function tabNote(b) { const N = (c.notes || []).slice().reverse();
+    b.innerHTML = `<section class="card"><div class="fld"><label>ملاحظة ثابتة على العميل</label><textarea class="in" id="nMain" rows="3" placeholder="أي حاجة تحب تفتكرها عن العميل أو الاتفاق">${esc(c.note || '')}</textarea></div>
+      <div class="fld"><label>＋ ملاحظة جديدة (بتتسجل بالتاريخ والاسم)</label><div class="pp-nadd"><input class="in" id="nNew" placeholder="مثال: اتصلت بيه ووعد يحوّل الخميس"><button class="btn btn-red sm" id="nAdd">إضافة</button></div></div>
+      ${N.length ? `<div class="pp-notes">${N.map(x => `<div><p>${esc(x.t)}</p><small class="hint">${dAr(x.at)} · ${esc(x.by || '')}</small><button type="button" class="btn btn-ghost sm" data-nx="${esc(x.id)}" aria-label="حذف">×</button></div>`).join('')}</div>` : ''}</section>`;
+    let t2 = null; $('#nMain').oninput = e => { c.note = e.target.value; clearTimeout(t2); t2 = setTimeout(safe, 1000); };
+    const add = async () => { const v = $('#nNew').value.trim(); if (!v) return; (c.notes = c.notes || []).push({ id: PS.tok(5), t: v.slice(0, 600), at: Date.now(), by: myName() }); if (await refresh()) C.toast('اتسجلت ✓'); };
+    $('#nAdd').onclick = add; $('#nNew').onkeydown = e => { if (e.key === 'Enter') add(); };
+    $$('[data-nx]', b).forEach(x => x.onclick = async () => { if (!confirm('تمسح الملاحظة دي؟')) return; c.notes = c.notes.filter(n => n.id !== x.dataset.nx); refresh(); }); }
+  paintHd(); paintBody();
 }
 
-/* ---------- v19.26: الختم والتوقيع — بيترفعوا مرة واحدة ويفضلوا ثابتين على كل مطالبة وإيصال وكشف حساب ---------- */
-// PNG بيحافظ على الشفافية (الختم من غير خلفية بيطلع فوق التوقيع طبيعي)
-function imgData(file, max) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = () => rej(new Error('الصورة مش مقروءة'));
-  im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-    let d = cv.toDataURL('image/png'); if (d.length > 400000) d = cv.toDataURL('image/webp', .9); res(d); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
-function brandUI() {
-  const S = C.S = C.S || {}, cur = { stamp: S.stamp || '', mgrSig: S.mgrSig || '', mgr: S.mgr || 'م/ سعد مفرح الشمراني' };
-  const box = (k, l, h) => `<div class="sp-br"><b>${l}</b><div class="pv" data-pv="${k}">${cur[k] ? `<img src="${cur[k]}" alt="">` : '<small>لسه ما اترفعش</small>'}</div><small class="hint">${h}</small><input type="file" accept="image/*" data-f="${k}" hidden><div class="sp-row"><button type="button" class="btn btn-red sm" data-up="${k}">⬆ ارفع</button><button type="button" class="btn btn-ghost sm" data-rm="${k}">شيل</button></div></div>`;
-  const M = modal(`<h3>🖋 الختم والتوقيع</h3><p class="hint">بيترفعوا مرة واحدة ويفضلوا <b>ثابتين</b> على كل مطالبة وإيصال وكشف حساب (وتقارير المساحة كمان). الأفضل صورة PNG من غير خلفية.</p>
-    <div class="sp-brs">${box('stamp', '🔵 ختم الشركة', 'بيتحط فوق التوقيع')}${box('mgrSig', '✍️ توقيع المدير العام', 'تحت اسم المدير')}</div>
-    <div class="fld"><label>اسم المدير العام (تحت التوقيع)</label><input class="in" id="brN" value="${esc(cur.mgr)}"></div>
-    <p class="hint">معاينة:</p><div class="sp-brp" id="brP"></div><p class="err" id="brE"></p>
-    <div class="xl-acts"><button class="btn btn-red" id="brS">حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
-  M.ov.addEventListener('click', e => { if (e.target === M.ov || e.target.closest('[data-close]')) M.close(); });
-  const prev = () => { M.$('#brP').innerHTML = `<div class="pd-sg"><div class="m"><small>المدير العام</small><b>${esc(M.$('#brN').value)}</b>${cur.mgrSig ? `<img class="pd-sig" src="${cur.mgrSig}" alt="">` : '<i class="pd-line"></i>'}${cur.stamp ? `<img class="pd-stp" src="${cur.stamp}" alt="">` : ''}</div></div>`;
-    ['stamp', 'mgrSig'].forEach(k => { M.$(`[data-pv="${k}"]`).innerHTML = cur[k] ? `<img src="${cur[k]}" alt="">` : '<small>لسه ما اترفعش</small>'; }); };
-  M.$('#brN').oninput = prev;
-  M.$$('[data-up]').forEach(b => b.onclick = () => M.$(`[data-f="${b.dataset.up}"]`).click());
-  M.$$('[data-rm]').forEach(b => b.onclick = () => { cur[b.dataset.rm] = ''; prev(); });
-  M.$$('[data-f]').forEach(i => i.onchange = async () => { const f = i.files[0]; if (!f) return; try { cur[i.dataset.f] = await imgData(f, i.dataset.f === 'stamp' ? 520 : 460); prev(); } catch (e) { M.$('#brE').textContent = e.message; } i.value = ''; });
-  M.$('#brS').onclick = async () => { const b = M.$('#brS'); b.disabled = true; const d = { stamp: cur.stamp, mgrSig: cur.mgrSig, mgr: M.$('#brN').value.trim() || cur.mgr, brandBy: myName(), brandAt: Date.now() };
-    try { await C.F.setDoc(C.F.doc(C.db, 'svSettings', 'main'), d, { merge: true }); Object.assign(S, d); M.close(); C.toast('اتحفظ الختم والتوقيع ✓ — ثابتين على كل الإيصالات'); } catch (e) { M.$('#brE').textContent = C.F.authMsg(e); b.disabled = false; } };
-  prev();
+/* ---------- تسجيل دفعة (جديدة / تعديل / تأكيد مطالبة قديمة) ---------- */
+function payUI(c, idx, inst, done) {
+  const old = idx != null ? c.pays[idx] : null, IS = isSched(c) ? instState(c) : [], nx = inst || IS.find(x => x.st !== 'paid');
+  const def = old ? num(old.amt) : nx ? nx.left : restOf(c) || '';
+  const M = modal(`<h3>${old && old.st === 'paid' ? '✎ تعديل دفعة' : '➕ تسجيل دفعة'} — ${esc(c.name)}</h3>
+    <p class="hint">المتفق ${money(num(c.total))} · المدفوع ${money(paidOf(c))} · <b>الباقي ${money(restOf(c))}</b> ر.س</p>
+    <div class="sv-grid"><div class="fld"><label>المبلغ اللي اتدفع (ر.س)</label><input class="in sp-big" id="paA" dir="ltr" inputmode="decimal" value="${esc(def)}" placeholder="0"></div>
+    <div class="fld"><label>تاريخ الدفع</label><input class="in" type="date" id="paD" value="${esc((old && (old.d || (old.paidAt && dKey(old.paidAt)))) || dKey())}"></div>
+    <div class="fld"><label>طريقة الدفع</label><select class="in" id="paM">${METHODS.map(m => `<option ${(old && old.method || 'تحويل بنكي') === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+    <div class="fld"><label>رقم الحوالة / الشيك (اختياري)</label><input class="in" id="paR" dir="ltr" value="${esc(old && old.ref || '')}"></div>
+    ${IS.length ? `<div class="fld"><label>عن دفعة</label><select class="in" id="paI"><option value="">— توزيع تلقائي —</option>${IS.map(x => `<option value="${esc(x.id || '')}" ${(old ? old.inst : nx && nx.id) === x.id ? 'selected' : ''}>${esc(x.t)} (باقي ${money(x.left)})</option>`).join('')}</select></div>` : ''}
+    <div class="fld ${IS.length ? '' : 'wide'}"><label>البيان (اختياري)</label><input class="in" id="paN" value="${esc(old && old.note || (nx ? nx.t : ''))}" placeholder="مثال: دفعة تحت الحساب"></div></div>
+    <div class="fld"><label>📎 صورة الإيصال / التحويل (اختياري)</label><div class="pp-nadd"><input type="file" accept="image/*" id="paF" class="in"></div>${old && old.img ? '<small class="hint">فيه صورة متسجلة — اختار صورة جديدة لو عايز تغيّرها</small>' : ''}</div>
+    <p class="err" id="paE"></p>
+    <div class="xl-acts"><button class="btn btn-ok" id="paS">${old && old.st === 'paid' ? '💾 حفظ التعديل' : '✓ حفظ وإصدار سند قبض'}</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`); dismiss(M);
+  const I = M.$('#paI'); if (I) I.onchange = () => { const x = IS.find(y => y.id === I.value); if (x && !old) { M.$('#paA').value = x.left; M.$('#paN').value = x.t; } };
+  setTimeout(() => M.$('#paA').focus(), 50);
+  M.$('#paS').onclick = async () => { const a = num(M.$('#paA').value); if (!(a > 0)) { M.$('#paE').textContent = 'اكتب المبلغ'; return; }
+    const b = M.$('#paS'); b.disabled = true; b.textContent = '⏳ جارٍ الحفظ…';
+    try { const d = M.$('#paD').value || dKey(), f = M.$('#paF').files[0];
+      let img = old && old.img || ''; if (f) { const nw = await putMedia(c.sheet, c.id, await photoData(f), 'pay'); if (img) dropMedia(img); img = nw; }
+      const p = old || { id: PS.tok(6), at: Date.now(), by: myName() };
+      Object.assign(p, { amt: a, d, paidAt: kTs(d), method: M.$('#paM').value, ref: M.$('#paR').value.trim().slice(0, 40), note: M.$('#paN').value.trim().slice(0, 140), inst: I ? I.value : '', img });
+      const fresh = p.st !== 'paid'; if (fresh) { p.st = 'paid'; p.rc = await nextNo('r', (y, n) => `SV-R-${y}/${n}`); p.rcBy = myName(); }
+      if (!old) (c.pays = c.pays || []).push(p);
+      M.close(); if (await done()) { C.toast(fresh ? '✓ اتسجلت الدفعة — سند القبض جاهز' : 'اتحفظ التعديل ✓'); if (fresh) docSheet('rc', c, { p }, done); }
+    } catch (e) { M.$('#paE').textContent = C.F.authMsg ? C.F.authMsg(e) : String(e.message || e); b.disabled = false; b.textContent = 'حاول تاني'; } };
+}
+/* ---------- مصروف ---------- */
+function expUI(c, idx, done) {
+  const old = idx != null ? c.exps[idx] : null;
+  const M = modal(`<h3>${old ? '✎ تعديل مصروف' : '＋ مصروف'} — ${esc(c.name)}</h3>
+    <div class="pp-et">${EXP_TYPES.map(([t, ic]) => `<label><input type="radio" name="et" value="${t}" ${(old ? old.type : 'مواصلات') === t ? 'checked' : ''}><span>${ic} ${t}</span></label>`).join('')}</div>
+    <div class="sv-grid"><div class="fld"><label>المبلغ (ر.س)</label><input class="in sp-big" id="exA" dir="ltr" inputmode="decimal" value="${esc(old ? old.amt : '')}"></div><div class="fld"><label>التاريخ</label><input class="in" type="date" id="exD" value="${esc(old ? old.d : dKey())}"></div>
+    <div class="fld wide"><label>البيان (اختياري)</label><input class="in" id="exN" value="${esc(old ? old.note : '')}" placeholder="مثال: رسوم بلدي"></div></div>
+    <div class="fld"><label>📎 صورة الإيصال / الفاتورة (اختياري)</label><input type="file" accept="image/*" id="exF" class="in"></div><p class="err" id="exE"></p>
+    <div class="xl-acts"><button class="btn btn-red" id="exS">💾 حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`); dismiss(M);
+  setTimeout(() => M.$('#exA').focus(), 50);
+  M.$('#exS').onclick = async () => { const a = num(M.$('#exA').value); if (!(a > 0)) { M.$('#exE').textContent = 'اكتب المبلغ'; return; } const b = M.$('#exS'); b.disabled = true;
+    try { const f = M.$('#exF').files[0]; let img = old && old.img || ''; if (f) { const nw = await putMedia(c.sheet, c.id, await photoData(f), 'exp'); if (img) dropMedia(img); img = nw; }
+      const x = old || { id: PS.tok(6), at: Date.now(), by: myName() }; Object.assign(x, { type: (M.$('[name=et]:checked') || {}).value || 'أخرى', amt: a, d: M.$('#exD').value || dKey(), note: M.$('#exN').value.trim().slice(0, 140), img });
+      if (!old) (c.exps = c.exps || []).push(x); M.close(); if (await done()) C.toast('اتسجل المصروف ✓'); } catch (e) { M.$('#exE').textContent = C.F.authMsg(e); b.disabled = false; } };
 }
 
-/* ================= مستندات PDF: مطالبة · إيصال · كشف حساب (بالختم والتوقيع) ================= */
-export function docHtml(kind, c, p) {
-  const S = C.S || {}, H = S.hdr || {}, pd = paidOf(c), t = num(c.total), r = restOf(c);
-  const T = { req: ['مطالبة مالية', 'Payment Request'], rc: ['إيصال استلام مبلغ', 'Payment Receipt'], st: ['كشف حساب عميل', 'Statement of Account'] }[kind];
-  const no = kind === 'rc' ? p.rc : kind === 'req' ? `SV-Q-${dKey(p.at).slice(0, 4)}/${(p.id || '').toUpperCase()}` : `SV-S-${dKey().replace(/-/g, '')}`;
-  const row = (a, b, cls = '') => `<tr class="${cls}"><th>${a}</th><td>${b}</td></tr>`;
-  const tx = esc([c.txType, c.txNo && 'معاملة رقم ' + c.txNo].filter(Boolean).join(' · ') || '—');
-  const body = kind === 'rc' ? row('استلمنا من', `<b>${esc(c.name)}</b>`) + row('مبلغ وقدره', `<b class="amt">${money(p.amt)} ر.س</b><div class="tf">${tafqit(p.amt)}</div>`) + row('وذلك عن', `${tx}${p.note ? ' — ' + esc(p.note) : ''}`) + row('تاريخ السداد', dAr(p.paidAt))
-      + row('الإجمالي المتفق عليه', money(t) + ' ر.س') + row('إجمالي المدفوع', money(pd) + ' ر.س', 'g') + row('الباقي', money(r) + ' ر.س', 'r')
-    : kind === 'req' ? row('السادة / العميل', `<b>${esc(c.name)}</b>`) + row('المطلوب سداده', `<b class="amt">${money(p.amt)} ر.س</b><div class="tf">${tafqit(p.amt)}</div>`) + row('وذلك عن', `${tx}${p.note ? ' — ' + esc(p.note) : ''}`)
-      + row('الإجمالي المتفق عليه', money(t) + ' ر.س') + row('المدفوع حتى الآن', money(pd) + ' ر.س', 'g') + row('الباقي بعد هذه الدفعة', money(Math.max(0, r - num(p.amt))) + ' ر.س', 'r')
-    : row('العميل', `<b>${esc(c.name)}</b>`) + row('المعاملة', tx) + row('الإجمالي المتفق عليه', money(t) + ' ر.س');
-  const tb = kind === 'st' ? `<table class="pd-l"><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>الحالة</th><th>المبلغ</th></tr>${(c.pays || []).map((x, i) => `<tr><td>${i + 1}</td><td>${dAr(x.paidAt || x.at)}</td><td>${esc(x.note || 'دفعة')}</td><td>${x.st === 'paid' ? 'مدفوع' + (x.rc ? ' · ' + esc(x.rc) : '') : 'مطالبة'}</td><td>${money(x.amt)}</td></tr>`).join('')}
-      <tr class="g"><td colspan="4">إجمالي المدفوع</td><td>${money(pd)}</td></tr><tr class="r"><td colspan="4">الباقي</td><td>${money(r)}</td></tr></table>` : '';
-  const stamp = S.stamp ? `<img class="pd-stp" src="${S.stamp}" alt="">` : '';
-  return `<div class="pd-pg"><div class="pd-hd"><img src="${esc(S.logo || 'assets/img/mark.png')}" alt=""><div><b>${esc(H.ar || 'شركة سعد مفرح الشمراني للاستشارات الهندسية')}</b><small dir="ltr">${esc(H.en || 'Saad Al-Shamrani Engineering Consultancy')}</small><small>${esc(H.addr || 'حي العارض - الرياض')} · سجل تجاري ${OFFICE.cr} · ${OFFICE.mob}</small></div></div>
-    <h1>${T[0]}<small>${T[1]}</small></h1><div class="pd-no"><span>رقم: <b dir="ltr">${esc(no)}</b></span><span>التاريخ: <b>${dAr(kind === 'rc' ? p.paidAt : kind === 'req' ? p.at : Date.now())}</b></span></div>
-    <table class="pd-t">${body}</table>${tb}
-    ${kind === 'req' ? '<p class="pd-n">نأمل التكرم بسداد المبلغ المذكور أعلاه، وشاكرين لكم حسن تعاونكم.</p>' : kind === 'rc' ? '<p class="pd-n">وهذا إيصال منا بذلك.</p>' : ''}
-    <div class="pd-sg"><div><small>${kind === 'rc' ? 'المستلم' : 'المهندس المسؤول'}</small><b>${esc((kind === 'rc' && p.rcBy) || c.follow || myName())}</b></div><div class="m"><small>المدير العام</small><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b>${S.mgrSig ? `<img class="pd-sig" src="${S.mgrSig}" alt="">` : '<i class="pd-line"></i>'}${stamp}</div></div>
-    <div class="pd-ft">${esc(H.ar || 'شركة سعد مفرح الشمراني للاستشارات الهندسية')} · قسم المساحة</div></div>`;
+/* ================= المطالبة: اختيار الدفعات + مشاريع تانية لنفس العميل ================= */
+async function claimUI(c, instIds, done) {
+  let others = []; try { const ph = String(c.phone || '').replace(/\D/g, '').slice(-9), nm = nrm(c.name).replace(/\s+/g, ' ').trim();
+    others = (await loadClients(c.sheet)).filter(x => x.id !== c.id && restOf(x) > 0 && ((ph.length >= 9 && String(x.phone || '').replace(/\D/g, '').slice(-9) === ph) || (nm && nrm(x.name).replace(/\s+/g, ' ').trim() === nm))); } catch (e) { }
+  docSheet('req', c, { instIds, others }, done);
 }
-async function buildPdf(kind, c, p) {
-  const box = document.createElement('div'); box.className = 'pd-box'; box.innerHTML = docHtml(kind, c, p); document.body.appendChild(box);
-  try { await Promise.all($$('img', box).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); await new Promise(r => setTimeout(r, 120));
-    const url = await PS.pageImage(box.firstElementChild, { ratio: 2, quality: .9 }); return await PS.pdfFromPages([url]); } finally { box.remove(); }
-}
-const docName = (kind, c, p) => `${{ req: 'مطالبة', rc: 'إيصال', st: 'كشف حساب' }[kind]} ${kind === 'rc' ? p.rc : ''} ${c.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
-const docMsg = (kind, c, p) => { const g = c.name ? GR.greet(c.name) + '\n' : ''; const tx = [c.txType, c.txNo && 'رقم ' + c.txNo].filter(Boolean).join(' '), r = restOf(c);
-  if (kind === 'req') return `السلام عليكم ورحمة الله\n${g}\nمرفق لكم مطالبة بدفعة قدرها *${money(p.amt)} ر.س*${tx ? `\nعن معاملة: *${tx}*` : ''}\nالإجمالي المتفق عليه: *${money(num(c.total))} ر.س* — المدفوع: *${money(paidOf(c))} ر.س*\n\nبعد السداد نرسل لكم الإيصال مباشرة.\n\n*شركة سعد الشمراني للاستشارات الهندسية*`;
-  if (kind === 'rc') return `السلام عليكم ورحمة الله\n${g}\nنشكركم على السداد ✓\nمرفق إيصال استلام مبلغ *${money(p.amt)} ر.س*\nرقم الإيصال: *${p.rc}*${tx ? `\nالمعاملة: *${tx}*` : ''}\n${r > 0 ? `الباقي: *${money(r)} ر.س*` : 'تم سداد كامل المبلغ ✓'}\n\n*شركة سعد الشمراني للاستشارات الهندسية*`;
-  return `السلام عليكم ورحمة الله\n${g}\nمرفق كشف حسابكم${tx ? ` عن معاملة *${tx}*` : ''}:\nالإجمالي: *${money(num(c.total))} ر.س*\nالمدفوع: *${money(paidOf(c))} ر.س*\nالباقي: *${money(r)} ر.س*\n\n*شركة سعد الشمراني للاستشارات الهندسية*`; };
-function sendDoc(kind, c, p, onSent) {
-  const ov = document.createElement('div'); ov.className = 'sh-ov'; const touch = PS.isTouch() || PS.canShareFiles();
-  ov.innerHTML = `<div class="sh-box"><button type="button" class="sh-cx" data-a="x" aria-label="إغلاق" title="إغلاق">✕</button><h3>${{ req: '📤 إرسال مطالبة', rc: '🧾 إيصال السداد', st: '📄 كشف حساب' }[kind]} — ${esc(c.name || '')}</h3><p class="sh-h">${(C.S || {}).stamp && (C.S || {}).mgrSig ? 'PDF بختم وتوقيع الشركة ✓' : '⚠️ الختم أو التوقيع لسه مش مرفوعين — مدير القسم يرفعهم من «🖋 الختم والتوقيع» في الشيت.'}</p>
-    <label>📱 رقم واتساب العميل</label><input id="sdP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(c.phone || '')}"><label>🗨 الرسالة</label><textarea id="sdM"></textarea>
-    <button type="button" class="sh-b sh-wa" data-a="wa">📤 إرسال PDF واتساب</button><button type="button" class="sh-b sh-sv" data-a="dl">💾 تنزيل على الجهاز</button><button type="button" class="sh-b sh-pr" data-a="pv">👁 معاينة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
-  document.body.appendChild(ov); ov.querySelector('#sdM').value = docMsg(kind, c, p); let blob = null;
-  ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
-    const t = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; let rdy = false; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
-    try { blob = blob || await buildPdf(kind, c, p); const name = docName(kind, c, p);
-      if (a === 'dl') { PS.download(blob, name); return; } if (a === 'pv') { PS.openPdf(blob, name); return; }
-      const ph = String(ov.querySelector('#sdP').value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''), txt = ov.querySelector('#sdM').value.trim();
+// بنود المطالبة لمشروع: مجدولة ⇒ الدفعات المختارة (الباقي منها) · حر ⇒ مبلغ
+function claimRows(c, sel) { if (isSched(c)) { const IS = instState(c); const ids = sel && sel.ids;
+  const pick = IS.filter(x => x.st !== 'paid' && (ids ? ids.includes(x.id) : (x.st === 'late' || x.st === 'due'))); const P = pick.length ? pick : IS.filter(x => x.st !== 'paid').slice(0, 1);
+  return { amt: P.reduce((a, x) => a + x.left, 0), ids: P.map(x => x.id), rows: IS.map(x => ({ t: x.t, due: x.due, amt: x.amt, left: x.left, st: x.st, on: P.some(y => y.id === x.id) })) }; }
+  const a = sel && sel.amt != null ? sel.amt : restOf(c); return { amt: a, ids: [], free: true, note: sel && sel.note || '', rows: [] }; }
+
+/* ================= مستند (مطالبة / سند / كشف) — رسالة أو PDF ================= */
+function docSheet(kind, c, o, done) {
+  const ov = document.createElement('div'); ov.className = 'sh-ov'; const touch = PS.isTouch() || PS.canShareFiles(), B = ID();
+  const st = { T: docT(kind), sg: sgnOf(kind).slice(), sgE: {}, due: dueTxt(), no: '', sel: { [c.id]: { ids: o.instIds || null } }, inc: {}, tab: kind === 'req' ? 'msg' : 'pdf', msgDirty: false, logged: false };
+  const projs = () => [c, ...(o.others || []).filter(x => st.inc[x.id])];
+  const claimAmt = () => projs().reduce((a, x) => a + claimRows(x, st.sel[x.id]).amt, 0);
+  const amtOf = () => kind === 'rc' ? num(o.p.amt) : kind === 'req' ? claimAmt() : restOf(c);
+  const vars = () => { const pj = projs().map(projLabel).join('، و'), a = amtOf(), bk = B.bank || {};
+    return { 'العميل': c.name || '', 'المشروع': pj, 'المبلغ': money(a), 'بالحروف': tafqit(a), 'الميعاد': st.due, 'الإجمالي': money(projs().reduce((s, x) => s + num(x.total), 0)), 'المدفوع': money(projs().reduce((s, x) => s + paidOf(x), 0)),
+      'الباقي_رقم': money(restOf(c)), 'الباقي': restOf(c) > 0 ? `الباقي: *${money(restOf(c))} ر.س*` : 'تم سداد كامل المبلغ ✓', 'رقم': kind === 'rc' ? o.p.rc : st.no, 'الشركة': B.ar, 'التحية': c.name ? GR.greet(c.name) : '',
+      'البنك': bk.iban ? `\n\n🏦 بيانات السداد:\n${bk.name || ''}${bk.ben ? '\nالمستفيد: ' + bk.ben : ''}\nالآيبان: ${ibanF(bk.iban)}` : '' }; };
+  const selUI = () => { if (kind !== 'req') return '';
+    const one = x => { const R = claimRows(x, st.sel[x.id]);
+      if (isSched(x)) { const IS = instState(x).filter(y => y.st !== 'paid'); return IS.map(y => `<label class="pp-ck ${y.st === 'late' ? 'late' : ''}"><input type="checkbox" data-pi="${esc(x.id)}" value="${esc(y.id)}" ${R.ids.includes(y.id) ? 'checked' : ''}><span><b>${esc(y.t)}</b> · ${money(y.left)} ر.س · ${kAr(y.due)}${y.st === 'late' ? ` · <em>متأخرة ${y.late} يوم</em>` : ''}</span></label>`).join('') || '<p class="hint">كل الدفعات مدفوعة</p>'; }
+      return `<div class="pp-fa"><label>المبلغ المطلوب (ر.س)</label><input data-pa="${esc(x.id)}" dir="ltr" inputmode="decimal" value="${esc(R.amt)}"><small class="hint">الباقي ${money(restOf(x))} — تقدر تكتب مبلغ أقل</small></div>`; };
+    return `<div class="pp-sel"><label>${isSched(c) ? 'الدفعات المطلوبة' : 'المطالبة'}</label>${one(c)}
+      ${(o.others || []).length ? `<label>مشاريع تانية لنفس العميل (اختار تضيفها للمطالبة)</label>${o.others.map(x => `<label class="pp-ck"><input type="checkbox" data-inc="${esc(x.id)}" ${st.inc[x.id] ? 'checked' : ''}><span><b>${esc(projLabel(x))}</b> · باقي ${money(restOf(x))} ر.س</span></label>${st.inc[x.id] ? `<div class="pp-sub">${one(x)}</div>` : ''}`).join('')}` : ''}
+      <label>ميعاد السداد</label><input id="sdDue" value="${esc(st.due)}">
+      ${B.bank && B.bank.iban ? `<div class="pp-bank"><b>🏦 بيانات السداد</b><div>${esc(B.bank.name || '')}${B.bank.ben ? ' · ' + esc(B.bank.ben) : ''}<br><span dir="ltr" class="mono">${esc(ibanF(B.bank.iban))}</span></div><div class="sp-row"><button type="button" class="btn btn-ghost sm" data-a="iban">نسخ الآيبان</button>${B.qr ? '<button type="button" class="btn btn-ghost sm" data-a="qr">▦ إرسال الباركود</button>' : ''}</div></div>` : (isMgr() ? '<p class="hint">💡 ضيف بيانات البنك والآيبان من «⚙ الهوية الرسمية» عشان تطلع في المطالبة.</p>' : '')}
+      <p class="pp-tot">المطلوب: <b>${money(claimAmt())} ر.س</b> <small class="hint">— ${tafqit(claimAmt())}</small></p></div>`; };
+  const title = { req: '✉ مطالبة', rc: '🧾 سند قبض', st: '📄 كشف حساب' }[kind];
+  const paint = () => { const y = ov.querySelector('.sh-box') ? ov.querySelector('.sh-box').scrollTop : 0, ph = ov.querySelector('#sdP') ? ov.querySelector('#sdP').value : (c.phone || ''), msg = ov.querySelector('#sdM') && st.msgDirty ? ov.querySelector('#sdM').value : fill(msgT(kind), vars());
+    ov.innerHTML = `<div class="sh-box pp-sh"><button type="button" class="sh-cx" data-a="x" aria-label="إغلاق" title="إغلاق">✕</button><h3>${title} — ${esc(c.name || '')}</h3>
+      ${selUI()}
+      <div class="pp-tabs sm"><button type="button" data-tb="msg" class="${st.tab === 'msg' ? 'on' : ''}">💬 رسالة نصية</button><button type="button" data-tb="pdf" class="${st.tab === 'pdf' ? 'on' : ''}">📄 ${kind === 'req' ? 'خطاب' : 'ملف'} PDF</button></div>
+      <label>📱 رقم جوال العميل</label><input id="sdP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(ph)}">
+      ${st.tab === 'msg' ? `<label>🗨 الرسالة <small class="hint">(تقدر تعدّلها)</small></label><textarea id="sdM"></textarea>
+        <button type="button" class="sh-b sh-wa" data-a="wam">💬 إرسال واتساب</button><div class="pp-2"><button type="button" class="sh-b sh-pr" data-a="sms">✉ SMS</button><button type="button" class="sh-b sh-pr" data-a="cp">📋 نسخ</button></div>`
+      : `<p class="sh-h">${B.stamp && signers().find(x => x.id === 'mgr' && x.sig) ? 'PDF رسمي بلوجو وختم وتوقيع الشركة ✓' : '⚠️ الختم أو توقيع المدير لسه مش مرفوعين — من «⚙ الهوية الرسمية».'}</p>
+        <button type="button" class="sh-b sh-pr" data-a="ed">✏️ عدّل قبل الطباعة</button><label>🗨 رسالة مع الملف</label><textarea id="sdM" class="sm"></textarea>
+        <button type="button" class="sh-b sh-wa" data-a="wa">📤 إرسال PDF للعميل (واتساب)</button><div class="pp-2"><button type="button" class="sh-b sh-sv" data-a="dl">⬇ تنزيل PDF</button><button type="button" class="sh-b sh-pr" data-a="pv">👁 معاينة / طباعة</button></div>`}
+      <button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
+    ov.querySelector('#sdM').value = msg; ov.querySelector('.sh-box').scrollTop = y; blob = null; };
+  let blob = null;
+  document.body.appendChild(ov); paint();
+  ov.addEventListener('input', e => { if (e.target.id === 'sdM') st.msgDirty = true; else if (e.target.id === 'sdDue') { st.due = e.target.value; blob = null; } else if (e.target.dataset.pa) { st.sel[e.target.dataset.pa] = { amt: num(e.target.value) }; blob = null; const t = ov.querySelector('.pp-tot'); if (t) t.innerHTML = `المطلوب: <b>${money(claimAmt())} ر.س</b> <small class="hint">— ${tafqit(claimAmt())}</small>`; if (!st.msgDirty) ov.querySelector('#sdM').value = fill(msgT(kind), vars()); } });
+  ov.addEventListener('change', e => { const t = e.target;
+    if (t.dataset.pi) { const id = t.dataset.pi; st.sel[id] = { ids: [...ov.querySelectorAll(`[data-pi="${id}"]:checked`)].map(i => i.value) }; paint(); }
+    else if (t.dataset.inc) { st.inc[t.dataset.inc] = t.checked; paint(); }
+    else if (t.id === 'sdDue') paint(); });
+  const ensureNo = async () => { if (kind === 'req' && !st.no) st.no = await nextNo('c', (y, n) => `CL-${y}-${n}`); };
+  const docO = () => ({ kind, c, p: o.p, T: st.T, sg: st.sg, sgE: st.sgE, due: st.due, no: kind === 'req' ? st.no : kind === 'rc' ? o.p.rc : `ST-${dKey().replace(/-/g, '')}`, projs: projs().map(x => ({ c: x, ...claimRows(x, st.sel[x.id]) })), amt: amtOf() });
+  const logIt = async via => { if (kind !== 'req' || st.logged) return; st.logged = true; const at = Date.now();
+    for (const x of projs()) { const R = claimRows(x, st.sel[x.id]); (x.claims = x.claims || []).push({ no: st.no || '', at, amt: R.amt, via, by: myName(), with: projs().length > 1 ? projs().map(y => y.id) : undefined });
+      (x.inst || []).forEach(y => { if (R.ids.includes(y.id)) y.sent = at; });
+      if (x !== c) { try { await C.F.setDoc(C.F.doc(C.db, 'svpay', x.id), { claims: JSON.parse(JSON.stringify(x.claims)), inst: x.inst || [], upd: at }, { merge: true }); } catch (e) { } } }
+    if (done) done(); };
+  ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const tb = e.target.closest('[data-tb]'); if (tb) { st.tab = tb.dataset.tb; st.msgDirty = false; paint(); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
+    const ph = String(ov.querySelector('#sdP').value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); let txt = ov.querySelector('#sdM').value.trim();
+    if (a === 'iban') { if (await PS.copyText(ibanN(B.bank.iban))) C.toast('اتنسخ الآيبان ✓'); return; }
+    if (a === 'qr') { try { const bl = await (await fetch(B.qr)).blob(); const f = 'باركود السداد.png'; if (touch) await PS.shareFile(bl, f, 'باركود التحويل — ' + B.ar); else PS.download(bl, f); } catch (x) { alert(x.message || x); } return; }
+    if (a === 'ed') return editDoc(kind, st, () => { blob = null; });
+    if (a === 'wam' || a === 'sms' || a === 'cp') { if (ph && ph.length < 9) return alert('رقم الجوال ناقص');
+      if (kind === 'req' && !st.no) { try { await ensureNo(); if (!st.msgDirty) { ov.querySelector('#sdM').value = fill(msgT(kind), vars()); txt = ov.querySelector('#sdM').value.trim(); } } catch (x) { } }
+      if (a === 'cp') { if (await PS.copyText(txt)) C.toast('اتنسخت الرسالة ✓'); }
+      else if (a === 'sms') { const u = `sms:${ph ? '+' + PS.waNo(ph) : ''}${/iP(hone|ad)/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(txt.replace(/\*/g, ''))}`; location.href = u; }
+      else { if (ph) PS.waOpen(ph, txt); else window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, 'shamrani_wa'); }
+      return logIt({ wam: 'واتساب', sms: 'SMS', cp: 'نسخ' }[a]); }
+    const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; let rdy = false; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
+    try { await ensureNo(); const D = docO(); blob = blob || await buildPdf(D); const name = docName(D);
+      if (a === 'dl') { PS.download(blob, name); return logIt('PDF'); } if (a === 'pv') { PS.openPdf(blob, name); return; }
       if (ph && ph.length < 9) return alert('رقم الواتساب ناقص');
       if (touch && fresh && PS.isIOS()) { rdy = true; return; }
       if (touch) { const r = await PS.shareFile(blob, name, txt); if (r === 'cancel') return; if (r === 'downloaded' && ph) PS.waOpen(ph, txt); }
       else { PS.download(blob, name); window.open(ph ? `https://wa.me/${PS.waNo(ph)}?text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, 'shamrani_wa'); }
-      if (onSent) onSent();
-    } catch (x) { console.error(x); alert('تعذّر عمل الـ PDF: ' + (x && x.message || x)); } finally { b.disabled = false; b.textContent = rdy ? PS.READY : t; b.classList.toggle('rdy', rdy); } });
+      logIt('PDF واتساب');
+    } catch (x) { console.error(x); alert('تعذّر عمل الـ PDF: ' + (x && x.message || x)); } finally { b.disabled = false; b.textContent = rdy ? PS.READY : t0; b.classList.toggle('rdy', rdy); } });
+}
+
+/* ---------- ✏️ عدّل قبل الطباعة: كل النصوص والموقّعين — للمستند ده بس أو كافتراضي ---------- */
+function editDoc(kind, st, changed) {
+  const SG = signers(); const T = st.T;
+  const f = (k, l, rows = 1) => `<div class="fld"><label>${l}</label>${rows > 1 ? `<textarea class="in" data-t="${k}" rows="${rows}">${esc(T[k] || '')}</textarea>` : `<input class="in" data-t="${k}" value="${esc(T[k] || '')}">`}</div>`;
+  const M = modal(`<h3>✏️ عدّل ${{ req: 'المطالبة', rc: 'السند', st: 'كشف الحساب' }[kind]} قبل الطباعة</h3>
+    <p class="hint">تقدر تكتب: {العميل} · {المشروع} · {المبلغ} · {بالحروف} · {الميعاد} — بيتبدلوا لوحدهم.</p>
+    <div class="sv-grid">${f('t1', 'العنوان')}${f('t2', 'العنوان بالإنجليزي')}</div>${f('to', 'الموجّه إليه')}${f('hi', 'التحية')}${f('intro', 'نص الخطاب', 3)}${kind === 'req' ? `<div class="fld"><label>ميعاد السداد</label><input class="in" id="edDue" value="${esc(st.due)}"></div>` : ''}${f('outro', 'الختام', 3)}
+    <h4 style="margin:6px 0 0">✍️ التوقيعات</h4><p class="hint">علّم مين يظهر — وتقدر تغيّر الاسم والمسمّى. «المهندس المسؤول» لو اسمه فاضي بياخد اسم «تابع مين».</p>
+    <div class="pp-sgl">${SG.map(x => { const e = st.sgE[x.id] || {}; return `<div class="pp-sgr"><input type="checkbox" data-sg="${esc(x.id)}" ${st.sg.includes(x.id) ? 'checked' : ''}><input class="in" data-sgt="${esc(x.id)}" value="${esc(e.title ?? x.title)}" placeholder="المسمّى"><input class="in" data-sgn="${esc(x.id)}" value="${esc(e.name ?? x.name ?? '')}" placeholder="${x.id === 'eng' ? 'اسم «تابع مين»' : 'الاسم'}"></div>`; }).join('')}</div>
+    <div class="xl-acts"><button class="btn btn-red" id="edOne">✓ للمستند ده بس</button>${isMgr() ? '<button class="btn btn-ghost" id="edDef">💾 احفظ كافتراضي</button>' : ''}<button class="btn btn-ghost" id="edRs">↺ النص الأصلي</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`, 'pp-edm');
+  M.ov.style.zIndex = 99995; dismiss(M);
+  const collect = () => { M.$$('[data-t]').forEach(e => T[e.dataset.t] = e.value); const d = M.$('#edDue'); if (d) st.due = d.value; st.sg = SG.filter(x => M.$(`[data-sg="${x.id}"]`).checked).map(x => x.id);
+    st.sgE = {}; SG.forEach(x => { const t = M.$(`[data-sgt="${x.id}"]`).value.trim(), n = M.$(`[data-sgn="${x.id}"]`).value.trim(); if (t !== x.title || n !== (x.name || '')) st.sgE[x.id] = { title: t, name: n }; }); };
+  M.$('#edOne').onclick = () => { collect(); changed(); M.close(); C.toast('اتعدّل للمستند ده ✓'); };
+  M.$('#edRs').onclick = () => { Object.assign(T, DOC_T[kind]); M.$$('[data-t]').forEach(e => e.value = T[e.dataset.t] || ''); };
+  const dd = M.$('#edDef'); if (dd) dd.onclick = async () => { collect(); const P = C.P = C.P || {}; const tpl = { ...(P.tpl || {}), [kind]: { ...T } }, sgn = { ...(P.sgn || {}), [kind]: st.sg };
+    const L = signers().map(x => { const e = st.sgE[x.id]; const o = { id: x.id, title: e ? e.title : x.title, name: x.id === 'mgr' ? '' : (e ? e.name : x.name || ''), sig: x.id === 'mgr' ? '' : x.sig || '', stamp: !!x.stamp }; return o; });
+    const ch = { tpl, sgn, signers: L, dueTxt: kind === 'req' ? st.due : P.dueTxt || dueTxt(), by: myName(), at: Date.now() };
+    try { await C.F.setDoc(C.F.doc(C.db, 'svSettings', 'pay'), ch, { merge: true }); Object.assign(P, ch);
+      const mg = st.sgE.mgr; if (mg && mg.name) { await C.F.setDoc(C.F.doc(C.db, 'svSettings', 'main'), { mgr: mg.name }, { merge: true }); C.S.mgr = mg.name; }
+      st.sgE = {}; changed(); M.close(); C.toast('اتحفظ كافتراضي لكل المستندات الجاية ✓'); } catch (e) { C.toast(C.F.authMsg(e), 1); } };
+}
+
+/* ================= PDF رسمي ================= */
+const ST_AR = { paid: 'مدفوعة', late: 'متأخرة', due: 'مستحقة', part: 'مدفوعة جزئياً', up: 'قادمة' };
+function sigBlock(D) { const SG = signers(), B = ID(), c = D.c;
+  const L = D.sg.map(id => SG.find(x => x.id === id)).filter(Boolean).map(x => { const e = D.sgE[x.id] || {}; return { ...x, title: e.title ?? x.title, name: (e.name ?? x.name) || (x.id === 'eng' ? (c.follow || (D.kind === 'rc' && D.p && D.p.rcBy !== 'المالك' && D.p.rcBy) || (C.isOwner ? '' : myName())) : '') }; });
+  const stampOn = L.find(x => x.stamp) || L[L.length - 1];
+  return `<div class="pd2-sg">${L.map(x => `<div><small>${esc(x.title || '')}</small>${x.sig ? `<img class="sig" src="${x.sig}" alt="">` : '<i class="ln"></i>'}<b>${esc(x.name || '')}</b>${x === stampOn && B.stamp ? `<img class="stp" src="${B.stamp}" alt="">` : ''}</div>`).join('')}</div>`; }
+function letterhead(B) { return `<div class="pd2-hd"><img class="lg" src="${esc(B.logo)}" alt=""><div class="co"><b>${esc(B.ar)}</b><small dir="ltr">${esc(B.en)}</small></div>
+  <div class="ids">${B.cr ? `<span>س.ت: <b dir="ltr">${esc(B.cr)}</b></span>` : ''}${B.lic ? `<span>ترخيص: <b dir="ltr">${esc(B.lic)}</b></span>` : ''}${B.tax ? `<span>الرقم الضريبي: <b dir="ltr">${esc(B.tax)}</b></span>` : ''}${B.phone ? `<span>جوال: <b dir="ltr">${esc(B.phone)}</b></span>` : ''}</div></div>`; }
+const footer = (B, i, n) => `<div class="pd2-ft"><span>${esc(B.addr)}</span>${B.email ? `<span dir="ltr">${esc(B.email)}</span>` : ''}<span>صفحة ${i} من ${n}</span></div>`;
+export function docPages(D) {
+  const B = ID(), c = D.c, T = D.T, kind = D.kind, date = kind === 'rc' ? (D.p.paidAt || D.p.at) : Date.now();
+  const V = { 'العميل': c.name || '', 'المشروع': D.projs.map(x => projLabel(x.c)).join('، و'), 'المبلغ': money(D.amt), 'بالحروف': tafqit(D.amt), 'الميعاد': D.due };
+  const para = s => s ? `<p>${esc(fill(s, V)).replace(/\n/g, '<br>')}</p>` : '';
+  const toLine = T.to ? `<p class="to">${esc(fill(T.to, V)).replace(/\s{2,}/g, '&nbsp;&nbsp;&nbsp;')}</p>` : '';
+  // صفوف الجدول
+  let head = [], rows = [];
+  if (kind === 'req') { const multi = D.projs.length > 1;
+    D.projs.forEach(x => { if (multi) rows.push(`<tr class="grp"><td colspan="5">${esc(projLabel(x.c))}</td></tr>`);
+      if (x.free) { rows.push(`<tr><td colspan="3">قيمة الأعمال المتفق عليها</td><td>${money(num(x.c.total))}</td><td>—</td></tr>`, `<tr><td colspan="3">المدفوع حتى تاريخه</td><td>${money(paidOf(x.c))}</td><td>مدفوع</td></tr>`, `<tr class="hl"><td colspan="3">${esc(x.note || 'المبلغ المستحق حالياً')}</td><td>${money(x.amt)}</td><td>مطلوب</td></tr>`); }
+      else x.rows.forEach((r, i) => rows.push(`<tr class="${r.on ? 'hl' : ''}"><td>${esc(ORD[i] || i + 1)}</td><td>${esc(String(r.t).replace(/^الدفعة\s+\S+\s*[—-]?\s*/, '') || '—')}</td><td>${kAr(r.due)}</td><td>${money(r.on ? r.left : r.amt)}</td><td>${r.on ? (r.st === 'late' ? 'مطلوبة — متأخرة' : 'مطلوبة') : ST_AR[r.st] || ''}</td></tr>`)); });
+    head = ['الدفعة', 'البيان', 'الاستحقاق', 'المبلغ (ر.س)', 'الحالة']; }
+  else if (kind === 'st') { const P = (c.pays || []).filter(p => p.st === 'paid').sort((a, b) => (a.paidAt || a.at || 0) - (b.paidAt || b.at || 0));
+    head = ['#', 'التاريخ', 'البيان', 'طريقة الدفع', 'رقم السند', 'المبلغ (ر.س)'];
+    rows = P.map((p, i) => `<tr><td>${i + 1}</td><td>${dAr(p.paidAt || p.at)}</td><td>${esc(p.note || 'دفعة')}</td><td>${esc(p.method || '—')}</td><td dir="ltr">${esc(p.rc || '')}</td><td>${money(p.amt)}</td></tr>`);
+    if (!rows.length) rows.push('<tr><td colspan="6">لا توجد مدفوعات مسجلة حتى تاريخه</td></tr>'); }
+  const CH = 15, chunks = []; for (let i = 0; i < Math.max(1, rows.length); i += (i ? 26 : CH)) chunks.push(rows.slice(i, i + (i ? 26 : CH)));
+  const table = R => R.length ? `<table class="pd2-tb"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${R.join('')}</table>` : '';
+  const ref = `<div class="pd2-ref"><span>الرقم المرجعي: <b dir="ltr">${esc(D.no || '')}</b></span><span>التاريخ: <b>${dAr(date)}م</b> الموافق <b>${hijri(date)}</b></span></div>`;
+  const ttl = `<div class="pd2-tt"><h1>${esc(fill(T.t1, V))}</h1><small dir="ltr">${esc(T.t2 || '')}</small></div>`;
+  const bk = B.bank || {}, payBox = kind === 'req' && (bk.iban || B.qr) ? `<div class="pd2-pay"><div><b>بيانات السداد</b>${bk.name ? `<span>البنك: ${esc(bk.name)}</span>` : ''}${bk.ben ? `<span>اسم المستفيد: ${esc(bk.ben)}</span>` : ''}${bk.acc ? `<span>رقم الحساب: <b dir="ltr">${esc(bk.acc)}</b></span>` : ''}${bk.iban ? `<span>رقم الآيبان: <b dir="ltr">${esc(ibanF(bk.iban))}</b></span>` : ''}</div>${B.qr ? `<img src="${B.qr}" alt="">` : ''}</div>` : '';
+  const amtBox = cls => `<div class="pd2-amt ${cls}"><div><b>${kind === 'rc' ? 'المبلغ المستلم' : kind === 'st' ? 'الرصيد المتبقي' : 'المبلغ المطلوب سداده'}</b><small>${tafqit(D.amt)}</small></div><strong>${money(D.amt)} <small>ر.س</small></strong></div>`;
+  const sumTb = X => `<table class="pd2-kv">${X.map(([a, b, cl]) => `<tr class="${cl || ''}"><th>${a}</th><td>${b}</td></tr>`).join('')}</table>`;
+  const body = [];
+  if (kind === 'rc') { const p = D.p;
+    body.push(toLine, para(T.hi), para(T.intro), sumTb([['المبلغ', `<b>${money(p.amt)} ر.س</b>`], ['طريقة الدفع', esc(p.method || '—') + (p.ref ? ` · مرجع <span dir="ltr">${esc(p.ref)}</span>` : '')], ['تاريخ السداد', dAr(p.paidAt || p.at)], ['البيان', esc(p.note || projLabel(c))],
+      ['الإجمالي المتفق عليه', money(num(c.total)) + ' ر.س'], ['إجمالي المدفوع', money(paidOf(c)) + ' ر.س', 'g'], ['الباقي', money(restOf(c)) + ' ر.س', 'r']]), amtBox('g'), para(T.outro)); }
+  const pages = chunks.map((R, i) => { const first = i === 0, last = i === chunks.length - 1;
+    const inner = kind === 'rc' ? body.join('') : `${first ? toLine + para(T.hi) + para(T.intro) : '<p class="hint">تابع الجدول…</p>'}${table(R)}${last ? (kind === 'st' ? sumTb([['الإجمالي المتفق عليه', money(num(c.total)) + ' ر.س'], ['إجمالي المدفوع', money(paidOf(c)) + ' ر.س', 'g'], ['الباقي', money(restOf(c)) + ' ر.س', 'r']]) + (isSched(c) ? `<table class="pd2-tb sm"><tr><th>الدفعة</th><th>الاستحقاق</th><th>المبلغ</th><th>المدفوع</th><th>الحالة</th></tr>${instState(c).map(x => `<tr><td>${esc(x.t)}</td><td>${kAr(x.due)}</td><td>${money(x.amt)}</td><td>${money(x.paid)}</td><td>${ST_AR[x.st]}</td></tr>`).join('')}</table>` : '') : amtBox('') + payBox) + para(T.outro) : ''}`;
+    return `<div class="pd2"><img class="wm" src="${esc(B.logo)}" alt="">${letterhead(B)}${first ? ttl + ref : ''}<div class="pd2-bd">${inner}</div>${last ? sigBlock(D) : ''}${footer(B, i + 1, chunks.length)}</div>`; });
+  return kind === 'rc' ? [pages[0]] : pages;
+}
+// العلامة المائية: نسخة باهتة من اللوجو مرسومة جاهزة (رسم الصور في الـ PDF مابيحترمش الشفافية)
+const FADE = {};
+async function faded(src) { if (FADE[src]) return FADE[src]; const im = new Image(); await new Promise((r, j) => { im.onload = r; im.onerror = j; im.src = src; });
+  const k = Math.min(1, 600 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const g = cv.getContext('2d'); g.globalAlpha = .035; g.drawImage(im, 0, 0, cv.width, cv.height); return FADE[src] = cv.toDataURL('image/png'); }
+async function buildPdf(D) {
+  const box = document.createElement('div'); box.className = 'pd-box'; box.innerHTML = docPages(D).join(''); document.body.appendChild(box);
+  try { const wm = $$('.wm', box); if (wm.length) { try { const f = await faded(wm[0].getAttribute('src')); wm.forEach(i => i.src = f); } catch (e) { wm.forEach(i => i.remove()); } }
+    await Promise.all($$('img', box).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); try { await document.fonts.ready; } catch (e) { } await new Promise(r => setTimeout(r, 120));
+    const urls = []; for (const pg of $$('.pd2', box)) urls.push(await PS.pageImage(pg, { ratio: 2, quality: .9 })); return await PS.pdfFromPages(urls); } finally { box.remove(); }
+}
+const docName = D => `${{ req: 'مطالبة مالية', rc: 'سند قبض', st: 'كشف حساب' }[D.kind]} ${D.no || ''} ${D.c.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
+
+/* ================= ⚙ الهوية الرسمية ================= */
+async function vSettings() {
+  if (!isMgr()) { C.frame(`${C.back('#pay', 'دفعات العملاء')}<div class="card" style="text-align:center;padding:40px"><h2>الهوية الرسمية</h2><p class="hint">مدير قسم المساحة أو المالك بس اللي يعدّلها.</p></div>`); return; }
+  const S = C.S || {}, P = C.P || {}, B = ID();
+  const cur = { logo: P.logo || '', stamp: S.stamp || '', mgrSig: S.mgrSig || '', qr: P.qr || '' };
+  const co = { ar: B.ar, en: B.en, cr: B.cr, lic: B.lic, tax: B.tax, addr: B.addr, phone: B.phone, email: B.email }, bank = Object.assign({ name: '', ben: B.ar, acc: '', iban: '' }, P.bank || {});
+  let SG = signers().map(x => ({ ...x })); const sgn = { req: sgnOf('req').slice(), rc: sgnOf('rc').slice(), st: sgnOf('st').slice() };
+  const tpl = { req: docT('req'), rc: docT('rc'), st: docT('st') }, msg = { req: msgT('req'), rc: msgT('rc'), st: msgT('st') };
+  const box = (k, l, h) => `<div class="sp-br"><b>${l}</b><div class="pv" data-pv="${k}"></div><small class="hint">${h}</small><input type="file" accept="image/*" data-f="${k}" hidden><div class="sp-row"><button type="button" class="btn btn-red sm" data-up="${k}">⬆ ارفع</button><button type="button" class="btn btn-ghost sm" data-rm="${k}">شيل</button></div></div>`;
+  const inp = (o, k, l, ltr) => `<div class="fld"><label>${l}</label><input class="in" data-o="${o}" data-k="${k}" value="${esc((o === 'co' ? co : bank)[k] || '')}" ${ltr ? 'dir="ltr"' : ''}></div>`;
+  const KN = { req: 'المطالبة', rc: 'سند القبض', st: 'كشف الحساب' };
+  C.frame(`${C.back('#pay', 'دفعات العملاء')}<h1 class="sv-h">⚙ الهوية الرسمية للمطالبات</h1><p class="desc">بتتحط ثابتة على كل مطالبة وسند قبض وكشف حساب. الأفضل صور PNG من غير خلفية.</p>
+    <section class="card"><h3>🖼 الصور</h3><div class="sp-brs four">${box('logo', '🏢 لوجو الشركة', 'فوق في رأس الخطاب وعلامة مائية')}${box('stamp', '🔵 ختم الشركة', 'بيتحط فوق توقيع المدير')}${box('mgrSig', '✍️ توقيع المدير العام', 'تحت اسم المدير')}${box('qr', '▦ باركود / QR التحويل', 'بيظهر في بيانات السداد')}</div><p class="err" id="stE"></p></section>
+    <section class="card"><h3>🏢 بيانات الشركة</h3><div class="sv-grid">${inp('co', 'ar', 'الاسم بالعربي')}${inp('co', 'en', 'الاسم بالإنجليزي', 1)}${inp('co', 'cr', 'السجل التجاري', 1)}${inp('co', 'lic', 'رقم الترخيص', 1)}${inp('co', 'tax', 'الرقم الضريبي (اختياري)', 1)}${inp('co', 'phone', 'الجوال', 1)}${inp('co', 'email', 'البريد', 1)}${inp('co', 'addr', 'العنوان')}</div></section>
+    <section class="card"><h3>🏦 بيانات السداد</h3><div class="sv-grid">${inp('bank', 'name', 'البنك')}${inp('bank', 'ben', 'اسم المستفيد')}${inp('bank', 'acc', 'رقم الحساب', 1)}<div class="fld"><label>رقم الآيبان</label><input class="in" data-o="bank" data-k="iban" id="stIb" dir="ltr" value="${esc(bank.iban ? ibanF(bank.iban) : '')}" placeholder="SA00 0000 0000 0000 0000 0000"><small id="stIbM" class="hint"></small></div></div>
+      <div class="fld"><label>ميعاد السداد الافتراضي في المطالبة</label><input class="in" id="stDue" value="${esc(dueTxt())}"></div></section>
+    <section class="card"><h3>✍️ الموقّعين</h3><p class="hint">تقدر تغيّر اسم المدير العام والمساح وأي موقّع، وتضيف موقّعين. «المهندس المسؤول» لو اسمه فاضي بياخد اسم «تابع مين» في كل عميل. ● = الختم بيتحط على توقيعه.</p><div id="stSg"></div><button type="button" class="btn btn-ghost sm" id="stSgA">＋ موقّع</button>
+      <h4>مين يوقّع على كل مستند</h4><div id="stSgn"></div></section>
+    <section class="card"><h3>📄 نصوص المستندات (الافتراضية)</h3><p class="hint">{العميل} · {المشروع} · {المبلغ} · {بالحروف} · {الميعاد} بيتبدلوا لوحدهم. وتقدر تعدّل أي مستند لوحده قبل الطباعة.</p>
+      ${['req', 'rc', 'st'].map(k => `<details class="pp-tp"><summary>${KN[k]}</summary><div class="sv-grid">${[['t1', 'العنوان'], ['t2', 'العنوان بالإنجليزي']].map(([f, l]) => `<div class="fld"><label>${l}</label><input class="in" data-tp="${k}" data-f="${f}" value="${esc(tpl[k][f] || '')}"></div>`).join('')}</div>${[['to', 'الموجّه إليه', 1], ['hi', 'التحية', 1], ['intro', 'نص الخطاب', 3], ['outro', 'الختام', 3]].map(([f, l, r]) => `<div class="fld"><label>${l}</label><textarea class="in" rows="${r}" data-tp="${k}" data-f="${f}">${esc(tpl[k][f] || '')}</textarea></div>`).join('')}<button type="button" class="btn btn-ghost sm" data-tpr="${k}">↺ رجّع النص الأصلي</button></details>`).join('')}</section>
+    <section class="card"><h3>💬 رسائل الواتساب</h3><p class="hint">{التحية} · {العميل} · {المبلغ} · {المشروع} · {الإجمالي} · {المدفوع} · {الباقي} · {الميعاد} · {البنك} · {رقم} · {الشركة}</p>
+      ${['req', 'rc', 'st'].map(k => `<div class="fld"><label>رسالة ${KN[k]}</label><textarea class="in" rows="6" data-msg="${k}">${esc(msg[k])}</textarea></div>`).join('')}</section>
+    <section class="card"><h3>👁 معاينة</h3><div class="sp-row"><button type="button" class="btn btn-ghost sm" data-pvk="req">مطالبة تجريبية</button><button type="button" class="btn btn-ghost sm" data-pvk="rc">سند تجريبي</button></div></section>
+    <div class="sv-act sticky"><button class="btn btn-red" id="stS">💾 حفظ الهوية الرسمية</button></div>`);
+  const pv = () => ['logo', 'stamp', 'mgrSig', 'qr'].forEach(k => { $(`[data-pv="${k}"]`).innerHTML = cur[k] ? `<img src="${cur[k]}" alt="">` : k === 'logo' ? `<img src="${esc(S.logo || 'assets/img/mark.png')}" alt="" style="opacity:.45"><small>اللوجو الافتراضي</small>` : '<small>لسه ما اترفعش</small>'; });
+  $$('[data-up]').forEach(b => b.onclick = () => $(`[data-f="${b.dataset.up}"][type=file]`).click());
+  $$('[data-rm]').forEach(b => b.onclick = () => { cur[b.dataset.rm] = ''; pv(); });
+  $$('input[type=file][data-f]').forEach(i => i.onchange = async () => { const f = i.files[0]; if (!f) return; try { cur[i.dataset.f] = await imgData(f, { stamp: 520, logo: 420, qr: 420, mgrSig: 460 }[i.dataset.f]); pv(); } catch (e) { $('#stE').textContent = e.message; } i.value = ''; });
+  const ibM = () => { const v = $('#stIb').value, m = $('#stIbM'); m.textContent = !v.trim() ? '' : ibanOk(v) ? '✓ آيبان سعودي صحيح' : '⚠ الآيبان السعودي SA وبعده 22 رقم'; m.style.color = ibanOk(v) ? '#15803d' : '#c01818'; };
+  $('#stIb').oninput = ibM; $('#stIb').onblur = () => { if (ibanOk($('#stIb').value)) $('#stIb').value = ibanF($('#stIb').value); }; ibM();
+  const paintSg = () => { $('#stSg').innerHTML = SG.map((x, i) => `<div class="pp-sgr set"><label class="st" title="الختم على توقيعه"><input type="radio" name="sgst" value="${i}" ${x.stamp ? 'checked' : ''}>●</label><input class="in" data-si="${i}" data-sf="title" value="${esc(x.title || '')}" placeholder="المسمّى (مثال: المساح العام)"><input class="in" data-si="${i}" data-sf="name" value="${esc(x.id === 'mgr' ? x.name : x.name || '')}" placeholder="${x.id === 'eng' ? 'فاضي = اسم «تابع مين»' : 'الاسم'}">
+      <span class="sig">${x.id === 'mgr' ? (cur.mgrSig ? `<img src="${cur.mgrSig}" alt="">` : '<small>التوقيع من فوق</small>') : x.sig ? `<img src="${x.sig}" alt="">` : '<small>بدون توقيع</small>'}</span>${x.id === 'mgr' ? '' : `<input type="file" accept="image/*" data-ss="${i}" hidden><button type="button" class="btn btn-ghost sm" data-su="${i}">توقيع</button>${x.sig ? `<button type="button" class="btn btn-ghost sm" data-sr="${i}">شيل</button>` : ''}`}${['mgr', 'eng'].includes(x.id) ? '' : `<button type="button" class="btn btn-ghost sm" data-sd="${i}" style="color:#c01818">×</button>`}</div>`).join('');
+    $$('[data-si]').forEach(e => e.oninput = () => { SG[+e.dataset.si][e.dataset.sf] = e.value; paintSgn(); });
+    $$('[name=sgst]').forEach(e => e.onchange = () => SG.forEach((x, i) => x.stamp = i === +e.value));
+    $$('[data-su]').forEach(b => b.onclick = () => $(`[data-ss="${b.dataset.su}"]`).click());
+    $$('[data-ss]').forEach(e => e.onchange = async () => { if (!e.files[0]) return; SG[+e.dataset.ss].sig = await imgData(e.files[0], 420); paintSg(); });
+    $$('[data-sr]').forEach(b => b.onclick = () => { SG[+b.dataset.sr].sig = ''; paintSg(); });
+    $$('[data-sd]').forEach(b => b.onclick = () => { const x = SG[+b.dataset.sd]; if (!confirm(`تشيل «${x.title || x.name}»؟`)) return; SG.splice(+b.dataset.sd, 1); ['req', 'rc', 'st'].forEach(k => sgn[k] = sgn[k].filter(i => i !== x.id)); paintSg(); paintSgn(); }); };
+  const paintSgn = () => { $('#stSgn').innerHTML = ['req', 'rc', 'st'].map(k => `<div class="pp-sgn"><b>${KN[k]}</b>${SG.map(x => `<label><input type="checkbox" data-sk="${k}" value="${esc(x.id)}" ${sgn[k].includes(x.id) ? 'checked' : ''}> ${esc(x.title || x.name || '—')}</label>`).join('')}</div>`).join('');
+    $$('[data-sk]').forEach(e => e.onchange = () => { const k = e.dataset.sk; sgn[k] = SG.map(x => x.id).filter(id => $(`[data-sk="${k}"][value="${id}"]`).checked); }); };
+  $('#stSgA').onclick = () => { SG.push({ id: PS.tok(5), title: '', name: '', sig: '' }); paintSg(); paintSgn(); };
+  $$('[data-tpr]').forEach(b => b.onclick = () => { const k = b.dataset.tpr; $$(`[data-tp="${k}"]`).forEach(e => e.value = DOC_T[k][e.dataset.f] || ''); });
+  const collect = () => { $$('[data-o]').forEach(e => (e.dataset.o === 'co' ? co : bank)[e.dataset.k] = e.value.trim()); bank.iban = ibanN(bank.iban);
+    ['req', 'rc', 'st'].forEach(k => { $$(`[data-tp="${k}"]`).forEach(e => tpl[k][e.dataset.f] = e.value); msg[k] = $(`[data-msg="${k}"]`).value; }); };
+  const apply = () => { const mg = SG.find(x => x.id === 'mgr') || {};
+    const pay = { logo: cur.logo, qr: cur.qr, co, bank, dueTxt: $('#stDue').value.trim() || dueTxt(), signers: SG.map(x => ({ id: x.id, title: x.title || '', name: x.id === 'mgr' ? '' : x.name || '', sig: x.id === 'mgr' ? '' : x.sig || '', stamp: !!x.stamp })), sgn, tpl, msg, by: myName(), at: Date.now() };
+    const main = { stamp: cur.stamp, mgrSig: cur.mgrSig, mgr: mg.name || S.mgr, hdr: { ...(S.hdr || {}), ar: co.ar, en: co.en, cr: co.cr, lic: co.lic, addr: co.addr, email: co.email }, brandBy: myName(), brandAt: Date.now() };
+    return { pay, main }; };
+  $$('[data-pvk]').forEach(b => b.onclick = async () => { collect(); const { pay, main } = apply(); const P0 = C.P, S0 = { mgr: S.mgr, mgrSig: S.mgrSig, stamp: S.stamp, hdr: S.hdr }; C.P = { ...P0, ...pay }; Object.assign(S, main);
+    const k = b.dataset.pvk, demo = { name: 'عميل تجريبي', txType: 'رفع مساحي', district: 'العارض', follow: myName(), total: 10000, mode: 'sched', inst: [{ id: 'a', t: 'الدفعة الأولى — عند التعاقد', amt: 4000, due: addM(dKey(), -1) }, { id: 'b', t: 'الدفعة الثانية — بعد الرفع', amt: 3000, due: dKey() }, { id: 'c', t: 'الدفعة الثالثة — عند التسليم', amt: 3000, due: addM(dKey(), 1) }], pays: [{ amt: 4000, st: 'paid', paidAt: Date.now(), method: 'تحويل بنكي', rc: 'SV-R-0000/0000', note: 'الدفعة الأولى' }] };
+    const D = { kind: k, c: demo, p: demo.pays[0], T: { ...tpl[k] }, sg: sgn[k], sgE: {}, due: pay.dueTxt, no: k === 'req' ? 'CL-0000-0000' : 'SV-R-0000/0000', projs: [{ c: demo, ...claimRows(demo, { ids: ['b'] }) }], amt: k === 'req' ? 3000 : 4000 };
+    b.disabled = true; try { PS.openPdf(await buildPdf(D), 'معاينة.pdf'); } catch (e) { alert(e.message || e); } finally { b.disabled = false; C.P = P0; Object.assign(S, S0); } });
+  $('#stS').onclick = async () => { collect(); if (bank.iban && !ibanOk(bank.iban)) { if (!confirm('الآيبان مش بالشكل السعودي (SA + 22 رقم). تحفظ برضه؟')) return; }
+    const { pay, main } = apply(), sz = JSON.stringify(pay).length; if (sz > 950000) return C.toast('الصور كبيرة أوي — صغّر اللوجو أو التوقيعات وحاول تاني', 1);
+    const b = $('#stS'); b.disabled = true;
+    try { await C.F.setDoc(C.F.doc(C.db, 'svSettings', 'pay'), pay, { merge: true }); await C.F.setDoc(C.F.doc(C.db, 'svSettings', 'main'), main, { merge: true }); C.P = Object.assign(C.P || {}, pay); Object.assign(S, main); C.toast('اتحفظت الهوية الرسمية ✓ — ثابتة على كل المستندات'); }
+    catch (e) { C.toast(C.F.authMsg(e), 1); } b.disabled = false; };
+  pv(); paintSg(); paintSgn();
 }
 
 /* ================= إكسل: تنزيل مقسم + تحميل شيت (بالباسورد) ================= */
-const HEAD = ['اسم العميل', 'رقم العميل', 'نوع المعاملة', 'رقم المعاملة', 'تابع مين', 'الحالة', 'جديد / قديم', 'المتفق عليه', 'المدفوع', 'الباقي', 'مطالبات مستنية', 'عدد الدفعات', 'الشيت', 'ملاحظات'];
-const cRow = c => [c.name || '', c.phone || '', c.txType || '', c.txNo || '', c.follow || '', c.done ? 'خلصت' : 'شغالة', c.kind === 'old' ? 'قديم' : 'جديد', num(c.total), paidOf(c), restOf(c), reqOf(c), (c.pays || []).filter(p => p.st === 'paid').length, sheetName(c.sheet), c.note || ''];
-const totRow = (L, label = 'الإجمالي') => { const S = sums(L); return [label, '', '', '', '', '', '', S.total, S.paid, S.rest, S.req, '', `${S.n} عميل`, '']; };
+const HEAD = ['اسم العميل', 'رقم العميل', 'نوع المعاملة', 'رقم المعاملة', 'الحي', 'تابع مين', 'حالة الشغل', 'جديد / قديم', 'طريقة السداد', 'حالة السداد', 'المتفق عليه', 'المدفوع', 'الباقي', 'مطالبات مستنية', 'المصروفات', 'صافي الربح', 'عدد الدفعات', 'موعد السداد / الدفعة الجاية', 'الشيت', 'ملاحظات'];
+const nextDue = c => { if (isSched(c)) { const x = instState(c).find(y => y.st !== 'paid'); return x ? kAr(x.due) : ''; } return c.due ? kAr(c.due) : ''; };
+const cRow = c => [c.name || '', c.phone || '', c.txType || '', c.txNo || '', c.district || '', c.follow || '', c.done ? 'خلصت' : 'شغالة', c.kind === 'old' ? 'قديم' : 'جديد', isSched(c) ? 'دفعات مجدولة' : 'دفع حر', ST_TAG[stOf(c)][1], num(c.total), paidOf(c), restOf(c), reqOf(c), expOf(c), paidOf(c) - expOf(c), (c.pays || []).filter(p => p.st === 'paid').length, nextDue(c), sheetName(c.sheet), c.note || ''];
+const totRow = (L, label = 'الإجمالي') => { const S = sums(L); return [label, '', '', '', '', '', '', '', '', `${S.late} متأخرة`, S.total, S.paid, S.rest, S.req, S.exp, S.net, '', '', `${S.n} عميل`, '']; };
 export function exportXl(L, title) {
-  const N = L.filter(c => c.kind !== 'old'), O = L.filter(c => c.kind === 'old'), U = L.filter(c => restOf(c) > 0).sort((a, b) => restOf(b) - restOf(a));
-  const sRow = (l, X) => { const S = sums(X); return [l, S.n, S.total, S.paid, S.rest, S.req, S.pct + '%']; };
-  const sum = [['البند', 'عدد العملاء', 'إجمالي المتفق عليه', 'المدفوع', 'الباقي', 'مطالبات مستنية', 'نسبة التحصيل'], sRow('🆕 العملاء الجدد', N), sRow('📁 العملاء القدام', O), sRow('الإجمالي (كل المشاريع)', L), ['', '', '', '', '', '', ''],
-    sRow('— منها خلصت', L.filter(c => c.done)), sRow('— منها شغالة', L.filter(c => !c.done)), sRow('— لسه عليهم فلوس', U), ['', '', '', '', '', '', ''], [`شيت: ${title}`, `تاريخ: ${dAr()}`, '', '', '', '', '']];
+  const N = L.filter(c => c.kind !== 'old'), O = L.filter(c => c.kind === 'old'), U = L.filter(c => restOf(c) > 0).sort((a, b) => restOf(b) - restOf(a)), LT = L.filter(c => stOf(c) === 'late');
+  const sRow = (l, X) => { const S = sums(X); return [l, S.n, S.total, S.paid, S.rest, S.req, S.exp, S.net, S.pct + '%']; };
+  const SH = ['البند', 'عدد العملاء', 'إجمالي المتفق عليه', 'المدفوع', 'الباقي', 'مطالبات مستنية', 'المصروفات', 'صافي الربح', 'نسبة التحصيل'], gap = SH.map(() => '');
+  const sum = [SH, sRow('🆕 العملاء الجدد', N), sRow('📁 العملاء القدام', O), sRow('الإجمالي (كل المشاريع)', L), gap,
+    sRow('— جارية', L.filter(c => stOf(c) === 'run')), sRow('— متأخرة', LT), sRow('— مكتملة', L.filter(c => stOf(c) === 'done')), sRow('— لسه عليهم فلوس', U), gap, [`شيت: ${title}`, `تاريخ: ${dAr()}`, ...gap.slice(2)]];
   const list = X => [HEAD, ...X.map(cRow), totRow(X)];
-  const pays = [['التاريخ', 'العميل', 'نوع المعاملة', 'رقم المعاملة', 'المبلغ', 'الحالة', 'رقم الإيصال', 'البيان', 'سجّلها', 'الشيت']];
-  L.forEach(c => (c.pays || []).forEach(p => pays.push([dAr(p.paidAt || p.at), c.name || '', c.txType || '', c.txNo || '', num(p.amt), p.st === 'paid' ? 'مدفوع' : 'مطالبة', p.rc || '', p.note || '', p.rcBy || p.by || '', sheetName(c.sheet)])));
-  const sh = [{ name: 'الملخص', rows: sum }, { name: 'العملاء الجدد', rows: list(N) }, { name: 'العملاء القدام', rows: list(O) }, { name: 'لسه مدفعوش', rows: list(U) }, { name: 'كل الدفعات', rows: pays }];
-  const by = {}; L.forEach(c => (by[c.sheet] = by[c.sheet] || []).push(c)); if (Object.keys(by).length > 1) sh.push({ name: 'حسب المهندس', rows: [['المهندس', 'عدد العملاء', 'إجمالي المتفق عليه', 'المدفوع', 'الباقي', 'مطالبات مستنية', 'نسبة التحصيل'], ...Object.entries(by).map(([k, X]) => sRow(sheetName(k), X)), sRow('الإجمالي', L)] });
-  PS.download(xlsx(sh), `شيت الدفعات - ${title} - ${dKey()}.xlsx`.replace(/[\\/:*?"<>|]+/g, '-'));
+  const pays = [['التاريخ', 'العميل', 'نوع المعاملة', 'رقم المعاملة', 'المبلغ', 'الحالة', 'طريقة الدفع', 'المرجع', 'رقم السند', 'البيان', 'سجّلها', 'الشيت']];
+  L.forEach(c => (c.pays || []).forEach(p => pays.push([dAr(p.paidAt || p.at), c.name || '', c.txType || '', c.txNo || '', num(p.amt), p.st === 'paid' ? 'مدفوع' : 'مطالبة', p.method || '', p.ref || '', p.rc || '', p.note || '', p.rcBy || p.by || '', sheetName(c.sheet)])));
+  const ins = [['العميل', 'المشروع', 'الدفعة', 'الاستحقاق', 'المبلغ', 'المدفوع منها', 'الباقي منها', 'الحالة', 'أيام التأخير', 'آخر مطالبة', 'الشيت']];
+  L.filter(isSched).forEach(c => instState(c).forEach(x => ins.push([c.name || '', projLabel(c), x.t, kAr(x.due), num(x.amt), x.paid, x.left, ST_AR[x.st], x.late || '', x.sent ? dAr(x.sent) : '', sheetName(c.sheet)])));
+  const exps = [['التاريخ', 'العميل', 'المشروع', 'النوع', 'المبلغ', 'البيان', 'سجّلها', 'الشيت']];
+  L.forEach(c => (c.exps || []).forEach(x => exps.push([kAr(x.d), c.name || '', projLabel(c), x.type || '', num(x.amt), x.note || '', x.by || '', sheetName(c.sheet)])));
+  const sh = [{ name: 'الملخص', rows: sum }, { name: 'العملاء الجدد', rows: list(N) }, { name: 'العملاء القدام', rows: list(O) }, { name: 'المتأخرة', rows: list(LT) }, { name: 'لسه مدفعوش', rows: list(U) }, { name: 'كل الدفعات', rows: pays }, { name: 'جدول الدفعات', rows: ins }, { name: 'المصروفات', rows: exps }];
+  const by = {}; L.forEach(c => (by[c.sheet] = by[c.sheet] || []).push(c)); if (Object.keys(by).length > 1) sh.push({ name: 'حسب المهندس', rows: [['المهندس', ...SH.slice(1)], ...Object.entries(by).map(([k, X]) => sRow(sheetName(k), X)), sRow('الإجمالي', L)] });
+  PS.download(xlsx(sh), `دفعات العملاء - ${title} - ${dKey()}.xlsx`.replace(/[\\/:*?"<>|]+/g, '-'));
 }
-const COLS = { name: /اسم/, phone: /رقم العميل|جوال|هاتف|موبايل/, txType: /نوع/, txNo: /رقم المعامل|المعامله/, follow: /تابع|المسؤول|المهندس/, done: /الحال|خلص/, kind: /قديم|جديد/, total: /المتفق|القيم|الاجمالي|الإجمالي|المبلغ/, paid: /المدفوع|مدفوع/, note: /ملاحظ/ };
+const COLS = { name: /اسم/, phone: /رقم العميل|جوال|هاتف|موبايل/, txType: /نوع/, txNo: /رقم المعامل|المعامله/, district: /الحي/, follow: /تابع|المسؤول|المهندس/, done: /الحال|خلص/, kind: /قديم|جديد/, total: /المتفق|القيم|الاجمالي|الإجمالي|المبلغ/, paid: /المدفوع|مدفوع/, note: /ملاحظ/ };
 export async function parseSheetFile(file) {
   const B = await readBook(file), out = [];
   for (const S of B) { const R = S.rows, rn = Object.keys(R).map(Number).sort((a, b) => a - b); let hr = null, map = {};
-    for (const r of rn.slice(0, 12)) { const m = {}; Object.entries(R[r]).forEach(([c, v]) => { const t = String(v); for (const [k, re] of Object.entries(COLS)) if (!m[k] && re.test(t) && !(k === 'name' && /المعامل/.test(t)) && !(k === 'total' && /الباقي/.test(t))) { m[k] = +c; break; } }); if (m.name && (m.total || m.phone || m.txNo)) { hr = r; map = m; break; } }
+    for (const r of rn.slice(0, 12)) { const m = {}; Object.entries(R[r]).forEach(([c, v]) => { const t = String(v); for (const [k, re] of Object.entries(COLS)) if (!m[k] && re.test(t) && !(k === 'name' && /المعامل/.test(t)) && !(k === 'total' && /الباقي/.test(t)) && !(k === 'done' && /السداد/.test(t))) { m[k] = +c; break; } }); if (m.name && (m.total || m.phone || m.txNo)) { hr = r; map = m; break; } }
     if (!hr) continue;
     for (const r of rn.filter(x => x > hr)) { const g = k => map[k] ? R[r][map[k]] : ''; const name = String(g('name') || '').trim(); if (!name || /^(الاجمالي|الإجمالي|المجموع|total|مثال)/i.test(name)) continue;
-      out.push({ name, phone: String(g('phone') || '').trim(), txType: String(g('txType') || '').trim(), txNo: String(g('txNo') || '').trim(), follow: String(g('follow') || '').trim(), done: /خلص|منته|تم/.test(String(g('done') || '')), kind: /جديد/.test(String(g('kind') || '')) ? 'new' : 'old', total: num(g('total')), paid: num(g('paid')), note: String(g('note') || '').trim() }); } }
+      out.push({ name, phone: String(g('phone') || '').trim(), txType: String(g('txType') || '').trim(), txNo: String(g('txNo') || '').trim(), district: String(g('district') || '').trim(), follow: String(g('follow') || '').trim(), done: /خلص|منته|تم/.test(String(g('done') || '')), kind: /جديد/.test(String(g('kind') || '')) ? 'new' : 'old', total: num(g('total')), paid: num(g('paid')), note: String(g('note') || '').trim() }); } }
   return out;
 }
 function importXl(s, done) {
@@ -317,13 +637,12 @@ function importXl(s, done) {
     try { L = await parseSheetFile(f); } catch (e) { alert('تعذّر قراية الملف: ' + (e.message || e)); return; }
     if (!L.length) { alert('مالقيتش جدول فيه عمود «اسم العميل». نزّل «نموذج فاضي» واملاه.'); return; }
     const T = L.reduce((a, c) => a + c.total, 0), P = L.reduce((a, c) => a + Math.min(c.paid, c.total || c.paid), 0);
-    const M = modal(`<h3>⬆ تحميل شيت على «${esc(sheetName(s))}»</h3><p class="hint">لقيت <b>${L.length}</b> عميل · متفق <b>${money(T)}</b> · مدفوع <b>${money(P)}</b> · باقي <b>${money(Math.max(0, T - P))}</b>.<br>العملاء بيتضافوا <b>قدام</b> (إلا اللي مكتوب قدامه جديد)، والمدفوع بيتسجّل دفعة «رصيد سابق من الإكسل».</p>
+    const M = modal(`<h3>⬆ تحميل شيت على «${esc(sheetName(s))}»</h3><p class="hint">لقيت <b>${L.length}</b> عميل · متفق <b>${money(T)}</b> · مدفوع <b>${money(P)}</b> · باقي <b>${money(Math.max(0, T - P))}</b>.<br>العملاء بيتضافوا <b>قدام</b> (إلا اللي مكتوب قدامه جديد) بطريقة «دفع حر»، والمدفوع بيتسجّل دفعة «رصيد سابق من الإكسل».</p>
       <div class="sp-pv">${L.slice(0, 8).map(c => `<div>${esc(c.name)} — ${money(c.total)} / ${money(c.paid)}</div>`).join('')}${L.length > 8 ? `<div>… و${L.length - 8} كمان</div>` : ''}</div>
-      <div class="xl-acts"><button class="btn btn-red" id="imGo">🔒 تحميل بالباسورد</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
-    M.ov.addEventListener('click', e => { if (e.target === M.ov || e.target.closest('[data-close]')) M.close(); });
+      <div class="xl-acts"><button class="btn btn-red" id="imGo">🔒 تحميل بالباسورد</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`); dismiss(M);
     M.$('#imGo').onclick = async () => { M.close(); if (!await pwGuard(C, `تحميل ${L.length} عميل من «${f.name}» على الشيت`, '⬆ تحميل')) return;
-      const { F, db } = C; try { for (let i = 0; i < L.length; i += 400) { const wb = F.writeBatch(db); L.slice(i, i + 400).forEach(x => { const paid = x.paid > 0 ? [{ id: PS.tok(6), amt: x.paid, note: 'رصيد سابق من الإكسل', st: 'paid', at: Date.now(), paidAt: Date.now(), by: myName(), rcBy: myName() }] : [];
-          wb.set(F.doc(F.collection(db, 'svpay')), { sheet: s, txType: x.txType, name: x.name.slice(0, 80), phone: x.phone, follow: x.follow, txNo: x.txNo, done: x.done, kind: x.kind, total: x.total, note: x.note, pays: paid, by: C.me.uid, byName: myName(), at: Date.now(), upd: Date.now(), imported: f.name.slice(0, 80) }); }); await wb.commit(); }
+      const { F, db } = C; try { for (let i = 0; i < L.length; i += 400) { const wb = F.writeBatch(db); L.slice(i, i + 400).forEach(x => { const paid = x.paid > 0 ? [{ id: PS.tok(6), amt: x.paid, note: 'رصيد سابق من الإكسل', st: 'paid', at: Date.now(), paidAt: Date.now(), d: dKey(), by: myName(), rcBy: myName() }] : [];
+          wb.set(F.doc(F.collection(db, 'svpay')), { sheet: s, txType: x.txType, name: x.name.slice(0, 80), phone: x.phone, follow: x.follow, txNo: x.txNo, district: x.district, done: x.done, kind: x.kind, total: x.total, mode: 'free', note: x.note, pays: paid, by: C.me.uid, byName: myName(), at: Date.now(), upd: Date.now(), imported: f.name.slice(0, 80) }); }); await wb.commit(); }
         C.toast(`اتحمّل ${L.length} عميل ✓`); done(); } catch (e) { C.toast(F.authMsg(e), 1); } };
   }; fi.click();
 }

@@ -1,18 +1,18 @@
 // قسم المساحة: تقرير مساحي جديد (من الصك + الخريطة) ← مراجعة إجبارية ← PDF، وكل التقارير، وغرفة التحكم
-import './click.js?v=19.46';
-import * as F from './fb.js?v=19.46';
-import * as GR from './greet.js?v=19.46';
-import * as VA from './viewas.js?v=19.46';
-import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.46';
-import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.46';
-import { importGIS } from './gisimport.js?v=19.46';
-import * as DECO from './deco.js?v=19.46';
+import './click.js?v=19.47';
+import * as F from './fb.js?v=19.47';
+import * as GR from './greet.js?v=19.47';
+import * as VA from './viewas.js?v=19.47';
+import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=19.47';
+import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=19.47';
+import { importGIS } from './gisimport.js?v=19.47';
+import * as DECO from './deco.js?v=19.47';
 try { DECO.applyLite(); } catch (e) { }
 const AMANAH = 'https://maps.alriyadh.gov.sa/geoportal/geomap';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.46';
-import './uizoom.js?v=19.46';
-import * as PS from './pdfshare.js?v=19.46';
-import * as PAY from './sv-pay.js?v=19.46';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=19.47';
+import './uizoom.js?v=19.47';
+import * as PS from './pdfshare.js?v=19.47';
+import * as PAY from './sv-pay.js?v=19.47';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -56,7 +56,7 @@ function vHome() {
   <div class="tiles">
     <a class="tile" href="#new"><span class="ic">＋</span><h3>تقرير مساحي جديد</h3><p>ارفع الصك وحدد الأركان على الخريطة</p></a>
     <a class="tile" href="#list"><span class="ic">▤</span><h3>كل التقارير</h3><p>بحث، طباعة، وتعديل</p></a>
-    <a class="tile" href="#pay"><span class="ic">💰</span><h3>شيت الدفعات</h3><p>العملاء والمبالغ المتفق عليها · مطالبات وإيصالات</p></a>
+    <a class="tile" href="#pay"><span class="ic">💰</span><h3>دفعات العملاء</h3><p>المدفوع والباقي · دفعات مجدولة أو دفع حر · مطالبات رسمية وسندات قبض</p></a>
     <a class="tile" href="#ctl"><span class="ic">⚙</span><h3>غرفة التحكم</h3><p>الترقيم، المساحين، التوقيع والختم، القطاعات</p></a>
   </div>`);
 }
