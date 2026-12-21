@@ -1715,3 +1715,24 @@ html[data-theme=dark] .cp-it{border-color:#2c2d33}html[data-theme=dark] .cp-ic,h
 .cp-pj small{font-weight:800;color:var(--mut,#888);margin-inline-end:4px}
 .cp-pj button{border:1.5px solid var(--line,#e6e2da);background:#fff;border-radius:99px;padding:6px 13px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .cp-pj button.on{background:var(--red,#E1262B);border-color:var(--red,#E1262B);color:#fff}
+/* v19.50: فلتر التقارير + ملفي + حجز الإشراف */
+.cp-rf{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;align-items:center}
+.cp-rf::-webkit-scrollbar{display:none}
+.cp-rf button,.cp-rf select{flex:0 0 auto;border:1.5px solid #e9e5dd;background:#fff;border-radius:99px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;color:inherit}
+.cp-rf button.on{background:#16171b;border-color:#16171b;color:#fff}
+.cp-rf select{padding-inline-end:26px}
+.cp-rel{font-style:normal;font-weight:800;color:#E1262B;margin-inline-end:4px}
+.cp-kvs{text-align:start;padding:4px 0}
+.cp-kv{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid #f0ece5;font-size:13.5px}
+.cp-kv:first-child{border-top:0}
+.cp-kv span{color:#6b6f76;font-weight:700;white-space:nowrap}
+.cp-kv b{text-align:end;word-break:break-word}
+.cp-bk{text-align:start}
+.cp-bk h3{margin:0 0 4px;font-size:17px}
+.cp-bk p{margin:0 0 12px;color:#6b6f76;font-size:13px}
+.cp-bk ul{margin:6px 0 0;padding-inline-start:20px;font-size:13px;font-weight:700}
+.cp-bk select,.cp-bk input,.cp-bk textarea{width:100%}
+.cp-bk .btn{width:100%;justify-content:center;margin-top:6px}
+.cp-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cp-seg button{border:1.5px solid #e9e5dd;background:#fff;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer}
+.cp-seg button.on{border-color:#E1262B;background:rgba(225,38,43,.07);color:#E1262B}

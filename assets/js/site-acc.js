@@ -224,8 +224,8 @@ async function loadMy() {
   const q = (c) => F.getDocs(F.query(F.collection(F.db, c), F.where('clientNo', '==', no))).then(s => s.docs.map(d => ({ id: d.id, ...d.data() }))).catch(e => { console.warn(c, e); return []; });
   const ms = x => (x && x.toMillis ? x.toMillis() : (+x || 0));
   let client = null; try { const s = await F.getDoc(F.doc(F.db, 'clients', String(no))); client = s.exists() ? s.data() : null; } catch (e) { }
-  const D = myDepts(); const [reports, files, comments, tasks] = await Promise.all([D.includes('الإشراف') ? q('reports') : [], q('cfiles'), q('ccomments'), D.includes('الإنشائي') ? q('tasks') : D.includes('المعماري') ? F.getDocs(F.query(F.collection(F.db, 'tasks'), F.where('clientNo', '==', no), F.where('toDept', '==', 'المعماري'))).then(s => s.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []) : []]);
-  MY = { client, tasks: tasks.filter(t => !t.archived && (D.includes('المعماري') || t.toDept !== 'المعماري')).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))), reports: reports.filter(r => ms(r.at) >= since || !r.at).sort((a, b) => ms(b.at) - ms(a.at)), files: files.filter(f => !f.hidden && ms(f.at) >= since).sort((a, b) => ms(b.at) - ms(a.at)), comments: comments.sort((a, b) => ms(a.at) - ms(b.at)) };
+  const D = myDepts(); const [reports, files, comments, books, tasks] = await Promise.all([D.includes('الإشراف') ? q('reports') : [], q('cfiles'), q('ccomments'), D.includes('الإشراف') ? q('bookings') : [], D.includes('الإنشائي') ? q('tasks') : D.includes('المعماري') ? F.getDocs(F.query(F.collection(F.db, 'tasks'), F.where('clientNo', '==', no), F.where('toDept', '==', 'المعماري'))).then(s => s.docs.map(d => ({ id: d.id, ...d.data() }))).catch(() => []) : []]);
+  MY = { client, tasks: tasks.filter(t => !t.archived && (D.includes('المعماري') || t.toDept !== 'المعماري')).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))), reports: reports.sort((a, b) => repMs(b) - repMs(a)), books: books.sort((a, b) => ms(b.at) - ms(a.at)), files: files.filter(f => !f.hidden && ms(f.at) >= since).sort((a, b) => ms(b.at) - ms(a.at)), comments: comments.sort((a, b) => ms(a.at) - ms(b.at)) };
   paintMy();
 }
 const fmt = x => { const d = x && x.toDate ? x.toDate() : (x ? new Date(x) : null); return d ? d.toLocaleDateString(EN() ? 'en-GB' : 'ar-SA', { year: 'numeric', month: 'short', day: 'numeric' }) : ''; };
@@ -237,7 +237,47 @@ function thread(kind, id, title) {
 }
 const ST_PEND = { bone: '🧱 ' + 'استكمال مراحل العظم', fin: '🎨 ' + 'استكمال مراحل التشطيب', docs: '📄 ' + 'ناقص مستندات', att: '📎 ' + 'استكمال المرفقات', mun: '🏛 ' + 'بانتظار رد البلدية', visit: '🚧 ' + 'بانتظار زيارة الموقع' };
 const TY_IC = st => { const s = String(st || ''); return /إشغال|اشغال|شهاد/.test(s) ? '🏠' : /تسليم/.test(s) ? '🔑' : /صب/.test(s) ? '🏗' : /نهاية|بلاط|واجه|تمديد|عظم|عزل|نوافذ/.test(s) ? '🧱' : '📋'; };
-let CP_TAB = '';
+let CP_TAB = '', RP_F = 'all', RP_Y = 0;
+const msOf = x => (x && x.toMillis ? x.toMillis() : (+x || 0));
+// تاريخ التقرير: «at» أو التاريخ المكتوب (dd/mm/yyyy)
+const repMs = r => { const m = msOf(r.at); if (m) return m; const d = String(r.date || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return d ? new Date(+d[3], d[2] - 1, +d[1], 12).getTime() : 0; };
+const repYear = r => { const m = repMs(r); return m ? new Date(m).getFullYear() : 0; };
+const day0 = (o = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() - o * 864e5; };
+const RP_FS = [['all', T('الكل', 'All')], ['d0', T('النهارده', 'Today')], ['d1', T('امبارح', 'Yesterday')], ['d7', T('آخر ٧ أيام', 'Last 7 days')], ['d30', T('آخر شهر', 'Last month')]];
+const repIn = r => { const m = repMs(r); if (RP_Y && repYear(r) !== RP_Y) return false; if (RP_F === 'all') return true; if (!m) return false;
+  return RP_F === 'd0' ? m >= day0() : RP_F === 'd1' ? m >= day0(1) && m < day0() : RP_F === 'd7' ? m >= day0(6) : m >= day0(29); };
+const relDay = r => { const m = repMs(r); if (!m) return ''; const n = Math.round((day0() - new Date(m).setHours(0, 0, 0, 0)) / 864e5);
+  return n <= 0 ? T('النهارده', 'Today') : n === 1 ? T('امبارح', 'Yesterday') : n < 7 ? T(`من ${n} أيام`, `${n} days ago`) : n < 30 ? T(`من ${Math.round(n / 7) < 2 ? 'أسبوع' : Math.round(n / 7) + ' أسابيع'}`, `${Math.round(n / 7)} wk ago`) : n < 365 ? T(`من ${Math.round(n / 30) < 2 ? 'شهر' : Math.round(n / 30) + ' شهور'}`, `${Math.round(n / 30)} mo ago`) : T(`من ${Math.round(n / 365) < 2 ? 'سنة' : Math.round(n / 365) + ' سنين'}`, `${Math.round(n / 365)} yr ago`); };
+
+/* v19.50: «📅 طلب حجز إشراف» من جوه حساب العميل — نفس بنود الحجز اللي في الرابط (ونوع الإشراف مش بيظهر) */
+let BK = null; const bkMod = () => BK || (BK = import('./sup-book.js?v=19.50').then(async M => { try { const F = await fb(); const s = await F.getDoc(F.doc(F.db, 'bookLinks', M.STG_DOC)); if (s.exists()) M.setStages(s.data()); } catch (e) { } return M; }));
+const BST = { new: ['🆕 ' + T('مستني تأكيد', 'Pending'), 'warn'], ok: ['✓ ' + T('اتأكد الميعاد', 'Confirmed'), 'ok'], done: ['✔ ' + T('تمت الزيارة', 'Done'), 'ok'], cancel: ['✕ ' + T('اتلغى', 'Cancelled'), 'red'] };
+const ymd = (o = 0) => new Date(Date.now() + 3 * 36e5 + o * 864e5).toISOString().slice(0, 10);
+const dayLbl = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(EN() ? 'en-GB' : 'ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return d; } };
+function bookPane(c) {
+  c = c || {}; const B = MY.books || [];
+  const hist = B.length ? `<div class="cp-lbl">🗓 ${T('حجوزاتك', 'Your bookings')} <i>${B.length}</i></div><div class="cp-card">${B.slice(0, 20).map(b => { const s = BST[b.status || 'new'] || BST.new; return `<div class="cp-it"><span class="cp-ic">📅</span><div class="cp-m"><b>${esc(b.stage || '')}</b><small>${esc(dayLbl(b.date))} · ${b.slot === 'pm' ? T('مسائي', 'PM') : T('صباحي', 'AM')}</small></div><span class="cp-ch ${s[1]}">${s[0]}</span></div>`; }).join('')}</div>` : '';
+  if (c.bookHold) return `<div class="cp-card cp-bk"><h3>⛔ ${T('الحجز غير متاح حاليًا', 'Booking is on hold')}</h3><p>${T('لا يمكن الحجز نظرًا لوجود ملفات ناقصة للمشروع، يجب توفيرها استكمالًا للحجز.', 'Missing project documents must be provided first.')}</p>${(c.missDocs || []).length ? `<ul>${c.missDocs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>${hist}`;
+  return `<form class="cp-card cp-bk form" id="cpBk"><h3>📅 ${T('طلب حجز زيارة إشراف', 'Book a supervision visit')}</h3><p>${T('اختار المرحلة واليوم، والمهندس هيأكد معاك الميعاد.', 'Pick the stage and day; your engineer will confirm.')}</p>
+    <div class="fld"><label>${T('المرحلة المطلوب زيارتها', 'Stage')}</label><select id="bkS"><option>${T('جارٍ التحميل…', 'Loading…')}</option></select></div>
+    <div class="fld"><label>${T('اليوم', 'Day')}</label><input type="date" id="bkD" min="${ymd()}" value="${ymd(1)}" required></div>
+    <div class="fld"><label>${T('الوقت المناسب', 'Time')}</label><div class="cp-seg" id="bkT"><button type="button" data-v="am" class="on">☀️ ${T('صباحي', 'Morning')}</button><button type="button" data-v="pm">🌇 ${T('مسائي', 'Afternoon')}</button></div></div>
+    <div class="fld"><label>${T('رقم الجوال للتواصل', 'Contact mobile')}</label><input id="bkP" inputmode="tel" dir="ltr" maxlength="15" placeholder="05xxxxxxxx" value="${esc(ctx.cu.phone || String(c.phones || '').split(/[\/\s،,]+/)[0] || '')}"></div>
+    <div class="fld"><label>${T('ملاحظة (اختياري)', 'Note (optional)')}</label><textarea id="bkN" rows="2" maxlength="300" placeholder="${T('مثلاً: الصب يوم الخميس الصبح', 'e.g. pouring on Thursday morning')}"></textarea></div>
+    <button class="btn btn-red" id="bkGo">${T('احجز الزيارة ✓', 'Book the visit ✓')}</button><p class="err" id="bkE"></p></form>${hist}`;
+}
+async function wireBook(el, c) {
+  const f = $('#cpBk', el); if (!f) return; c = c || {}; let slot = 'am';
+  $$('#bkT button', f).forEach(b => b.onclick = () => { slot = b.dataset.v; $$('#bkT button', f).forEach(x => x.classList.toggle('on', x === b)); });
+  bkMod().then(M => { const sel = $('#bkS', f); if (sel) sel.innerHTML = M.stagesFor(c.supType).map(x => `<option>${esc(x)}</option>`).join(''); }).catch(() => { const sel = $('#bkS', f); if (sel) sel.innerHTML = `<option>${T('زيارة إشراف', 'Supervision visit')}</option>`; });
+  f.onsubmit = async e => { e.preventDefault(); const { F, u, no } = ctx, er = $('#bkE', f), b = $('#bkGo', f); const d = $('#bkD', f).value, ph = F.toEn($('#bkP', f).value).replace(/\D/g, '');
+    if (!d || d < ymd()) return er.textContent = T('اختار يوم من النهارده أو بعده', 'Pick today or later'); if (ph && ph.length < 9) return er.textContent = T('رقم الجوال ناقص', 'Mobile number is incomplete');
+    b.disabled = true; er.textContent = '';
+    try { const data = { clientNo: no, code: String((c.codes || [])[0] || no).slice(0, 20), name: String(c.name || ctx.cu.name || '').slice(0, 160), stage: $('#bkS', f).value.slice(0, 80), date: d, slot, notes: $('#bkN', f).value.trim().slice(0, 300), phone: ph.slice(0, 15), status: 'new', src: 'cust', uid: u.uid, at: F.serverTimestamp() };
+      const r = await F.addDoc(F.collection(F.db, 'bookings'), data); MY.books = [{ id: r.id, ...data, at: Date.now() }, ...(MY.books || [])];
+      toast(T('اتبعت طلب الحجز ✓ المهندس هيأكد معاك', 'Booking sent ✓')); paintMy(); }
+    catch (x) { b.disabled = false; er.textContent = F.authMsg ? F.authMsg(x) : String(x); } };
+}
 // v19.50: العميل اللي ليه أكتر من مشروع (اتربط بالهوية) بيختار المشروع من فوق
 const fileLbl = (no, c) => { if (!c) return no; const v = String((c.codes || [])[0] || no) + (c.district ? ' · ' + c.district : ''); try { localStorage.setItem('sh.pj' + no, v); } catch (e) { } return (c.codes || [])[0] || no; };
 const projSw = () => { const L = (ctx.cu && ctx.cu.clientNos) || []; if (L.length < 2 || !L.includes(ctx.no)) return '';
@@ -246,7 +286,7 @@ function paintMy() {
   const el = $('#myBody'); if (!el) return; const { client, reports, files } = MY; const DEC = { approved: T('معتمد', 'Approved'), conditional: T('معتمد بشروط', 'Conditional'), rejected: T('مرفوض', 'Rejected') };
   const D = myDepts(), TS = MY.tasks, tDone = TS.filter(t => ST_DONE.includes(t.status)), tPend = TS.filter(t => !ST_DONE.includes(t.status));
   const SX = D.includes('الإنشائي') || D.includes('المعماري'), SUPV = D.includes('الإشراف');
-  const TABS = [...(SX ? [['tx', '🏛 ' + T('معاملاتي', 'My transactions')]] : []), ...(SUPV ? [['rp', '📋 ' + T('التقارير', 'Reports')]] : []), ['fl', '📐 ' + T('الملفات', 'Files')]];
+  const TABS = [...(SX ? [['tx', '🏛 ' + T('معاملاتي', 'My transactions')]] : []), ...(SUPV ? [['rp', '📋 ' + T('التقارير', 'Reports')], ['bk', '📅 ' + T('طلب حجز إشراف', 'Book a visit')]] : []), ['me', '🗂 ' + T('ملفي', 'My file')]];
   if (!TABS.some(x => x[0] === CP_TAB)) CP_TAB = TABS[0][0];
   const nm = String((client && client.name) || ctx.cu.name || '').trim(), first = nm.split(/\s+/)[0] || '';
   const row = (ic, ttl, sub, chip, cls, extra = '') => `<div class="cp-it"><span class="cp-ic">${ic}</span><div class="cp-m"><b>${ttl}</b><small>${sub}</small>${extra}</div>${chip ? `<span class="cp-ch ${cls || ''}">${chip}</span>` : ''}</div>`;
@@ -254,19 +294,31 @@ function paintMy() {
   const empty = m => `<p class="cp-empty">${m}</p>`;
   const tx = () => `<div class="cp-lbl">⏳ ${T('قيد المعالجة', 'In progress')} <i>${tPend.length}</i></div><div class="cp-card">${tPend.map(t => tRow(t)).join('') || empty(T('مفيش معاملات قيد المعالجة دلوقتي', 'Nothing in progress'))}</div>
     <div class="cp-lbl">✅ ${T('تم الإنجاز', 'Completed')} <i>${tDone.length}</i></div><div class="cp-card">${tDone.map(t => tRow(t, 1)).join('') || empty(T('لسه مفيش معاملات خلصت', 'Nothing completed yet'))}</div>`;
-  const rp = () => `<div class="cp-card">${reports.map(r => row('📋', `<a href="report/?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${T('تقرير', 'Report')} <span dir="ltr">${esc(r.irNo || '')}</span> — ${esc(r.type || T('زيارة إشراف', 'Site visit'))}</a>`, `${esc(r.date || fmt(r.at))}${r.byName ? ' · ' + esc(r.byName) : ''}`, r.decision && DEC[r.decision] ? DEC[r.decision] : '', r.decision === 'approved' ? 'ok' : r.decision === 'rejected' ? 'red' : 'warn', thread('report', r.id, (r.irNo || '') + ' ' + (r.type || '')))).join('') || empty(T('لسه مفيش تقارير إشراف.', 'No supervision reports yet.'))}</div>`;
+  const RY = [...new Set(reports.map(r => repYear(r)).filter(Boolean))].sort((a, b) => b - a);
+  if (RP_Y && !RY.includes(RP_Y)) RP_Y = 0;
+  const RL = reports.filter(r => repIn(r));
+  const rp = () => `<div class="cp-rf">${RP_FS.map(([k, l]) => `<button type="button" data-rf="${k}" class="${RP_F === k ? 'on' : ''}">${l}</button>`).join('')}${RY.length ? `<select id="cpRy" aria-label="${T('السنة', 'Year')}"><option value="0">${T('كل السنين', 'All years')}</option>${RY.map(y => `<option value="${y}" ${RP_Y === y ? 'selected' : ''}>${y}</option>`).join('')}</select>` : ''}</div>
+    <div class="cp-lbl">📋 ${T('التقارير', 'Reports')} <i>${RL.length}</i></div><div class="cp-card">${RL.map(r => row('📋', `<a href="report/?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${T('تقرير', 'Report')} <span dir="ltr">${esc(r.irNo || '')}</span> — ${esc(r.type || T('زيارة إشراف', 'Site visit'))}</a>`, `<em class="cp-rel">${relDay(r)}</em> ${esc(r.date || fmt(r.at))}${r.byName ? ' · ' + esc(r.byName) : ''}`, r.decision && DEC[r.decision] ? DEC[r.decision] : '', r.decision === 'approved' ? 'ok' : r.decision === 'rejected' ? 'red' : 'warn', thread('report', r.id, (r.irNo || '') + ' ' + (r.type || '')))).join('') || empty(reports.length ? T('مفيش تقارير في الفترة دي', 'No reports in this period') : T('لسه مفيش تقارير إشراف.', 'No supervision reports yet.'))}</div>`;
   const groups = {}; files.forEach(f => { (groups[f.cat] = groups[f.cat] || []).push(f); });
   const fl = () => Object.keys(groups).length ? Object.keys(groups).map(k => { const c = CATS[k] || ['📁', k, k]; return `<div class="cp-lbl">${c[0]} ${esc(EN() ? c[2] : c[1])} <i>${groups[k].length}</i></div><div class="cp-card">${groups[k].map(f => row(/drive\.google|docs\.google/.test(f.url) ? '🟢' : c[0], `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a>`, `${fmt(f.at)}${f.byName ? ' · ' + esc(f.byName) : ''}`, `<a href="${esc(f.url)}" target="_blank" rel="noopener">${T('فتح', 'Open')}</a>`, 'open', (f.note ? `<p class="cp-note">${nl(f.note)}</p>` : '') + thread('file', f.id, f.title))).join('')}</div>`; }).join('') : `<div class="cp-card">${empty(T('المخططات والملفات هتظهر هنا أول ما المهندس يضيفها.', 'Drawings and files will appear here once added by your engineer.'))}</div>`;
-  const K = [...(SX ? [['tx', tPend.length, '⏳ ' + T('قيد المعالجة', 'In progress')], ['txd', tDone.length, '✅ ' + T('تم الإنجاز', 'Completed')]] : []), ...(SUPV ? [['rp', reports.length, '📋 ' + T('تقارير', 'Reports')]] : []), ['fl', files.length, '📐 ' + T('ملفات', 'Files')]];
+  const me = () => { const c = client || {}, L = (c.licenses || []).filter(l => l && l.no), dd = (ic, l, v, ltr) => v ? `<div class="cp-kv"><span>${ic} ${l}</span><b ${ltr ? 'dir="ltr"' : ''}>${esc(v)}</b></div>` : '';
+    return `<div class="cp-lbl">🗂 ${T('بيانات ملفك', 'Your file')}</div><div class="cp-card cp-kvs">${dd('👤', T('المالك', 'Owner'), c.name || ctx.cu.name)}${dd('📁', T('رقم الملف', 'File no.'), (c.codes || []).join(' · ') || String(ctx.no), 1)}${L.map(l => dd('📄', T('رقم الرخصة', 'Permit no.'), l.no + (l.date ? ' · ' + l.date : ''), 1)).join('')}${dd('🪪', T('رقم الهوية', 'ID no.'), c.idNo, 1)}${dd('📞', T('الجوال', 'Mobile'), c.phones, 1)}${dd('📍', T('الحي', 'District'), c.district)}${dd('🏙', T('المدينة', 'City'), c.city)}${dd('🏠', T('نوع المشروع', 'Project type'), c.ptype || c.type)}${dd('🧭', T('رقم القطعة', 'Plot'), c.plot, 1)}${dd('🗺', T('رقم المخطط', 'Plan'), c.plan, 1)}</div>
+    <p class="cp-yr">${T('لو في بيانات محتاجة تتعدّل كلّمنا من الشات تحت', 'Need a correction? Tell us in the chat below')}</p>
+    <div class="cp-lbl" style="margin-top:10px">📐 ${T('المخططات والملفات', 'Drawings & files')} <i>${files.length}</i></div>${fl()}`; };
+  const bk = () => bookPane(client);
+  const K = [...(SX ? [['tx', tPend.length, '⏳ ' + T('قيد المعالجة', 'In progress')], ['txd', tDone.length, '✅ ' + T('تم الإنجاز', 'Completed')]] : []), ...(SUPV ? [['rp', reports.length, '📋 ' + T('تقارير', 'Reports')], ['bk', '📅', T('احجز إشراف', 'Book a visit')]] : []), ['me', '🗂', T('ملفي', 'My file')]];
   el.innerHTML = `<div class="cp-hero"><h1>${T('أهلاً', 'Hi')} ${esc(first || '')} 👋</h1><p>${T('كل اللي يخص مشروعك في مكان واحد', 'Everything about your project in one place')}</p><div class="cp-chips"><span>📁 ${T('ملف رقم', 'File')} ${esc(fileLbl(ctx.no, client))}</span>${client && client.district ? `<span>📍 ${esc(client.district)}</span>` : ''}${client && client.type ? `<span>🏠 ${esc(client.type)}</span>` : ''}</div></div>
   ${projSw()}<div class="cp-kpi">${K.map(([k, n, l]) => `<button type="button" data-kp="${k}" class="${(k === 'txd' ? 'tx' : k) === CP_TAB ? 'on' : ''}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
   ${TABS.length > 1 ? `<nav class="cp-tabs">${TABS.map(([k, l]) => `<button type="button" data-tb="${k}" class="${k === CP_TAB ? 'on' : ''}">${l}</button>`).join('')}</nav>` : ''}
-  <div class="cp-pane">${CP_TAB === 'tx' ? tx() : CP_TAB === 'rp' ? rp() : fl()}</div>
+  <div class="cp-pane">${CP_TAB === 'tx' ? tx() : CP_TAB === 'rp' ? rp() : CP_TAB === 'bk' ? bk() : me()}</div>
   <button type="button" class="cp-chat" id="cpChat"><i>💬</i><span><b>${T('اسأل عن معاملاتك', 'Ask about your transactions')}</b><small>${T('شات جوه الموقع، والرد بيوصلك هنا', 'In-site chat — replies arrive here')}</small></span><em>‹</em></button>
-  <p class="cp-yr">ⓘ ${T('البيانات متاحة هنا لمدة سنة، والشركة محتفظة بنسخة كاملة في أرشيفها.', 'Data is shown here for one year; the company keeps a full copy in its archive.')}</p>`;
+  <p class="cp-yr">ⓘ ${T('المخططات والملفات متاحة هنا لمدة سنة، والشركة محتفظة بنسخة كاملة في أرشيفها.', 'Files are shown here for one year; the company keeps a full copy in its archive.')}</p>`;
   $$('[data-tb]', el).forEach(b => b.onclick = () => { CP_TAB = b.dataset.tb; paintMy(); });
   $$('[data-kp]', el).forEach(b => b.onclick = () => { const k = b.dataset.kp; CP_TAB = k === 'txd' ? 'tx' : k; paintMy(); if (k === 'txd') setTimeout(() => { const L = $$('.cp-lbl', el)[1]; if (L) L.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); });
   $('#cpChat', el).onclick = () => cpAsk();
+  $$('[data-rf]', el).forEach(b => b.onclick = () => { RP_F = b.dataset.rf; paintMy(); });
+  const ry = $('#cpRy', el); if (ry) ry.onchange = () => { RP_Y = +ry.value; paintMy(); };
+  if (CP_TAB === 'bk') wireBook(el, client);
   $$('[data-pj]', el).forEach(b => b.onclick = async () => { const n = +b.dataset.pj; if (n === ctx.no) return; const { F, u } = ctx; b.disabled = true;
     try { await F.updateDoc(F.doc(F.db, 'customers', u.uid), { clientNo: n, upd: F.serverTimestamp() }); ctx.no = n; ctx.cu.clientNo = n; CP_TAB = ''; $('#myBody').innerHTML = `<p class="empty">${T('جارٍ التحميل…', 'Loading…')}</p>`; loadMy(); }
     catch (x) { b.disabled = false; toast(F.authMsg ? F.authMsg(x) : String(x)); } });
@@ -306,7 +358,7 @@ function cpAsk() {
     const q = e.target.closest('[data-q]'); if (!q) return; const k = q.dataset.q; say(esc(q.textContent), 1);
     if (k === 'st') { say(pend.length ? `${T('عندك', 'You have')} <b>${pend.length}</b> ${T('قيد المعالجة', 'in progress')}${done ? ` · <b>${done}</b> ${T('تم إنجازها', 'completed')}` : ''}:<ul class="cp-ul">${pend.slice(0, 10).map(t => `<li>${TY_IC(t.stage)} <b>${esc(t.stage || '')}</b> — ${ST_PEND[t.status] || '⏳ ' + T('قيد المعالجة', 'In progress')}</li>`).join('')}</ul>` : (done ? `✅ ${T('كل معاملاتك خلصت', 'All your transactions are completed')} (${done})` : T('لسه مفيش معاملات مسجلة على ملفك.', 'No transactions on your file yet.'))); setTimeout(menu, 500); }
     else if (k === 'late') late();
-    else if (k === 'rep') { close(); CP_TAB = MY.client && myDepts().includes('الإشراف') ? 'rp' : 'fl'; paintMy(); }
+    else if (k === 'rep') { close(); CP_TAB = MY.client && myDepts().includes('الإشراف') ? 'rp' : 'me'; paintMy(); }
     else if (k === 'team') go({ text: '' }); };
   $('#cpIn', sh).onsubmit = e => { e.preventDefault(); const i = $('input', e.target), v = i.value.trim(); if (!v) return; i.value = ''; say(esc(v), 1);
     if (LATE_RE.test(v)) return late();

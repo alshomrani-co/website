@@ -408,6 +408,8 @@ service cloud.firestore {
     }
     match /bookings/{id} {
       allow read, update: if hasMod('report') || hasMod('reports');
+      // v19.50: العميل المربوط بيشوف حجوزات مشروعه
+      allow read: if myClient(resource.data.get('clientNo', null));
       allow delete: if isOwner() || hasMod('reports');
       allow create: if hasMod('report') || hasMod('reports')
         || (request.resource.data.src == 'link'
@@ -418,6 +420,21 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/bookLinks/$(request.resource.data.token)).data.active == true
             && get(/databases/$(database)/documents/bookLinks/$(request.resource.data.token)).data.clientNo == request.resource.data.clientNo
             && get(/databases/$(database)/documents/bookLinks/$(request.resource.data.token)).data.get('hold', false) != true
+            && request.resource.data.stage is string && request.resource.data.stage.size() <= 80
+            && request.resource.data.date is string && request.resource.data.date.size() == 10
+            && request.resource.data.slot in ['am', 'pm']
+            && request.resource.data.notes is string && request.resource.data.notes.size() <= 300
+            && request.resource.data.phone is string && request.resource.data.phone.size() <= 15
+            && request.resource.data.name is string && request.resource.data.name.size() <= 160
+            && request.resource.data.code is string && request.resource.data.code.size() <= 20
+            && stampNew('at'))
+        // v19.50: العميل المربوط بيحجز من حسابه (لو الحجز مش موقوف لملفات ناقصة)
+        || (request.resource.data.src == 'cust'
+            && request.resource.data.status == 'new'
+            && request.resource.data.keys().hasOnly(['clientNo', 'code', 'name', 'stage', 'date', 'slot', 'notes', 'phone', 'status', 'src', 'uid', 'at'])
+            && request.resource.data.uid == request.auth.uid
+            && myClient(request.resource.data.clientNo)
+            && get(/databases/$(database)/documents/clients/$(string(request.resource.data.clientNo))).data.get('bookHold', false) != true
             && request.resource.data.stage is string && request.resource.data.stage.size() <= 80
             && request.resource.data.date is string && request.resource.data.date.size() == 10
             && request.resource.data.slot in ['am', 'pm']
