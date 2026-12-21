@@ -1,6 +1,6 @@
-import * as SXL from './sup-xl.js?v=19.48';
-import * as SMOD from './selmode.js?v=19.48';
-import * as GR from './greet.js?v=19.48';
+import * as SXL from './sup-xl.js?v=19.49';
+import * as SMOD from './selmode.js?v=19.49';
+import * as GR from './greet.js?v=19.49';
 // v17: الموظفين (من حساباتهم) + تحويل رقم طلب لموظف + صفحة المهمة + الإشعارات (القسم الإنشائي)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -423,7 +423,7 @@ const canWork = ctx => ctx.canSup || ctx.isOwner || !!mgrDept(ctx) || (ctx.emp &
 
 // v17.6: الموظف بيكتب رقم الطلب ⇒ يتسجّل في ملف العميل (رقم + تاريخ بس)
 export async function setClientStage(ctx, t, n, date) {
-  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=19.48'); const pair = stageType(t.stage) === 2;
+  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=19.49'); const pair = stageType(t.stage) === 2;
   const v = pair && date ? `${n} — ${date}` : n, ref = F.doc(db, 'clients', String(t.clientNo));
   const args = [new F.FieldPath('stages', t.stage), v]; if (!pair) args.push(new F.FieldPath('stageDates', t.stage), date || ''); args.push('stagesBy', ctx.byName, 'stagesAt', F.serverTimestamp());
   await F.updateDoc(ref, ...args);
@@ -575,7 +575,7 @@ function letterEl(t, txt) { const d = new Date(), ds = d.toLocaleDateString('ar-
   return el; }
 export async function sendClient(t, ctx, done, opt = {}) {
   const { F, db, toast, me } = ctx; let ph = '', had = false, grp = ''; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; had = !!ph; grp = s.exists() ? s.data().waGroup || '' : ''; } catch (e) { }
-  const WT = await import('./watarget.js?v=19.48'); // v19.17: رقم العميل أو جروب
+  const WT = await import('./watarget.js?v=19.49'); // v19.17: رقم العميل أو جروب
   const ldS = !opt.text && nst(t.status) === 'docs' ? lastDocs(t) : null; if (ldS) opt = { text: entryMsg(t, ldS), li: (t.log || []).lastIndexOf(ldS) }; // v19.11: ناقص مستندات ⇒ القايمة نفسها
   const full = mgrOf(ctx, t); // الموظف: بيتسجّل في السجل بس (sentAt/رقم العميل للمدير)
   const orig = opt.text || clientMsg(t), st = stOf(t); let mode = 'msg';
@@ -593,7 +593,7 @@ export async function sendClient(t, ctx, done, opt = {}) {
   let pvT = 0; T.oninput = () => { if (mode === 'pdf') { clearTimeout(pvT); pvT = setTimeout(pv, 200); } };
   M.$('#scR').onclick = () => { T.value = orig; T.focus(); pv(); };
   const fname = () => `خطاب ${t.code || ''} ${t.stage || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
-  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=19.48'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
+  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=19.49'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
   const logSent = async (txt, how) => { const p = G() ? '' : toEn(M.$('#scP').value).replace(/\D/g, ''); if (G()) how += ' — جروب';
     if (full && p.length >= 9 && (!had || toEn(ph).replace(/\D/g, '') !== p)) { try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: had ? `${ph}, ${p}` : p }); } catch (e) { } }
     const log = [...(t.log || [])]; if (opt.li != null && log[opt.li]) log[opt.li] = { ...log[opt.li], sent: Date.now() };
@@ -601,11 +601,11 @@ export async function sendClient(t, ctx, done, opt = {}) {
     const up = { log: log.slice(-80), upd: F.serverTimestamp() }; if (full) Object.assign(up, { sentAt: F.serverTimestamp(), sentBy: ctx.byName, arcOut: false });
     try { await F.updateDoc(F.doc(db, 'tasks', t.id), up); toast('اتسجّل إنه اتبعت للعميل ✓'); } catch (e) { toast(full ? F.authMsg(e) : 'اتبعت ✓ (ماتسجّلش في السجل — الطلب متقفل)', !full ? 0 : 1); }
     done && done(); };
-  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=19.48'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
+  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=19.49'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
   M.$('#scGo').onclick = async () => {
     const p = toEn(M.$('#scP').value).replace(/\D/g, ''), txt = T.value.trim(); if (!G() && p.length < 9 && mode === 'msg') { M.$('#scE').textContent = 'اكتب رقم واتساب العميل أو اختار «👥 جروب»'; return M.$('#scP').focus(); } if (!txt) return T.focus();
     if (mode === 'msg') { const L = WT.url(G() ? '' : p, txt); const w = window.open(L, WA_WIN); M.close(); if (!w) location.href = L; return logSent(txt, 'رسالة واتساب'); }
-    const PS = await import('./pdfshare.js?v=19.48'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
+    const PS = await import('./pdfshare.js?v=19.49'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
     const short = `السلام عليكم ورحمة الله\nمرفق خطاب بخصوص ${reqName(t.stage)}${t.reqNo ? ' رقم ' + t.reqNo : ''} — مشروع ${t.code || ''}\n\n${OFFICE_NAME}`;
     const touch = PS.isTouch(), canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.pdf', { type: 'application/pdf' })] }));
     const w = !(touch && canFiles) && (G() || p.length >= 9) ? window.open('', WA_WIN) : null;
@@ -698,12 +698,12 @@ export async function vFollow(host, ctx, tab, dept) {
     sent: { g: 'boss', t: '📤 اللي بعته', f: t => scope(t) && OPEN(t.status) && !empLast(t) && t.to !== me.uid && (t.from === me.uid || mgrOf(ctx, t)), sort: byImp, x: () => '' },
     rep: { g: 'boss', t: '📥 ردود الموظفين', f: t => scope(t) && t.to !== me.uid && !munWait(t) && (needConfirm(t) || newUpd(t)), sort: byImp, x: mgrX },
     open: { g: 'boss', t: '📌 كل المفتوح', f: t => scope(t) && (OPEN(t.status) || needConfirm(t)), sort: (a, b) => byImp(a, b) || (ms(a.upd) || ms(a.at)) - (ms(b.upd) || ms(b.at)), x: t => mgrX(t) || (mgrOf(ctx, t) ? '<div class="fl-a"><button class="btn btn-blue sm" data-a="fw">↪️ حوّل لموظف</button></div>' : '') },
-    done: { g: 'boss', t: '🏠 تم إصدار شهادة الإشغال', f: t => nst(t.status) === 'occ' && t.confirmed && !inArc(t) && (t.from === me.uid || mgrOf(ctx, t)), x: t => `<div class="fl-a">${t.sentAt ? `<span class="chip ok">✓ اتبعت للعميل ${new Date(ms(t.sentAt) || +t.sentAt).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long' })}</span>` : ''}<button class="btn btn-ok sm" data-a="send">📤 ${t.sentAt ? 'ابعت تاني' : 'ابعت للعميل'}</button><button class="btn btn-ghost sm" data-a="hide">🗄 للأرشيف</button></div>` } };
+    done: { g: 'boss', t: '🏠 تم إصدار شهادة الإشغال', f: t => nst(t.status) === 'occ' && t.confirmed && !inArc(t) && !inClaim(t) && (t.from === me.uid || mgrOf(ctx, t)), x: t => `<div class="fl-a">${t.sentAt ? `<span class="chip ok">✓ اتبعت للعميل ${new Date(ms(t.sentAt) || +t.sentAt).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long' })}</span>` : ''}<button class="btn btn-ok sm" data-a="send">📤 ${t.sentAt ? 'ابعت تاني' : 'ابعت للعميل'}</button><button class="btn btn-ghost sm" data-a="hide">🗄 للأرشيف</button></div>` } };
   BOSS.mun = { g: 'boss', t: '🏛 انتظار رد البلدية', f: t => munWait(t) && (t.from === me.uid || mgrOf(ctx, t)), sort: byImp, x: t => `<div class="fl-a">${newUpd(t) && t.to !== me.uid ? '<span class="fl-bd new-b">🆕 اترفع — مستني رد البلدية</span>' : ''}<button class="btn btn-blue sm" data-a="munfw">↪️ حوّل لمهندس</button><button class="btn btn-ghost sm" data-a="send">📤 بلّغ العميل</button></div>` };
   // v19.44: «🧱 استكمال مراحل العظم» · «🎨 استكمال مراحل التشطيب» · «🗄 الأرشيف» (المتمسح والمخلّص من عند الموظف والمدير)
-  const arcX = t => `<div class="fl-a"><span class="fl-bd arc-b">${t.archived ? '🗑 اتمسحت' + (t.archivedBy ? ' — ' + esc(t.archivedBy) : '') : nst(t.status) === 'arc' ? '🗄 اتأرشفت' : `${stOf(t)[0]} ${esc(stOf(t)[1])}`}</span>${t.sentAt ? '<span class="chip ok">✓ اتبعت للعميل</span>' : ''}${!t.archived || nst(t.status) === 'arc' ? `<button class="btn btn-ghost sm" data-a="send">📤 ${t.sentAt ? 'ابعت تاني' : 'ابعت للعميل'}</button>` : ''}${mgrOf(ctx, t) ? '<button class="btn btn-ghost sm" data-a="unarc">↩️ رجّعها للمتابعة</button>' : ''}</div>`;
+  const arcX = t => `<div class="fl-a"><span class="fl-bd arc-b">${t.archived ? '🗑 اتمسحت' + (t.archivedBy ? ' — ' + esc(t.archivedBy) : '') : nst(t.status) === 'arc' ? '🗄 اتأرشفت' : `${stOf(t)[0]} ${esc(stOf(t)[1])}`}</span>${t.sentAt ? '<span class="chip ok">✓ اتبعت للعميل</span>' : ''}${t.payDone ? '<span class="chip ok">💰 تم السداد</span>' : ''}${!t.archived || nst(t.status) === 'arc' ? `<button class="btn btn-ghost sm" data-a="send">📤 ${t.sentAt ? 'ابعت تاني' : 'ابعت للعميل'}</button>` : ''}${mgrOf(ctx, t) ? '<button class="btn btn-ghost sm" data-a="unarc">↩️ رجّعها للمتابعة</button>' : ''}</div>`;
   const stTab = (k, ttl) => ({ g: 'boss', t: ttl, f: t => scope(t) && nst(t.status) === k, sort: byImp, x: t => mgrOf(ctx, t) ? '<div class="fl-a"><button class="btn btn-blue sm" data-a="fw">↪️ حوّل لموظف</button></div>' : '' });
-  { const B = { sent: BOSS.sent, rep: BOSS.rep, open: BOSS.open, bone: stTab('bone', '🧱 استكمال مراحل العظم'), fin: stTab('fin', '🎨 استكمال مراحل التشطيب'), mun: BOSS.mun, done: BOSS.done, arc: { g: 'boss', arc: 1, t: '🗄 الأرشيف', f: t => inArc(t) && (t.from === me.uid || t.to === me.uid || mgrOf(ctx, t)), sort: (a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at)), x: arcX } };
+  { const B = { sent: BOSS.sent, rep: BOSS.rep, open: BOSS.open, bone: stTab('bone', '🧱 استكمال مراحل العظم'), fin: stTab('fin', '🎨 استكمال مراحل التشطيب'), mun: BOSS.mun, done: BOSS.done, claim: { g: 'boss', t: '💰 المطالبة المالية', f: t => inClaim(t) && (t.from === me.uid || mgrOf(ctx, t)), sort: (a, b) => (ms(a.sentAt) || +a.sentAt || 0) - (ms(b.sentAt) || +b.sentAt || 0), x: t => `<div class="fl-a"><span class="chip ok">📤 اتبعت للعميل ${new Date(ms(t.sentAt) || +t.sentAt || Date.now()).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long' })}</span><button class="btn btn-ok sm" data-a="paid">✓ تم السداد</button><button class="btn btn-ghost sm" data-a="send">📤 ذكّر العميل</button></div>` }, arc: { g: 'boss', arc: 1, t: '🗄 الأرشيف', f: t => inArc(t) && (t.from === me.uid || t.to === me.uid || mgrOf(ctx, t)), sort: (a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at)), x: arcX } };
     Object.keys(BOSS).forEach(k => delete BOSS[k]); Object.assign(BOSS, B); }
   MY.ma = { g: 'my', arc: 1, t: '🗄 الأرشيف', f: t => t.to === me.uid && inArc(t), sort: (a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at)), x: arcX };
   { const x0 = MY.mt.x; MY.mt.x = t => (mgrOf(ctx, t) && (t.toMgr || !t.to || t.to === me.uid) ? '<div class="fl-a"><button class="btn btn-blue sm" data-a="fw">↪️ حوّل لموظف</button></div>' : '') + x0(t); } // v19.12: المدير يحوّل من «مهامي»
@@ -814,10 +814,11 @@ export async function vFollow(host, ctx, tab, dept) {
     if (b.dataset.a === 'nok') { setNoteDone(me.uid, id); toast('تمام ✓'); return out(b); }
     if (b.dataset.a === 'seen') { try { await F.updateDoc(F.doc(db, 'tasks', id), { seenAt: Date.now(), seenBy: ctx.byName, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: nst(t.status), note: '👁 تمت المشاهدة' }].slice(-80) }); t.seenAt = Date.now(); t.seenBy = ctx.byName;
         if (t.to && t.to !== me.uid) notify(F, db, { to: 'u:' + t.to, kind: 'task', title: `👁 المدير شاف تحديثك — ${t.stage}`, body: `${t.code || ''} ${t.clientName || ''} · ${ctx.byName}`, url: 'supervision.html#t/' + id, by: me.uid }); toast('اتبعت للموظف إنك شفت ✓'); paint(); } catch (x) { toast(F.authMsg(x), 1); } return; }
-    if (b.dataset.a === 'send') return sendClient(t, ctx, () => { t.sentAt = Date.now(); t.arcOut = false; paint(); });
+    if (b.dataset.a === 'send') return sendClient(t, ctx, () => { const nw = !t.sentAt && nst(t.status) === 'occ' && t.confirmed; t.sentAt = t.sentAt || Date.now(); t.arcOut = false; paint(); if (nw) toastLite('💰 اتنقل لـ «المطالبة المالية»'); });
     if (b.dataset.a === 'munfw' || b.dataset.a === 'fw') return munFwModal(t, ctx, () => { toastLite(isMun(t) ? '🏛 اتنقل لمهام المهندس' : '↪️ اتنقل لمهام الموظف الجديد'); paint(); });
+    if (b.dataset.a === 'paid') { if (!confirm(`تأكيد السداد لـ «${t.clientName || ''}» — ${t.stage || ''}؟ الطلب هيتنقل لـ «🗄 الأرشيف»`)) return; try { const up = { payDone: true, payAt: Date.now(), payBy: ctx.byName || '', log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: nst(t.status), note: '💰 تم السداد' }].slice(-80), upd: F.serverTimestamp() }; await F.updateDoc(F.doc(db, 'tasks', id), up); Object.assign(t, up, { upd: Date.now() }); out(b); toastLite('💰 تم السداد — اتنقل للأرشيف'); } catch (x) { toast(F.authMsg(x), 1); } return; }
     if (b.dataset.a === 'hide') { if (!confirm('تنقل الطلب ده لـ «🗄 الأرشيف»؟ (الطلب نفسه مش هيتمسح)')) return; try { await F.updateDoc(F.doc(db, 'tasks', id), { doneHidden: true }); t.doneHidden = true; out(b); toastLite('🗄 اتنقل للأرشيف'); } catch (x) { toast(F.authMsg(x), 1); } return; }
-    if (b.dataset.a === 'unarc') { if (!confirm('ترجّع الطلب ده لمتابعة الطلبات؟')) return; const st0 = nst(t.status) === 'arc' ? 'cont' : nst(t.status); try { const up = { archived: false, doneHidden: false, arcOut: true, status: st0, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: st0, note: '↩️ رجعت من الأرشيف' }].slice(-80), upd: F.serverTimestamp() }; await F.updateDoc(F.doc(db, 'tasks', id), up); Object.assign(t, up, { upd: Date.now() }); out(b); toastLite('↩️ رجعت للمتابعة'); } catch (x) { toast(F.authMsg(x), 1); } return; }
+    if (b.dataset.a === 'unarc') { if (!confirm('ترجّع الطلب ده لمتابعة الطلبات؟')) return; const st0 = nst(t.status) === 'arc' ? 'cont' : nst(t.status); try { const up = { archived: false, doneHidden: false, arcOut: true, payDone: false, status: st0, log: [...(t.log || []), { at: Date.now(), by: me.uid, byName: ctx.byName, status: st0, note: '↩️ رجعت من الأرشيف' }].slice(-80), upd: F.serverTimestamp() }; await F.updateDoc(F.doc(db, 'tasks', id), up); Object.assign(t, up, { upd: Date.now() }); out(b); toastLite('↩️ رجعت للمتابعة'); } catch (x) { toast(F.authMsg(x), 1); } return; }
     if (b.dataset.a === 'ok') { try { await confirmTask(ctx, t, true); t.confirmed = true; t.ackAt = Date.now(); toast(nst(t.status) === 'occ' ? 'اتأكد ✓ — اتنقل لـ «🏠 تم إصدار شهادة الإشغال»' : 'اتأكد ✓ — اتنقل لـ «🗄 الأرشيف»'); out(b); } catch (x) { toast(F.authMsg(x), 1); } return; }
     if (b.dataset.a === 'back') { const why = prompt('ليه راجع؟ (هيوصل للموظف)', ''); if (why === null) return; try { await confirmTask(ctx, t, false, why.trim()); t.status = 'study'; t.ackAt = Date.now(); paint(); toast('رجع للموظف ✓'); } catch (x) { toast(F.authMsg(x), 1); } return; } };
   // الموبايل: سحب يمين/شمال بين القوايم
@@ -850,8 +851,11 @@ export const vTasks = (host, ctx) => vFollow(host, ctx);
 const dGB = x => { const m = ms(x) || (typeof x === 'number' ? x : 0); return m ? new Date(m + 3 * 36e5).toISOString().slice(0, 10).split('-').reverse().join('/') : ''; };
 const dStr = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v).split('-').reverse().join('/') : String(v || '');
 // v19.48: الأرشيف = اللي خلص بشهادة الإشغال واتبعت للعميل (أو اتشال للأرشيف) بس
-const inArc = t => !t.archived && !t.arcOut && nst(t.status) === 'occ' && !!t.confirmed && (!!t.sentAt || !!t.doneHidden);
-const arcWhy = t => t.sentAt ? '📤 اتبعت للعميل' : '🗄 اتشالت للأرشيف';
+const occOk = t => !t.archived && !t.arcOut && nst(t.status) === 'occ' && !!t.confirmed;
+// v19.49: اتبعت للعميل ⇒ «💰 المطالبة المالية» ⇒ «✓ تم السداد» ⇒ الأرشيف
+const inClaim = t => occOk(t) && !!t.sentAt && !t.payDone && !t.doneHidden;
+const inArc = t => occOk(t) && (!!t.payDone || !!t.doneHidden);
+const arcWhy = t => t.payDone ? '💰 تم السداد' : '🗄 اتشالت للأرشيف';
 export async function recordSheets(ctx) {
   const { F, db } = ctx; const get = async (c, q) => { try { const s = await F.getDocs(q || F.query(F.collection(db, c), F.limit(3000))); return s.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { return null; } };
   const [T, R, FR, B] = await Promise.all([get('tasks'), get('reports'), get('freports'), get('bookings')]); const out = [];

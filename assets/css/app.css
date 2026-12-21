@@ -1229,3 +1229,6 @@ html[data-theme=dark] .nt-perm{background:#2a1b1d}
 /* v19.48: «تم إصدار شهادة الإشغال» أخضر */
 .fl-tabs button[data-t=done]{border-color:#1F9D55;background:#E6F6EC;color:#14663d}.fl-tabs button[data-t=done].on{background:#1F9D55;border-color:#1F9D55;color:#fff}.fl-tabs button[data-t=done] i{background:#fff;color:#14663d}
 .fl-col[data-col=done]>h3{color:#14663d}
+/* v19.49: «💰 المطالبة المالية» */
+.fl-tabs button[data-t=claim]{border-color:#D69E2E;background:#FDF3E1;color:#8a5a00}.fl-tabs button[data-t=claim].on{background:#D69E2E;border-color:#D69E2E;color:#fff}.fl-tabs button[data-t=claim] i{background:#fff;color:#8a5a00}
+.fl-col[data-col=claim]>h3{color:#8a5a00}

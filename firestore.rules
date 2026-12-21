@@ -466,7 +466,7 @@ service cloud.firestore {
       allow create: if (hasMod('report') || hasMod('reports') || hasMod('struct') || hasMod('arch') || (isActiveEmp() && empDoc().data.get('mgr', '') != '')) && request.resource.data.from == request.auth.uid;
       allow update: if hasMod('report') || hasMod('reports')
         || (isTaskMgr() && okStatus() && request.resource.data.get('log', []).size() <= 80
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'confirmedAt', 'confirmedBy', 'ackAt', 'seenAt', 'seenBy', 'imp', 'sentAt', 'sentBy', 'doneHidden', 'munFw', 'munReply', 'to', 'toName', 'toPhone', 'toDept', 'toMgr', 'from', 'fromName', 'fromPhone', 'note', 'archived', 'archivedBy', 'svcNo', 'arcOut']))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'confirmedAt', 'confirmedBy', 'ackAt', 'seenAt', 'seenBy', 'imp', 'sentAt', 'sentBy', 'doneHidden', 'munFw', 'munReply', 'to', 'toName', 'toPhone', 'toDept', 'toMgr', 'from', 'fromName', 'fromPhone', 'note', 'archived', 'archivedBy', 'svcNo', 'arcOut', 'payDone', 'payAt', 'payBy']))
         || (isActiveEmp() && (resource.data.to == request.auth.uid || empDoc().data.get('dept', '') in ['الإنشائي', 'الإشراف'])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'next', 'log', 'upd', 'updBy', 'reqNo', 'date', 'confirmed', 'munFw', 'munReply', 'to', 'toName', 'toPhone', 'toDept', 'svcNo'])
             // v17.7: طلب «للقسم كله» ⇒ أول موظف يحدّثه بياخده باسمه (لنفسه بس)
