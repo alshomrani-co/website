@@ -1226,3 +1226,6 @@ html[data-theme=dark] .nt-perm{background:#2a1b1d}
 .glass-back{background:#fff;border:1.5px solid #f1c9ca;box-shadow:0 4px 14px -6px rgba(225,38,43,.35);color:#16171A;margin-bottom:10px}
 .glass-back:hover{background:#fff5f5;border-color:#E1262B}
 [data-theme=dark] .glass-back{background:#1f2024;border-color:#5a2a2c;color:#fff}
+/* v19.48: «تم إصدار شهادة الإشغال» أخضر */
+.fl-tabs button[data-t=done]{border-color:#1F9D55;background:#E6F6EC;color:#14663d}.fl-tabs button[data-t=done].on{background:#1F9D55;border-color:#1F9D55;color:#fff}.fl-tabs button[data-t=done] i{background:#fff;color:#14663d}
+.fl-col[data-col=done]>h3{color:#14663d}

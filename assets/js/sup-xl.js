@@ -1,8 +1,8 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
-import * as CD from './sup-codes.js?v=19.47';
-import * as TP from './sup-tpl.js?v=19.47';
-import * as RS from './sup-reset.js?v=19.47';
+import * as CD from './sup-codes.js?v=19.48';
+import * as TP from './sup-tpl.js?v=19.48';
+import * as RS from './sup-reset.js?v=19.48';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
@@ -213,7 +213,7 @@ export async function importSheet(file, clients, ctx) {
   plan.upd.forEach(u => { const nb = { ...(u.c.xlBase || {}) }; u.years.forEach(y => nb[y] = clientRows(u.c)); if (JSON.stringify(nb) !== JSON.stringify(u.c.xlBase || {})) u.ch.xlBase = nb; });
   plan.upd = plan.upd.filter(u => Object.keys(u.ch).length);
   // v19.20: بعد «ريستارت الإشراف» — التقارير القديمة بترجع لنفس العميل (الاسم + رقم الرخصة)
-  const REL = plan.add.length ? await RS.relinkPlan(F, db, plan.add) : null;
+  const REL = plan.add.length ? await RS.relinkPlan(F, db, plan.add, clients) : null;
   if (ctx.onPlan) ctx.onPlan(plan);
   const yrs = sheets.map(s => `${s.year}: ${s.projects.length} مشروع`).join(' · ');
   const B = ov.querySelector('#xlB'), esc = s => String(s ?? '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));

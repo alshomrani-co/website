@@ -1,7 +1,7 @@
 // v19.20: «🔄 ريستارت الإشراف» (المالك بس + كلمة السر) — بيمسح العملاء/نسخة الإكسل/تقارير بتختارها
 // والتقارير اللي متمسحتش بترجع أوتوماتيك لنفس العميل (الاسم + رقم الرخصة) أول ما الإكسل الجديد يترفع
-import { ownerGuard, actNote, SUP } from './sup-task.js?v=19.47';
-import * as CD from './sup-codes.js?v=19.47';
+import { ownerGuard, actNote, SUP } from './sup-task.js?v=19.48';
+import * as CD from './sup-codes.js?v=19.48';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 export const licN = s => toEn(s).replace(/\D/g, '').replace(/^0+/, '');
@@ -76,13 +76,23 @@ export async function restartModal(ctx) {
 
 /* ================= رجوع التقارير وقت الاستيراد ================= */
 // بيطابق العملاء الجداد (من الشيت) بالعملاء القدام: نفس رقم الرخصة + اسم شبهه — ولازم يكون مطابق واحد بس
-export async function relinkPlan(F, db, adds) {
+export async function relinkPlan(F, db, adds, clients) {
   let list = []; try { const s = await F.getDoc(F.doc(db, 'meta', RL)); if (s.exists()) list = s.data().list || []; } catch (e) { return null; }
+  // v19.48: كمان أي تقارير إشراف قديمة عميلها مش موجود (اتمسح أو من غير رقم) ⇒ بترجع لنفس العميل في الشيت الجديد
+  if (clients) { try { const have = new Set(clients.map(c => +c.no)), inList = new Set(list.map(o => String(o.no))), G = {};
+    const r = await F.getDocs(F.collection(db, 'reports'));
+    r.docs.forEach(d => { const x = d.data(), no = x.clientNo; if (no != null && no !== '' && have.has(+no)) return; if (no != null && no !== '' && inList.has(String(no))) return;
+      const name = x.clientName || x.project || ''; if (!name) return; const k = no != null && no !== '' ? 'n' + no : 'm' + nName(name);
+      const m = typeof x.state === 'string' && x.state.match(/"INPUT:رقم رخصة البناء:field-license-no#1":"([^"]*)"/), lic = m ? m[1].split(/[\/،,]+/).map(licN).filter(l => l.length >= 4) : [];
+      const g = G[k] || (G[k] = { no: no != null && no !== '' ? no : null, name, code: x.clientCode || '', lic: [], n: 0, ids: [], orphan: 1 }); g.n++; g.ids.push(d.id); lic.forEach(l => { if (!g.lic.includes(l)) g.lic.push(l); }); });
+    Object.values(G).forEach((g, i) => { if (g.no == null) g.no = 'x' + i; list.push(g); }); } catch (e) { console.warn('orphans', e); } }
   if (!list.length) return null;
   const byLic = {}; list.forEach(o => (o.lic || []).forEach(l => (byLic[l] = byLic[l] || []).push(o)));
   const taken = new Set(), match = [];
-  adds.forEach(a => { const lic = [...new Set((a.nc.licenses || []).map(l => licN(l.no)).filter(Boolean))]; if (!lic.length) return;
-    const C = [...new Set(lic.flatMap(l => byLic[l] || []))].filter(o => !taken.has(o.no) && sameName(o.name, a.nc.name || a.p.name));
+  adds.forEach(a => { const lic = [...new Set((a.nc.licenses || []).map(l => licN(l.no)).filter(Boolean))], nm = a.nc.name || a.p.name;
+    let C = lic.length ? [...new Set(lic.flatMap(l => byLic[l] || []))].filter(o => !taken.has(o.no) && sameName(o.name, nm)) : [];
+    // من غير رخصة في التقرير القديم ⇒ نفس الاسم بالظبط ولازم يكون واحد بس من الناحيتين
+    if (!C.length) { const N = nName(nm); const X = list.filter(o => !taken.has(o.no) && !(o.lic || []).length && N && nName(o.name) === N); if (X.length === 1 && adds.filter(b => nName(b.nc.name || b.p.name) === N).length === 1) C = X; }
     if (C.length !== 1) return; taken.add(C[0].no); a.rel = C[0]; match.push(a); });
   const miss = list.filter(o => !taken.has(o.no) && o.n);
   return { list, match, miss, reps: match.reduce((s, a) => s + (a.rel.n || 0), 0) };
@@ -94,10 +104,11 @@ export async function applyRelink(F, db, R, onP) {
     ['customers', a => ({ clientNo: a.no, clientName: a.nc.name || '' })], ['tasks', a => ({ clientNo: a.no, code: a.code, clientName: a.nc.name || '' })], ['bookLinks', a => ({ clientNo: a.no, code: a.code, name: a.nc.name || '' })], ['bookings', a => ({ clientNo: a.no, code: a.code })]];
   for (const a of R.match) {
     const old = a.rel.no;
-    for (const [col, mk] of COLS) { try { const s = await F.getDocs(F.query(F.collection(db, col), F.where('clientNo', '==', old))); const ops = s.docs.map(d => wb => wb.update(d.ref, mk(a))); if (ops.length) await batched(F, db, ops); if (col === 'reports') n += ops.length; } catch (e) { console.warn('relink', col, e); } }
+    if (a.rel.orphan && a.rel.ids) { const [, mk] = COLS[0]; await batched(F, db, a.rel.ids.map(id => wb => wb.update(F.doc(db, 'reports', id), mk(a)))); n += a.rel.ids.length; if (typeof old === 'string') { onP && onP(++done, R.match.length); continue; } }
+    for (const [col, mk] of COLS) { if (col === 'reports' && a.rel.orphan) continue; try { const s = await F.getDocs(F.query(F.collection(db, col), F.where('clientNo', '==', old))); const ops = s.docs.map(d => wb => wb.update(d.ref, mk(a))); if (ops.length) await batched(F, db, ops); if (col === 'reports') n += ops.length; } catch (e) { console.warn('relink', col, e); } }
     try { const s = await F.getDoc(F.doc(db, 'sites', String(old))); if (s.exists()) { await F.setDoc(F.doc(db, 'sites', String(a.no)), { ...s.data(), clientNo: a.no, code: a.code, name: a.nc.name || '' }); await F.deleteDoc(s.ref).catch(() => { }); } } catch (e) { }
     onP && onP(++done, R.match.length);
   }
-  try { const T = new Set(R.match.map(a => a.rel.no)); await F.setDoc(F.doc(db, 'meta', RL), { list: R.list.filter(o => !T.has(o.no)), at: F.serverTimestamp() }); } catch (e) { }
+  try { const T = new Set(R.match.map(a => a.rel.no)); await F.setDoc(F.doc(db, 'meta', RL), { list: R.list.filter(o => !T.has(o.no) && !o.orphan), at: F.serverTimestamp() }); } catch (e) { }
   return n;
 }

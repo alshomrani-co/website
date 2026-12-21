@@ -1,6 +1,6 @@
 // v17.2: جرس الإشعارات + التنبيه في نص الصفحة في أي صفحة للموظفين (المساحة · المعماري · لوحة التحكم)
-import * as F from './fb.js?v=19.47';
-import { mountBell } from './sup-task.js?v=19.47';
+import * as F from './fb.js?v=19.48';
+import { mountBell } from './sup-task.js?v=19.48';
 let ctx = null;
 function ensure() { if (!ctx) return; const who = document.querySelector('.who'); let sl = document.getElementById('bellS');
   if (!sl) { sl = document.createElement('span'); sl.id = 'bellS'; if (who) who.prepend(sl); else { sl.className = 'bell-fl'; document.body.appendChild(sl); } }
