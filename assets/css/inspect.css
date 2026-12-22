@@ -106,3 +106,23 @@ body.fi-pdf .fi-ar h5 .fi-arn{border:0}body.fi-pdf .fi-nh select.fi-in{border-wi
 #locB.fi-need{border-radius:12px;animation:fiNeed .6s ease 3}@keyframes fiNeed{50%{box-shadow:0 0 0 4px rgba(225,38,43,.5)}}
 .fm-th{height:120px;border-radius:10px;background:#f3f4f6;display:grid;place-items:center;color:#6b7280;font-size:12px;margin-bottom:4px;overflow:hidden}.fm-th img{width:100%;height:120px;object-fit:cover;margin:0}
 .big2:has(> :nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:640px){.big2:has(> :nth-child(3)){grid-template-columns:1fr 1fr}.big2>:nth-child(3){grid-column:1/-1}}
+
+/* v19.56: تقرير لشركة تانية */
+.big2:has(> :nth-child(4)){grid-template-columns:1fr 1fr}.big2:has(> :nth-child(4))>:nth-child(3){grid-column:auto}
+.fi-co{font-style:normal;font-size:11px;font-weight:700;color:#1e40af;background:#dbeafe;border-radius:999px;padding:2px 8px}
+.fco-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13.5px}
+.fco-bar button{font:inherit;font-size:12.5px;font-weight:700;border:1px solid #93c5fd;background:#fff;color:#1d4ed8;border-radius:999px;padding:5px 12px;cursor:pointer}
+.fco-ov{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:16px;animation:fcoIn .2s ease}@keyframes fcoIn{from{opacity:0}}
+.fco-box{position:relative;background:#fff;border-radius:20px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:22px 20px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);direction:rtl}
+.fco-box h3{margin:0 0 6px;font-size:19px}.fco-x{position:absolute;top:12px;left:12px;border:0;background:#f3f4f6;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px}
+.fco-l{display:grid;gap:8px;margin:12px 0}
+.fco-i{display:flex;align-items:center;gap:12px;border:1.5px solid #e5e7eb;border-radius:14px;padding:10px 12px;cursor:pointer;transition:.15s}.fco-i:hover{border-color:#e1262b;background:#fff7f7}.fco-i.on{border-color:#1d4ed8;background:#eff6ff}
+.fco-i img,.fco-nl{width:48px;height:48px;object-fit:contain;border-radius:10px;background:#f9fafb;display:grid;place-items:center;font-size:24px;flex:0 0 48px}
+.fco-i>div{flex:1;min-width:0}.fco-i b{display:block;font-size:14.5px}.fco-i small{color:#6b7280;font-size:12px}
+.fco-e{border:0;background:#f3f4f6;border-radius:9px;width:34px;height:34px;cursor:pointer;font-size:15px}
+.fco-lg{display:grid;place-items:center;border:2px dashed #d1d5db;border-radius:16px;min-height:130px;margin:12px 0;cursor:pointer;text-align:center;background:#fafafa;position:relative}
+.fco-lg img{max-height:120px;max-width:80%;object-fit:contain;padding:8px}.fco-lg span{display:grid;gap:3px;font-size:28px}.fco-lg b{font-size:14px}.fco-lg small{font-size:12px;color:#6b7280}
+.fco-lg em{position:absolute;bottom:6px;left:10px;font-style:normal;font-size:11.5px;color:#1d4ed8;font-weight:700}
+.fco-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fco-g .wide{grid-column:1/-1}@media (max-width:520px){.fco-g{grid-template-columns:1fr}}
+.fco-g label{display:block;font-size:12.5px;font-weight:700;margin-bottom:4px}
+.fco-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
