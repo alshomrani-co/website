@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.62';
-import * as F from './fb.js?v=19.62';
-import * as VA from './viewas.js?v=19.62';
-import * as PS from './pdfshare.js?v=19.62';
-import * as LP from './locpick.js?v=19.62';
-import * as GR from './greet.js?v=19.62';
-import * as SM from './selmode.js?v=19.62';
-import * as D from './fi-data.js?v=19.62';
-import * as CO from './fi-co.js?v=19.62';
-import { ownerGuard } from './sup-task.js?v=19.62';
-import './uizoom.js?v=19.62';
+import './click.js?v=19.63';
+import * as F from './fb.js?v=19.63';
+import * as VA from './viewas.js?v=19.63';
+import * as PS from './pdfshare.js?v=19.63';
+import * as LP from './locpick.js?v=19.63';
+import * as GR from './greet.js?v=19.63';
+import * as SM from './selmode.js?v=19.63';
+import * as D from './fi-data.js?v=19.63';
+import * as CO from './fi-co.js?v=19.63';
+import { ownerGuard } from './sup-task.js?v=19.63';
+import './uizoom.js?v=19.63';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -370,10 +370,11 @@ function shareUI() {
   const st = document.createElement('p'); st.className = 'sh-h fi-prep'; st.textContent = '⏳ بيجهز ملف الـ PDF…'; ov.querySelector('[data-a="wa"]').before(st);
   let building = (async () => { await new Promise(r => setTimeout(r, 350)); try { if (!readOnly && (dirty || !RID)) { st.textContent = '☁️ بيتحفظ في الأرشيف…'; if (!await ensureSaved()) throw new Error('save'); st.textContent = '⏳ بيجهز ملف الـ PDF…'; } blob = await buildPdf(); st.textContent = '✅ الملف جاهز — دوس «إرسال» واختار العميل'; st.classList.add('ok'); } catch (x) { console.error(x); st.textContent = '⚠️ الملف ماتجهزش — هيتعمل لما تدوس إرسال'; } finally { building = null; } })();
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
-    if (building) { const t0 = b.textContent; b.disabled = true; b.textContent = '⏳ لحظة — الملف بيجهز…'; try { await building; } finally { b.disabled = false; b.textContent = t0; } }
-    if ((dirty || !RID) && !await ensureSaved(b)) return;
+    // الآيفون بيرفض المشاركة لو استنينا بعد الضغطة ⇒ لو استنينا: الزرار يقول «الملف جاهز — دوس هنا» وضغطة تانية تفتح المشاركة
+    let waited = false; if (building) { waited = true; const t0 = b.textContent; b.disabled = true; b.textContent = '⏳ لحظة — الملف بيجهز…'; try { await building; } finally { b.disabled = false; b.textContent = t0; } }
+    if ((dirty || !RID)) { waited = true; if (!await ensureSaved(b)) return; }
     if (a === 'print') { ov.remove(); return doPrint(true); }
-    const t = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; let rdy = false; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
+    const t = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob || waited; let rdy = false; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
     try { blob = blob || await buildPdf(); const name = pdfName();
       if (a === 'save') { PS.download(blob, name); toast('اتنزّل ✓ — ومحفوظ في الأرشيف'); return; }
       const p = F.toEn(ov.querySelector('#shP').value).replace(/\D/g, ''), txt = ov.querySelector('#shM').value.trim();
@@ -392,7 +393,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.62').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.63').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
