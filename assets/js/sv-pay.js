@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.73';
-import * as ACC from './acc-send.js?v=19.73';
-import * as SM from './selmode.js?v=19.73';
-import * as GR from './greet.js?v=19.73';
-import { pasteZone } from './paste.js?v=19.73';
-import { xlsx } from './xlsx-lite.js?v=19.73';
-import { readBook } from './sup-xl.js?v=19.73';
+import * as PS from './pdfshare.js?v=19.74';
+import * as ACC from './acc-send.js?v=19.74';
+import * as SM from './selmode.js?v=19.74';
+import * as GR from './greet.js?v=19.74';
+import { pasteZone } from './paste.js?v=19.74';
+import { xlsx } from './xlsx-lite.js?v=19.74';
+import { readBook } from './sup-xl.js?v=19.74';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -575,7 +575,7 @@ export function docPages(D) {
   let head = [], rows = [];
   if (kind === 'req') { const multi = D.projs.length > 1;
     D.projs.forEach(x => { if (multi) rows.push(`<tr class="grp"><td colspan="5">${esc(projLabel(x.c))}</td></tr>`);
-      if (x.free) { rows.push(`<tr><td colspan="3">قيمة الأعمال المتفق عليها</td><td>${money(num(x.c.total))}</td><td>—</td></tr>`, `<tr><td colspan="3">المدفوع حتى تاريخه</td><td>${money(paidOf(x.c))}</td><td>مدفوع</td></tr>`, `<tr class="hl"><td colspan="3">${esc(x.note || 'المبلغ المستحق حالياً')}</td><td>${money(x.amt)}</td><td>مطلوب</td></tr>`); }
+      if (x.free) { rows.push(`<tr><td colspan="3">قيمة الأعمال المتفق عليها</td><td>${money(num(x.c.total))}</td><td>—</td></tr>`, `<tr class="hl"><td colspan="3">${esc(x.note || 'المبلغ المستحق حالياً')}</td><td>${money(x.amt)}</td><td>مطلوب</td></tr>`); }
       else x.rows.forEach((r, i) => rows.push(`<tr class="${r.on ? 'hl' : ''}"><td>${esc(ORD[i] || i + 1)}</td><td>${esc(String(r.t).replace(/^الدفعة\s+\S+\s*[—-]?\s*/, '') || '—')}</td><td>${kAr(r.due)}</td><td>${money(r.on ? r.left : r.amt)}</td><td>${r.on ? (r.st === 'late' ? 'مطلوبة — متأخرة' : 'مطلوبة') : ST_AR[r.st] || ''}</td></tr>`)); });
     head = ['الدفعة', 'البيان', 'الاستحقاق', 'المبلغ (ر.س)', 'الحالة']; }
   else if (kind === 'st') { const P = (c.pays || []).filter(p => p.st === 'paid').sort((a, b) => (a.paidAt || a.at || 0) - (b.paidAt || b.at || 0));
