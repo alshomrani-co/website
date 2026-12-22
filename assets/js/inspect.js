@@ -1,14 +1,14 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.54';
-import * as F from './fb.js?v=19.54';
-import * as VA from './viewas.js?v=19.54';
-import * as PS from './pdfshare.js?v=19.54';
-import * as LP from './locpick.js?v=19.54';
-import * as GR from './greet.js?v=19.54';
-import * as SM from './selmode.js?v=19.54';
-import * as D from './fi-data.js?v=19.54';
-import { ownerGuard } from './sup-task.js?v=19.54';
-import './uizoom.js?v=19.54';
+import './click.js?v=19.55';
+import * as F from './fb.js?v=19.55';
+import * as VA from './viewas.js?v=19.55';
+import * as PS from './pdfshare.js?v=19.55';
+import * as LP from './locpick.js?v=19.55';
+import * as GR from './greet.js?v=19.55';
+import * as SM from './selmode.js?v=19.55';
+import * as D from './fi-data.js?v=19.55';
+import { ownerGuard } from './sup-task.js?v=19.55';
+import './uizoom.js?v=19.55';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -31,7 +31,7 @@ const DECL = D.DECS;
 const row = r => { const s = r.score; return `<a class="li" data-sid="${esc(r.id)}" href="#r/${esc(r.id)}"><span class="cno ir">${esc(r.no || '—')}</span><div class="main"><b>${esc((r.client && r.client.name) || 'بدون اسم')}${r.draft ? ' <em class="fi-dr">مسودة</em>' : ''}</b><span>${esc(r.title || '')} — ${esc([(r.prop || {}).type, (r.prop || {}).district].filter(Boolean).join(' · '))} — ${esc(r.byName || '')} — ${dk(r.at)}</span></div>${s != null ? `<span class="chip ${s >= 85 ? 'ok' : s >= 50 ? 'warn' : 'red'}">${s}/100</span>` : ''}</a>`; };
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>🔎 قسم الفحص</h1><p>فحص العقارات · الإنشائي · التسربات · الكهرباء والسباكة · السلامة — اختار أكتر من فحص في نفس التقرير.</p></div></div>
-  <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير فحص جديد</b><small>اختار الفحوصات وابدأ</small></a><a class="bigbtn" href="#" id="goQ"><span>🔍</span><b>بحث في الأرشيف</b><small>بالرقم أو اسم العميل أو الحي</small></a></div>
+  <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير فحص جديد</b><small>اختار الفحوصات وابدأ</small></a><a class="bigbtn" href="#" id="goQ"><span>🔍</span><b>بحث في الأرشيف</b><small>بالرقم أو اسم العميل أو الحي</small></a><a class="bigbtn" href="#map"><span>🗺️</span><b>خريطة التقارير</b><small>كل تقرير مكانه فين على الخريطة</small></a></div>
   <section><h3 class="sec-t" id="fiH">الأرشيف</h3><div class="fi-q"><input class="in" id="fiQ" placeholder="🔍 بحث (رقم التقرير، العميل، الجوال، الحي، نوع الفحص)"></div>
   <div class="rp-f"><div class="rp-b" id="rpF">${[['today', 'النهارده'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === 'all' ? 'on' : ''}">${l} <i data-n="${k}">0</i></button>`).join('')}</div></div>
   <div class="list" id="rl"><p class="empty">جارٍ التحميل…</p></div></section>`);
@@ -92,7 +92,7 @@ function paintPage() {
     <div class="fi-r2">${fld('الحي', 'District', inp('prop.district', 'الحي'))}${fld('المساحة م²', 'Area', inp('prop.area', '', { im: 'decimal', dir: 'ltr' }))}</div>
     <div class="fi-r3">${fld('عمر المبنى', 'Age', inp('prop.age', 'سنين'))}${fld('عدد الأدوار', 'Floors', inp('prop.floors', '', { im: 'numeric' }))}${fld('رقم الصك', 'Deed', inp('prop.deed', '', { dir: 'ltr' }))}</div>
     <div class="fi-r2">${fld('رقم القطعة', 'Plot', inp('prop.plot', '', { dir: 'ltr' }))}${fld('رقم المخطط', 'Plan', inp('prop.plan', '', { dir: 'ltr' }))}</div>
-    <div id="locB"></div>${FV() ? `<div class="fi-fac" id="facB"></div>` : ''}</div>
+    <div id="locB"></div><div class="fi-fac" id="facB"></div></div>
   ${sec(S(), 'الفحوصات المطلوبة', 'Scope', 'scH')}
   <div class="fi-blk no-pdf"><button type="button" class="fi-fvb ${FV() ? 'on' : ''}" data-fv="1">${FV() ? '✓ ' : ''}🧾 ${D.FV_T} <small>(حصر وتقييم مالي)</small></button>
     ${FV() ? `<div class="fi-sum">✓ بيتضاف للتقرير: <b>الملاحظات حسب المكان</b> بأرقام وصور + <b>التقييم المالي</b> (المنفّذ · المعيب «الخساير» · اللي لم يُنفذ)${R.types.length ? '' : ' — وتقدر تعلّم فحوصات تانية معاه'}</div>` : ''}
@@ -114,7 +114,7 @@ function paintPage() {
   <button type="button" class="fi-save no-pdf" id="fiSave" ${readOnly ? 'hidden' : ''}><span>☁️</span><div><b>حفظ في الأرشيف</b><small>بيتحفظ في أرشيف قسم الفحص ويتشاف من أي جهاز</small></div></button>
   <div class="fi-ft fi-blk">شركة سعد مفرح الشمراني للاستشارات الهندسية · الرياض، حي العارض · واتساب 0570086833</div>`;
   if (readOnly) $$('.fi-in, [data-ty], [data-pack], [data-dec]', pg).forEach(x => x.disabled = true);
-  paintTypes(); paintChecks(); paintRes(); paintPhotos(); paintLoc(); if (FV()) { paintAreas(); paintFv(); paintFacade(); } wireSig(); wire();
+  paintTypes(); paintChecks(); paintRes(); paintPhotos(); paintLoc(); paintFacade(); if (FV()) { paintAreas(); paintFv(); } wireSig(); wire();
 }
 function sigPad(w, ph = '✍️ وقّع هنا') { return `<div class="fi-pad" data-sig="${w}"><canvas width="600" height="200"></canvas>${R.sig[w] ? `<img src="${R.sig[w]}" alt="">` : `<span>${ph}</span>`}${readOnly ? '' : '<button type="button" class="no-pdf" data-sclr="' + w + '">مسح</button>'}</div>`; }
 function wireSig() {
@@ -205,7 +205,7 @@ function paintFv() {
     <p class="fi-vt">${vat}</p>`;
 }
 function paintFacade() { const b = $('#facB'); if (!b) return; const P = MEDIA.filter(m => m.item === 'facade');
-  b.className = 'fi-fac' + (P.length ? '' : ' pdf-e'); b.innerHTML = `<label class="fi-lb">📷 صورة واجهة المشروع <small>/ Facade</small></label>${P.length ? `<div class="fi-ph fi-fph">${P.map(phHtml).join('')}</div>` : ''}${readOnly ? '' : `<button type="button" class="fi-btn gh no-pdf" data-cam="facade">${P.length ? '+ صورة تانية للواجهة' : '+ صورة الواجهة'}</button>`}`; }
+  b.className = 'fi-fac' + (P.length ? '' : ' pdf-e'); b.innerHTML = `<label class="fi-lb">📷 صورة العقار من بره (الواجهة) <small>/ Facade</small>${readOnly ? '' : ' <em class="fi-req no-pdf">الموقع إجباري معاها</em>'}</label>${P.length ? `<div class="fi-ph fi-fph">${P.map(phHtml).join('')}</div>` : ''}${readOnly ? '' : `<button type="button" class="fi-btn gh no-pdf" data-cam="facade">${P.length ? '+ صورة تانية للواجهة' : '+ صورة الواجهة'}</button>`}`; }
 const repaintFor = it => !it ? paintPhotos() : it === 'facade' ? paintFacade() : it.startsWith('n:') ? paintAreas() : paintChecks();
 function toggleType(t) {
   const i = R.types.indexOf(t);
@@ -244,6 +244,7 @@ function pickSrc() {
     document.body.appendChild(ov); });
 }
 async function addPhoto(item) {
+  if (item === 'facade' && !R.loc) { toast('📍 حدد موقع العقار الأول — إجباري مع صورة الواجهة'); await pinLoc(); if (!R.loc) { toast('لازم تحدد موقع العقار عشان تضيف صورة الواجهة', 1); const b = $('#locB'); if (b) { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); b.classList.add('fi-need'); setTimeout(() => b.classList.remove('fi-need'), 2400); } return; } }
   const src0 = await pickSrc(); if (!src0) return;
   const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; if (src0 === 'c') fi.setAttribute('capture', 'environment'); fi.multiple = src0 !== 'c' && (!item || item.startsWith('n:')); fi.onchange = async () => { const L = [...fi.files]; if (!L.length) return;
     try { await save({ quiet: true }); if (!RID) return; for (const f of L) { const src = await F.compressImage(f, 1400, .72); const cap = item ? itemName(item) : ''; const id = RID + '_' + PS.tok(8); const d = { rid: RID, item: item || '', src, cap, by: me.uid, t: Date.now() };
@@ -340,6 +341,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.55').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
