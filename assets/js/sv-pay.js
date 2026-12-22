@@ -3,12 +3,12 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.52';
-import * as ACC from './acc-send.js?v=19.52';
-import * as SM from './selmode.js?v=19.52';
-import * as GR from './greet.js?v=19.52';
-import { xlsx } from './xlsx-lite.js?v=19.52';
-import { readBook } from './sup-xl.js?v=19.52';
+import * as PS from './pdfshare.js?v=19.53';
+import * as ACC from './acc-send.js?v=19.53';
+import * as SM from './selmode.js?v=19.53';
+import * as GR from './greet.js?v=19.53';
+import { xlsx } from './xlsx-lite.js?v=19.53';
+import { readBook } from './sup-xl.js?v=19.53';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -156,7 +156,7 @@ async function vSheets() {
   const mine = Object.values(SHEETS).filter(x => canSheet(x.id));
   if (!isMgr() && mine.length <= 1) { location.replace('#pay/' + C.me.uid); return; }
   C.frame(`${C.back('#', 'قسم المساحة')}<h1 class="sv-h">💰 دفعات العملاء</h1><p class="desc">${isMgr() ? 'كل شيتات مهندسين القسم — وتوتل القسم كله.' : 'شيتك والشيتات اللي مدير القسم ضافك فيها.'}</p>
-    <div id="spK"></div><div class="sp-row">${isMgr() ? `<button class="btn btn-red sm" id="spMy">${SHEETS[C.me.uid] ? '💰 شيتي' : '＋ شيت ليّا (أضيف عملاء بنفسي)'}</button><a class="btn btn-ghost sm" href="#pay/set">⚙ الهوية الرسمية</a>` : ''}<button class="btn btn-ghost sm" id="spX">⬇ إكسل القسم كله</button></div><div class="list" id="spL"><p class="empty">جارٍ التحميل…</p></div>`);
+    <div id="spK"></div><div class="sp-row">${isMgr() ? `<button class="btn btn-red sm" id="spMy">＋ إضافة عميل</button><a class="btn btn-ghost sm" href="#pay/set">⚙ الهوية الرسمية</a>` : ''}<button class="btn btn-ghost sm" id="spX">⬇ إكسل القسم كله</button></div><div class="list" id="spL"><p class="empty">جارٍ التحميل…</p></div>`);
   let all = []; try { all = isMgr() ? await loadClients(null) : (await Promise.all(mine.map(x => loadClients(x.id)))).flat(); } catch (e) { $('#spL').innerHTML = `<p class="empty">${esc(C.F.authMsg(e))}</p>`; return; }
   $('#spK').innerHTML = kpis(sums(all));
   const L = (isMgr() ? Object.values(SHEETS) : mine).map(x => ({ x, S: sums(all.filter(c => c.sheet === x.id)) })).sort((a, b) => b.S.total - a.S.total);
@@ -164,7 +164,7 @@ async function vSheets() {
   $('#spX').onclick = () => exportXl(all, 'القسم كله');
   const my = $('#spMy'); if (my) my.onclick = async () => { const u = C.me.uid; if (!SHEETS[u]) { if (C.viewAs) return C.toast('وضع العرض — مينفعش', 1); my.disabled = true;
     const d = { uid: u, name: myName(), members: [], names: { [u]: myName() }, at: Date.now() }; try { await C.F.setDoc(C.F.doc(C.db, 'svpsheets', u), d); } catch (e) { my.disabled = false; return C.toast(C.F.authMsg(e), 1); } }
-    location.hash = '#pay/' + u; };
+    location.hash = '#pay/' + u + '/c/new'; }; // v19.53: «＋ إضافة عميل» بيفتح فورم العميل الجديد على طول
 }
 
 /* ================= شيت مهندس: كروت المشاريع ================= */
