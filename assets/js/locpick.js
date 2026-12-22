@@ -1,6 +1,6 @@
 // v19.13: تثبيت موقع صورة الموقع العام — إجباري مع الصورة
 // «📍 أنا في الموقع دلوقتي» (GPS) أو «🗺 اختار الموقع بنفسي» (خريطة + لصق لينك/إحداثيات) — والإلغاء بيرجّع null
-import { leaflet } from './sup-map.js?v=19.63';
+import { leaflet } from './sup-map.js?v=19.64';
 
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.').replace(/،/g, ',');
 const okLL = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && !(a === 0 && b === 0);

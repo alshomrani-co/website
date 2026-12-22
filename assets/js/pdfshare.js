@@ -41,9 +41,15 @@ async function paintImgs(url, L, W, mime, q) { const base = new Image(); await n
     if (g.roundRect && o.rad) g.roundRect(cx * k, cy * k, (cr - cx) * k, (cb - cy) * k, o.rad * k); else g.rect(cx * k, cy * k, (cr - cx) * k, (cb - cy) * k); g.clip();
     g.drawImage(o.i, dx * k, dy * k, dw * k, dh * k); g.restore(); } catch (e) { } }
   try { return cv.toDataURL(mime, q); } catch (e) { return url; } }
+let FONTCSS = null;
 async function draw(H, el, opt0) { const opt = { ...opt0, width: el.offsetWidth, height: el.offsetHeight }, type = opt0._type;
   await imgsReady(el);
-  if (el.querySelector('img')) { const n = isSafari() ? 2 : 1; for (let i = 0; i < n; i++) { try { await H.toJpeg(el, { ...opt, pixelRatio: .25, quality: .3 }); } catch (e) { } } }
+  // v19.64: الخطوط بتتجهز مرة واحدة وبتتعاد في كل الصفحات (كانت بتتحمّل من الأول مع كل صفحة ⇒ بطء جامد)
+  if (!opt0.skipFonts && FONTCSS == null) { try { FONTCSS = await H.getFontEmbedCSS(el); } catch (e) { FONTCSS = ''; } }
+  if (FONTCSS) opt.fontEmbedCSS = FONTCSS;
+  // رسمة التسخين بس لو فيه صور هترسم جوه html-to-image (الصور العادية بنرسمها إحنا بعدين)
+  const live = [...el.querySelectorAll('img')].some(i => i.style.visibility !== 'hidden' && i.offsetParent !== null);
+  if (live) { const n = isSafari() ? 2 : 1; for (let i = 0; i < n; i++) { try { await H.toJpeg(el, { ...opt, pixelRatio: .25, quality: .3 }); } catch (e) { } } }
   try { return type === 'png' ? await H.toPng(el, opt) : await H.toJpeg(el, opt); }
   catch (e) { return type === 'png' ? H.toPng(el, { ...opt, skipFonts: true }) : H.toJpeg(el, { ...opt, skipFonts: true }); } // لو الخطوط ماتحمّلتش
 }

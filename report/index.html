@@ -1702,10 +1702,10 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=19.63';
-import * as CD from '../assets/js/sup-codes.js?v=19.63';
-import * as LP from '../assets/js/locpick.js?v=19.63';
-import * as GR from '../assets/js/greet.js?v=19.63';
+import * as F from '../assets/js/fb.js?v=19.64';
+import * as CD from '../assets/js/sup-codes.js?v=19.64';
+import * as LP from '../assets/js/locpick.js?v=19.64';
+import * as GR from '../assets/js/greet.js?v=19.64';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1745,7 +1745,7 @@ async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports
   await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=19.63');
+  const PS = await import('../assets/js/pdfshare.js?v=19.64');
   window.applyPrintLayout(); document.querySelectorAll('.checklist-continued-row').forEach(r => r.remove()); try { await window.pdfImages(); } catch (e) { } // v19.32: «تابع» للطباعة بس — الـ PDF بيتقسم لوحده
   const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
   const st = document.createElement('style'); st.textContent = css.join('\n') + '\n#pdfBusy.on{display:grid!important}#district-field:not(.district-other-active) #district-custom{display:none!important}.page-wrap{width:190mm!important;max-width:190mm!important;margin:0!important;padding:0!important}body{background:#fff!important}'; document.head.appendChild(st);
@@ -1785,7 +1785,7 @@ async function shareUI() {
     <button type="button" class="sh-b sh-x" data-a="pr">🖨 طباعة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=19.63');
+  const PSp = import('../assets/js/pdfshare.js?v=19.64');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const wb = e.target.closest('[data-wt]'); if (wb) { grp = wb.dataset.wt === 'g'; ov.querySelectorAll('#shWt button').forEach(x => x.classList.toggle('on', x === wb)); ov.querySelector('#shPF').hidden = grp; ov.querySelector('#shGh').hidden = !grp; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove(); if (a === 'pr') { ov.remove(); return window.prepareAndPrint(); }
     try { const PS = await PSp; const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; const f = await get(b), name = repName();
@@ -1972,7 +1972,8 @@ async function loadCloud(id) {
     $('#tb-ir').textContent = meta.irNo || ''; SITE_LOC = meta.loc || (s.sitePhoto && meta.draft ? false : null);
     if (meta.clientNo && !cust) { const chip = document.createElement('div'); chip.className = 'client-chip'; chip.innerHTML = `<b dir="ltr">${String(meta.clientCode || meta.clientNo).replace(/[<>&]/g, '')}</b><span>${String(meta.clientName || '').replace(/[<>&]/g, '')}</span><a href="../supervision.html#c/${meta.clientNo}">ملف العميل ←</a>`; document.querySelector('.page-wrap').prepend(chip); }
     // v16.7: التعديل للمالك بس — المهندس يعدّل تقريره وهو مسودة بس (قبل «إرسال نهائي»)
-    readOnly = !(isOwner || (meta.by === me.uid && meta.draft === true));
+    // v19.64: أي موظف معاه صلاحية الإشراف يعدّل أي تقرير
+    readOnly = !(isOwner || canMod('report'));
     if (readOnly) { btn.hidden = true; if (big) big.hidden = true; const b = document.createElement('div'); b.className = 'ro-banner'; b.textContent = meta.by === me.uid ? 'التقرير ده اتبعت نهائي — التعديل للمالك بس. تقدر تطبعه أو تحفظه PDF.' : 'عرض فقط — التقرير ده كتبه ' + (meta.byName || 'موظف آخر') + '. التعديل للمالك بس. تقدر تطبعه أو تحفظه PDF.'; document.querySelector('.page-wrap').prepend(b); lockForm(); }
     finUI(); locBadge(); mgrBar();
   } catch (e) { console.error(e); alert(e.message === 'not-found' ? 'التقرير مش موجود في الأرشيف.' : 'تعذّر فتح التقرير: ' + F.authMsg(e)); location.href = cust ? '../#/my' : '../supervision.html'; return; }
@@ -2011,6 +2012,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=19.63"></script>
+<script src="../assets/js/autoupd.js?v=19.64"></script>
 </body>
 </html>

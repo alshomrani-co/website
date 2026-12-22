@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.63';
-import * as F from './fb.js?v=19.63';
-import * as VA from './viewas.js?v=19.63';
-import * as PS from './pdfshare.js?v=19.63';
-import * as LP from './locpick.js?v=19.63';
-import * as GR from './greet.js?v=19.63';
-import * as SM from './selmode.js?v=19.63';
-import * as D from './fi-data.js?v=19.63';
-import * as CO from './fi-co.js?v=19.63';
-import { ownerGuard } from './sup-task.js?v=19.63';
-import './uizoom.js?v=19.63';
+import './click.js?v=19.64';
+import * as F from './fb.js?v=19.64';
+import * as VA from './viewas.js?v=19.64';
+import * as PS from './pdfshare.js?v=19.64';
+import * as LP from './locpick.js?v=19.64';
+import * as GR from './greet.js?v=19.64';
+import * as SM from './selmode.js?v=19.64';
+import * as D from './fi-data.js?v=19.64';
+import * as CO from './fi-co.js?v=19.64';
+import { ownerGuard } from './sup-task.js?v=19.64';
+import './uizoom.js?v=19.64';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -81,7 +81,7 @@ async function vForm(id) {
   R = blank();
   if (RID) { try { const s = await F.getDoc(F.doc(db, 'freports', RID)); if (!s.exists()) { frame(`${back('#', 'قسم الفحص')}<p class="empty">التقرير ده مش موجود أو اتمسح.</p>`); return; } const d = s.data(); R = Object.assign(blank(), d); R.fv = Object.assign(blank().fv, d.fv || {}); R.areas = d.areas || []; R.sig = Object.assign({ x: '', c: '', m: '' }, d.sig || {}); savedAt = ms(d.upd) || Date.now();
       const m = await F.getDocs(F.query(F.collection(db, 'fmedia'), F.where('rid', '==', RID))); MEDIA = m.docs.map(x => ({ id: x.id, ...x.data() })).sort((a, b) => (a.t || 0) - (b.t || 0));
-      readOnly = !isOwner && d.by !== me.uid; } catch (e) { frame(`${back('#', 'قسم الفحص')}<p class="empty">${esc(F.authMsg(e))}</p>`); return; } }
+      readOnly = false; /* v19.64: أي حد في قسم الفحص يعدّل أي تقرير */ } catch (e) { frame(`${back('#', 'قسم الفحص')}<p class="empty">${esc(F.authMsg(e))}</p>`); return; } }
   if (!RID) { let pc = ''; try { pc = sessionStorage.getItem('fi.co') || ''; sessionStorage.removeItem('fi.co'); } catch (x) { } if (pc) { await CO.load(F, db); const c = CO.get(pc); if (c) R.co = CO.TXT(c); } }
   else if (R.co) await CO.load(F, db);
   await loadLists();
@@ -340,17 +340,24 @@ async function buildPdf() {
   const rz = PS.noZoom(); prepPdf(true); const el = $('#pg'); const PHs = $$('[placeholder]', el).map(e => [e, e.getAttribute('placeholder')]); PHs.forEach(([e]) => e.removeAttribute('placeholder'));
   let unfz = () => { }; try { await new Promise(r => setTimeout(r, 200)); unfz = PS.freezeForms(el); await new Promise(r => setTimeout(r, 60)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 297 / 210);
     const cuts = PS.pageCuts(el, PH);
-    // v19.62: كل ٣-٤ صفحات في رسمة واحدة (تحت حد الآيفون) وبعدين تتقص صفحات — أسرع بكتير من رسمة لكل صفحة ومن غير فراغات بيضا
-    const ios = PS.isIOS(), r = ios ? 1.7 : 2, LIM = ios ? 9e6 : 14e6, maxH = Math.max(PH, Math.floor(LIM / (W * r * r)));
-    const bands = []; for (let i = 0; i < cuts.length - 1;) { let j = i + 1; while (j + 1 < cuts.length && cuts[j + 1] - cuts[i] <= maxH) j++; bands.push([i, j]); i = j; }
+    // v19.64: كل صفحة بترسم لوحدها (الصور بتفضل في مكانها بالظبط — الرسمة الطويلة كانت بتزحلق الصور لتحت على الآيفون)
+    // وعشان تبقى سريعة: وقت رسم الصفحة، أي جزء بره الصفحة بيتشال مؤقتاً (فالرسمة صغيرة)
+    const r = PS.isIOS() ? 1.8 : 2, t0 = el.getBoundingClientRect().top;
+    const C = [...new Set([...el.children, ...$$('.fi-blk > *, .fi-ar, .fi-nl, .fi-ph > figure, .fi-tbl tbody > tr', el)])].filter(e => e.offsetParent !== null || e.tagName === 'TR')
+      .map(e => { const q = e.getBoundingClientRect(); return { e, a: q.top - t0, b: q.bottom - t0 }; }).filter(x => x.b > x.a);
     const wr = document.createElement('div'); wr.className = 'fi-slice'; wr.style.cssText = `width:${W}px;overflow:hidden;position:relative;background:#fff;margin:0 auto`; el.parentNode.insertBefore(wr, el); wr.appendChild(el);
-    const pages = [], cv = document.createElement('canvas'), g = cv.getContext('2d');
-    try { for (const [i0, i1] of bands) { const a0 = cuts[i0], hB = cuts[i1] - a0; wr.style.height = hB + 'px'; el.style.marginTop = -a0 + 'px';
+    const pages = [], off = [];
+    try { for (let i = 0; i < cuts.length - 1; i++) { const a = cuts[i], b = cuts[i + 1], h = b - a; if (h < 8) continue;
+        // شيل اللي فوق الصفحة واللي تحتها (العنصر اللي جواه حاجة من الصفحة بيفضل)
+        const hide = C.filter(x => x.b <= a + 1 || x.a >= b - 1); hide.forEach(x => { if (!x.e.closest('[data-pz]')) { x.e.dataset.pz = '1'; x.e.style.setProperty('display', 'none', 'important'); off.push(x.e); } });
+        // مرجع: أول عنصر باين جوه الصفحة — نعرف اتحرك قد إيه ونظبط
+        el.style.marginTop = '0px'; const ref = C.find(x => !x.e.closest('[data-pz]') && x.a >= a - 1 && x.a < b);
+        let shift = 0; if (ref) { const t1 = el.getBoundingClientRect().top; shift = ref.a - (ref.e.getBoundingClientRect().top - t1); }
+        wr.style.height = h + 'px'; el.style.marginTop = -(a - shift) + 'px';
         await new Promise(res => requestAnimationFrame(() => setTimeout(res, 30)));
-        const url = await PS.pageImage(wr, { ratio: r, quality: .88 }), im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; }); const k = im.width / W;
-        for (let q = i0; q < i1; q++) { const a = Math.round((cuts[q] - a0) * k), h = Math.round((cuts[q + 1] - cuts[q]) * k); if (h < 8) continue; cv.width = im.width; cv.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, h); g.drawImage(im, 0, a, im.width, h, 0, 0, im.width, h); pages.push(cv.toDataURL('image/jpeg', .88)); }
-        cv.width = cv.height = 1; } }
-    finally { el.style.marginTop = ''; wr.parentNode.insertBefore(el, wr); wr.remove(); }
+        pages.push(await PS.pageImage(wr, { ratio: r, quality: .88 }));
+        off.splice(0).forEach(e => { e.style.removeProperty('display'); delete e.dataset.pz; }); } }
+    finally { off.forEach(e => { e.style.removeProperty('display'); delete e.dataset.pz; }); el.style.marginTop = ''; wr.parentNode.insertBefore(el, wr); wr.remove(); }
     return await PS.pdfFromPages(pages);
   } finally { unfz(); PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); prepPdf(false); rz(); }
 }
@@ -393,7 +400,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.63').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.64').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }

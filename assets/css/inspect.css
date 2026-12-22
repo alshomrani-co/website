@@ -146,3 +146,7 @@ tr.fi-hidr td{color:#9ca3af;background:repeating-linear-gradient(135deg,#fafafa 
 .fi-nh .fi-eye{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:2px 6px;cursor:pointer}
 .fi-prep{font-weight:700;color:#92400e}.fi-prep.ok{color:#15803d}
 body.fi-pdf .fi-shid:after{display:none}
+
+/* v19.64: صور الـ PDF أكبر — عمودين بس بارتفاع أكبر، والصورة مابتتقسمش بين صفحتين */
+body.fi-pdf .fi-ph img{aspect-ratio:4/3.3}
+body.fi-pdf .fi-ph figure{break-inside:avoid}

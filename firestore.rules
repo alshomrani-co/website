@@ -279,20 +279,16 @@ service cloud.firestore {
         && (isOwner() || request.resource.data.get('draft', false) == true);
       // v19.20: رجوع التقرير لعميله بعد ريستارت الإشراف (مع الإكسل) — بيغيّر العميل المربوط بس
       allow update: if hasMod('reports') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clientNo', 'clientCode', 'clientName', 'relinkAt']);
-      allow update: if isOwner() || (hasMod('report') && resource.data.by == request.auth.uid
-                                     && request.resource.data.by == request.auth.uid
-                                     && resource.data.get('draft', false) == true);
+      // v19.64: أي موظف في الإشراف يعدّل أي تقرير (حتى بعد الإرسال النهائي) — صاحب التقرير الأصلي بيفضل زي ما هو
+      allow update: if isOwner() || (hasMod('report') && request.resource.data.by == resource.data.by);
       allow delete: if isOwner();
     }
     match /rmedia/{id} {
       allow read: if hasMod('reports') || hasMod('report') || (signedIn() && resource.data.by == request.auth.uid)
         || myClient(get(/databases/$(database)/documents/reports/$(resource.data.rid)).data.get('clientNo', null));
-      allow create: if isOwner() || (hasMod('report') && request.resource.data.by == request.auth.uid
-        && request.resource.data.src is string && request.resource.data.src.size() < 1000000
-        && repDraft(request.resource.data.rid));
-      allow update: if isOwner() || (hasMod('report') && resource.data.by == request.auth.uid
-        && request.resource.data.by == request.auth.uid && repDraft(resource.data.rid));
-      allow delete: if isOwner() || (signedIn() && resource.data.by == request.auth.uid && repDraft(resource.data.rid));
+      allow create, update: if isOwner() || (hasMod('report')
+        && request.resource.data.src is string && request.resource.data.src.size() < 1000000);
+      allow delete: if isOwner() || hasMod('report');
     }
 
     match /stats/{day} {
@@ -374,14 +370,15 @@ service cloud.firestore {
     match /freports/{id} {
       allow read: if hasMod('inspect') || (signedIn() && resource.data.by == request.auth.uid);
       allow create: if hasMod('inspect') && request.resource.data.by == request.auth.uid;
-      allow update: if isOwner() || (hasMod('inspect') && resource.data.by == request.auth.uid && request.resource.data.by == resource.data.by);
+      // v19.64: أي حد في قسم الفحص يعدّل أي تقرير (صاحب التقرير الأصلي بيفضل زي ما هو)
+      allow update: if isOwner() || (hasMod('inspect') && request.resource.data.by == resource.data.by);
       allow delete: if isOwner();
     }
     match /fmedia/{id} {
       allow read: if hasMod('inspect');
       allow create, update: if hasMod('inspect') && request.resource.data.by == request.auth.uid
         && request.resource.data.src is string && request.resource.data.src.size() < 1000000;
-      allow delete: if isOwner() || (hasMod('inspect') && resource.data.by == request.auth.uid);
+      allow delete: if isOwner() || hasMod('inspect');
     }
     match /fmeta/{id} {
       allow read, write: if hasMod('inspect');
