@@ -126,3 +126,14 @@ body.fi-pdf .fi-ar h5 .fi-arn{border:0}body.fi-pdf .fi-nh select.fi-in{border-wi
 .fco-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fco-g .wide{grid-column:1/-1}@media (max-width:520px){.fco-g{grid-template-columns:1fr}}
 .fco-g label{display:block;font-size:12.5px;font-weight:700;margin-bottom:4px}
 .fco-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* v19.58: صور التقرير أكبر (في الشاشة والـ PDF) */
+.fi-ph{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.fi-ph.sm{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+body.fi-pdf .fi-ph,body.fi-pdf .fi-ph.sm{grid-template-columns:1fr 1fr;gap:10px}
+body.fi-pdf .fi-ph figcaption{font-size:12px}
+@media (max-width:520px){.fi-ph,.fi-ph.sm{grid-template-columns:1fr 1fr}}
+
+/* v19.58: إخفاء / إظهار بند */
+.fi-eye{border:1px solid #e5e2dc;background:#fff;border-radius:8px;width:30px;height:28px;cursor:pointer;font-size:14px;line-height:1;vertical-align:middle;opacity:.75;transition:.15s}.fi-eye:hover{opacity:1;border-color:#e1262b}
+.fi-eye.on{background:#eef2ff;border-color:#c7d2fe;opacity:1}
+tr.fi-hidr td{color:#9ca3af;background:repeating-linear-gradient(135deg,#fafafa 0 8px,#f3f4f6 8px 16px)}tr.fi-hidr td:first-child{text-decoration:line-through;text-decoration-color:#d1d5db}tr.fi-hidr .fi-eye{text-decoration:none}
