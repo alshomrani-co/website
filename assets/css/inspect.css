@@ -137,3 +137,12 @@ body.fi-pdf .fi-ph figcaption{font-size:12px}
 .fi-eye{border:1px solid #e5e2dc;background:#fff;border-radius:8px;width:30px;height:28px;cursor:pointer;font-size:14px;line-height:1;vertical-align:middle;opacity:.75;transition:.15s}.fi-eye:hover{opacity:1;border-color:#e1262b}
 .fi-eye.on{background:#eef2ff;border-color:#c7d2fe;opacity:1}
 tr.fi-hidr td{color:#9ca3af;background:repeating-linear-gradient(135deg,#fafafa 0 8px,#f3f4f6 8px 16px)}tr.fi-hidr td:first-child{text-decoration:line-through;text-decoration-color:#d1d5db}tr.fi-hidr .fi-eye{text-decoration:none}
+
+/* v19.62: إخفاء قسم كامل / ملاحظة من التقرير */
+.fi-sec{position:relative}.fi-sec .fi-seye{margin-inline-start:auto;background:#fff;border:1px solid #e5e7eb;border-radius:999px;width:32px;height:32px;display:inline-grid;place-items:center;font-size:15px;cursor:pointer;padding:0}
+.fi-sec.fi-shid{opacity:.55}.fi-sec.fi-shid b{text-decoration:line-through}.fi-sec.fi-shid:after{content:"مخفي من التقرير";font-size:11px;font-weight:700;color:#b91c1c;background:#fee2e2;border-radius:999px;padding:2px 9px;margin-inline-start:6px}
+.fi-shb{opacity:.4;filter:grayscale(.6)}
+.fi-nl.fi-nhid{opacity:.5;background:repeating-linear-gradient(135deg,#fafafa 0 8px,#f3f4f6 8px 16px)}.fi-nl.fi-nhid textarea{text-decoration:line-through}
+.fi-nh .fi-eye{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:2px 6px;cursor:pointer}
+.fi-prep{font-weight:700;color:#92400e}.fi-prep.ok{color:#15803d}
+body.fi-pdf .fi-shid:after{display:none}

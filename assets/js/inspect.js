@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.61';
-import * as F from './fb.js?v=19.61';
-import * as VA from './viewas.js?v=19.61';
-import * as PS from './pdfshare.js?v=19.61';
-import * as LP from './locpick.js?v=19.61';
-import * as GR from './greet.js?v=19.61';
-import * as SM from './selmode.js?v=19.61';
-import * as D from './fi-data.js?v=19.61';
-import * as CO from './fi-co.js?v=19.61';
-import { ownerGuard } from './sup-task.js?v=19.61';
-import './uizoom.js?v=19.61';
+import './click.js?v=19.62';
+import * as F from './fb.js?v=19.62';
+import * as VA from './viewas.js?v=19.62';
+import * as PS from './pdfshare.js?v=19.62';
+import * as LP from './locpick.js?v=19.62';
+import * as GR from './greet.js?v=19.62';
+import * as SM from './selmode.js?v=19.62';
+import * as D from './fi-data.js?v=19.62';
+import * as CO from './fi-co.js?v=19.62';
+import { ownerGuard } from './sup-task.js?v=19.62';
+import './uizoom.js?v=19.62';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -54,7 +54,7 @@ async function vHome() {
 
 /* ================= التقرير ================= */
 const blank = () => ({ no: '', title: '', client: { name: '', phone: '', purpose: '' }, prop: { type: '', use: '', city: 'الرياض', district: '', area: '', age: '', floors: '', deed: '', plot: '', plan: '', contractor: '' }, loc: null, co: null, visit: { date: dk(Date.now()), time: '' },
-  types: [], custom: {}, items: {}, read: {}, decision: '', recs: '', summary: '', insp: { name: myName(), title: 'مهندس فحص' }, sig: { x: '', c: '', m: '' }, fv: { on: false, contract: '', exec: '', def: '', un: '', vat: 'ex' }, areas: [], hid: {}, draft: true });
+  types: [], custom: {}, items: {}, read: {}, decision: '', recs: '', summary: '', insp: { name: myName(), title: 'مهندس فحص' }, sig: { x: '', c: '', m: '' }, fv: { on: false, contract: '', exec: '', def: '', un: '', vat: 'ex' }, areas: [], hid: {}, hidS: {}, draft: true });
 let R = null, RID = null, MEDIA = [], dirty = false, saving = null, savedAt = 0, readOnly = false;
 const get = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
 const set = (o, p, v) => { const k = p.split('.'), l = k.pop(); let a = o; k.forEach(x => { if (a[x] == null || typeof a[x] !== 'object') a[x] = {}; a = a[x]; }); a[l] = v; };
@@ -66,10 +66,13 @@ const purpOpts = () => { const cur = (R.client || {}).purpose || '', base = D.PU
 const selP = () => sel('client.purpose', purpOpts()).replace('</select>', '<option value="__add">＋ إضافة غرض جديد…</option></select>');
 const sel = (p, L, ph = '— اختار —') => `<select class="fi-in" data-f="${p}"><option value="">${ph}</option>${L.map(x => `<option ${get(R, p) === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
 const fld = (ar, en, html) => `<div class="fi-fld"><label>${ar} <small>/ ${en}</small></label>${html}</div>`;
-const sec = (n, ar, en, id) => `<div class="fi-sec"${id ? ` id="${id}"` : ''}><i>${n}</i><b>${ar}</b><small>${en}</small></div>`;
+const sec = (n, ar, en, id) => `<div class="fi-sec" data-sk="${esc(en)}"${id ? ` id="${id}"` : ''}><i>${n}</i><b>${ar}</b><small>${en}</small>${readOnly ? '' : `<button type="button" class="fi-eye fi-seye no-pdf" data-hs="${esc(en)}" title="إخفاء / إظهار القسم ده في التقرير" aria-label="إخفاء القسم">🙈</button>`}</div>`;
 const isHid = k => !!(R.hid && R.hid[k]); // v19.58: بند مخفي = مش في التقرير ولا في الدرجة
+// v19.62: الملاحظات المخفية (تقرير التشطيب) مش بتترقّم ولا بتدخل في الحساب · وأي قسم كامل تقدر تخفيه من التقرير
+const visAreas = () => (R.areas || []).map(A => ({ ...A, notes: (A.notes || []).filter(x => !isHid('n:' + x.id)) }));
+const isHidS = k => !!(R.hidS && R.hidS[k]);
 const keys = () => D.keysOf(R.types, R.custom).filter(k => !isHid(k));
-const itemName = k => { if (k === 'facade') return 'واجهة المشروع'; if (k.startsWith('n:')) return `ملحوظة رقم (${D.noteNos(R.areas)[k.slice(2)] || ''})`; const [t, i] = k.split('-'); if (String(i).startsWith('c')) return ((R.custom || {})[t] || [])[+i.slice(1)] || ''; return (D.TMAP[t] || { items: [] }).items[+i] || ''; };
+const itemName = k => { if (k === 'facade') return 'واجهة المشروع'; if (k.startsWith('n:')) return `ملحوظة رقم (${D.noteNos(visAreas())[k.slice(2)] || ''})`; const [t, i] = k.split('-'); if (String(i).startsWith('c')) return ((R.custom || {})[t] || [])[+i.slice(1)] || ''; return (D.TMAP[t] || { items: [] }).items[+i] || ''; };
 const typeItems = t => [...(D.TMAP[t] ? D.TMAP[t].items.map((_, i) => D.itemKey(t, i)) : []), ...((R.custom || {})[t] || []).map((_, i) => D.itemKey(t, 'c' + i))];
 
 async function vForm(id) {
@@ -128,6 +131,7 @@ function paintPage() {
   <button type="button" class="fi-save no-pdf" id="fiSave" ${readOnly ? 'hidden' : ''}><span>☁️</span><div><b>حفظ في الأرشيف</b><small>بيتحفظ في أرشيف قسم الفحص ويتشاف من أي جهاز</small></div></button>
   <div class="fi-ft fi-blk">${esc(K ? [K.ar || K.en, K.addr, K.mob && 'جوال ' + K.mob, K.cr && 'س.ت ' + K.cr, K.email].filter(Boolean).join(' · ') : 'شركة سعد مفرح الشمراني للاستشارات الهندسية · الرياض، حي العارض · واتساب 0570086833')}</div>`;
   if (readOnly) $$('.fi-in, [data-ty], [data-pack], [data-dec]', pg).forEach(x => x.disabled = true);
+  paintSecHid();
   paintTypes(); paintChecks(); paintRes(); paintPhotos(); paintLoc(); paintFacade(); if (FV()) { paintAreas(); paintFv(); } wireSig(); wire();
 }
 function sigPad(w, ph = '✍️ وقّع هنا') { return `<div class="fi-pad" data-sig="${w}"><canvas width="600" height="200"></canvas>${R.sig[w] ? `<img src="${R.sig[w]}" alt="">` : `<span>${ph}</span>`}${readOnly ? '' : '<button type="button" class="no-pdf" data-sclr="' + w + '">مسح</button>'}</div>`; }
@@ -161,7 +165,8 @@ function wire() {
     const dc = e.target.closest('[data-dec]'); if (dc) { R.decision = R.decision === dc.dataset.dec ? '' : dc.dataset.dec; $$('[data-dec]', pg).forEach(b => b.className = R.decision === b.dataset.dec ? 'on ' + b.dataset.dec : ''); touch(); return; }
     const ad = e.target.closest('[data-add]'); if (ad) { const n = (prompt('اسم البند الجديد:') || '').trim(); if (!n) return; (R.custom[ad.dataset.add] = R.custom[ad.dataset.add] || []).push(n.slice(0, 80)); paintChecks(); paintRes(); touch(); return; }
     const cm = e.target.closest('[data-cam]'); if (cm) return addPhoto(cm.dataset.cam);
-    const hb = e.target.closest('[data-hid]'); if (hb) { const k = hb.dataset.hid; R.hid = R.hid || {}; if (R.hid[k]) delete R.hid[k]; else R.hid[k] = 1; paintChecks(); paintRes(); touch(); toast(R.hid[k] ? '🙈 البند اتخفى — مش هيظهر في التقرير' : '👁 البند رجع'); return; }
+    const hs = e.target.closest('[data-hs]'); if (hs) { const k = hs.dataset.hs; R.hidS = R.hidS || {}; if (R.hidS[k]) delete R.hidS[k]; else R.hidS[k] = 1; paintSecHid(); touch(); toast(R.hidS[k] ? '🙈 القسم اتخفى — مش هيظهر في التقرير' : '👁 القسم رجع للتقرير'); return; }
+    const hb = e.target.closest('[data-hid]'); if (hb) { const k = hb.dataset.hid; R.hid = R.hid || {}; if (R.hid[k]) delete R.hid[k]; else R.hid[k] = 1; paintChecks(); paintRes(); if (k.startsWith('n:')) { paintAreas(); paintFv(); } touch(); toast(R.hid[k] ? '🙈 البند اتخفى — مش هيظهر في التقرير' : '👁 البند رجع'); return; }
     if (e.target.closest('[data-co]')) return CO.picker(coCtx(), { current: R.co ? R.co.id : '', title: '🏢 التقرير ده باسم أنهي شركة؟', onPick: c => { R.co = c ? CO.TXT(c) : null; paintPage(); touch(); toast(c ? `التقرير بقى باسم «${c.ar || c.en}» ✓` : 'التقرير رجع باسم شركتنا ✓'); } });
     const px = e.target.closest('[data-phx]'); if (px) return delPhoto(px.dataset.phx);
     const sc = e.target.closest('[data-sclr]'); if (sc) { R.sig[sc.dataset.sclr] = ''; const p = sc.closest('.fi-pad'); p.querySelector('canvas').getContext('2d').clearRect(0, 0, 600, 200); const im = p.querySelector('img'); if (im) im.remove(); touch(); return; }
@@ -188,10 +193,11 @@ async function delNote(id) { const A = R.areas.find(a => a.notes.some(x => x.id 
   await dropPhotos('n:' + id); A.notes = A.notes.filter(y => y.id !== id); paintAreas(); paintFv(); touch(); }
 async function dropPhotos(item) { const L = MEDIA.filter(m => m.item === item); for (const m of L) { try { await F.deleteDoc(F.doc(db, 'fmedia', m.id)); } catch (e) { } } MEDIA = MEDIA.filter(m => m.item !== item); }
 function paintAreas() {
-  const b = $('#arB'); if (!b) return; const N = D.noteNos(R.areas), ro = readOnly ? 'disabled' : '';
+  const b = $('#arB'); if (!b) return; const N = D.noteNos(visAreas()), ro = readOnly ? 'disabled' : '';
   b.innerHTML = (R.areas.length ? R.areas.map((A, ai) => `<div class="fi-ar" data-ai="${ai}"><h5><span>${A.ic || '📍'}</span><input class="fi-in fi-arn" data-f="areas.${ai}.name" value="${esc(A.name)}" ${ro}><small>${A.notes.length} ملاحظة</small>${readOnly ? '' : `<button type="button" class="no-pdf" data-arx="${ai}" title="امسح المكان" aria-label="امسح المكان">✕</button>`}</h5>
     ${A.notes.map((x, ni) => { const P = MEDIA.filter(m => m.item === 'n:' + x.id), p = `areas.${ai}.notes.${ni}`;
-      return `<div class="fi-nl ${x.t || x.val ? '' : 'pdf-hide'}" data-nt="${x.id}"><div class="fi-nh"><span class="n">ملحوظة رقم (${N[x.id]})</span>
+      const hd = isHid('n:' + x.id);
+      return `<div class="fi-nl ${x.t || x.val ? '' : 'pdf-hide'} ${hd ? 'fi-nhid' : ''}" data-nt="${x.id}"><div class="fi-nh">${readOnly ? '' : `<button type="button" class="fi-eye no-pdf ${hd ? 'on' : ''}" data-hid="n:${x.id}" title="${hd ? 'إظهار الملاحظة' : 'إخفاء الملاحظة من التقرير'}" aria-label="إخفاء الملاحظة">${hd ? '👁' : '🙈'}</button>`}<span class="n">${hd ? 'مخفية — مش هتظهر في التقرير' : `ملحوظة رقم (${N[x.id]})`}</span>
         <select class="fi-in st-${x.st || 'n'}" data-f="${p}.st" ${ro}>${Object.entries(D.NST).map(([k, [a]]) => `<option value="${k}" ${x.st === k ? 'selected' : ''}>${a}</option>`).join('')}</select>
         <label class="fi-pv ${D.num(x.val) == null ? 'pdf-e' : ''}"><input class="fi-in" data-f="${p}.val" value="${esc(x.val || '')}" inputmode="decimal" dir="ltr" placeholder="القيمة" ${ro}><small>ر.س</small></label>
         ${readOnly ? '' : `<button type="button" class="fi-cam no-pdf" data-cam="n:${x.id}" title="صورة للملاحظة">📷${P.length ? ' ' + P.length : ''}</button><button type="button" class="fi-cam no-pdf" data-ntx="${x.id}" title="امسح الملاحظة" aria-label="امسح الملاحظة">🗑</button>`}</div>
@@ -202,7 +208,7 @@ function paintAreas() {
   $$('textarea', b).forEach(fit);
 }
 function paintFv() {
-  const b = $('#fvB'); if (!b) return; const C = D.fvCalc(R.fv, R.areas), M = D.money, ro = readOnly ? 'disabled' : '';
+  const b = $('#fvB'); if (!b) return; const C = D.fvCalc(R.fv, visAreas()), M = D.money, ro = readOnly ? 'disabled' : '';
   const nos = L => L.length ? `الملاحظات (${L.join('، ')})` : '', ph = v => v == null ? '' : M(v);
   const fi = (k, ar, en, auto) => fld(ar, en, `<input class="fi-in" data-f="fv.${k}" value="${esc(R.fv[k] || '')}" inputmode="decimal" dir="ltr" placeholder="${auto != null ? 'تلقائي: ' + ph(auto) : '0'}" ${ro}>`);
   const pc = v => C.base ? Math.max(0, Math.round(v / C.base * 1000) / 10) : 0;
@@ -294,7 +300,7 @@ async function save({ auto, manual, quiet } = {}) {
   if (readOnly) return; if (saving) { await saving; if (!dirty && RID) return; }
   clearTimeout(tmr);
   saving = (async () => { stState();
-    const data = JSON.parse(JSON.stringify({ ...R, title: ttl(), score: D.scoreOf(R.items, keys()), counts: D.counts(R.items, keys()), fvSum: FV() ? D.fvCalc(R.fv, R.areas) : null }));
+    const data = JSON.parse(JSON.stringify({ ...R, title: ttl(), score: D.scoreOf(R.items, keys()), counts: D.counts(R.items, keys()), fvSum: FV() ? D.fvCalc(R.fv, visAreas()) : null }));
     if (manual) data.draft = false;
     data.upd = F.serverTimestamp(); data.updBy = me.uid;
     if (!RID) { const N = await newNo(); Object.assign(data, N, { by: me.uid, byName: myName(), at: F.serverTimestamp() }); Object.assign(R, N); const ref = F.doc(F.collection(db, 'freports')); RID = ref.id; await F.setDoc(ref, data); history.replaceState(null, '', '#r/' + RID); }
@@ -305,6 +311,10 @@ async function save({ auto, manual, quiet } = {}) {
 }
 
 /* ---------- PDF · واتساب · تنزيل · طباعة (وكلهم بيحفظوا في الأرشيف الأول) ---------- */
+const secBody = h => { const L = []; for (let e = h.nextElementSibling; e && !e.classList.contains('fi-sec') && !e.querySelector('.fi-sec') && !e.classList.contains('fi-auto') && !e.classList.contains('fi-save') && !e.classList.contains('fi-ft'); e = e.nextElementSibling) L.push(e); return L; };
+function paintSecHid() { const pg = $('#pg'); if (!pg) return;
+  $$('.fi-sec[data-sk]', pg).forEach(h => { const on = isHidS(h.dataset.sk), b = h.querySelector('[data-hs]'); h.classList.toggle('fi-shid', on); secBody(h).forEach(e => e.classList.toggle('fi-shb', on));
+    if (b) { b.textContent = on ? '👁' : '🙈'; b.title = on ? 'إظهار القسم في التقرير' : 'إخفاء القسم من التقرير'; } }); }
 function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.classList.toggle('fi-pdf', on);
   $$('.pdf-e', pg).forEach(e => e.classList.remove('pdf-e')); $$('.fi-sec i[data-n0]', pg).forEach(i => { i.textContent = i.dataset.n0; i.removeAttribute('data-n0'); }); if (!on) return;
   // v19.58: مفيش بنود متقيّمة (البنود اتقفلت / اتخفت) ⇒ دايرة النتيجة مش بتظهر · ولو كمان مفيش توصيات ولا ملخص ⇒ القسم كله يختفي
@@ -318,7 +328,9 @@ function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.class
   $$('.fi-nl', pg).forEach(n => { const t = n.querySelector('textarea'), v = n.querySelector('.fi-pv input'); if (!String(t && t.value || '').trim() && !String(v && v.value || '').trim()) n.classList.add('pdf-e'); else n.classList.remove('pdf-hide'); if (v && !String(v.value).trim()) v.closest('.fi-pv').classList.add('pdf-e'); else if (v) v.closest('.fi-pv').classList.remove('pdf-e'); });
   $$('textarea', $('#arB') || pg).forEach(fit); const fb = $('#facB'); if (fb && !MEDIA.some(m => m.item === 'facade')) fb.classList.add('pdf-e');
   if (!R.types.length) { const h = $('#scH'); if (h) h.classList.add('pdf-e'); }
+  $$('.fi-nl[data-nt]', pg).forEach(n => { if (isHid('n:' + n.dataset.nt)) n.classList.add('pdf-e'); });
   $$('.fi-ar', pg).forEach(a => { if (!$$('.fi-nl', a).some(n => !n.classList.contains('pdf-e'))) a.classList.add('pdf-e'); });
+  $$('.fi-sec[data-sk]', pg).forEach(h => { if (isHidS(h.dataset.sk)) { h.classList.add('pdf-e'); secBody(h).forEach(e => e.classList.add('pdf-e')); } });
   // v19.58: قسم كله فاضي (عنوانه بس) ⇒ مايظهرش — كان بيسيب فراغ وعنوان لوحده آخر الصفحة
   $$('.fi-sec', pg).forEach(h => { const b = h.nextElementSibling; if (!b || !b.classList.contains('fi-blk') || b.classList.contains('pdf-e') || h.classList.contains('pdf-e')) return;
     const vis = [...b.querySelectorAll('.fi-fld,img,table,.fi-loc,.fi-ar,.fi-nl,.fi-sg,.fi-pad,p,.fi-fac')].some(e => !e.closest('.pdf-e,.pdf-hide,.no-pdf') && (e.tagName !== 'IMG' || e.offsetParent !== null));
@@ -328,17 +340,22 @@ async function buildPdf() {
   const rz = PS.noZoom(); prepPdf(true); const el = $('#pg'); const PHs = $$('[placeholder]', el).map(e => [e, e.getAttribute('placeholder')]); PHs.forEach(([e]) => e.removeAttribute('placeholder'));
   let unfz = () => { }; try { await new Promise(r => setTimeout(r, 200)); unfz = PS.freezeForms(el); await new Promise(r => setTimeout(r, 60)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 297 / 210);
     const cuts = PS.pageCuts(el, PH);
-    // v19.58: كل صفحة بتترسم لوحدها (شباك بارتفاع الصفحة بس) — الرسمة الواحدة الطويلة كانت بتعدّي حد الآيفون وأجزاء منها تطلع بيضا
+    // v19.62: كل ٣-٤ صفحات في رسمة واحدة (تحت حد الآيفون) وبعدين تتقص صفحات — أسرع بكتير من رسمة لكل صفحة ومن غير فراغات بيضا
+    const ios = PS.isIOS(), r = ios ? 1.7 : 2, LIM = ios ? 9e6 : 14e6, maxH = Math.max(PH, Math.floor(LIM / (W * r * r)));
+    const bands = []; for (let i = 0; i < cuts.length - 1;) { let j = i + 1; while (j + 1 < cuts.length && cuts[j + 1] - cuts[i] <= maxH) j++; bands.push([i, j]); i = j; }
     const wr = document.createElement('div'); wr.className = 'fi-slice'; wr.style.cssText = `width:${W}px;overflow:hidden;position:relative;background:#fff;margin:0 auto`; el.parentNode.insertBefore(wr, el); wr.appendChild(el);
-    const pages = [];
-    try { for (let i = 0; i < cuts.length - 1; i++) { const a = cuts[i], h = cuts[i + 1] - cuts[i]; if (h < 8) continue; wr.style.height = h + 'px'; el.style.marginTop = -a + 'px';
-        await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); pages.push(await PS.pageImage(wr, { ratio: 2, quality: .85 })); } }
+    const pages = [], cv = document.createElement('canvas'), g = cv.getContext('2d');
+    try { for (const [i0, i1] of bands) { const a0 = cuts[i0], hB = cuts[i1] - a0; wr.style.height = hB + 'px'; el.style.marginTop = -a0 + 'px';
+        await new Promise(res => requestAnimationFrame(() => setTimeout(res, 30)));
+        const url = await PS.pageImage(wr, { ratio: r, quality: .88 }), im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; }); const k = im.width / W;
+        for (let q = i0; q < i1; q++) { const a = Math.round((cuts[q] - a0) * k), h = Math.round((cuts[q + 1] - cuts[q]) * k); if (h < 8) continue; cv.width = im.width; cv.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, h); g.drawImage(im, 0, a, im.width, h, 0, 0, im.width, h); pages.push(cv.toDataURL('image/jpeg', .88)); }
+        cv.width = cv.height = 1; } }
     finally { el.style.marginTop = ''; wr.parentNode.insertBefore(el, wr); wr.remove(); }
     return await PS.pdfFromPages(pages);
   } finally { unfz(); PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); prepPdf(false); rz(); }
 }
 const pdfName = () => `${FV() ? 'تقرير فني تشطيب' : 'تقرير فحص'} ${R.no || ''} ${String(R.prop.contractor || '').trim() || R.client.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
-const fvMsg = () => { if (!FV()) return ''; const C = D.fvCalc(R.fv, R.areas), M = D.money; return [C.contract != null && `قيمة التشطيب الكامل: *${M(C.contract)} ر.س*`, C.exec != null && `قيمة الأعمال المنفّذة: *${M(C.exec)} ر.س*`, C.def != null && `قيمة الأعمال المعيبة: *${M(C.def)} ر.س*`, C.un != null && `قيمة الأعمال اللي لم تُنفذ: *${M(C.un)} ر.س*`].filter(Boolean).map(x => '\n' + x).join(''); };
+const fvMsg = () => { if (!FV()) return ''; const C = D.fvCalc(R.fv, visAreas()), M = D.money; return [C.contract != null && `قيمة التشطيب الكامل: *${M(C.contract)} ر.س*`, C.exec != null && `قيمة الأعمال المنفّذة: *${M(C.exec)} ر.س*`, C.def != null && `قيمة الأعمال المعيبة: *${M(C.def)} ر.س*`, C.un != null && `قيمة الأعمال اللي لم تُنفذ: *${M(C.un)} ر.س*`].filter(Boolean).map(x => '\n' + x).join(''); };
 const waMsg = () => `السلام عليكم ورحمة الله${R.client.name ? '\n' + GR.greet(R.client.name) : ''}\n\nمرفق لكم ${ttl()}:\nرقم التقرير: *${R.no}*${R.prop.type ? `\nالعقار: *${R.prop.type}${R.prop.district ? ' — ' + R.prop.district : ''}*` : ''}${R.score != null ? `\nالتقييم العام: *${R.score}/100 — ${D.grade(R.score)}*` : ''}${R.visit.date ? `\nتاريخ الزيارة: *${R.visit.date}*` : ''}${fvMsg()}\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${R.co ? R.co.ar || R.co.en : 'شركة سعد الشمراني للاستشارات الهندسية'}*`;
 async function ensureSaved(b) { if (readOnly) return true; if (!hasData()) { toast('اكتب بيانات التقرير الأول', 1); return false; } if (!R.types.length && !FV()) { toast('علّم فحص واحد على الأقل', 1); return false; } const t = b && b.textContent; if (b) { b.disabled = true; b.textContent = '☁️ بيتحفظ في الأرشيف…'; } try { await save({ manual: true }); return true; } catch (e) { return false; } finally { if (b) { b.disabled = false; b.textContent = t; } } }
 function shareUI() {
@@ -349,8 +366,12 @@ function shareUI() {
     <button type="button" class="sh-b sh-wa" data-a="wa">📤 إرسال PDF واتساب</button><p class="sh-h">${touchD ? 'هتفتح شاشة المشاركة والملف متشال فيها — اختار واتساب وبعدين العميل.' : 'على الكمبيوتر: الملف هينزل وواتساب ويب هيفتح على رقم العميل — اسحب الملف جوه المحادثة.'}</p>
     <button type="button" class="sh-b sh-sv" data-a="save">💾 تنزيل على الجهاز</button><button type="button" class="sh-b sh-pr" data-a="print">🖨 طباعة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = waMsg(); let blob = null;
+  // v19.62: الـ PDF بيتجهز في الخلفية أول ما الشاشة تفتح — لما تدوس «إرسال» بيفتح شاشة المشاركة على طول وتختار العميل
+  const st = document.createElement('p'); st.className = 'sh-h fi-prep'; st.textContent = '⏳ بيجهز ملف الـ PDF…'; ov.querySelector('[data-a="wa"]').before(st);
+  let building = (async () => { await new Promise(r => setTimeout(r, 350)); try { if (!readOnly && (dirty || !RID)) { st.textContent = '☁️ بيتحفظ في الأرشيف…'; if (!await ensureSaved()) throw new Error('save'); st.textContent = '⏳ بيجهز ملف الـ PDF…'; } blob = await buildPdf(); st.textContent = '✅ الملف جاهز — دوس «إرسال» واختار العميل'; st.classList.add('ok'); } catch (x) { console.error(x); st.textContent = '⚠️ الملف ماتجهزش — هيتعمل لما تدوس إرسال'; } finally { building = null; } })();
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove();
-    if (!await ensureSaved(b)) return;
+    if (building) { const t0 = b.textContent; b.disabled = true; b.textContent = '⏳ لحظة — الملف بيجهز…'; try { await building; } finally { b.disabled = false; b.textContent = t0; } }
+    if ((dirty || !RID) && !await ensureSaved(b)) return;
     if (a === 'print') { ov.remove(); return doPrint(true); }
     const t = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; let rdy = false; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
     try { blob = blob || await buildPdf(); const name = pdfName();
@@ -371,7 +392,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.61').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.62').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
