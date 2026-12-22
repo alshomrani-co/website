@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.65';
-import * as ACC from './acc-send.js?v=19.65';
-import * as SM from './selmode.js?v=19.65';
-import * as GR from './greet.js?v=19.65';
-import { pasteZone } from './paste.js?v=19.65';
-import { xlsx } from './xlsx-lite.js?v=19.65';
-import { readBook } from './sup-xl.js?v=19.65';
+import * as PS from './pdfshare.js?v=19.66';
+import * as ACC from './acc-send.js?v=19.66';
+import * as SM from './selmode.js?v=19.66';
+import * as GR from './greet.js?v=19.66';
+import { pasteZone } from './paste.js?v=19.66';
+import { xlsx } from './xlsx-lite.js?v=19.66';
+import { readBook } from './sup-xl.js?v=19.66';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -117,9 +117,13 @@ async function loadLists() { if (C.LS) return C.LS; let d = {}; try { const s = 
 async function addList(k, v) { const L = await loadLists(); if (L[k].includes(v)) return true; try { await C.F.setDoc(C.F.doc(C.db, 'svSettings', 'lists'), { [k]: C.F.arrayUnion(v) }, { merge: true }); L[k].push(v); return true; } catch (e) { C.toast(C.F.authMsg(e), 1); return false; } }
 async function loadP() { if (C.P) return C.P; let d = {}; try { const s = await C.F.getDoc(C.F.doc(C.db, 'svSettings', 'pay')); if (s.exists()) d = s.data(); } catch (e) { } C.P = d; return d; }
 // بيانات الشركة (اللي في «⚙ الهوية الرسمية» وإلا رأس تقارير المساحة)
+// v19.66: حساب الشركة في مصرف الإنماء (من بطاقة الحساب) — بيظهر في المطالبة: رقم الحساب + الآيبان + الباركود
+// لو اتغيّر من الإعدادات بعد كده، اللي في الإعدادات هو اللي بيظهر
+const BANK0 = { name: 'مصرف الإنماء', ben: 'شركة سعد مفرح الشمراني للاستشارات الهندسية', acc: '68203950411000', iban: 'SA8905000068203950411000' }, BANK_AT = Date.UTC(2026, 11, 22, 14);
+const bankOf = P => { const b = P.bank || {}; return b.iban && (+P.at || 0) > BANK_AT ? { bank: b, qr: P.qr || (ibanN(b.iban) === BANK0.iban ? 'assets/img/bank-qr.png' : '') } : { bank: BANK0, qr: 'assets/img/bank-qr.png' }; };
 function ID() { const S = C.S || {}, H = S.hdr || {}, P = C.P || {}, o = P.co || {};
   return { ar: o.ar || H.ar || 'شركة سعد مفرح الشمراني للاستشارات الهندسية', en: o.en || H.en || 'Saad Al-Shamrani Engineering Consultants', cr: o.cr || H.cr || OFFICE.cr, lic: o.lic || H.lic || '', tax: o.tax || '',
-    addr: o.addr || H.addr || 'حي العارض - الرياض', phone: o.phone || OFFICE.mob, email: o.email || H.email || '', logo: P.logo || S.logo || 'assets/img/mark.png', stamp: S.stamp || '', qr: P.qr || '', bank: P.bank || {} }; }
+    addr: o.addr || H.addr || 'حي العارض - الرياض', phone: o.phone || OFFICE.mob, email: o.email || H.email || '', logo: P.logo || S.logo || 'assets/img/mark.png', stamp: S.stamp || '', qr: bankOf(P).qr, bank: bankOf(P).bank }; }
 function signers() { const S = C.S || {}, P = C.P || {}; const sv = (S.surveyors || [])[0] || {};
   const L = P.signers && P.signers.length ? P.signers : [{ id: 'eng', title: 'المهندس المسؤول', name: '' }, { id: 'mgr', title: 'المدير العام', stamp: true }, { id: 'sv', title: 'المساح العام', name: sv.name || '', sig: sv.sig || '' }];
   return L.map(x => x.id === 'mgr' ? { ...x, name: S.mgr || x.name || 'م/ سعد مفرح الشمراني', sig: S.mgrSig || '' } : { ...x }); }
@@ -547,7 +551,7 @@ export function docPages(D) {
   const table = R => R.length ? `<table class="pd2-tb"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${R.join('')}</table>` : '';
   const ref = `<div class="pd2-ref"><span>الرقم المرجعي: <b dir="ltr">${esc(D.no || '')}</b></span><span>التاريخ: <b>${dAr(date)}م</b> الموافق <b>${hijri(date)}</b></span></div>`;
   const ttl = `<div class="pd2-tt"><h1>${esc(fill(T.t1, V))}</h1><small dir="ltr">${esc(T.t2 || '')}</small></div>`; // v19.61: العنوان بلون الشركة
-  const bk = B.bank || {}, payBox = kind === 'req' && (bk.iban || B.qr) ? `<div class="pd2-pay"><div><b>بيانات السداد</b>${bk.name ? `<span>البنك: ${esc(bk.name)}</span>` : ''}${bk.ben ? `<span>اسم المستفيد: ${esc(bk.ben)}</span>` : ''}${bk.acc ? `<span>رقم الحساب: <b dir="ltr">${esc(bk.acc)}</b></span>` : ''}${bk.iban ? `<span>رقم الآيبان: <b dir="ltr">${esc(ibanF(bk.iban))}</b></span>` : ''}</div>${B.qr ? `<img src="${B.qr}" alt="">` : ''}</div>` : '';
+  const bk = B.bank || {}, payBox = kind === 'req' && (bk.iban || B.qr) ? `<div class="pd2-pay"><div><b>بيانات السداد</b>${bk.name ? `<span>البنك: ${esc(bk.name)}</span>` : ''}${bk.ben ? `<span>اسم المستفيد: ${esc(bk.ben)}</span>` : ''}${bk.acc ? `<span>رقم الحساب: <b dir="ltr">${esc(bk.acc)}</b></span>` : ''}${bk.iban ? `<span>رقم الآيبان: <b dir="ltr">${esc(ibanF(bk.iban))}</b></span>` : ''}</div>${B.qr ? `<figure class="qr"><img src="${B.qr}" alt=""><figcaption>امسح للسداد</figcaption></figure>` : ''}</div>` : '';
   const amtBox = cls => `<div class="pd2-amt ${cls}"><div><b>${kind === 'rc' ? 'المبلغ المستلم' : kind === 'st' ? 'الرصيد المتبقي' : 'المبلغ المطلوب سداده'}</b><small>${tafqit(D.amt)}</small></div><strong>${money(D.amt)} <small>ر.س</small></strong></div>`;
   const sumTb = X => `<table class="pd2-kv">${X.map(([a, b, cl]) => `<tr class="${cl || ''}"><th>${a}</th><td>${b}</td></tr>`).join('')}</table>`;
   const body = [];
@@ -576,8 +580,8 @@ const docName = D => `${String(ID().en || 'Saad Al-Shamrani Engineering').replac
 async function vSettings() {
   if (!isMgr()) { C.frame(`${C.back('#pay', 'دفعات العملاء')}<div class="card" style="text-align:center;padding:40px"><h2>الهوية الرسمية</h2><p class="hint">مدير قسم المساحة أو المالك بس اللي يعدّلها.</p></div>`); return; }
   const S = C.S || {}, P = C.P || {}, B = ID();
-  const cur = { logo: P.logo || '', stamp: S.stamp || '', mgrSig: S.mgrSig || '', qr: P.qr || '' };
-  const co = { ar: B.ar, en: B.en, cr: B.cr, lic: B.lic, tax: B.tax, addr: B.addr, phone: B.phone, email: B.email }, bank = Object.assign({ name: '', ben: B.ar, acc: '', iban: '' }, P.bank || {});
+  const cur = { logo: P.logo || '', stamp: S.stamp || '', mgrSig: S.mgrSig || '', qr: P.qr || (/^assets\//.test(B.qr) ? '' : B.qr) };
+  const co = { ar: B.ar, en: B.en, cr: B.cr, lic: B.lic, tax: B.tax, addr: B.addr, phone: B.phone, email: B.email }, bank = Object.assign({ name: '', ben: B.ar, acc: '', iban: '' }, B.bank || {});
   let SG = signers().map(x => ({ ...x })); const sgn = { req: sgnOf('req').slice(), rc: sgnOf('rc').slice(), st: sgnOf('st').slice() };
   const tpl = { req: docT('req'), rc: docT('rc'), st: docT('st') }, msg = { req: msgT('req'), rc: msgT('rc'), st: msgT('st') };
   const box = (k, l, h) => `<div class="sp-br"><b>${l}</b><div class="pv" data-pv="${k}"></div><small class="hint">${h}</small><input type="file" accept="image/*" data-f="${k}" hidden><div class="sp-row"><button type="button" class="btn btn-red sm" data-up="${k}">⬆ ارفع</button><button type="button" class="btn btn-ghost sm" data-rm="${k}">شيل</button></div></div>`;

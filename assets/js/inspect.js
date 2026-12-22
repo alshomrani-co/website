@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.65';
-import * as F from './fb.js?v=19.65';
-import * as VA from './viewas.js?v=19.65';
-import * as PS from './pdfshare.js?v=19.65';
-import * as LP from './locpick.js?v=19.65';
-import * as GR from './greet.js?v=19.65';
-import * as SM from './selmode.js?v=19.65';
-import * as D from './fi-data.js?v=19.65';
-import * as CO from './fi-co.js?v=19.65';
-import { ownerGuard } from './sup-task.js?v=19.65';
-import './uizoom.js?v=19.65';
+import './click.js?v=19.66';
+import * as F from './fb.js?v=19.66';
+import * as VA from './viewas.js?v=19.66';
+import * as PS from './pdfshare.js?v=19.66';
+import * as LP from './locpick.js?v=19.66';
+import * as GR from './greet.js?v=19.66';
+import * as SM from './selmode.js?v=19.66';
+import * as D from './fi-data.js?v=19.66';
+import * as CO from './fi-co.js?v=19.66';
+import { ownerGuard } from './sup-task.js?v=19.66';
+import './uizoom.js?v=19.66';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -400,7 +400,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.65').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.66').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }

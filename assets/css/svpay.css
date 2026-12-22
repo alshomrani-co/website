@@ -175,3 +175,11 @@
 .pp-askb:hover{filter:brightness(1.08)}
 @keyframes ppAsk{from{opacity:0;transform:translateY(6px)}}@keyframes ppPulse{50%{box-shadow:0 8px 26px -4px rgba(225,38,43,.85)}}
 @media (max-width:520px){.pp-askb{width:100%}}
+
+/* v19.66: بيانات السداد في المطالبة — رقم الحساب والآيبان والباركود */
+.pd2-pay{border:1.5px solid #f3dde0;border-inline-start:5px solid #7f1d1d;padding:12px 18px}
+.pd2-pay>div{gap:3px;font-size:14px}.pd2-pay>div>b:first-child{color:#7f1d1d;font-size:15px;margin-bottom:2px}
+.pd2-pay b[dir=ltr]{font-size:15px;color:#16171A}
+.pd2-pay .qr{margin:0;text-align:center}.pd2-pay .qr img{width:120px;height:120px;display:block;border:1px solid #eee;border-radius:8px;padding:4px;background:#fff}.pd2-pay .qr figcaption{font-size:11px;color:#7f1d1d;font-weight:700;margin-top:3px}
+.pd2-sg{min-height:0;margin-top:6px}.pd2-sg .stb .stp{width:112px;height:112px}.pd2-sg .gm .sig{height:62px}
+.pd2-tt{margin:18px 0 8px}.pd2-bd p{margin:0 0 4px}.pd2-tb{margin:8px 0 10px}.pd2-pay{margin:8px 0;padding:10px 16px}.pd2-pay .qr img{width:108px;height:108px}
