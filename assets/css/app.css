@@ -1232,3 +1232,14 @@ html[data-theme=dark] .nt-perm{background:#2a1b1d}
 /* v19.49: «💰 المطالبة المالية» */
 .fl-tabs button[data-t=claim]{border-color:#D69E2E;background:#FDF3E1;color:#8a5a00}.fl-tabs button[data-t=claim].on{background:#D69E2E;border-color:#D69E2E;color:#fff}.fl-tabs button[data-t=claim] i{background:#fff;color:#8a5a00}
 .fl-col[data-col=claim]>h3{color:#8a5a00}
+
+/* v19.57: اختصارات المالك في لوحة التحكم */
+.qk-dock{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:70;display:grid;gap:10px}
+.qk{display:flex;align-items:center;gap:0;height:52px;padding:0 13px 0 11px;border-radius:0 16px 16px 0;text-decoration:none;font:800 14px Inter,sans-serif;box-shadow:0 10px 24px -10px rgba(0,0,0,.45);transition:gap .3s,padding .3s,transform .2s;animation:qkIn .5s ease both}
+.qk.gh{animation-delay:.12s}@keyframes qkIn{from{transform:translateX(-100%)}}
+.qk svg{width:28px;height:28px;flex:0 0 28px;transition:transform .35s}
+.qk span{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .3s}
+.qk:hover{gap:10px;padding-inline-end:18px}.qk:hover span{max-width:110px}.qk:hover svg{transform:rotate(-12deg) scale(1.1)}
+.qk.fb{background:#1f2937;color:#FFCA28}.qk.gh{background:#24292f;color:#fff}
+@media (max-width:700px){.qk{height:44px;padding:0 9px 0 7px}.qk svg{width:24px;height:24px;flex-basis:24px}}
+@media (prefers-reduced-motion:reduce){.qk{animation:none}}

@@ -1,15 +1,15 @@
-import { setCfg as sndCfg } from './click.js?v=19.56';
+import { setCfg as sndCfg } from './click.js?v=19.57';
 // لوحة التحكم الكاملة: كل محتوى الموقع + الصور + الموظفين + كود الدعوة + النسخ الاحتياطي
-import * as F from './fb.js?v=19.56';
-import { DEFAULT, migrate } from './data.js?v=19.56';
-import * as V5 from './admin-v5.js?v=19.56';
-import { EN } from './data-en.js?v=19.56';
-import * as X from './admin-x.js?v=19.56';
-import * as ALOG from './admin-log.js?v=19.56';
-import * as V15 from './admin-v15.js?v=19.56';
-import * as DECO from './deco.js?v=19.56';
-import './uizoom.js?v=19.56';
-import * as SMA from './selmode.js?v=19.56';
+import * as F from './fb.js?v=19.57';
+import { DEFAULT, migrate } from './data.js?v=19.57';
+import * as V5 from './admin-v5.js?v=19.57';
+import { EN } from './data-en.js?v=19.57';
+import * as X from './admin-x.js?v=19.57';
+import * as ALOG from './admin-log.js?v=19.57';
+import * as V15 from './admin-v15.js?v=19.57';
+import * as DECO from './deco.js?v=19.57';
+import './uizoom.js?v=19.57';
+import * as SMA from './selmode.js?v=19.57';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db, MODULES } = F;
 const $ = (s, r = document) => r.querySelector(s);
@@ -226,6 +226,8 @@ function shell() {
   root.innerHTML = `<header class="top"><div class="top-in"><button class="burger2" id="bg" aria-label="القائمة">☰</button><a class="brand" href="portal.html"><img src="assets/img/mark.png" alt="">لوحة التحكم</a><div class="who"><a class="btn btn-ghost sm" href="index.html?preview=1" target="_blank" rel="noopener" title="معاينة مباشرة للتعديلات قبل النشر">👁 معاينة</a><a class="btn btn-ghost sm" href="portal.html">البوابة</a><button class="btn btn-ghost sm" id="lo">خروج</button></div></div></header>
   <div class="adm"><nav class="side" id="side">${links}</nav><main class="main-p"><div class="adm-back" id="admBack"></div><div id="mp"></div></main><aside class="pv-pane" id="pvPane" hidden><div class="pv-bar"><b id="pvT">👁 معاينة حية</b><div class="pv-seg"><button type="button" data-pvd="d" class="on" title="كمبيوتر">💻</button><button type="button" data-pvd="m" title="موبايل">📱</button></div><button type="button" class="pv-b" id="pvBig" title="تكبير">⤢</button><button type="button" class="pv-b" id="pvX" title="إخفاء">✕</button></div><div class="pv-box" id="pvBox"><iframe id="pvF" title="معاينة"></iframe></div></aside></div><button type="button" class="pv-open" id="pvOpen" hidden>👁 معاينة</button>
   <div class="savebar" id="savebar"><span>عندك تعديلات لسه متنشرتش</span><button class="btn btn-ghost sm" id="undoBtn" style="background:transparent;color:#fff;border-color:#555">تراجع عن الكل</button><button class="btn btn-red" id="saveBtn">حفظ ونشر</button></div>`;
+  // v19.57: اختصارات المالك — Firebase (القواعد) و GitHub (ريبو الموقع) في الجنب على طول
+  if (isOwner) root.insertAdjacentHTML('beforeend', `<div class="qk-dock"><a class="qk fb" href="https://console.firebase.google.com/project/alshmorani-1a1a2/firestore/databases/-default-/security/rules" target="_blank" rel="noopener" title="Firebase — قواعد Firestore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 8 3l3.5 6.5L13 7l6 12-7 3.5z" fill="#FFA000"/><path d="M5 19 8 3l3.5 6.5z" fill="#F57C00"/><path d="M5 19 13 7l6 12-7 3.5z" fill="#FFCA28"/></svg><span>Firebase</span></a><a class="qk gh" href="https://github.com/alshomrani-co/website" target="_blank" rel="noopener" title="GitHub — ريبو الموقع"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg><span>GitHub</span></a></div>`);
   $('#lo').onclick = async () => { if (JSON.stringify(D) !== saved && !confirm('في تعديلات متنشرتش. تخرج؟')) return; await F.signOut(auth); location.href = 'portal.html'; };
   $('#bg').onclick = () => $('#side').classList.toggle('on');
   // البوابة/الموقع من أي صفحة — ولو في تعديلات متنشرتش بيسأل الأول
