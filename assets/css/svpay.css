@@ -167,3 +167,11 @@
 .pd2-sg .stb .stp{position:static;display:block;width:136px;height:136px;margin:4px auto 0;opacity:.92}
 .pd2-sg .stc{display:block;width:120px;height:120px;border:2px dashed #e5c4c9;border-radius:50%;margin:8px auto 0}
 .pd2-ft{margin:0 -46px;padding:10px 46px 12px;border-top:0;background:#1f2937;color:#e5e7eb;font-size:11px}
+
+/* v19.65: «اطلب الباقي» في صفحة العميل */
+.pp-ask{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,#fff1f2,#fff);border:1.5px solid #fecdd3;animation:ppAsk .5s ease both}
+.pp-ask b{display:block;font-size:17px;color:#9f1239}.pp-ask b small{font-size:12px}.pp-ask>div>small{color:#6b7280;font-size:12.5px}
+.pp-askb{font:inherit;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(135deg,#e1262b,#9f1239);border:0;border-radius:12px;padding:11px 20px;cursor:pointer;box-shadow:0 8px 20px -8px rgba(225,38,43,.7);animation:ppPulse 2.2s ease-in-out infinite}
+.pp-askb:hover{filter:brightness(1.08)}
+@keyframes ppAsk{from{opacity:0;transform:translateY(6px)}}@keyframes ppPulse{50%{box-shadow:0 8px 26px -4px rgba(225,38,43,.85)}}
+@media (max-width:520px){.pp-askb{width:100%}}

@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.64';
-import * as ACC from './acc-send.js?v=19.64';
-import * as SM from './selmode.js?v=19.64';
-import * as GR from './greet.js?v=19.64';
-import { pasteZone } from './paste.js?v=19.64';
-import { xlsx } from './xlsx-lite.js?v=19.64';
-import { readBook } from './sup-xl.js?v=19.64';
+import * as PS from './pdfshare.js?v=19.65';
+import * as ACC from './acc-send.js?v=19.65';
+import * as SM from './selmode.js?v=19.65';
+import * as GR from './greet.js?v=19.65';
+import { pasteZone } from './paste.js?v=19.65';
+import { xlsx } from './xlsx-lite.js?v=19.65';
+import { readBook } from './sup-xl.js?v=19.65';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -310,7 +310,8 @@ async function vClient(s, id) {
       <section class="card pp-hd"><div class="pp-h"><div><small class="hint">${esc([c.txType, c.district && 'حي ' + c.district, c.txNo && 'معاملة ' + c.txNo, c.follow && 'تابع: ' + c.follow].filter(Boolean).join(' · ') || '—')}</small><b class="pp-big">${money(t)} <small>ر.س</small></b></div><span class="tag ${tc}">${st === 'late' && late.length ? 'دفعة متأخرة' : tl}</span></div>
         <div class="sp-bar big"><i style="width:${pc}%"></i></div><div class="sp-m"><span class="g">مدفوع ${money(pd)}</span><span>${pc}%</span><span class="r">${r > 0 ? 'باقي ' + money(r) : t ? 'خالص ✓' : ''}</span></div>
         ${ex ? `<p class="hint pp-ex">المصروفات ${money(ex)} · صافي الربح <b>${money(pd - ex)}</b> ر.س</p>` : ''}
-        <div class="sp-row">${r > 0 ? '<button class="btn btn-red sm" id="hReq">✉ مطالبة</button>' : ''}<button class="btn btn-ok sm" id="hPay">➕ سجّل دفعة</button><button class="btn btn-ghost sm" id="hSt">📄 كشف حساب</button>${c.phone ? `<a class="btn btn-ghost sm" href="tel:${esc(String(c.phone).replace(/[^\d+]/g, ''))}">📞 اتصال</a>` : ''}${/^https?:\/\//.test(c.loc || '') ? `<a class="btn btn-ghost sm" href="${esc(c.loc)}" target="_blank" rel="noopener">🗺 الموقع</a>` : ''}${isMgr() ? '<a class="btn btn-ghost sm" href="#pay/set" title="الهوية الرسمية">⚙</a>' : ''}</div></section>`;
+        ${r > 0 ? `<div class="pp-ask"><div><b>باقي على العميل ${money(r)} <small>ر.س</small></b><small>${late.length ? `⚠️ فيه ${late.length} دفعة متأخرة — ` : ''}ابعتله مطالبة بالباقي (رسالة واتساب أو PDF رسمي)</small></div><button type="button" class="pp-askb" id="hReq">✉ اطلب الباقي</button></div>` : ''}
+        <div class="sp-row"><button class="btn btn-ok sm" id="hPay">➕ سجّل دفعة</button><button class="btn btn-ghost sm" id="hSt">📄 كشف حساب</button>${c.phone ? `<a class="btn btn-ghost sm" href="tel:${esc(String(c.phone).replace(/[^\d+]/g, ''))}">📞 اتصال</a>` : ''}${/^https?:\/\//.test(c.loc || '') ? `<a class="btn btn-ghost sm" href="${esc(c.loc)}" target="_blank" rel="noopener">🗺 الموقع</a>` : ''}${isMgr() ? '<a class="btn btn-ghost sm" href="#pay/set" title="الهوية الرسمية">⚙</a>' : ''}</div></section>`;
     const q = $('#hReq'); if (q) q.onclick = () => claimUI(c, null, refresh); $('#hPay').onclick = () => payUI(c, null, null, refresh); $('#hSt').onclick = () => docSheet('st', c, {}, refresh); }
   // --- التبويبات ---
   function paintBody() { const b = $('#cBody'); if (isNew) { b.innerHTML = '<p class="hint" style="text-align:center">احفظ العميل الأول وبعدين سجّل الدفعات والمصروفات.</p>'; return; }
