@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.71';
-import * as ACC from './acc-send.js?v=19.71';
-import * as SM from './selmode.js?v=19.71';
-import * as GR from './greet.js?v=19.71';
-import { pasteZone } from './paste.js?v=19.71';
-import { xlsx } from './xlsx-lite.js?v=19.71';
-import { readBook } from './sup-xl.js?v=19.71';
+import * as PS from './pdfshare.js?v=19.72';
+import * as ACC from './acc-send.js?v=19.72';
+import * as SM from './selmode.js?v=19.72';
+import * as GR from './greet.js?v=19.72';
+import { pasteZone } from './paste.js?v=19.72';
+import { xlsx } from './xlsx-lite.js?v=19.72';
+import { readBook } from './sup-xl.js?v=19.72';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -286,7 +286,7 @@ async function vClient(s, id) {
     <details class="card pp-ed" id="cEd" ${isNew ? 'open' : ''}><summary>${isNew ? '＋ عميل جديد — البيانات' : '✎ بيانات العميل والمشروع وطريقة السداد'}</summary>
       <div class="sv-grid">${fld('نوع المعاملة', pick('txType', txO, '— اختار نوع المعاملة —', 'إضافة نوع جديد'))}
       ${fld('اسم العميل', inp('name', 'اسم العميل'))}${fld('رقم العميل (الجوال)', inp('phone', '05xxxxxxxx', 'dir="ltr" inputmode="tel"'))}
-      ${fld('تابع مين', pick('follow', folO, '— اختار الاسم —', 'إضافة اسم (مهندس أو من بره)'))}
+      ${fld('تابع مين <small class="hint">(اكتب أي اسم — مهندس أو حد من بره)</small>', `<input class="in" data-k="follow" list="folDL" value="${esc(c.follow || '')}" placeholder="اكتب الاسم أو اختار من القايمة" autocomplete="off"><datalist id="folDL">${folO.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`)}
       ${fld('رقم المعاملة', inp('txNo', '', 'dir="ltr"'))}${fld('الحي', inp('district', 'مثال: العارض'))}${fld('رابط الموقع (اختياري)', inp('loc', 'https://maps…', 'dir="ltr"'))}
       ${fld('حالة الشغل', seg('done', [['', '<i></i>جاري التنفيذ', 'run'], ['1', '<i></i>تم التسليم', 'ok']], c.done ? '1' : ''))}
       ${fld('التصنيف', seg('kind', [['new', 'عميل جديد', 'nw'], ['old', 'عميل قديم', 'od']], c.kind === 'old' ? 'old' : 'new'))}
@@ -312,7 +312,10 @@ async function vClient(s, id) {
     b.innerHTML = a > 0 ? (t ? (a >= t ? `<b class="g">✓ كده خالص</b> — دفع ${money(a)} من ${money(t)} ر.س` : `دفع <b class="g">${money(a)}</b> · الباقي عليه <b class="r">${money(t - a)}</b> ر.س`) : `دفع <b class="g">${money(a)}</b> ر.س`) : ''; };
   ed.addEventListener('input', e => { if (e.target.id === 'iA') { paintInit(); return; } if (!e.target.closest('[data-k],[data-ik],#cDue')) return; if (e.target.dataset.k === 'total') paintInit(); read(); if (e.target.closest('[data-ik]') || e.target.dataset.k === 'total') paintSum(); later(); });
   ed.addEventListener('click', e => { const b = e.target.closest('[data-seg] button'); if (!b) return; const g = b.parentNode; g.querySelector('input').value = b.dataset.v; $$('button', g).forEach(x => x.classList.toggle('on', x === b)); read(); if (!isNew) { clearTimeout(tmr); safe().then(ok => { if (ok) { paintHd(); paintBody(); } }); } });
-  ed.addEventListener('change', e => { const sl = e.target; if (sl.value === '__add') { const k = sl.dataset.k, v = (prompt(sl.dataset.add + ':') || '').trim().slice(0, 60);
+  ed.addEventListener('change', e => { const sl = e.target;
+    // v19.72: «تابع مين» بقت خانة كتابة — أي اسم جديد بيتحفظ لوحده في القايمة للمرة الجاية
+    if (sl.dataset.k === 'follow') { const v = sl.value.trim().slice(0, 60); sl.value = v; if (v && !folO.includes(v)) { folO.push(v); addList('fol', v); } }
+    if (sl.value === '__add') { const k = sl.dataset.k, v = (prompt(sl.dataset.add + ':') || '').trim().slice(0, 60);
       if (!v) { sl.value = c[k] || ''; return; }
       addList(k === 'txType' ? 'tx' : 'fol', v).then(ok => { if (!ok) { sl.value = c[k] || ''; return; } if (![...sl.options].some(o => o.value === v)) { const o = new Option(v, v); sl.insertBefore(o, sl.lastElementChild); } sl.value = v; c[k] = v; C.toast(`اتضاف «${v}» واتحفظ ✓`); if (!isNew) { clearTimeout(tmr); safe().then(ok2 => { if (ok2) paintHd(); }); } }); return; }
     if (e.target.name === 'pm') { read(); $$('#cMode label').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); if (isSched(c) && !(c.inst || []).length) seedInst(); paintMode(); later(); return; } if (e.target.closest('[data-k],[data-ik],#cDue') && !isNew) { clearTimeout(tmr); safe().then(ok => { if (ok) { paintHd(); paintBody(); } }); } });
