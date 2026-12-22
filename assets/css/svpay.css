@@ -87,3 +87,59 @@
 .pp-c .main .t-ok{color:#14663d}.pp-c .main .t-r{color:#c01818}.pp-c .main .t-b{color:#1d4ed8}.pp-c .main .t-w{color:#8a6200}.pp-c .main .t-g{color:#555}
 .pp-c .main .sp-m span{display:inline;color:inherit;font-size:12.5px;white-space:nowrap}.pp-c .main .sp-m .r{color:#c01818}.pp-c .main .sp-m .g{color:#1a7a4a}.pp-c .main span.pp-n{white-space:normal;font-size:12px;color:#555}.pp-c .main span.pp-n.r{color:#c01818}
 .pp-c .main .sp-t{display:inline-block}
+
+/* v19.54: اختيار حالة الشغل والتصنيف + الدفع المقدّم */
+.pp-seg{display:flex;gap:4px;background:#f3f0eb;border:1px solid var(--line,#e7e2da);border-radius:13px;padding:4px;min-height:48px}
+.pp-seg button{flex:1;border:0;background:transparent;border-radius:9px;font:inherit;font-weight:700;font-size:14px;color:#7b7c82;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:.18s}
+.pp-seg button i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}
+.pp-seg button:hover{color:#2a2b30}
+.pp-seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1),0 0 0 1px rgba(0,0,0,.04)}
+.pp-seg button.on[data-c=run]{color:#b45309}.pp-seg button.on[data-c=ok]{color:#15803d}
+.pp-seg button.on[data-c=nw]{color:#1d4ed8}.pp-seg button.on[data-c=od]{color:#57534e}
+.pp-seg button.on i{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent)}
+.pp-init{border:1.5px dashed #9fd8b4;background:#f3fbf6;border-radius:14px;padding:12px 14px;margin:10px 0}
+.pp-init .pp-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:6px}
+.pp-irest{margin:4px 0 0;font-size:14px}.pp-irest:empty{display:none}.pp-irest .g{color:#15803d}.pp-irest .r{color:#c8102e}
+
+/* v19.54: صفحة دفعات العملاء — هيرو + عدّادات + حلقة التحصيل + ترس الهوية الرسمية */
+@keyframes pvUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pvSh{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes pvSpin{to{transform:rotate(360deg)}}
+@keyframes pvBar{from{width:0}}
+@keyframes pvRing{from{stroke-dashoffset:100}}
+@keyframes pvGlow{0%,100%{box-shadow:0 0 0 0 rgba(225,38,43,.45)}50%{box-shadow:0 0 0 10px rgba(225,38,43,0)}}
+.py-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;margin:4px 0 14px;padding:24px 26px;border-radius:22px;color:#fff;
+  background:linear-gradient(120deg,#1f2937,#7f1d1d 45%,#b91c1c 70%,#1f2937);background-size:260% 260%;animation:pvSh 14s ease infinite,pvUp .5s ease both;box-shadow:0 18px 40px -18px rgba(127,29,29,.55)}
+.py-hero:before{content:"";position:absolute;inset:-40% -10% auto auto;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 65%);pointer-events:none}
+.py-ht{position:relative;min-width:0}
+.py-ey{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);padding:3px 10px;border-radius:999px}
+.py-hero h1{margin:10px 0 4px;font-size:clamp(24px,3.4vw,34px);line-height:1.2;color:#fff}.py-hero h1 small{font-size:.55em;opacity:.8}
+.py-hero p{margin:0 0 14px;opacity:.85;font-size:14px}
+.py-act{display:flex;flex-wrap:wrap;gap:8px}
+.py-b{font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:9px 14px;cursor:pointer;backdrop-filter:blur(6px);transition:.18s}
+.py-b:hover{background:rgba(255,255,255,.24);transform:translateY(-1px)}
+.py-b.add{background:#fff;color:#b91c1c;border-color:#fff;font-size:15px;padding:10px 18px;animation:pvGlow 2.6s ease infinite}.py-b.add span{font-size:18px;margin-inline-end:6px}
+.py-b.add:hover{background:#fff5f5}
+.py-ring{position:relative;flex:0 0 132px;width:132px;height:132px;animation:pvUp .6s .15s ease both}
+.py-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.py-ring circle{fill:none;stroke-width:11}
+.py-ring .bg{stroke:rgba(255,255,255,.16)}.py-ring .fg{stroke:#4ade80;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p));animation:pvRing 1.2s .2s cubic-bezier(.2,.8,.2,1) both;transition:stroke-dashoffset .8s}
+.py-ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.py-ring b{font:800 30px Inter,sans-serif;line-height:1}.py-ring small{font-size:11px;opacity:.85}
+.py-ks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+@media (max-width:760px){.py-ks{grid-template-columns:1fr 1fr}.py-hero{flex-direction:column-reverse;align-items:stretch;padding:20px}.py-ring{align-self:center}}
+.py-k{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line,#e7e2da);border-radius:18px;padding:14px 16px 12px;animation:pvUp .5s calc(var(--i) * 70ms + .1s) ease both;transition:transform .2s,box-shadow .2s;--k:#1f2937}
+.py-k:hover{transform:translateY(-3px);box-shadow:0 12px 26px -14px rgba(0,0,0,.25)}
+.py-k:after{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--k);opacity:.85}
+.py-k.g{--k:#15803d}.py-k.r{--k:#c8102e}.py-k.w{--k:#d97706}.py-k.b{--k:#1d4ed8}.py-k.p{--k:#7c3aed}
+.py-ki{position:absolute;top:12px;left:14px;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,var(--k) 11%,#fff)}
+.py-k small{display:block;font-size:12.5px;color:#6b6c72;font-weight:700}
+.py-k b{display:block;margin:4px 0 2px;font:800 26px Inter,sans-serif;color:var(--k);font-variant-numeric:tabular-nums}
+.py-k em{display:block;font-style:normal;font-size:12px;color:#8a8b90}
+.py-kb{display:block;height:6px;border-radius:9px;background:#f1efeb;margin:6px 0 6px;overflow:hidden}.py-kb i{display:block;height:100%;width:var(--w);border-radius:9px;background:var(--k);animation:pvBar 1.1s .3s cubic-bezier(.2,.8,.2,1) both}
+.py-k.st,.py-ring.st,.py-k.st .py-kb i,.py-ring.st .fg{animation:none}
+.py-gear{position:fixed;bottom:22px;left:22px;z-index:60;display:flex;align-items:center;gap:0;height:62px;padding:0 4px;border-radius:999px;background:#1f2937;color:#fff;text-decoration:none;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);transition:.25s;overflow:hidden}
+.py-gear .g{width:54px;height:54px;display:grid;place-items:center;font-size:34px;line-height:1;animation:pvSpin 7s linear infinite}
+.py-gear .t{max-width:0;opacity:0;white-space:nowrap;font-weight:800;font-size:14px;transition:max-width .3s,padding .3s}
+.py-gear:hover{background:#b91c1c}.py-gear:hover .g{animation-duration:1.4s}.py-gear:hover .t{opacity:1;max-width:160px;padding-inline-end:16px}
+.pp-c{animation:pvUp .4s ease both}
+@media (prefers-reduced-motion:reduce){.py-hero,.py-k,.py-ring,.py-gear .g,.py-b.add,.py-kb i,.py-ring .fg,.pp-c{animation:none!important}}
+@media (max-width:620px){.py-gear{bottom:14px;left:14px;height:52px}.py-gear .g{width:44px;height:44px;font-size:28px}.py-ring{flex-basis:110px;width:110px;height:110px}}
