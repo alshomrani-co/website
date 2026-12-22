@@ -1,6 +1,6 @@
 // v19.3: «👁 شوف كموظف» — المالك بيفتح الموقع زي ما الموظف شايفه (عرض فقط) + «📜 آخر نشاط»
-import * as F from './fb.js?v=19.60';
-import { stOf } from './sup-task.js?v=19.60';
+import * as F from './fb.js?v=19.61';
+import { stOf } from './sup-task.js?v=19.61';
 const { db } = F;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ms = x => (x && x.toMillis ? x.toMillis() : x && x.__ts ? x.__ts : (+x || 0));

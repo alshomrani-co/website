@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.60';
-import * as ACC from './acc-send.js?v=19.60';
-import * as SM from './selmode.js?v=19.60';
-import * as GR from './greet.js?v=19.60';
-import { pasteZone } from './paste.js?v=19.60';
-import { xlsx } from './xlsx-lite.js?v=19.60';
-import { readBook } from './sup-xl.js?v=19.60';
+import * as PS from './pdfshare.js?v=19.61';
+import * as ACC from './acc-send.js?v=19.61';
+import * as SM from './selmode.js?v=19.61';
+import * as GR from './greet.js?v=19.61';
+import { pasteZone } from './paste.js?v=19.61';
+import { xlsx } from './xlsx-lite.js?v=19.61';
+import { readBook } from './sup-xl.js?v=19.61';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -519,13 +519,13 @@ function editDoc(kind, st, changed) {
 
 /* ================= PDF رسمي ================= */
 const ST_AR = { paid: 'مدفوعة', late: 'متأخرة', due: 'مستحقة', part: 'مدفوعة جزئياً', up: 'قادمة' };
-function sigBlock(D) { const SG = signers(), B = ID(), c = D.c;
-  const L = D.sg.map(id => SG.find(x => x.id === id)).filter(Boolean).map(x => { const e = D.sgE[x.id] || {}; return { ...x, title: e.title ?? x.title, name: (e.name ?? x.name) || (x.id === 'eng' ? (c.follow || (D.kind === 'rc' && D.p && D.p.rcBy !== 'المالك' && D.p.rcBy) || (C.isOwner ? '' : myName())) : '') }; });
-  const stampOn = L.find(x => x.stamp) || L[L.length - 1];
-  return `<div class="pd2-sg">${L.map(x => `<div><small>${esc(x.title || '')}</small>${x.sig ? `<img class="sig" src="${x.sig}" alt="">` : '<i class="ln"></i>'}<b>${esc(x.name || '')}</b>${x === stampOn && B.stamp ? `<img class="stp" src="${B.stamp}" alt="">` : ''}</div>`).join('')}</div>`; }
-function letterhead(B) { return `<div class="pd2-hd"><img class="lg" src="${esc(B.logo)}" alt=""><div class="co"><b>${esc(B.ar)}</b><small dir="ltr">${esc(B.en)}</small></div>
-  <div class="ids">${B.cr ? `<span>س.ت: <b dir="ltr">${esc(B.cr)}</b></span>` : ''}${B.lic ? `<span>ترخيص: <b dir="ltr">${esc(B.lic)}</b></span>` : ''}${B.tax ? `<span>الرقم الضريبي: <b dir="ltr">${esc(B.tax)}</b></span>` : ''}${B.phone ? `<span>جوال: <b dir="ltr">${esc(B.phone)}</b></span>` : ''}</div></div>`; }
-const footer = (B, i, n) => `<div class="pd2-ft"><span>${esc(B.addr)}</span>${B.email ? `<span dir="ltr">${esc(B.email)}</span>` : ''}<span>صفحة ${i} من ${n}</span></div>`;
+// v19.61: التوقيع — المدير العام على اليمين (الاسم + الإمضاء) · ختم الشركة على الشمال ومكتوب فوقه «ختم الشركة» · من غير أسماء موظفين
+function sigBlock(D) { const B = ID(), m = signers().find(x => x.id === 'mgr') || {}, e = (D.sgE || {}).mgr || {};
+  return `<div class="pd2-sg"><div class="gm"><small>${esc(e.title || m.title || 'المدير العام')}</small>${m.sig ? `<img class="sig" src="${m.sig}" alt="">` : '<i class="ln"></i>'}<b>${esc(e.name || m.name || '')}</b></div>
+    <div class="stb"><small>ختم الشركة</small>${B.stamp ? `<img class="stp" src="${B.stamp}" alt="">` : '<i class="stc"></i>'}</div></div>`; }
+function letterhead(B) { return `<div class="pd2-hd"><span class="lgw"><img class="lg" src="${esc(B.logo)}" alt=""></span><div class="co"><b>${esc(B.ar)}</b><small dir="ltr">${esc(B.en)}</small></div>
+  <div class="ids">${B.phone ? `<span>📞 جوال: <b dir="ltr">${esc(B.phone)}</b></span>` : ''}${B.addr ? `<span>📍 ${esc(B.addr)}</span>` : ''}${B.cr ? `<span>س.ت: <b dir="ltr">${esc(B.cr)}</b>${B.lic ? ` · ترخيص: <b dir="ltr">${esc(B.lic)}</b>` : ''}</span>` : ''}${B.tax ? `<span>الرقم الضريبي: <b dir="ltr">${esc(B.tax)}</b></span>` : ''}</div></div>`; }
+const footer = (B, i, n) => `<div class="pd2-ft"><span>${esc(B.ar)}</span><span>${esc([B.phone && 'جوال ' + B.phone, B.email].filter(Boolean).join(' · '))}</span><span>صفحة ${i} من ${n}</span></div>`;
 export function docPages(D) {
   const B = ID(), c = D.c, T = D.T, kind = D.kind, date = kind === 'rc' ? (D.p.paidAt || D.p.at) : Date.now();
   const V = { 'العميل': c.name || '', 'المشروع': D.projs.map(x => projLabel(x.c)).join('، و'), 'المبلغ': money(D.amt), 'بالحروف': tafqit(D.amt), 'الميعاد': D.due };
@@ -545,7 +545,7 @@ export function docPages(D) {
   const CH = 15, chunks = []; for (let i = 0; i < Math.max(1, rows.length); i += (i ? 26 : CH)) chunks.push(rows.slice(i, i + (i ? 26 : CH)));
   const table = R => R.length ? `<table class="pd2-tb"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${R.join('')}</table>` : '';
   const ref = `<div class="pd2-ref"><span>الرقم المرجعي: <b dir="ltr">${esc(D.no || '')}</b></span><span>التاريخ: <b>${dAr(date)}م</b> الموافق <b>${hijri(date)}</b></span></div>`;
-  const ttl = `<div class="pd2-tt"><h1>${esc(fill(T.t1, V))}</h1><small dir="ltr">${esc(T.t2 || '')}</small></div>`;
+  const ttl = `<div class="pd2-tt"><h1>${esc(fill(T.t1, V))}</h1><small dir="ltr">${esc(T.t2 || '')}</small></div>`; // v19.61: العنوان بلون الشركة
   const bk = B.bank || {}, payBox = kind === 'req' && (bk.iban || B.qr) ? `<div class="pd2-pay"><div><b>بيانات السداد</b>${bk.name ? `<span>البنك: ${esc(bk.name)}</span>` : ''}${bk.ben ? `<span>اسم المستفيد: ${esc(bk.ben)}</span>` : ''}${bk.acc ? `<span>رقم الحساب: <b dir="ltr">${esc(bk.acc)}</b></span>` : ''}${bk.iban ? `<span>رقم الآيبان: <b dir="ltr">${esc(ibanF(bk.iban))}</b></span>` : ''}</div>${B.qr ? `<img src="${B.qr}" alt="">` : ''}</div>` : '';
   const amtBox = cls => `<div class="pd2-amt ${cls}"><div><b>${kind === 'rc' ? 'المبلغ المستلم' : kind === 'st' ? 'الرصيد المتبقي' : 'المبلغ المطلوب سداده'}</b><small>${tafqit(D.amt)}</small></div><strong>${money(D.amt)} <small>ر.س</small></strong></div>`;
   const sumTb = X => `<table class="pd2-kv">${X.map(([a, b, cl]) => `<tr class="${cl || ''}"><th>${a}</th><td>${b}</td></tr>`).join('')}</table>`;
@@ -568,7 +568,8 @@ async function buildPdf(D) {
     await Promise.all($$('img', box).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); try { await document.fonts.ready; } catch (e) { } await new Promise(r => setTimeout(r, 120));
     const urls = []; for (const pg of $$('.pd2', box)) urls.push(await PS.pageImage(pg, { ratio: 2, quality: .9 })); return await PS.pdfFromPages(urls); } finally { box.remove(); }
 }
-const docName = D => `${{ req: 'مطالبة مالية', rc: 'سند قبض', st: 'كشف حساب' }[D.kind]} ${D.no || ''} ${D.c.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
+// v19.61: اسم الملف بالإنجليزي (واتساب كان بيبوّظ الاسم العربي ويطلّعه Ø³Ù†Ø¯…) — اسم الشركة + نوع المستند + رقمه
+const docName = D => `${String(ID().en || 'Saad Al-Shamrani Engineering').replace(/[^\x20-\x7E]/g, '').trim()} - ${{ req: 'Payment Claim', rc: 'Payment Receipt', st: 'Statement of Account' }[D.kind]} ${String(D.no || '').replace(/\//g, '-')}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
 
 /* ================= ⚙ الهوية الرسمية ================= */
 async function vSettings() {

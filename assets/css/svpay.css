@@ -143,3 +143,27 @@
 .pp-c{animation:pvUp .4s ease both}
 @media (prefers-reduced-motion:reduce){.py-hero,.py-k,.py-ring,.py-gear .g,.py-b.add,.py-kb i,.py-ring .fg,.pp-c{animation:none!important}}
 @media (max-width:620px){.py-gear{bottom:14px;left:14px;height:52px}.py-gear .g{width:44px;height:44px;font-size:28px}.py-ring{flex-basis:110px;width:110px;height:110px}}
+
+/* v19.61: شكل المستندات الرسمية (مطالبة · سند قبض · كشف حساب) — رأس ملوّن ببيانات الشركة · توقيع المدير يمين والختم شمال */
+.pd2{padding:0 46px 0}
+.pd2 .wm{opacity:.05}
+.pd2-hd{margin:0 -46px;padding:22px 46px 20px;background:linear-gradient(118deg,#1f2937 0%,#7f1d1d 55%,#c8102e 100%);color:#fff;border-bottom:0;gap:16px}
+.pd2-hd:after{content:"";position:absolute;inset:auto 0 -5px 0;height:5px;background:linear-gradient(90deg,#d4a017,#f5d06f,#d4a017)}
+.pd2-hd .lgw{width:84px;height:84px;border-radius:18px;background:#fff;display:grid;place-items:center;flex:0 0 84px;box-shadow:0 6px 16px rgba(0,0,0,.25)}.pd2-hd .lg{width:66px;height:66px}
+.pd2-hd .co b{font-size:21px;color:#fff}.pd2-hd .co small{color:#fde2e2;letter-spacing:.8px}
+.pd2-hd .ids{color:#fde8e8;font-size:11.5px;gap:3px;text-align:right;max-width:250px;line-height:1.55}.pd2-hd .ids b{color:#fff}
+.pd2-tt{margin:26px 0 12px}.pd2-tt h1{color:#9f1239;border:0;padding:0 18px;font-size:29px;position:relative}
+.pd2-tt h1:after{content:"";display:block;width:70px;height:4px;border-radius:4px;background:#c8102e;margin:4px auto 0}
+.pd2-tt small{display:table;margin:8px auto 0;background:#fdecee;color:#9f1239;font-weight:700;border-radius:999px;padding:2px 14px;letter-spacing:2.5px}
+.pd2-ref{background:#fff7f7;border:1px solid #f5d0d4;border-inline-start:5px solid #c8102e}
+.pd2-bd .to{color:#7f1d1d}
+.pd2-tb th{background:#7f1d1d}.pd2-tb tr:nth-child(odd) td{background:#fcfbf9}.pd2-tb tr.hl td{background:#fde7ea;color:#7f1d1d}
+.pd2-kv th{background:#fdf2f3;border-color:#f3dde0;color:#7f1d1d}.pd2-kv td{border-color:#f3dde0}
+.pd2-amt{background:linear-gradient(90deg,#fff,#fff5f6);box-shadow:0 6px 18px -10px rgba(200,16,46,.45)}.pd2-amt.g{background:linear-gradient(90deg,#fff,#f0fdf4);box-shadow:0 6px 18px -10px rgba(22,163,74,.45)}
+.pd2-pay{border-color:#f3dde0;background:#fffafa}
+.pd2-sg{justify-content:space-between;padding:0 30px;min-height:170px;align-items:flex-start;margin-top:14px}
+.pd2-sg>div{min-width:200px}.pd2-sg small{font-weight:700;color:#7f1d1d;font-size:13.5px}
+.pd2-sg .gm .sig{height:74px;margin-top:6px}.pd2-sg .gm b{margin-top:2px;border-top:1px dashed #cbd5e1;padding-top:4px}
+.pd2-sg .stb .stp{position:static;display:block;width:136px;height:136px;margin:4px auto 0;opacity:.92}
+.pd2-sg .stc{display:block;width:120px;height:120px;border:2px dashed #e5c4c9;border-radius:50%;margin:8px auto 0}
+.pd2-ft{margin:0 -46px;padding:10px 46px 12px;border-top:0;background:#1f2937;color:#e5e7eb;font-size:11px}
