@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.68';
-import * as ACC from './acc-send.js?v=19.68';
-import * as SM from './selmode.js?v=19.68';
-import * as GR from './greet.js?v=19.68';
-import { pasteZone } from './paste.js?v=19.68';
-import { xlsx } from './xlsx-lite.js?v=19.68';
-import { readBook } from './sup-xl.js?v=19.68';
+import * as PS from './pdfshare.js?v=19.69';
+import * as ACC from './acc-send.js?v=19.69';
+import * as SM from './selmode.js?v=19.69';
+import * as GR from './greet.js?v=19.69';
+import { pasteZone } from './paste.js?v=19.69';
+import { xlsx } from './xlsx-lite.js?v=19.69';
+import { readBook } from './sup-xl.js?v=19.69';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -72,15 +72,38 @@ const dismiss = M => M.ov.addEventListener('click', e => { if (e.target === M.ov
 export function pwGuard(ctx, what, go = '🗑 حذف') {
   const { F } = ctx, u = F.auth && F.auth.currentUser; if (!u) return Promise.resolve(false);
   const pwd = (u.providerData || []).some(p => p.providerId === 'password'), goog = (u.providerData || []).some(p => p.providerId === 'google.com');
-  return new Promise(res => { const M = modal(`<h3>🔒 تأكيد بالباسورد</h3><p class="hint">${esc(what)}</p>${pwd ? '<div class="fld"><label>باسورد حسابك</label><input class="in" type="password" id="pgP" autocomplete="current-password" dir="ltr"></div>' : ''}<p class="err" id="pgE"></p>
+  // v19.69: كل واحد بيأكد بباسورد الحساب اللي داخل بيه هو (مش باسورد المالك) — والنافذة بتقول الحساب ده مين
+  const who = acctOf(ctx, u);
+  return new Promise(res => { const M = modal(`<h3>🔒 تأكيد بالباسورد</h3><p class="hint">${esc(what)}</p><p class="pg-who">👤 داخل بحساب: <b>${esc(who)}</b><br><small>اكتب باسورد الحساب ده نفسه — مش باسورد حد تاني.</small></p>${pwd ? `<div class="fld"><label>باسورد حسابك (${esc(who)})</label><input class="in" type="password" id="pgP" autocomplete="current-password" dir="ltr"></div>` : ''}<p class="err" id="pgE"></p>
     <div class="xl-acts">${pwd ? `<button class="btn btn-red" id="pgGo">${go}</button>` : ''}${goog ? '<button class="btn btn-ghost" id="pgG">تأكيد بحساب Google</button>' : ''}<button class="btn btn-ghost" data-close>إلغاء</button></div>`);
     let done = false; const fin = v => { if (done) return; done = true; M.close(); res(v); }; M.ov.addEventListener('click', e => { if (e.target === M.ov || e.target.closest('[data-close]')) fin(false); });
-    const bad = e => { M.$('#pgE').textContent = /wrong-password|invalid-credential|invalid-login/.test(String(e && e.code)) ? 'الباسورد غلط' : (F.authMsg ? F.authMsg(e) : String(e)); };
+    const bad = e => { const c = String(e && e.code || ''); M.$('#pgE').textContent = /wrong-password|invalid-credential|invalid-login/.test(c) ? `الباسورد غلط — اكتب باسورد حساب «${who}» اللي داخل بيه دلوقتي`
+      : /too-many-requests/.test(c) ? 'الباسورد اتكتب غلط كذا مرة ورا بعض، فالتأكيد اتقفل مؤقتاً للأمان. استنى شوية دقايق وجرّب تاني بباسورد الحساب اللي داخل بيه.' : (F.authMsg ? F.authMsg(e) : String(e)); };
     const b = M.$('#pgGo'); if (b) { const P = M.$('#pgP'); setTimeout(() => P.focus(), 50); P.onkeydown = e => { if (e.key === 'Enter') b.click(); };
       b.onclick = async () => { if (!P.value) return P.focus(); b.disabled = true; try { await F.reauthenticateWithCredential(u, F.EmailAuthProvider.credential(u.email, P.value)); fin(true); } catch (e) { bad(e); b.disabled = false; } }; }
     const g = M.$('#pgG'); if (g) g.onclick = async () => { try { await F.reauthenticateWithPopup(u, new F.GoogleAuthProvider()); fin(true); } catch (e) { bad(e); } };
   });
 }
+
+// اسم الحساب اللي داخل: المالك / اسم الموظف + اسم المستخدم (من غير الدومين الداخلي)
+function acctOf(ctx, u) { const dom = '@' + (ctx.F.EMAIL_DOMAIN || ''), em = String(u.email || '');
+  const user = em.endsWith(dom) ? (em.startsWith('u.') ? '' : em.slice(0, -dom.length)) : em;
+  const name = ctx.viewAs ? 'المالك' : ctx.isOwner ? 'المالك' : (ctx.emp && ctx.emp.name) || u.displayName || '';
+  return [name, user].filter(Boolean).join(' · ') || 'حسابك'; }
+
+/* ================= سجل الحذف (v19.69) ================= */
+// كل حذف في دفعات العملاء بيتسجل في «📜 سجل النشاط»: مين حذف إيه وإمتى — المالك بس اللي بيشوفه، ومحدش يقدر يعدّله أو يمسحه
+const LOG_URL = 'survey.html#pay';
+async function logDel(txt, sub, url) { const { F, db } = C, u = F.auth && F.auth.currentUser; if (!u || C.viewAs) return;
+  try { await F.addDoc(F.collection(db, 'actlog'), { by: u.uid, byName: String(C.isOwner ? 'المالك' : myName() || u.email || '').slice(0, 80), act: 'del',
+    txt: String(txt).slice(0, 200), sub: String(sub || '').slice(0, 200), url: String(url || LOG_URL).slice(0, 200), at: F.serverTimestamp() }); } catch (e) { } }
+const cSub = c => [c.name && 'العميل: ' + c.name, c.txNo && 'معاملة ' + c.txNo, c.sheet && SHEETS[c.sheet] && 'شيت ' + SHEETS[c.sheet].name].filter(Boolean).join(' · ');
+async function vDelLog() { const { F, db } = C; const M = modal('<h3>🗂 سجل الحذف — دفعات العملاء</h3><p class="hint">مين حذف إيه وإمتى في قسم المساحة. إنت بس اللي بتشوفه، ومحدش يقدر يعدّله أو يمسحه.</p><div class="pg-log"><p class="empty">جارٍ التحميل…</p></div><div class="xl-acts"><a class="btn btn-ghost" href="admin.html">📜 سجل النشاط كامل</a><button class="btn btn-ghost" data-close>إغلاق</button></div>', 'pg-logbox'); dismiss(M);
+  const box = M.$('.pg-log'), ms = x => (x && x.toMillis ? x.toMillis() : +x || Date.now());
+  try { const s = await F.getDocs(F.query(F.collection(db, 'actlog'), F.orderBy('at', 'desc'), F.limit(1500)));
+    const L = s.docs.map(d => d.data()).filter(x => x.act === 'del' && String(x.url || '').startsWith(LOG_URL));
+    box.innerHTML = L.length ? L.map(x => { const t = ms(x.at); return `<div class="pg-li"><b>${esc(x.byName || '')}</b><span>🗑 ${esc(x.txt || '')}</span>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}<time>${dAr(t)} · ${esc(new Date(t).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' }))}</time></div>`; }).join('') : '<p class="empty">مفيش حذف اتسجل لسه.</p>';
+  } catch (e) { box.innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; } }
 
 /* ================= الصور ================= */
 // PNG بيحافظ على الشفافية (الختم والتوقيع واللوجو)
@@ -186,7 +209,7 @@ async function vSheet(s) {
   const ALL = !s, mine = Object.values(SHEETS).filter(x => canSheet(x.id)), sh = ALL ? { name: '' } : SHEETS[s] || { id: s, name: 'شيت' };
   C.frame(`${C.back(ALL ? '#' : '#pay', ALL ? 'قسم المساحة' : 'دفعات العملاء')}
     <section class="py-hero"><div class="py-ht"><span class="py-ey">قسم المساحة · التحصيل</span><h1>💰 دفعات العملاء${sh.name ? ` <small>— ${esc(sh.name)}</small>` : ''}</h1><p>كل عميل: اتفقنا على كام، دفع كام، وباقي عليه كام — والمتأخر بيبان لوحده.</p>
-      <div class="py-act"><button class="py-b add" id="spAdd" type="button"><span>＋</span>إضافة عميل</button><button class="py-b" id="spX" type="button">⬇ تنزيل إكسل</button><button class="py-b" id="spI" type="button">⬆ تحميل شيت</button><button class="py-b" id="spT" type="button">📄 نموذج فاضي</button>${!ALL && isMgr() ? '<button class="py-b" id="spM" type="button">👥 مين يضيف</button>' : ''}</div></div><div id="spR"></div></section>
+      <div class="py-act"><button class="py-b add" id="spAdd" type="button"><span>＋</span>إضافة عميل</button><button class="py-b" id="spX" type="button">⬇ تنزيل إكسل</button><button class="py-b" id="spI" type="button">⬆ تحميل شيت</button><button class="py-b" id="spT" type="button">📄 نموذج فاضي</button>${!ALL && isMgr() ? '<button class="py-b" id="spM" type="button">👥 مين يضيف</button>' : ''}${C.isOwner ? '<button class="py-b" id="spDL" type="button">🗂 سجل الحذف</button>' : ''}</div></div><div id="spR"></div></section>
     <div id="spK"></div>
     ${isMgr() ? '<a class="py-gear" href="#pay/set" title="⚙ الهوية الرسمية — بيانات الشركة والبنك والتوقيعات والختم"><span class="g">⚙</span><span class="t">الهوية الرسمية</span></a>' : ''}
     <div class="sp-f" id="spF1">${[['all', 'الكل'], ['run', 'جارية'], ['late', 'متأخرة'], ['done', 'مكتملة']].map(([k, l]) => `<button type="button" data-st="${k}" class="${k === 'late' ? 'ltb' : ''}">${l} <i data-n="${k}"></i></button>`).join('')}</div>
@@ -219,12 +242,13 @@ async function vSheet(s) {
   $('#spI').onclick = async () => { const t = s || await ensureMine(); if (t) importXl(t, () => vSheet(s)); };
   $('#spAdd').onclick = async () => { const t = s || await ensureMine(); if (t) location.hash = `#pay/${t}/c/new`; };
   if ($('#spM')) $('#spM').onclick = () => membersUI(s);
+  if ($('#spDL')) $('#spDL').onclick = vDelLog;
   $('#spT').onclick = () => PS.download(xlsx([{ name: 'العملاء', rows: [['اسم العميل', 'رقم العميل', 'نوع المعاملة', 'رقم المعاملة', 'الحي', 'تابع مين', 'الحالة (شغالة / خلصت)', 'جديد / قديم', 'المتفق عليه', 'المدفوع', 'ملاحظات'], ['مثال: محمد عبدالله', '0501234567', 'رفع مساحي', '4471236', 'العارض', 'م/ أحمد', 'شغالة', 'قديم', 5000, 2000, '']] }]), 'نموذج دفعات العملاء.xlsx');
   paint();
   SM.attach({ list: $('#spL'), btnHost: $('#spH'), noun: 'عميل متعلّم', actions: [
     { l: '✅ خلصت', run: async ids => bulkUpd(ids, { done: true }, L, paint) }, { l: '📁 قديم', run: async ids => bulkUpd(ids, { kind: 'old' }, L, paint) }, { l: '🆕 جديد', run: async ids => bulkUpd(ids, { kind: 'new' }, L, paint) },
     { l: '🗑 حذف', cls: 'd', run: async ids => { const X = L.filter(c => ids.includes(c.id)); if (!await pwGuard(C, `حذف ${X.length} عميل من الشيت بدفعاتهم: ${X.slice(0, 6).map(c => c.name).join('، ')}`)) return false;
-      try { const wb = C.F.writeBatch(C.db); ids.forEach(id => wb.delete(C.F.doc(C.db, 'svpay', id))); await wb.commit(); X.forEach(c => [...(c.pays || []), ...(c.exps || [])].forEach(x => dropMedia(x.img))); for (let i = L.length - 1; i >= 0; i--) if (ids.includes(L[i].id)) L.splice(i, 1); paint(); C.toast(`اتحذف ${ids.length} عميل ✓`); return true; } catch (e) { C.toast(C.F.authMsg(e), 1); return false; } } }] });
+      try { const wb = C.F.writeBatch(C.db); ids.forEach(id => wb.delete(C.F.doc(C.db, 'svpay', id))); await wb.commit(); X.forEach(c => [...(c.pays || []), ...(c.exps || [])].forEach(x => dropMedia(x.img))); X.forEach(c => logDel(`حذف العميل «${c.name}» بكل دفعاته (متفق ${money(num(c.total))} ر.س)`, cSub(c))); for (let i = L.length - 1; i >= 0; i--) if (ids.includes(L[i].id)) L.splice(i, 1); paint(); C.toast(`اتحذف ${ids.length} عميل ✓`); return true; } catch (e) { C.toast(C.F.authMsg(e), 1); return false; } } }] });
 }
 async function bulkUpd(ids, ch, L, paint) { try { const wb = C.F.writeBatch(C.db); ids.forEach(id => wb.update(C.F.doc(C.db, 'svpay', id), { ...ch, upd: Date.now() })); await wb.commit(); L.forEach(c => { if (ids.includes(c.id)) Object.assign(c, ch); }); paint(); C.toast(`اتعدّل ${ids.length} عميل ✓`); return true; } catch (e) { C.toast(C.F.authMsg(e), 1); return false; } }
 
@@ -326,7 +350,7 @@ async function vClient(s, id) {
     b.innerHTML = `<div class="pp-tabs" id="cTabs">${[['pay', 'الدفعات'], ['exp', 'المصروفات'], ['note', 'ملاحظات']].map(([k, l]) => `<button type="button" data-tab="${k}" class="${TAB === k ? 'on' : ''}">${l}${k === 'exp' && (c.exps || []).length ? ` <i>${c.exps.length}</i>` : k === 'note' && (c.notes || []).length ? ` <i>${c.notes.length}</i>` : ''}</button>`).join('')}</div><div id="cTab"></div>
       <div class="sp-row" style="margin-top:14px"><button class="btn btn-ghost sm" id="cDel" style="color:#c8102e;margin-inline-start:auto">🗑 حذف العميل</button></div>`;
     $('#cTabs').onclick = e => { const x = e.target.closest('[data-tab]'); if (x) { TAB = x.dataset.tab; paintBody(); } };
-    $('#cDel').onclick = async () => { if (!await pwGuard(C, `حذف العميل «${c.name}» بكل دفعاته ومصروفاته من الشيت`)) return; try { await F.deleteDoc(F.doc(db, 'svpay', id)); [...(c.pays || []), ...(c.exps || [])].forEach(x => dropMedia(x.img)); C.toast('اتحذف ✓'); location.hash = '#pay/' + s; } catch (e) { C.toast(F.authMsg(e), 1); } };
+    $('#cDel').onclick = async () => { if (!await pwGuard(C, `حذف العميل «${c.name}» بكل دفعاته ومصروفاته من الشيت`)) return; try { await F.deleteDoc(F.doc(db, 'svpay', id)); [...(c.pays || []), ...(c.exps || [])].forEach(x => dropMedia(x.img)); logDel(`حذف العميل «${c.name}» بكل دفعاته ومصروفاته`, cSub(c)); C.toast('اتحذف ✓'); location.hash = '#pay/' + s; } catch (e) { C.toast(F.authMsg(e), 1); } };
     (TAB === 'exp' ? tabExp : TAB === 'note' ? tabNote : tabPay)($('#cTab')); }
   const refresh = async () => { if (await safe()) { paintHd(); paintBody(); return true; } return false; };
 
@@ -351,7 +375,7 @@ async function vClient(s, id) {
     $$('[data-im]', b).forEach(x => x.onclick = () => showMedia(x.dataset.im));
     $$('[data-pe]', b).forEach(x => x.onclick = () => payUI(c, +x.dataset.pe, null, refresh));
     $$('[data-rok]', b).forEach(x => x.onclick = () => payUI(c, +x.dataset.rok, null, refresh));
-    $$('[data-px]', b).forEach(x => x.onclick = async () => { const p = c.pays[+x.dataset.px]; if (!await pwGuard(C, `حذف دفعة ${money(p.amt)} ر.س${p.rc ? ' (سند ' + p.rc + ')' : ''} من «${c.name}»`)) return; c.pays.splice(+x.dataset.px, 1); if (await refresh()) { dropMedia(p.img); C.toast('اتحذفت الدفعة ✓'); } });
+    $$('[data-px]', b).forEach(x => x.onclick = async () => { const p = c.pays[+x.dataset.px]; if (!await pwGuard(C, `حذف دفعة ${money(p.amt)} ر.س${p.rc ? ' (سند ' + p.rc + ')' : ''} من «${c.name}»`)) return; c.pays.splice(+x.dataset.px, 1); if (await refresh()) { dropMedia(p.img); logDel(`حذف دفعة ${money(p.amt)} ر.س${p.rc ? ' (سند ' + p.rc + ')' : ''} من «${c.name}»`, cSub(c), `${LOG_URL}/${s}/c/${id}`); C.toast('اتحذفت الدفعة ✓'); } });
   }
   function tabExp(b) { const E = (c.exps || []).map((x, i) => ({ ...x, i })).sort((a, b) => String(b.d).localeCompare(String(a.d))), ex = expOf(c), pd = paidOf(c);
     const byT = {}; E.forEach(x => byT[x.type || 'أخرى'] = (byT[x.type || 'أخرى'] || 0) + num(x.amt));
@@ -363,7 +387,7 @@ async function vClient(s, id) {
     $('#eAdd').onclick = () => expUI(c, null, refresh);
     $$('[data-ee]', b).forEach(x => x.onclick = () => expUI(c, +x.dataset.ee, refresh));
     $$('[data-im]', b).forEach(x => x.onclick = () => showMedia(x.dataset.im));
-    $$('[data-ex]', b).forEach(x => x.onclick = async () => { const e = c.exps[+x.dataset.ex]; if (!await pwGuard(C, `حذف مصروف «${e.type}» ${money(e.amt)} ر.س`)) return; c.exps.splice(+x.dataset.ex, 1); if (await refresh()) { dropMedia(e.img); C.toast('اتحذف ✓'); } }); }
+    $$('[data-ex]', b).forEach(x => x.onclick = async () => { const e = c.exps[+x.dataset.ex]; if (!await pwGuard(C, `حذف مصروف «${e.type}» ${money(e.amt)} ر.س`)) return; c.exps.splice(+x.dataset.ex, 1); if (await refresh()) { dropMedia(e.img); logDel(`حذف مصروف «${e.type}» ${money(e.amt)} ر.س من «${c.name}»`, cSub(c), `${LOG_URL}/${s}/c/${id}`); C.toast('اتحذف ✓'); } }); }
   function tabNote(b) { const N = (c.notes || []).slice().reverse();
     b.innerHTML = `<section class="card"><div class="fld"><label>ملاحظة ثابتة على العميل</label><textarea class="in" id="nMain" rows="3" placeholder="أي حاجة تحب تفتكرها عن العميل أو الاتفاق">${esc(c.note || '')}</textarea></div>
       <div class="fld"><label>＋ ملاحظة جديدة (بتتسجل بالتاريخ والاسم)</label><div class="pp-nadd"><input class="in" id="nNew" placeholder="مثال: اتصلت بيه ووعد يحوّل الخميس"><button class="btn btn-red sm" id="nAdd">إضافة</button></div></div>
