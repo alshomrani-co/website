@@ -150,3 +150,8 @@ body.fi-pdf .fi-shid:after{display:none}
 /* v19.64: صور الـ PDF أكبر — عمودين بس بارتفاع أكبر، والصورة مابتتقسمش بين صفحتين */
 body.fi-pdf .fi-ph img{aspect-ratio:4/3.3}
 body.fi-pdf .fi-ph figure{break-inside:avoid}
+
+/* v19.69: زرار العين */
+.fi-eye{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid #e5e7eb;background:#fff;color:#6b7280;cursor:pointer;vertical-align:middle;transition:.15s}
+.fi-eye:hover{color:#c8102e;border-color:#fca5a5;background:#fff5f5}.fi-eye.on{color:#c8102e;background:#fee2e2;border-color:#fca5a5}
+.fi-sec .fi-seye{width:32px;height:32px;border-radius:999px}.fi-sec.fi-shid .fi-seye{color:#c8102e;background:#fee2e2;border-color:#fca5a5;opacity:1}
