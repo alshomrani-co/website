@@ -1,29 +1,29 @@
-import './click.js?v=19.75';
+import './click.js?v=19.76';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.75';
-import * as VA from './viewas.js?v=19.75';
-import { xlsx } from './xlsx-lite.js?v=19.75';
+import * as F from './fb.js?v=19.76';
+import * as VA from './viewas.js?v=19.76';
+import { xlsx } from './xlsx-lite.js?v=19.76';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.75';
-import * as CD from './sup-codes.js?v=19.75';
-import * as SXL from './sup-xl.js?v=19.75';
-import * as SHT from './sup-sheet.js?v=19.75';
-import * as BK from './sup-book.js?v=19.75';
-import * as DPK from './datepick.js?v=19.75';
-import * as GT from './greet.js?v=19.75';
-import * as SXE from './sup-xled.js?v=19.75';
-import * as TK from './sup-task.js?v=19.75';
-import * as DP from './sup-dup.js?v=19.75';
-import * as BS from './sup-stage.js?v=19.75';
-import * as DECO from './deco.js?v=19.75';
-import * as GR from './sup-grid.js?v=19.75';
-import * as MP from './sup-map.js?v=19.75';
-import * as PN from './pnotes.js?v=19.75';
-import * as RST from './sup-reset.js?v=19.75';
-import * as CK from './ckeys.js?v=19.75';
-import * as SM from './selmode.js?v=19.75';
-import * as DEL from './sup-del.js?v=19.75';
-import './uizoom.js?v=19.75';
+import * as SX from './sup-x.js?v=19.76';
+import * as CD from './sup-codes.js?v=19.76';
+import * as SXL from './sup-xl.js?v=19.76';
+import * as SHT from './sup-sheet.js?v=19.76';
+import * as BK from './sup-book.js?v=19.76';
+import * as DPK from './datepick.js?v=19.76';
+import * as GT from './greet.js?v=19.76';
+import * as SXE from './sup-xled.js?v=19.76';
+import * as TK from './sup-task.js?v=19.76';
+import * as DP from './sup-dup.js?v=19.76';
+import * as BS from './sup-stage.js?v=19.76';
+import * as DECO from './deco.js?v=19.76';
+import * as GR from './sup-grid.js?v=19.76';
+import * as MP from './sup-map.js?v=19.76';
+import * as PN from './pnotes.js?v=19.76';
+import * as RST from './sup-reset.js?v=19.76';
+import * as CK from './ckeys.js?v=19.76';
+import * as SM from './selmode.js?v=19.76';
+import * as DEL from './sup-del.js?v=19.76';
+import './uizoom.js?v=19.76';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -294,7 +294,7 @@ const xfHtml = c => `<div class="row2"><div class="fld"><label>نوع المشر
   <div class="fld"><label>✉️ صيغة المخاطبة في الرسايل <small class="hint">(تلقائي: شركة ⇐ السادة · م. ⇐ المهندس · د. ⇐ الدكتور · غير كده ⇐ الأستاذ)</small></label><select class="in" id="xf_salut">${Object.entries(GT.SALUT).map(([k, l]) => `<option value="${k}" ${(c.salut || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   <div class="fld"><label>👥 جروب الواتساب <small class="hint">(اختياري — اسم الجروب علشان تفتكره وانت بتبعت)</small></label><input class="in" id="xf_wag" maxlength="80" value="${esc(c.waGroup || '')}" placeholder="مثلاً: مشروع فيلا الصانع"></div>
   <div class="fld"><label>رقم القطعة <small class="hint">(لو أكتر من قطعة دوس «➕ قطعة تانية»)</small></label><div class="lic-b pl-b" id="xf_plot" data-v="${esc(c.plot || '')}"></div></div>
-  <div class="row2">${XF.filter(([k]) => k !== 'plot').map(([k, l, im]) => `<div class="fld"><label>${l}</label><input class="in" id="xf_${k}" maxlength="80" ${im ? `inputmode="${im}" dir="ltr"` : ''} value="${esc(c[k] || '')}"></div>`).join('')}</div>`;
+  <div class="row2">${XF.filter(([k]) => k !== 'plot' && k !== 'idNo').map(([k, l, im]) => `<div class="fld"><label>${l}</label><input class="in" id="xf_${k}" maxlength="80" ${im ? `inputmode="${im}" dir="ltr"` : ''} value="${esc(c[k] || '')}"></div>`).join('')}</div>`;
 // v19.14: أكتر من رقم قطعة — بيتحفظوا في نفس الخانة «1250، 1251»
 const plSplit = v => String(v || '').split(/\s*[،,]\s*/).map(x => x.trim()).filter(Boolean);
 function plotBox(host) { let P = plSplit(host.dataset.v); if (!P.length) P = [''];
@@ -303,6 +303,8 @@ function plotBox(host) { let P = plSplit(host.dataset.v); if (!P.length) P = [''
   host.onclick = e => { if (e.target.closest('[data-add]')) { P.push(''); paint(); host.querySelector(`[data-i="${P.length - 1}"] input`).focus(); return; } const rm = e.target.closest('[data-rm]'); if (rm) { P.splice(+rm.dataset.rm, 1); paint(); } };
   paint(); host._get = () => [...new Set(P.map(v => F.toEn(v).replace(/\s/g, '')).filter(Boolean))].join('، '); }
 const xfInit = r => plotBox($('#xf_plot', r));
+// v19.76: رقم الهوية جنب الجوال فوق — العميل لما يدخل الموقع ويكتبه بيتربط بملفه أوتوماتيك
+const idFld = c => `<div class="fld"><label>🪪 رقم هوية العميل <small class="hint">(المسجّل بالرخصة — العميل يدخل بيه على ملفه ويتربط أوتوماتيك)</small></label><input class="in" id="xf_idNo" maxlength="10" inputmode="numeric" dir="ltr" placeholder="1xxxxxxxxx" value="${esc(c.idNo || '')}"></div>`;
 const xfGet = r => { const o = { ptype: $('#xf_ptype', r).value, city: $('#xf_city', r).value, salut: $('#xf_salut', r).value, waGroup: $('#xf_wag', r).value.trim() }; XF.forEach(([k]) => { o[k] = k === 'plot' ? $('#xf_plot', r)._get() : F.toEn($('#xf_' + k, r).value).trim(); }); return o; };
 // الرخص: رقم + تاريخ لكل رخصة · «➕ رخصة تانية» · ✕
 function licBox(host, lics) { let L = (lics && lics.length ? lics : [{ no: '', date: '' }]).map(l => ({ ...l }));
@@ -317,7 +319,7 @@ function editClient(c) {
   const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card" style="max-width:720px"><h3>✏️ تعديل بيانات العميل — ${esc(CD.label(c))}</h3><div style="display:grid;gap:12px">
     <div class="fld"><label>اسم العميل / المشروع</label><input class="in" id="ecN" maxlength="120" value="${esc(c.name || '')}"></div>
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input class="in" id="ecP" dir="ltr" value="${esc(c.phones || '')}"></div><div class="fld"><label>الحي</label><input class="in" id="ecD" value="${esc(c.district || '')}"></div></div>
-    <div class="fld"><label>وصف المشروع</label><input class="in" id="ecT" maxlength="160" value="${esc(c.type || '')}"></div>${xfHtml(c)}
+    <div class="fld"><label>وصف المشروع</label><input class="in" id="ecT" maxlength="160" value="${esc(c.type || '')}"></div>${idFld(c)}${xfHtml(c)}
     <div class="fld"><label>📄 الرخص <small class="hint">(كل رخصة ليها مراحلها وأرقام طلباتها لوحدها)</small></label><div id="ecL" class="lic-b"></div></div></div>
     <p class="err" id="ecE"></p><div class="xl-acts"><button class="btn btn-red" id="ecGo">💾 حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button></div></div>`;
   document.body.appendChild(ov); ov.onclick = e => { if (e.target === ov || e.target.closest('[data-close]')) ov.remove(); };
@@ -338,7 +340,7 @@ function vAdd() {
   frame(`${SEC() !== 'sup' ? secBack() : back('#search')}<div class="hello"><div><h1>➕ عميل جديد</h1><p>بياخد رقم السنة الحالية بعد آخر عميل فيها (زي <b dir="ltr" id="nxt">…</b>).</p></div><a class="btn btn-ghost" href="#sheet">＋ شيت إكسل</a></div>
   <form class="card form" id="af" style="display:grid;gap:14px;max-width:720px">
     <div class="fld"><label>اسم العميل / المشروع *</label><input id="aName" maxlength="120" required></div>
-    <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="aPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div><div class="fld"><label>الحي</label><input id="aDist"></div></div>
+    <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="aPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div><div class="fld"><label>الحي</label><input id="aDist"></div></div>${idFld({})}
     <div class="fld"><label>وصف المشروع</label><input id="aType" list="aTypeL" maxlength="160" placeholder="مثلاً: فيلا سكنية دورين وملحق" autocomplete="off"><datalist id="aTypeL"><option value="فيلا سكنية"><option value="دوبلكس"><option value="فلل متلاصقة"><option value="عمارة سكنية"><option value="مجمع تجاري سكني"><option value="مبنى تجاري"><option value="استراحة"></datalist></div>
     <div class="fld"><label>📄 الرخص <small class="hint">(كل رخصة ليها مراحلها وأرقام طلباتها لوحدها)</small></label><div id="aLics" class="lic-b"></div></div>
     <details class="xf-d" open><summary>🏗 بيانات المشروع للتقرير <small class="hint">(بتتملي في التقرير لوحدها)</small></summary>${xfHtml({})}</details>
