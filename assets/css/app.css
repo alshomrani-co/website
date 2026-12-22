@@ -1243,3 +1243,12 @@ html[data-theme=dark] .nt-perm{background:#2a1b1d}
 .qk.fb{background:#1f2937;color:#FFCA28}.qk.gh{background:#24292f;color:#fff}
 @media (max-width:700px){.qk{height:44px;padding:0 9px 0 7px}.qk svg{width:24px;height:24px;flex-basis:24px}}
 @media (prefers-reduced-motion:reduce){.qk{animation:none}}
+
+/* v19.60: خانة صورة بالّصق (Ctrl+V) */
+.pz{border:2px dashed #cbd5e1;border-radius:14px;padding:12px;background:#f8fafc;display:grid;gap:10px;outline:none;transition:.2s}
+.pz:focus,.pz.drag{border-color:#e1262b;background:#fff5f5}.pz.pop{box-shadow:0 0 0 4px rgba(22,163,74,.25);border-color:#16a34a}
+.pz-in{display:flex;align-items:center;gap:10px}.pz-ic{font-size:26px}.pz-in b{display:block;font-size:14px}.pz-in small{color:#6b7280;font-size:12px}
+.pz kbd{font:700 11px Inter,sans-serif;background:#fff;border:1px solid #d1d5db;border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:#374151}
+.pz-b{display:flex;gap:8px;flex-wrap:wrap}.pz-b button,.pz-pv button{font:inherit;font-size:13px;font-weight:700;border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:7px 12px;cursor:pointer}.pz-b button:hover{border-color:#e1262b;color:#e1262b}
+.pz-pv{display:flex;align-items:center;gap:12px}.pz-pv img{width:110px;height:80px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb}.pz-pv b{display:block;color:#15803d;font-size:13px;margin-bottom:6px;word-break:break-all}
+.pz.has .pz-in,.pz.has .pz-b{display:none}.pz-e{color:#c8102e;font-size:12px}.pz-e:empty{display:none}

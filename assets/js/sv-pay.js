@@ -3,12 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.59';
-import * as ACC from './acc-send.js?v=19.59';
-import * as SM from './selmode.js?v=19.59';
-import * as GR from './greet.js?v=19.59';
-import { xlsx } from './xlsx-lite.js?v=19.59';
-import { readBook } from './sup-xl.js?v=19.59';
+import * as PS from './pdfshare.js?v=19.60';
+import * as ACC from './acc-send.js?v=19.60';
+import * as SM from './selmode.js?v=19.60';
+import * as GR from './greet.js?v=19.60';
+import { pasteZone } from './paste.js?v=19.60';
+import { xlsx } from './xlsx-lite.js?v=19.60';
+import { readBook } from './sup-xl.js?v=19.60';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -381,7 +382,7 @@ function payUI(c, idx, inst, done) {
     <p class="err" id="paE"></p>
     <div class="xl-acts"><button class="btn btn-ok" id="paS">${old && old.st === 'paid' ? '💾 حفظ التعديل' : '✓ حفظ وإصدار سند قبض'}</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`); dismiss(M);
   const I = M.$('#paI'); if (I) I.onchange = () => { const x = IS.find(y => y.id === I.value); if (x && !old) { M.$('#paA').value = x.left; M.$('#paN').value = x.t; } };
-  setTimeout(() => M.$('#paA').focus(), 50);
+  pasteZone(M.$('#paF')); setTimeout(() => M.$('#paA').focus(), 50);
   M.$('#paS').onclick = async () => { const a = num(M.$('#paA').value); if (!(a > 0)) { M.$('#paE').textContent = 'اكتب المبلغ'; return; }
     const b = M.$('#paS'); b.disabled = true; b.textContent = '⏳ جارٍ الحفظ…';
     try { const d = M.$('#paD').value || dKey(), f = M.$('#paF').files[0];
@@ -402,7 +403,7 @@ function expUI(c, idx, done) {
     <div class="fld wide"><label>البيان (اختياري)</label><input class="in" id="exN" value="${esc(old ? old.note : '')}" placeholder="مثال: رسوم بلدي"></div></div>
     <div class="fld"><label>📎 صورة الإيصال / الفاتورة (اختياري)</label><input type="file" accept="image/*" id="exF" class="in"></div><p class="err" id="exE"></p>
     <div class="xl-acts"><button class="btn btn-red" id="exS">💾 حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`); dismiss(M);
-  setTimeout(() => M.$('#exA').focus(), 50);
+  pasteZone(M.$('#exF')); setTimeout(() => M.$('#exA').focus(), 50);
   M.$('#exS').onclick = async () => { const a = num(M.$('#exA').value); if (!(a > 0)) { M.$('#exE').textContent = 'اكتب المبلغ'; return; } const b = M.$('#exS'); b.disabled = true;
     try { const f = M.$('#exF').files[0]; let img = old && old.img || ''; if (f) { const nw = await putMedia(c.sheet, c.id, await photoData(f), 'exp'); if (img) dropMedia(img); img = nw; }
       const x = old || { id: PS.tok(6), at: Date.now(), by: myName() }; Object.assign(x, { type: (M.$('[name=et]:checked') || {}).value || 'أخرى', amt: a, d: M.$('#exD').value || dKey(), note: M.$('#exN').value.trim().slice(0, 140), img });

@@ -1,10 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=19.59';
-import * as F from './fb.js?v=19.59';
-import * as VA from './viewas.js?v=19.59';
-import * as PS from './pdfshare.js?v=19.59';
-import * as A from './acc-send.js?v=19.59';
-import './uizoom.js?v=19.59';
+import './click.js?v=19.60';
+import * as F from './fb.js?v=19.60';
+import * as VA from './viewas.js?v=19.60';
+import * as PS from './pdfshare.js?v=19.60';
+import * as A from './acc-send.js?v=19.60';
+import { pasteZone } from './paste.js?v=19.60';
+import './uizoom.js?v=19.60';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -175,6 +176,7 @@ function payDlg(r) {
     <div class="ac-tip">🧾 هيتعمل سند قبض أوتوماتيك، والقسم اللي بعت المطالبة هيوصله إشعار${r.src === 'task' ? '، والمعاملة هتتنقل لأرشيف القسم لما تتدفع كاملة' : r.src === 'svpay' ? '، والدفعة هتتسجل في دفعات العميل في المساحة' : ''}</div>
     <p class="err" id="pyE"></p><div class="xl-acts"><button class="btn btn-ok" id="pyGo">✓ تأكيد الدفع وإصدار سند القبض</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`);
   const F_ = M.$('#pyF'); if (F_) F_.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; full = b.dataset.f === '1'; F_.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); M.$('#pyAF').hidden = full; if (!full) { M.$('#pyA').value = ''; M.$('#pyA').focus(); } else M.$('#pyA').value = left; };
+  pasteZone(M.$('#pyI'));
   M.$('#pyM').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; via = b.dataset.v; M.$$('#pyM button').forEach(x => x.classList.toggle('on', x === b)); M.$('#pyBF').hidden = via === 'كاش'; };
   M.$('#pyGo').onclick = async () => { const a = full && num(r.amount) ? left : num(M.$('#pyA').value); if (!(a > 0)) return M.$('#pyE').textContent = 'اكتب المبلغ';
     if (num(r.amount) && a > left + 0.01 && !confirm(`المبلغ أكبر من الباقي (${money(left)}) — تكمّل؟`)) return;
