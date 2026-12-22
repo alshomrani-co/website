@@ -187,3 +187,9 @@
 .pg-who{background:#f6f7f9;border:1px solid #e5e7eb;border-radius:12px;padding:9px 12px;margin:6px 0 10px;font-size:14px;line-height:1.6}.pg-who small{color:#6b7280}
 .pg-logbox{max-width:620px}.pg-log{max-height:60vh;overflow:auto;display:grid;gap:8px;margin:8px 0}
 .pg-li{display:grid;gap:2px;border:1px solid #eee;border-radius:12px;padding:9px 12px;background:#fff}.pg-li b{font-size:14px}.pg-li span{color:#b91c1c;font-weight:600}.pg-li small{color:#6b7280}.pg-li time{color:#9ca3af;font-size:12px}
+
+/* v19.70: زرار المطالبة المنوّر على كارت العميل */
+.pp-cq{margin-top:10px;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:800;font-size:13.5px;color:#fff;background:linear-gradient(135deg,#e1262b,#9f1239);border:0;border-radius:999px;padding:8px 16px;cursor:pointer;animation:ppGlow 1.8s ease-in-out infinite}
+.pp-cq b{font-family:Inter,sans-serif}.pp-cq:hover{filter:brightness(1.1)}
+@keyframes ppGlow{0%,100%{box-shadow:0 0 0 0 rgba(225,38,43,.55),0 6px 14px -6px rgba(225,38,43,.6)}50%{box-shadow:0 0 0 7px rgba(225,38,43,0),0 6px 22px -4px rgba(225,38,43,.9)}}
+@media (prefers-reduced-motion:reduce){.pp-cq,.pp-askb{animation:none}}

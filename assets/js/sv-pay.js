@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.70';
-import * as ACC from './acc-send.js?v=19.70';
-import * as SM from './selmode.js?v=19.70';
-import * as GR from './greet.js?v=19.70';
-import { pasteZone } from './paste.js?v=19.70';
-import { xlsx } from './xlsx-lite.js?v=19.70';
-import { readBook } from './sup-xl.js?v=19.70';
+import * as PS from './pdfshare.js?v=19.71';
+import * as ACC from './acc-send.js?v=19.71';
+import * as SM from './selmode.js?v=19.71';
+import * as GR from './greet.js?v=19.71';
+import { pasteZone } from './paste.js?v=19.71';
+import { xlsx } from './xlsx-lite.js?v=19.71';
+import { readBook } from './sup-xl.js?v=19.71';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -128,13 +128,13 @@ let SHEETS = {}; // uid → sheet doc
 const DOC_T = {
   req: { t1: 'مطالبة مالية', t2: 'PAYMENT CLAIM', to: 'المكرم / {العميل}   المحترم', hi: 'السلام عليكم ورحمة الله وبركاته، تحية طيبة وبعد،',
     intro: 'إشارةً إلى الاتفاق القائم بيننا بخصوص {المشروع}، وبناءً على جدول الدفعات المتفق عليه، نأمل منكم التكرم بسداد المبلغ المستحق والموضح أدناه:',
-    outro: 'نرجو التكرم بالسداد {الميعاد}، وإرسال إشعار التحويل بعد السداد.\nوتفضلوا بقبول فائق الاحترام والتقدير،،' },
+    outro: 'وعند إتمام السداد، نأمل التكرم بموافاتنا بإيصال التحويل؛ ليتسنى لنا توثيق الدفعة وإصدار سند القبض الخاص بكم.\nشاكرين لكم حسن تعاونكم، وتفضلوا بقبول فائق الاحترام والتقدير،،' },
   rc: { t1: 'سند قبض', t2: 'PAYMENT RECEIPT', to: '', hi: '',
     intro: 'استلمنا من المكرم / {العميل} مبلغاً وقدره {المبلغ} ريال سعودي ({بالحروف}) وذلك عن {المشروع}.', outro: 'وهذا سند منا بذلك، وشاكرين لكم حسن تعاونكم.' },
   st: { t1: 'كشف حساب عميل', t2: 'STATEMENT OF ACCOUNT', to: 'المكرم / {العميل}   المحترم', hi: 'السلام عليكم ورحمة الله وبركاته،',
     intro: 'نرفق لكم كشف حسابكم عن {المشروع} حتى تاريخه:', outro: 'نأمل مراجعة الكشف وإفادتنا بأي ملاحظات.\nوتفضلوا بقبول فائق الاحترام والتقدير،،' } };
 const MSG_T = {
-  req: 'السلام عليكم ورحمة الله\n{التحية}\nنفيدكم بأن المبلغ المستحق حالياً *{المبلغ} ر.س*\nعن: *{المشروع}*\nالإجمالي المتفق عليه: *{الإجمالي} ر.س* — المدفوع: *{المدفوع} ر.س*\n\nنرجو التكرم بالسداد {الميعاد}{البنك}\n\nبعد السداد نرسل لكم سند القبض مباشرة.\n*{الشركة}*',
+  req: 'السلام عليكم ورحمة الله\n{التحية}\nنفيدكم بأن المبلغ المستحق حالياً *{المبلغ} ر.س*\nعن: *{المشروع}*\nالإجمالي المتفق عليه: *{الإجمالي} ر.س* — المدفوع: *{المدفوع} ر.س*{البنك}\n\nوعند إتمام السداد، نأمل التكرم بإرسال إيصال التحويل هنا؛ ليتم توثيق الدفعة وإرسال سند القبض لكم مباشرة.\nشاكرين لكم حسن تعاونكم 🌷\n*{الشركة}*',
   rc: 'السلام عليكم ورحمة الله\n{التحية}\nنشكركم على السداد ✓\nمرفق سند قبض بمبلغ *{المبلغ} ر.س*\nرقم السند: *{رقم}*\nعن: *{المشروع}*\n{الباقي}\n\n*{الشركة}*',
   st: 'السلام عليكم ورحمة الله\n{التحية}\nمرفق كشف حسابكم عن *{المشروع}*:\nالإجمالي: *{الإجمالي} ر.س*\nالمدفوع: *{المدفوع} ر.س*\nالباقي: *{الباقي_رقم} ر.س*\n\n*{الشركة}*' };
 const DEF_SGN = { req: ['eng', 'mgr'], rc: ['eng', 'mgr'], st: ['mgr'] };
@@ -153,9 +153,10 @@ function ID() { const S = C.S || {}, H = S.hdr || {}, P = C.P || {}, o = P.co ||
 function signers() { const S = C.S || {}, P = C.P || {}; const sv = (S.surveyors || [])[0] || {};
   const L = P.signers && P.signers.length ? P.signers : [{ id: 'eng', title: 'المهندس المسؤول', name: '' }, { id: 'mgr', title: 'المدير العام', stamp: true }, { id: 'sv', title: 'المساح العام', name: sv.name || '', sig: sv.sig || '' }];
   return L.map(x => x.id === 'mgr' ? { ...x, name: S.mgr || x.name || 'م/ سعد مفرح الشمراني', sig: S.mgrSig || '' } : { ...x }); }
-const OLD_T = { 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على جدول الدفعات المتفق عليه، نأمل منكم التكرم بسداد المبلغ المستحق والموضح أدناه:': 1, 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على الدفعات المتفق عليها، نأمل منكم التكرم بسداد المبلغ المستحق الموضح أدناه:': 1 };
+const OLD_T = { 'نرجو التكرم بالسداد {الميعاد}، وإرسال إشعار التحويل بعد السداد.\nوتفضلوا بقبول فائق الاحترام والتقدير،،': 1, 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على جدول الدفعات المتفق عليه، نأمل منكم التكرم بسداد المبلغ المستحق والموضح أدناه:': 1, 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على الدفعات المتفق عليها، نأمل منكم التكرم بسداد المبلغ المستحق الموضح أدناه:': 1 };
 const docT = kind => { const T = Object.assign({}, DOC_T[kind], ((C.P || {}).tpl || {})[kind] || {}); Object.keys(T).forEach(k => { if (OLD_T[T[k]]) T[k] = DOC_T[kind][k]; }); return T; }; // النص القديم المتحفظ ⇒ الصياغة الجديدة
-const msgT = kind => (((C.P || {}).msg || {})[kind]) || MSG_T[kind];
+const OLD_M = { 'السلام عليكم ورحمة الله\n{التحية}\nنفيدكم بأن المبلغ المستحق حالياً *{المبلغ} ر.س*\nعن: *{المشروع}*\nالإجمالي المتفق عليه: *{الإجمالي} ر.س* — المدفوع: *{المدفوع} ر.س*\n\nنرجو التكرم بالسداد {الميعاد}{البنك}\n\nبعد السداد نرسل لكم سند القبض مباشرة.\n*{الشركة}*': 1 };
+const msgT = kind => { const m = ((C.P || {}).msg || {})[kind]; return m && !OLD_M[m] ? m : MSG_T[kind]; }; // الرسالة القديمة المتحفظة ⇒ الصياغة الجديدة
 const sgnOf = kind => (((C.P || {}).sgn || {})[kind]) || DEF_SGN[kind];
 const dueTxt = () => (C.P || {}).dueTxt || 'خلال سبعة أيام من تاريخه';
 const fill = (s, V) => String(s || '').replace(/\{([^{}]+)\}/g, (m, k) => V[k] !== undefined ? V[k] : m);
@@ -227,6 +228,7 @@ async function vSheet(s) {
       <div class="pp-h"><b>${esc(c.name || 'بدون اسم')}</b><span class="tag ${tc}">${tl}</span></div>
       <span class="pp-s">${esc([c.txType, c.district, c.txNo && 'معاملة ' + c.txNo, c.follow && 'تابع: ' + c.follow].filter(Boolean).join(' · '))}${c.kind === 'old' ? ' <em class="sp-t o">قديم</em>' : ''}${c.done ? ' <em class="sp-t d">✅ خلصت</em>' : ''}${isSched(c) ? ' <em class="sp-t n">📅 مجدولة</em>' : ''}${ALL && mine.length > 1 ? ` <em class="sp-t">📂 ${esc(sheetName(c.sheet))}</em>` : ''}</span>
       <div class="sp-bar"><i style="width:${pc}%"></i></div><span class="sp-m"><span>المدفوع <b>${money(pd)}</b> من <b>${money(t)}</b> ر.س</span>${r > 0 ? `<span class="r">باقي <b>${money(r)}</b></span>` : t ? '<span class="g">خالص ✓</span>' : ''}</span>
+      ${r > 0 ? `<button type="button" class="pp-cq" data-cq="${esc(c.id)}" title="ابعت للعميل مطالبة بالباقي">✉ مطالبة بالباقي <b>${money(r)}</b> ر.س</button>` : ''}
       ${late.length ? `<span class="pp-n r">⚠ ${late.length === 1 ? esc(late[0].t) + ' متأخرة ' + late[0].late + ' يوم' : late.length + ' دفعات متأخرة'} — ${money(late.reduce((a, x) => a + x.left, 0))} ر.س</span>` : nx ? `<span class="pp-n">الجاية: ${esc(nx.t)} · ${money(nx.left)} ر.س · ${kAr(nx.due)}</span>` : !isSched(c) && c.due && r > 0 ? `<span class="pp-n ${st === 'late' ? 'r' : ''}">موعد السداد المتوقع: ${kAr(c.due)}</span>` : ''}</div></a>`; };
   const paint = () => {
     $$('#spF1 [data-st]').forEach(b => { b.classList.toggle('on', b.dataset.st === F_.st); b.querySelector('i').textContent = L.filter(T[b.dataset.st]).length; });
@@ -235,6 +237,8 @@ async function vSheet(s) {
     $$('#spK [data-cu],#spR [data-cu]').forEach((e, i) => { if (old[i] != null) e.dataset.fr = old[i]; }); countUp(document); if (old[0] != null) $$('.py-k,.py-ring').forEach(e => e.classList.add('st'));
     $('#spL').innerHTML = V.length ? V.map(card).join('') : `<p class="empty">${L.length ? 'مفيش عملاء بالفلتر ده' : 'لسه مفيش عملاء — دوس «＋ إضافة عميل» أو «⬆ تحميل شيت».'}</p>`;
   };
+  // v19.70: زرار «مطالبة» بينوّر على كارت أي عميل عليه فلوس — بيفتح المطالبة على طول من غير ما تدخل على العميل
+  $('#spL').addEventListener('click', e => { const q = e.target.closest('[data-cq]'); if (!q) return; e.preventDefault(); e.stopPropagation(); const c = L.find(x => x.id === q.dataset.cq); if (c) claimUI(c, null, () => paint()); }, true);
   $('#spF1').onclick = e => { const b = e.target.closest('[data-st]'); if (b) { F_.st = b.dataset.st; paint(); } };
   $('#spF2').onclick = e => { const k = e.target.closest('[data-kind]'), t = e.target.closest('[data-done]'); if (k) F_.kind = k.dataset.kind; if (t) F_.done = t.dataset.done; if (k || t) paint(); };
   $('#spFol').onchange = e => { F_.fol = e.target.value; paint(); }; if ($('#spSh')) $('#spSh').onchange = e => { F_.sh = e.target.value; paint(); }; $('#spSo').onchange = e => { F_.sort = e.target.value; paint(); }; $('#spQ').oninput = e => { F_.q = e.target.value; paint(); };
