@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.67';
-import * as ACC from './acc-send.js?v=19.67';
-import * as SM from './selmode.js?v=19.67';
-import * as GR from './greet.js?v=19.67';
-import { pasteZone } from './paste.js?v=19.67';
-import { xlsx } from './xlsx-lite.js?v=19.67';
-import { readBook } from './sup-xl.js?v=19.67';
+import * as PS from './pdfshare.js?v=19.68';
+import * as ACC from './acc-send.js?v=19.68';
+import * as SM from './selmode.js?v=19.68';
+import * as GR from './greet.js?v=19.68';
+import { pasteZone } from './paste.js?v=19.68';
+import { xlsx } from './xlsx-lite.js?v=19.68';
+import { readBook } from './sup-xl.js?v=19.68';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -104,7 +104,7 @@ const myName = () => C.isOwner ? 'المالك' : (C.emp && C.emp.name) || '';
 let SHEETS = {}; // uid → sheet doc
 const DOC_T = {
   req: { t1: 'مطالبة مالية', t2: 'PAYMENT CLAIM', to: 'المكرم / {العميل}   المحترم', hi: 'السلام عليكم ورحمة الله وبركاته، تحية طيبة وبعد،',
-    intro: 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على جدول الدفعات المتفق عليه، نأمل منكم التكرم بسداد المبلغ المستحق والموضح أدناه:',
+    intro: 'إشارةً إلى الاتفاق القائم بيننا بخصوص {المشروع}، وبناءً على جدول الدفعات المتفق عليه، نأمل منكم التكرم بسداد المبلغ المستحق والموضح أدناه:',
     outro: 'نرجو التكرم بالسداد {الميعاد}، وإرسال إشعار التحويل بعد السداد.\nوتفضلوا بقبول فائق الاحترام والتقدير،،' },
   rc: { t1: 'سند قبض', t2: 'PAYMENT RECEIPT', to: '', hi: '',
     intro: 'استلمنا من المكرم / {العميل} مبلغاً وقدره {المبلغ} ريال سعودي ({بالحروف}) وذلك عن {المشروع}.', outro: 'وهذا سند منا بذلك، وشاكرين لكم حسن تعاونكم.' },
@@ -130,7 +130,7 @@ function ID() { const S = C.S || {}, H = S.hdr || {}, P = C.P || {}, o = P.co ||
 function signers() { const S = C.S || {}, P = C.P || {}; const sv = (S.surveyors || [])[0] || {};
   const L = P.signers && P.signers.length ? P.signers : [{ id: 'eng', title: 'المهندس المسؤول', name: '' }, { id: 'mgr', title: 'المدير العام', stamp: true }, { id: 'sv', title: 'المساح العام', name: sv.name || '', sig: sv.sig || '' }];
   return L.map(x => x.id === 'mgr' ? { ...x, name: S.mgr || x.name || 'م/ سعد مفرح الشمراني', sig: S.mgrSig || '' } : { ...x }); }
-const OLD_T = { 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على الدفعات المتفق عليها، نأمل منكم التكرم بسداد المبلغ المستحق الموضح أدناه:': 1 };
+const OLD_T = { 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على جدول الدفعات المتفق عليه، نأمل منكم التكرم بسداد المبلغ المستحق والموضح أدناه:': 1, 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على الدفعات المتفق عليها، نأمل منكم التكرم بسداد المبلغ المستحق الموضح أدناه:': 1 };
 const docT = kind => { const T = Object.assign({}, DOC_T[kind], ((C.P || {}).tpl || {})[kind] || {}); Object.keys(T).forEach(k => { if (OLD_T[T[k]]) T[k] = DOC_T[kind][k]; }); return T; }; // النص القديم المتحفظ ⇒ الصياغة الجديدة
 const msgT = kind => (((C.P || {}).msg || {})[kind]) || MSG_T[kind];
 const sgnOf = kind => (((C.P || {}).sgn || {})[kind]) || DEF_SGN[kind];
