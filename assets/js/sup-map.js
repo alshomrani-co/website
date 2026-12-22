@@ -17,7 +17,7 @@ export async function vMap(host, ctx) {
   <div class="mp-box" id="mpBox"><div id="mpMap" class="mp-map"><p class="empty">جارٍ تحميل الخريطة…</p></div><button class="mp-fs" id="mpFs" title="ملء الشاشة" type="button">⛶</button></div>
   <div class="list mp-list" id="mpL"></div>`;
   let L, S = [];
-  try { [L, S] = await Promise.all([leaflet(), F.getDocs(F.collection(db, 'sites')).then(s => s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => isFinite(x.lat) && isFinite(x.lng)))]); }
+  try { [L, S] = await Promise.all([leaflet(), F.getDocs(F.collection(db, 'sites')).then(s => s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => isFinite(x.lat) && isFinite(x.lng)).sort((a, b) => (ms(b.at) || ms(b.upd)) - (ms(a.at) || ms(a.upd))))]); } // v19.52: آخر موقع اتعمل فوق دايمًا
   catch (e) { host.querySelector('#mpMap').innerHTML = `<p class="empty">${esc(e.message || F.authMsg(e))}</p>`; return; }
   host.querySelector('#mpMap').innerHTML = '';
   // طبقات زي البصمة + قمر صناعي وهجين وتضاريس
