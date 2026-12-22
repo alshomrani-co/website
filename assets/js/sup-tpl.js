@@ -1,6 +1,6 @@
 // v16.8: شيت الإكسل الأصلي كقالب — التنزيل بيكتب البيانات جوه شيت الشركة نفسه فيفضل بنفس التنسيق والألوان بالظبط
 // + قراية ألوان الخلايا (أصفر/أزرق/أحمر/برتقالي) كحالة لكل مرحلة
-import * as CD from './sup-codes.js?v=19.76';
+import * as CD from './sup-codes.js?v=19.77';
 
 /* ---------------- ZIP: قراية بالتفاصيل + كتابة (مع ضغط) ---------------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -164,6 +164,7 @@ export async function exportFromTemplate({ buf, clients, X, more }) {
     const used = new Set(); const slotFor = num => { // صف متجهّز برقم المشروع ومن غير اسم؟ وإلا أول صف فاضي بعد آخر مشروع
       const pre = Object.keys(cur).map(Number).find(r => r > 4 && !used.has(r) && +cur[r][1] === num && !cur[r][2]); if (pre) return pre;
       let r = next; while (used.has(r) || !isFree(r) || ((cur[r] || {})[1] != null && (cur[r] || {})[1] !== '')) r++; return r; };
+    for (let hr = 1; hr <= 4; hr++) if (/ملاحظات/.test(String((cur[hr] || {})[35] ?? ''))) put(hr, 35, 'حالة الطلب', false);
     let next = lastRow + 1; const tplRow = fresh ? 5 : (P && P.projects.length) ? P.projects[P.projects.length - 1].row : 6;
     const put = (r, c, v, isDate) => { E.set(r, c, v, { date: isDate }); changed[path] = 1; };
     const want = c => X.clientRows(c); // [{lic, fields}] — نفس شكل البيانات اللي بتتقري من الشيت
@@ -186,13 +187,14 @@ export async function exportFromTemplate({ buf, clients, X, more }) {
           if (chg(L.no, bl.no, pl.no)) { put(r, 5, L.no); upd++; } if (chg(L.date, bl.date, pl.date)) { put(r, 6, L.date); upd++; }
           X.STAGE_COLS.forEach(([col, k, t]) => { const a = L.st[k] || '', b = bl.st[k] || ''; if (chg(a, b, tl.st[k] || pl.st[k] || '')) { if (t === 2) { const [x1, x2] = X.splitPair(a); put(r, col, x1); put(r, col + 1, x2, true); } else put(r, col, a, /^\d{4}-\d{2}-\d{2}$/.test(a)); upd++; }
             if (!bl.sc || (L.sc[k] || '') !== (bl.sc[k] || '')) applyStatus(r, col, L.sc[k]); }); });
+        if (c.reqSt && X.sq((cur[p.row] || {})[35]) !== X.sq(c.reqSt)) { put(p.row, 35, c.reqSt, false); upd++; }
         if (upd) nUpd++;
       } else { // عميل جديد على الشيت: صفوف جديدة بعد آخر مشروع بنفس تنسيق الصف اللي قبله
         const base = sty[tplRow] || {}; const rowFid = SI.xfs[+(base[2] || 0)] || 0; let r = 0;
         W.lics.forEach((L, i) => { r = i === 0 ? slotFor(num) : (used.has(r + 1) || !isFree(r + 1) ? slotFor(-1) : r + 1); used.add(r); next = Math.max(next, r + 1);
           for (let col = 1; col <= 37; col++) { const has = (sty[r] || {})[col]; let s = base[col]; if (s == null || has != null && !statusOfRgb(SI.rgbOf(has))) continue; if (statusOfRgb(SI.rgbOf(s))) s = xfWithFill(s, statusOfRgb(SI.fills[rowFid]) ? 0 : rowFid); E.restyle(r, col, s); }
           const pv = (r2, col, v, d) => { if (v !== '' && v != null) put(r2, col, v, d); };
-          if (i === 0) { if (+((cur[r] || {})[1]) !== num) pv(r, 1, num); pv(r, 2, W.head.name); pv(r, 3, W.head.type); pv(r, 4, W.head.district); pv(r, 7, W.head.service); pv(r, 8, W.head.serviceYear); pv(r, 10, W.head.superYear, true); pv(r, 35, W.head.notes); pv(r, 36, W.head.occupancy); pv(r, 37, W.head.phones); }
+          if (i === 0) { if (+((cur[r] || {})[1]) !== num) pv(r, 1, num); pv(r, 2, W.head.name); pv(r, 3, W.head.type); pv(r, 4, W.head.district); pv(r, 7, W.head.service); pv(r, 8, W.head.serviceYear); pv(r, 10, W.head.superYear, true); pv(r, 35, c.reqSt || W.head.notes); pv(r, 36, W.head.occupancy); pv(r, 37, W.head.phones); }
           pv(r, 5, L.no); pv(r, 6, L.date);
           X.STAGE_COLS.forEach(([col, k, t]) => { const a = L.st[k] || ''; if (a) { if (t === 2) { const [x1, x2] = X.splitPair(a); put(r, col, x1); put(r, col + 1, x2, true); } else put(r, col, a, /^\d{4}-\d{2}-\d{2}$/.test(a)); } if (L.sc[k]) applyStatus(r, col, L.sc[k]); });
           const ht = E.rows[tplRow] && E.rows[tplRow].getAttribute('ht'); if (ht && E.rows[r] && !E.rows[r].getAttribute('ht')) { E.rows[r].setAttribute('ht', ht); E.rows[r].setAttribute('customHeight', '1'); } });

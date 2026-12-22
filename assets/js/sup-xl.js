@@ -1,8 +1,8 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
-import * as CD from './sup-codes.js?v=19.76';
-import * as TP from './sup-tpl.js?v=19.76';
-import * as RS from './sup-reset.js?v=19.76';
+import * as CD from './sup-codes.js?v=19.77';
+import * as TP from './sup-tpl.js?v=19.77';
+import * as RS from './sup-reset.js?v=19.77';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
@@ -268,7 +268,7 @@ function yearSheet(Y, clients) {
   grp(13, 2, 'قبل صب الأساسات', ['رقم الطلب', 'تاريخ الرفع']); one(15, 'قبل صب الميدات');
   const fl = ['قبل صب الدور الأرضي', 'قبل صب الدور الأول', 'قبل صب الدور الملحق'];
   grp(16, 3, 'قبل صب سقف كل الدور', fl); grp(19, 3, 'نهاية أعمال العظم وبداية أعمال التمديدات', fl); grp(22, 3, 'نهاية أعمال الواجهات وبداية أعمال العزل', fl); grp(25, 3, 'نهاية أعمال التمديد للأعمال الإلكتروميكانيكية', fl); grp(28, 3, 'أعمال البلاط وتركيب النوافذ والأبواب', fl);
-  grp(31, 2, 'التسليم النهائي', ['رقم الطلب', 'تاريخ الرفع']); grp(33, 2, 'إصدار شهادة الإشغال', ['رقم الطلب', 'تاريخ الرفع']); one(35, 'ملاحظات'); one(36, 'شهادة الإشغال'); one(37, 'أرقام التواصل');
+  grp(31, 2, 'التسليم النهائي', ['رقم الطلب', 'تاريخ الرفع']); grp(33, 2, 'إصدار شهادة الإشغال', ['رقم الطلب', 'تاريخ الرفع']); one(35, 'حالة الطلب'); one(36, 'شهادة الإشغال'); one(37, 'أرقام التواصل');
   rows.push(h3, h4); heights[2] = 42; heights[3] = 48;
   // العملاء اللي ليهم رقم في السنة دي، بالترتيب
   const L = []; clients.forEach(c => CD.codesOf(c).forEach(k => { const [y, n] = k.split('/').map(Number); if (y === Y) L.push({ c, n }); }));
@@ -277,7 +277,7 @@ function yearSheet(Y, clients) {
     const lics = (c.licenses || []).length ? c.licenses : [{ no: '', date: '' }]; const start = rows.length + 1;
     lics.forEach((l, i) => {
       const r = Array(NCOL).fill(null).map(() => ({ v: '', s: 3 }));
-      if (i === 0) { r[0] = { v: n, s: 3 }; r[1] = { v: c.name || '', s: 4 }; r[2].v = c.type || ''; r[3].v = c.district || ''; r[6].v = c.service || ''; r[7].v = c.serviceYear || ''; { const sv = serialOf(c.superYear); r[9] = sv ? { v: sv, s: 9 } : { v: c.superYear || '', s: 3 }; } r[34] = { v: c.notes || '', s: 4 }; r[35].v = c.occupancy || ''; r[36].v = c.phones || ''; }
+      if (i === 0) { r[0] = { v: n, s: 3 }; r[1] = { v: c.name || '', s: 4 }; r[2].v = c.type || ''; r[3].v = c.district || ''; r[6].v = c.service || ''; r[7].v = c.serviceYear || ''; { const sv = serialOf(c.superYear); r[9] = sv ? { v: sv, s: 9 } : { v: c.superYear || '', s: 3 }; } r[34] = { v: c.reqSt || c.notes || '', s: 4 }; r[35].v = c.occupancy || ''; r[36].v = c.phones || ''; }
       r[4].v = /^\d+$/.test(l.no || '') ? +l.no : (l.no || ''); r[5].v = /^\d+$/.test(l.date || '') ? +l.date : (l.date || '');
       STAGE_COLS.forEach(([col, k, t]) => { const v = (c.stages || {})[stKey(k, l.no, i === 0)]; if (!v) return;
         if (t === 2) { const [a, b] = splitPair(v); r[col - 1].v = /^\d+$/.test(a) ? +a : a; const sv = serialOf(b); r[col] = sv ? { v: sv, s: 9 } : { v: b, s: 3 }; }

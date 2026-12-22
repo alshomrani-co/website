@@ -1,29 +1,29 @@
-import './click.js?v=19.76';
+import './click.js?v=19.77';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.76';
-import * as VA from './viewas.js?v=19.76';
-import { xlsx } from './xlsx-lite.js?v=19.76';
+import * as F from './fb.js?v=19.77';
+import * as VA from './viewas.js?v=19.77';
+import { xlsx } from './xlsx-lite.js?v=19.77';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.76';
-import * as CD from './sup-codes.js?v=19.76';
-import * as SXL from './sup-xl.js?v=19.76';
-import * as SHT from './sup-sheet.js?v=19.76';
-import * as BK from './sup-book.js?v=19.76';
-import * as DPK from './datepick.js?v=19.76';
-import * as GT from './greet.js?v=19.76';
-import * as SXE from './sup-xled.js?v=19.76';
-import * as TK from './sup-task.js?v=19.76';
-import * as DP from './sup-dup.js?v=19.76';
-import * as BS from './sup-stage.js?v=19.76';
-import * as DECO from './deco.js?v=19.76';
-import * as GR from './sup-grid.js?v=19.76';
-import * as MP from './sup-map.js?v=19.76';
-import * as PN from './pnotes.js?v=19.76';
-import * as RST from './sup-reset.js?v=19.76';
-import * as CK from './ckeys.js?v=19.76';
-import * as SM from './selmode.js?v=19.76';
-import * as DEL from './sup-del.js?v=19.76';
-import './uizoom.js?v=19.76';
+import * as SX from './sup-x.js?v=19.77';
+import * as CD from './sup-codes.js?v=19.77';
+import * as SXL from './sup-xl.js?v=19.77';
+import * as SHT from './sup-sheet.js?v=19.77';
+import * as BK from './sup-book.js?v=19.77';
+import * as DPK from './datepick.js?v=19.77';
+import * as GT from './greet.js?v=19.77';
+import * as SXE from './sup-xled.js?v=19.77';
+import * as TK from './sup-task.js?v=19.77';
+import * as DP from './sup-dup.js?v=19.77';
+import * as BS from './sup-stage.js?v=19.77';
+import * as DECO from './deco.js?v=19.77';
+import * as GR from './sup-grid.js?v=19.77';
+import * as MP from './sup-map.js?v=19.77';
+import * as PN from './pnotes.js?v=19.77';
+import * as RST from './sup-reset.js?v=19.77';
+import * as CK from './ckeys.js?v=19.77';
+import * as SM from './selmode.js?v=19.77';
+import * as DEL from './sup-del.js?v=19.77';
+import './uizoom.js?v=19.77';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -393,7 +393,8 @@ async function seedClients() {
 /* ---------- v16.7: شيت الإكسل بنفس شكل شيت الشركة (ورقة لكل سنة) ---------- */
 async function exportExcel() {
   const b = $('#xl'); b.disabled = true; const t0 = b.textContent; b.textContent = 'جارٍ التجهيز…';
-  try { const cl = await loadClients(true); let more = []; try { b.textContent = 'جارٍ تجميع الطلبات والتقارير…'; more = await TK.recordSheets(tctx()); } catch (x) { console.warn('rec', x); } const r = await SXL.exportSheet(cl, more, { F, db, toast }); toast(r && r.template ? 'اتنزّل شيتك محدّث بنفس التنسيق ✓' : 'اتنزّل الشيت ✓ (لسه مفيش نسخة من شيتك — اعمل استيراد مرة)'); } catch (e) { console.error(e); toast(F.authMsg(e), 1); }
+  try { const cl = await loadClients(true); let more = []; try { b.textContent = 'جارٍ تجميع الطلبات والتقارير…'; more = await TK.recordSheets(tctx()); } catch (x) { console.warn('rec', x); }
+    { const RS = await TK.reqStatuses(F, db); cl.forEach(c => { const x = RS[String(c.no)]; if (x) c.reqSt = x.t; }); } const r = await SXL.exportSheet(cl, more, { F, db, toast }); toast(r && r.template ? 'اتنزّل شيتك محدّث بنفس التنسيق ✓' : 'اتنزّل الشيت ✓ (لسه مفيش نسخة من شيتك — اعمل استيراد مرة)'); } catch (e) { console.error(e); toast(F.authMsg(e), 1); }
   b.disabled = false; b.textContent = t0;
 }
 async function importExcel(file, after) {
