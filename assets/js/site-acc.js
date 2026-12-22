@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl = s => esc(s).replace(/\n/g, '<br>');
-let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.77'));
+let FB = null; const fb = () => FB || (FB = import('./fb.js?v=19.78'));
 const EN = () => document.documentElement.lang === 'en';
 const T = (ar, en) => EN() ? en : ar;
 const st = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -83,7 +83,7 @@ function paintAcc() {
 }
 // ③ ربط الحساب بالمشروع — العميل بيكتب رقم المشروع والرخصة ⇒ بيظهر عند الموظف «✓ مطابقين» أو «⚠️ مش مطابق» والموظف بيأكد
 // v19.50: ربط أوتوماتيك برقم الهوية المسجّل بالرخصة أو برقم الرخصة — وتحتها طلب الربط/الكود زي الأول
-let CK = null; const ck = () => CK || (CK = import('./ckeys.js?v=19.77'));
+let CK = null; const ck = () => CK || (CK = import('./ckeys.js?v=19.78'));
 function autoForm(host, uid, onLinked) {
   const box = document.createElement('div'); box.className = 'al-w'; host.prepend(box); let kind = '';
   const paint = () => {
@@ -250,14 +250,19 @@ const relDay = r => { const m = repMs(r); if (!m) return ''; const n = Math.roun
   return n <= 0 ? T('النهارده', 'Today') : n === 1 ? T('امبارح', 'Yesterday') : n < 7 ? T(`من ${n} أيام`, `${n} days ago`) : n < 30 ? T(`من ${Math.round(n / 7) < 2 ? 'أسبوع' : Math.round(n / 7) + ' أسابيع'}`, `${Math.round(n / 7)} wk ago`) : n < 365 ? T(`من ${Math.round(n / 30) < 2 ? 'شهر' : Math.round(n / 30) + ' شهور'}`, `${Math.round(n / 30)} mo ago`) : T(`من ${Math.round(n / 365) < 2 ? 'سنة' : Math.round(n / 365) + ' سنين'}`, `${Math.round(n / 365)} yr ago`); };
 
 /* v19.50: «📅 طلب حجز إشراف» من جوه حساب العميل — نفس بنود الحجز اللي في الرابط (ونوع الإشراف مش بيظهر) */
-let BK = null; const bkMod = () => BK || (BK = import('./sup-book.js?v=19.77').then(async M => { try { const F = await fb(); const s = await F.getDoc(F.doc(F.db, 'bookLinks', M.STG_DOC)); if (s.exists()) M.setStages(s.data()); } catch (e) { } return M; }));
+let BK = null; const bkMod = () => BK || (BK = import('./sup-book.js?v=19.78').then(async M => { try { const F = await fb(); const s = await F.getDoc(F.doc(F.db, 'bookLinks', M.STG_DOC)); if (s.exists()) M.setStages(s.data()); } catch (e) { } return M; }));
 const BST = { new: ['🆕 ' + T('مستني تأكيد', 'Pending'), 'warn'], ok: ['✓ ' + T('اتأكد الميعاد', 'Confirmed'), 'ok'], done: ['✔ ' + T('تمت الزيارة', 'Done'), 'ok'], cancel: ['✕ ' + T('اتلغى', 'Cancelled'), 'red'] };
 const ymd = (o = 0) => new Date(Date.now() + 3 * 36e5 + o * 864e5).toISOString().slice(0, 10);
 const dayLbl = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(EN() ? 'en-GB' : 'ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return d; } };
+// v19.78: «🗓 حجوزاتي» — كل حجوزات الإشراف اللي العميل عملها (القادمة الأول، وبعدين اللي فاتت)
+function myBooksPane() { const B = MY.books || [], td = ymd(), up = B.filter(b => (b.date || '') >= td && b.status !== 'cancel' && b.status !== 'done').sort((a, b) => (a.date || '').localeCompare(b.date || '')), old = B.filter(b => !up.includes(b));
+  const row = b => { const s = BST[b.status || 'new'] || BST.new; return `<div class="cp-it"><span class="cp-ic">📅</span><div class="cp-m"><b>${esc(b.stage || '')}</b><small>${esc(dayLbl(b.date))} · ${b.slot === 'pm' ? T('مسائي', 'PM') : T('صباحي', 'AM')}${b.note ? ' · ' + esc(b.note) : ''}</small></div><span class="cp-ch ${s[1]}">${s[0]}</span></div>`; };
+  if (!B.length) return `<div class="cp-card cp-empty"><h3>🗓 ${T('مفيش حجوزات لسه', 'No bookings yet')}</h3><p>${T('أي زيارة إشراف تحجزها هتظهر هنا بحالتها.', 'Visits you book will appear here with their status.')}</p><button type="button" class="btn btn-red" data-kp="bk">📅 ${T('احجز إشراف', 'Book a visit')}</button></div>`;
+  return `${up.length ? `<div class="cp-lbl">⏭ ${T('الحجوزات الجاية', 'Upcoming')} <i>${up.length}</i></div><div class="cp-card">${up.map(row).join('')}</div>` : ''}${old.length ? `<div class="cp-lbl">🕘 ${T('حجوزات سابقة', 'Past')} <i>${old.length}</i></div><div class="cp-card">${old.slice(0, 40).map(row).join('')}</div>` : ''}`; }
 function bookPane(c) {
   c = c || {}; const B = MY.books || [];
   const hist = B.length ? `<div class="cp-lbl">🗓 ${T('حجوزاتك', 'Your bookings')} <i>${B.length}</i></div><div class="cp-card">${B.slice(0, 20).map(b => { const s = BST[b.status || 'new'] || BST.new; return `<div class="cp-it"><span class="cp-ic">📅</span><div class="cp-m"><b>${esc(b.stage || '')}</b><small>${esc(dayLbl(b.date))} · ${b.slot === 'pm' ? T('مسائي', 'PM') : T('صباحي', 'AM')}</small></div><span class="cp-ch ${s[1]}">${s[0]}</span></div>`; }).join('')}</div>` : '';
-  if (c.bookHold) return `<div class="cp-card cp-bk"><h3>⛔ ${T('الحجز غير متاح حاليًا', 'Booking is on hold')}</h3><p>${T('لا يمكن الحجز نظرًا لوجود ملفات ناقصة للمشروع، يجب توفيرها استكمالًا للحجز.', 'Missing project documents must be provided first.')}</p>${(c.missDocs || []).length ? `<ul>${c.missDocs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>${hist}`;
+  if (c.bookHold) return `<div class="cp-card cp-bk cp-hold"><h3>⛔ ${T('الحجز غير متاح حاليًا', 'Booking is on hold')}</h3><p>${T('لا يمكن الحجز نظرًا لوجود ملفات ناقصة للمشروع، يجب توفيرها استكمالًا للحجز.', 'Missing project documents must be provided first.')}</p>${(c.missDocs || []).length ? `<ul>${c.missDocs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>${hist}`;
   return `<form class="cp-card cp-bk form" id="cpBk"><h3>📅 ${T('طلب حجز زيارة إشراف', 'Book a supervision visit')}</h3><p>${T('اختار المرحلة واليوم، والمهندس هيأكد معاك الميعاد.', 'Pick the stage and day; your engineer will confirm.')}</p>
     <div class="fld"><label>${T('المرحلة المطلوب زيارتها', 'Stage')}</label><select id="bkS"><option>${T('جارٍ التحميل…', 'Loading…')}</option></select></div>
     <div class="fld"><label>${T('اليوم', 'Day')}</label><input type="date" id="bkD" min="${ymd()}" value="${ymd(1)}" required></div>
@@ -286,7 +291,7 @@ function paintMy() {
   const el = $('#myBody'); if (!el) return; const { client, reports, files } = MY; const DEC = { approved: T('معتمد', 'Approved'), conditional: T('معتمد بشروط', 'Conditional'), rejected: T('مرفوض', 'Rejected') };
   const D = myDepts(), TS = MY.tasks, tDone = TS.filter(t => ST_DONE.includes(t.status)), tPend = TS.filter(t => !ST_DONE.includes(t.status));
   const SX = D.includes('الإنشائي') || D.includes('المعماري'), SUPV = D.includes('الإشراف');
-  const TABS = [...(SX ? [['tx', '🏛 ' + T('معاملاتي', 'My transactions')]] : []), ...(SUPV ? [['rp', '📋 ' + T('التقارير', 'Reports')], ['bk', '📅 ' + T('طلب حجز إشراف', 'Book a visit')]] : []), ['me', '🗂 ' + T('ملفي', 'My file')]];
+  const TABS = [...(SX ? [['tx', '🏛 ' + T('معاملاتي', 'My transactions')]] : []), ...(SUPV ? [['rp', '📋 ' + T('التقارير', 'Reports')], ['bk', '📅 ' + T('طلب حجز إشراف', 'Book a visit')], ['bm', '🗓 ' + T('حجوزاتي', 'My bookings')]] : []), ['me', '🗂 ' + T('ملفي', 'My file')]];
   if (!TABS.some(x => x[0] === CP_TAB)) CP_TAB = TABS[0][0];
   const nm = String((client && client.name) || ctx.cu.name || '').trim(), first = nm.split(/\s+/)[0] || '';
   const row = (ic, ttl, sub, chip, cls, extra = '') => `<div class="cp-it"><span class="cp-ic">${ic}</span><div class="cp-m"><b>${ttl}</b><small>${sub}</small>${extra}</div>${chip ? `<span class="cp-ch ${cls || ''}">${chip}</span>` : ''}</div>`;
@@ -298,7 +303,8 @@ function paintMy() {
   if (RP_Y && !RY.includes(RP_Y)) RP_Y = 0;
   const RL = reports.filter(r => repIn(r));
   const rp = () => `<div class="cp-rf">${RP_FS.map(([k, l]) => `<button type="button" data-rf="${k}" class="${RP_F === k ? 'on' : ''}">${l}</button>`).join('')}${RY.length ? `<select id="cpRy" aria-label="${T('السنة', 'Year')}"><option value="0">${T('كل السنين', 'All years')}</option>${RY.map(y => `<option value="${y}" ${RP_Y === y ? 'selected' : ''}>${y}</option>`).join('')}</select>` : ''}</div>
-    <div class="cp-lbl">📋 ${T('التقارير', 'Reports')} <i>${RL.length}</i></div><div class="cp-card">${RL.map(r => row('📋', `<a href="report/?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${T('تقرير', 'Report')} <span dir="ltr">${esc(r.irNo || '')}</span> — ${esc(r.type || T('زيارة إشراف', 'Site visit'))}</a>`, `<em class="cp-rel">${relDay(r)}</em> ${esc(r.date || fmt(r.at))}${r.byName ? ' · ' + esc(r.byName) : ''}`, r.decision && DEC[r.decision] ? DEC[r.decision] : '', r.decision === 'approved' ? 'ok' : r.decision === 'rejected' ? 'red' : 'warn', thread('report', r.id, (r.irNo || '') + ' ' + (r.type || '')))).join('') || empty(reports.length ? T('مفيش تقارير في الفترة دي', 'No reports in this period') : T('لسه مفيش تقارير إشراف.', 'No supervision reports yet.'))}</div>`;
+    <div class="cp-lbl">📋 ${T('التقارير', 'Reports')} <i>${RL.length}</i></div><div class="cp-card">${RL.map(r => row('📋', `<a href="report/?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${T('تقرير', 'Report')} <span dir="ltr">${esc(r.irNo || '')}</span> — ${esc(r.type || T('زيارة إشراف', 'Site visit'))}</a>`, `<em class="cp-rel">${relDay(r)}</em> ${esc(r.date || fmt(r.at))}${r.byName ? ' · ' + esc(r.byName) : ''}`, '', '', (r.decision && DEC[r.decision] ? `<span class="cp-dec ${r.decision}">${{ approved: '✅', conditional: '⚠️', rejected: '❌' }[r.decision]} ${T('حالة التقرير:', 'Status:')} <b>${DEC[r.decision]}</b></span>` : '')
+      + `<a class="cp-open" href="report/?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener">📄 ${T('افتح التقرير', 'Open report')} <i>‹</i></a>` + thread('report', r.id, (r.irNo || '') + ' ' + (r.type || '')))).join('') || empty(reports.length ? T('مفيش تقارير في الفترة دي', 'No reports in this period') : T('لسه مفيش تقارير إشراف.', 'No supervision reports yet.'))}</div>`;
   const groups = {}; files.forEach(f => { (groups[f.cat] = groups[f.cat] || []).push(f); });
   const fl = () => Object.keys(groups).length ? Object.keys(groups).map(k => { const c = CATS[k] || ['📁', k, k]; return `<div class="cp-lbl">${c[0]} ${esc(EN() ? c[2] : c[1])} <i>${groups[k].length}</i></div><div class="cp-card">${groups[k].map(f => row(/drive\.google|docs\.google/.test(f.url) ? '🟢' : c[0], `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a>`, `${fmt(f.at)}${f.byName ? ' · ' + esc(f.byName) : ''}`, `<a href="${esc(f.url)}" target="_blank" rel="noopener">${T('فتح', 'Open')}</a>`, 'open', (f.note ? `<p class="cp-note">${nl(f.note)}</p>` : '') + thread('file', f.id, f.title))).join('')}</div>`; }).join('') : `<div class="cp-card">${empty(T('المخططات والملفات هتظهر هنا أول ما المهندس يضيفها.', 'Drawings and files will appear here once added by your engineer.'))}</div>`;
   const me = () => { const c = client || {}, L = (c.licenses || []).filter(l => l && l.no), dd = (ic, l, v, ltr) => v ? `<div class="cp-kv"><span>${ic} ${l}</span><b ${ltr ? 'dir="ltr"' : ''}>${esc(v)}</b></div>` : '';
@@ -306,11 +312,13 @@ function paintMy() {
     <p class="cp-yr">${T('لو في بيانات محتاجة تتعدّل كلّمنا من الشات تحت', 'Need a correction? Tell us in the chat below')}</p>
     <div class="cp-lbl" style="margin-top:10px">📐 ${T('المخططات والملفات', 'Drawings & files')} <i>${files.length}</i></div>${fl()}`; };
   const bk = () => bookPane(client);
-  const K = [...(SX ? [['tx', tPend.length, '⏳ ' + T('قيد المعالجة', 'In progress')], ['txd', tDone.length, '✅ ' + T('تم الإنجاز', 'Completed')]] : []), ...(SUPV ? [['rp', reports.length, '📋 ' + T('تقارير', 'Reports')], ['bk', '📅', T('احجز إشراف', 'Book a visit')]] : []), ['me', '🗂', T('ملفي', 'My file')]];
+  const K = [...(SX ? [['tx', tPend.length, '⏳ ' + T('قيد المعالجة', 'In progress')], ['txd', tDone.length, '✅ ' + T('تم الإنجاز', 'Completed')]] : []), ...(SUPV ? [['rp', reports.length, '📋 ' + T('تقارير', 'Reports')], ['bk', '📅', T('احجز إشراف', 'Book a visit')], ['bm', (MY.books || []).length, '🗓 ' + T('حجوزاتي', 'My bookings')]] : []), ['me', '🗂', T('ملفي', 'My file')]];
+  const HOLD = !!(SUPV && client && client.bookHold); // v19.78: الحجز موقوف → تنبيه بيتوهّج فوق
   el.innerHTML = `<div class="cp-hero"><h1>${T('أهلاً', 'Hi')} ${esc(first || '')} 👋</h1><p>${T('كل اللي يخص مشروعك في مكان واحد', 'Everything about your project in one place')}</p><div class="cp-chips"><span>📁 ${T('ملف رقم', 'File')} ${esc(fileLbl(ctx.no, client))}</span>${client && client.district ? `<span>📍 ${esc(client.district)}</span>` : ''}${client && client.type ? `<span>🏠 ${esc(client.type)}</span>` : ''}</div></div>
-  ${projSw()}<div class="cp-kpi">${K.map(([k, n, l]) => `<button type="button" data-kp="${k}" class="${(k === 'txd' ? 'tx' : k) === CP_TAB ? 'on' : ''}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
-  ${TABS.length > 1 ? `<nav class="cp-tabs">${TABS.map(([k, l]) => `<button type="button" data-tb="${k}" class="${k === CP_TAB ? 'on' : ''}">${l}</button>`).join('')}</nav>` : ''}
-  <div class="cp-pane">${CP_TAB === 'tx' ? tx() : CP_TAB === 'rp' ? rp() : CP_TAB === 'bk' ? bk() : me()}</div>
+  ${HOLD ? `<button type="button" class="cp-holdb" data-kp="bk"><span class="i">⛔</span><span><b>${T('الحجز موقوف — ملفات ناقصة', 'Booking on hold — missing documents')}</b><small>${T('لازم تكمّل الورق الناقص علشان نقدر نحجزلك الإشراف', 'Please provide the missing documents to book')}${(client.missDocs || []).length ? ': ' + esc(client.missDocs.join('، ')) : ''}</small></span><em>${T('اعرف المطلوب', 'See what’s needed')} ‹</em></button>` : ''}
+  ${projSw()}<div class="cp-kpi">${K.map(([k, n, l]) => `<button type="button" data-kp="${k}" class="${(k === 'txd' ? 'tx' : k) === CP_TAB ? 'on' : ''}${k === 'bk' && HOLD ? ' hold' : ''}"><b>${n}</b><span>${l}</span></button>`).join('')}</div>
+  ${TABS.length > 1 ? `<nav class="cp-tabs">${TABS.map(([k, l]) => `<button type="button" data-tb="${k}" class="${k === CP_TAB ? 'on' : ''}${k === 'bk' && HOLD ? ' hold' : ''}">${l}</button>`).join('')}</nav>` : ''}
+  <div class="cp-pane">${CP_TAB === 'tx' ? tx() : CP_TAB === 'rp' ? rp() : CP_TAB === 'bk' ? bk() : CP_TAB === 'bm' ? myBooksPane() : me()}</div>
   <button type="button" class="cp-chat" id="cpChat"><i>💬</i><span><b>${T('اسأل عن معاملاتك', 'Ask about your transactions')}</b><small>${T('شات جوه الموقع، والرد بيوصلك هنا', 'In-site chat — replies arrive here')}</small></span><em>‹</em></button>
   <p class="cp-yr">ⓘ ${T('المخططات والملفات متاحة هنا لمدة سنة، والشركة محتفظة بنسخة كاملة في أرشيفها.', 'Files are shown here for one year; the company keeps a full copy in its archive.')}</p>`;
   $$('[data-tb]', el).forEach(b => b.onclick = () => { CP_TAB = b.dataset.tb; paintMy(); });
