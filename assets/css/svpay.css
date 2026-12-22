@@ -183,3 +183,7 @@
 .pd2-pay .qr{margin:0;text-align:center}.pd2-pay .qr img{width:120px;height:120px;display:block;border:1px solid #eee;border-radius:8px;padding:4px;background:#fff}.pd2-pay .qr figcaption{font-size:11px;color:#7f1d1d;font-weight:700;margin-top:3px}
 .pd2-sg{min-height:0;margin-top:6px}.pd2-sg .stb .stp{width:112px;height:112px}.pd2-sg .gm .sig{height:62px}
 .pd2-tt{margin:18px 0 8px}.pd2-bd p{margin:0 0 4px}.pd2-tb{margin:8px 0 10px}.pd2-pay{margin:8px 0;padding:10px 16px}.pd2-pay .qr img{width:108px;height:108px}
+/* v19.69: نافذة التأكيد بتقول الحساب اللي داخل · سجل الحذف */
+.pg-who{background:#f6f7f9;border:1px solid #e5e7eb;border-radius:12px;padding:9px 12px;margin:6px 0 10px;font-size:14px;line-height:1.6}.pg-who small{color:#6b7280}
+.pg-logbox{max-width:620px}.pg-log{max-height:60vh;overflow:auto;display:grid;gap:8px;margin:8px 0}
+.pg-li{display:grid;gap:2px;border:1px solid #eee;border-radius:12px;padding:9px 12px;background:#fff}.pg-li b{font-size:14px}.pg-li span{color:#b91c1c;font-weight:600}.pg-li small{color:#6b7280}.pg-li time{color:#9ca3af;font-size:12px}
