@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.72';
-import * as ACC from './acc-send.js?v=19.72';
-import * as SM from './selmode.js?v=19.72';
-import * as GR from './greet.js?v=19.72';
-import { pasteZone } from './paste.js?v=19.72';
-import { xlsx } from './xlsx-lite.js?v=19.72';
-import { readBook } from './sup-xl.js?v=19.72';
+import * as PS from './pdfshare.js?v=19.73';
+import * as ACC from './acc-send.js?v=19.73';
+import * as SM from './selmode.js?v=19.73';
+import * as GR from './greet.js?v=19.73';
+import { pasteZone } from './paste.js?v=19.73';
+import { xlsx } from './xlsx-lite.js?v=19.73';
+import { readBook } from './sup-xl.js?v=19.73';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -465,7 +465,7 @@ function claimRows(c, sel) { if (isSched(c)) { const IS = instState(c); const id
 /* ================= مستند (مطالبة / سند / كشف) — رسالة أو PDF ================= */
 function docSheet(kind, c, o, done) {
   const ov = document.createElement('div'); ov.className = 'sh-ov'; const touch = PS.isTouch() || PS.canShareFiles(), B = ID();
-  const st = { T: docT(kind), sg: sgnOf(kind).slice(), sgE: {}, due: dueTxt(), no: '', sel: { [c.id]: { ids: o.instIds || null } }, inc: {}, tab: kind === 'req' ? 'msg' : 'pdf', msgDirty: false, logged: false };
+  const st = { T: docT(kind), sg: sgnOf(kind).slice(), sgE: {}, due: dueTxt(), no: '', sel: { [c.id]: { ids: o.instIds || null } }, inc: {}, tab: 'pdf', msgDirty: false, logged: false };
   const projs = () => [c, ...(o.others || []).filter(x => st.inc[x.id])];
   const claimAmt = () => projs().reduce((a, x) => a + claimRows(x, st.sel[x.id]).amt, 0);
   const amtOf = () => kind === 'rc' ? num(o.p.amt) : kind === 'req' ? claimAmt() : restOf(c);
@@ -479,14 +479,14 @@ function docSheet(kind, c, o, done) {
       return `<div class="pp-fa"><label>المبلغ المطلوب (ر.س)</label><input data-pa="${esc(x.id)}" dir="ltr" inputmode="decimal" value="${esc(R.amt)}"><small class="hint">الباقي ${money(restOf(x))} — تقدر تكتب مبلغ أقل</small></div>`; };
     return `<div class="pp-sel"><label>${isSched(c) ? 'الدفعات المطلوبة' : 'المطالبة'}</label>${one(c)}
       ${(o.others || []).length ? `<label>مشاريع تانية لنفس العميل (اختار تضيفها للمطالبة)</label>${o.others.map(x => `<label class="pp-ck"><input type="checkbox" data-inc="${esc(x.id)}" ${st.inc[x.id] ? 'checked' : ''}><span><b>${esc(projLabel(x))}</b> · باقي ${money(restOf(x))} ر.س</span></label>${st.inc[x.id] ? `<div class="pp-sub">${one(x)}</div>` : ''}`).join('')}` : ''}
-      <label>ميعاد السداد</label><input id="sdDue" value="${esc(st.due)}">
+      ${[st.T.intro, st.T.outro, msgT('req')].some(x => String(x || '').includes('{الميعاد}')) ? `<label>ميعاد السداد</label><input id="sdDue" value="${esc(st.due)}">` : ''}
       ${B.bank && B.bank.iban ? `<div class="pp-bank"><b>🏦 بيانات السداد</b><div>${esc(B.bank.name || '')}${B.bank.ben ? ' · ' + esc(B.bank.ben) : ''}<br><span dir="ltr" class="mono">${esc(ibanF(B.bank.iban))}</span></div><div class="sp-row"><button type="button" class="btn btn-ghost sm" data-a="iban">نسخ الآيبان</button>${B.qr ? '<button type="button" class="btn btn-ghost sm" data-a="qr">▦ إرسال الباركود</button>' : ''}</div></div>` : (isMgr() ? '<p class="hint">💡 ضيف بيانات البنك والآيبان من «⚙ الهوية الرسمية» عشان تطلع في المطالبة.</p>' : '')}
       <p class="pp-tot">المطلوب: <b>${money(claimAmt())} ر.س</b> <small class="hint">— ${tafqit(claimAmt())}</small></p></div>`; };
   const title = { req: '✉ مطالبة', rc: '🧾 سند قبض', st: '📄 كشف حساب' }[kind];
   const paint = () => { const y = ov.querySelector('.sh-box') ? ov.querySelector('.sh-box').scrollTop : 0, ph = ov.querySelector('#sdP') ? ov.querySelector('#sdP').value : (c.phone || ''), msg = ov.querySelector('#sdM') && st.msgDirty ? ov.querySelector('#sdM').value : fill(msgT(kind), vars());
     ov.innerHTML = `<div class="sh-box pp-sh"><button type="button" class="sh-cx" data-a="x" aria-label="إغلاق" title="إغلاق">✕</button><h3>${title} — ${esc(c.name || '')}</h3>
       ${selUI()}
-      <div class="pp-tabs sm"><button type="button" data-tb="msg" class="${st.tab === 'msg' ? 'on' : ''}">💬 رسالة نصية</button><button type="button" data-tb="pdf" class="${st.tab === 'pdf' ? 'on' : ''}">📄 ${kind === 'req' ? 'خطاب' : 'ملف'} PDF</button></div>
+      <div class="pp-tabs sm"><button type="button" data-tb="pdf" class="${st.tab === 'pdf' ? 'on' : ''}">📄 ${kind === 'req' ? 'خطاب' : 'ملف'} PDF</button><button type="button" data-tb="msg" class="${st.tab === 'msg' ? 'on' : ''}">💬 رسالة نصية</button></div>
       <label>📱 رقم جوال العميل</label><input id="sdP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(ph)}">
       ${st.tab === 'msg' ? `<label>🗨 الرسالة <small class="hint">(تقدر تعدّلها)</small></label><textarea id="sdM"></textarea>
         <button type="button" class="sh-b sh-wa" data-a="wam">💬 إرسال واتساب</button><div class="pp-2"><button type="button" class="sh-b sh-pr" data-a="sms">✉ SMS</button><button type="button" class="sh-b sh-pr" data-a="cp">📋 نسخ</button></div>`
