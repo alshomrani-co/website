@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.66';
-import * as ACC from './acc-send.js?v=19.66';
-import * as SM from './selmode.js?v=19.66';
-import * as GR from './greet.js?v=19.66';
-import { pasteZone } from './paste.js?v=19.66';
-import { xlsx } from './xlsx-lite.js?v=19.66';
-import { readBook } from './sup-xl.js?v=19.66';
+import * as PS from './pdfshare.js?v=19.67';
+import * as ACC from './acc-send.js?v=19.67';
+import * as SM from './selmode.js?v=19.67';
+import * as GR from './greet.js?v=19.67';
+import { pasteZone } from './paste.js?v=19.67';
+import { xlsx } from './xlsx-lite.js?v=19.67';
+import { readBook } from './sup-xl.js?v=19.67';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -50,7 +50,10 @@ export function stOf(c) { const t = num(c.total);
   return 'run'; }
 const ST_TAG = { done: ['t-ok', 'مكتملة'], late: ['t-r', 'متأخرة'], run: ['t-b', 'جارية'] };
 export function sums(L) { const o = { n: L.length, total: 0, paid: 0, rest: 0, req: 0, exp: 0, late: 0 }; L.forEach(c => { o.total += num(c.total); o.paid += paidOf(c); o.rest += restOf(c); o.req += reqOf(c); o.exp += expOf(c); if (stOf(c) === 'late') o.late++; }); o.net = o.paid - o.exp; o.pct = o.total ? Math.round(o.paid / o.total * 100) : 0; return o; }
-const projLabel = c => [c.txType || 'الأعمال المساحية', c.txNo && 'معاملة رقم ' + c.txNo, c.district && 'حي ' + c.district].filter(Boolean).join(' — ');
+// v19.67: صياغة سليمة — «أعمال الرفع المساحي (معاملة رقم 4471 – حي العوالي)» بدل «رفع مساحي — معاملة رقم 4471 — حي العوالي»
+const WORK = { 'رفع مساحي': 'أعمال الرفع المساحي', 'تحديد أركان': 'أعمال تحديد الأركان', 'تجزئة': 'أعمال التجزئة', 'دمج': 'أعمال الدمج', 'فرز': 'أعمال الفرز', 'تحديث صك': 'أعمال تحديث الصك', 'تعديل حدود وأطوال': 'أعمال تعديل الحدود والأطوال', 'مطابقة صك': 'أعمال مطابقة الصك', 'شهادة إطلاق': 'إصدار شهادة الإطلاق', 'قرار مساحي': 'إصدار القرار المساحي', 'تخطيط': 'أعمال التخطيط' };
+const workOf = t => { t = String(t || '').trim(); if (!t || t === 'أخرى') return 'الأعمال المساحية'; return WORK[t] || (/^(أعمال|اعمال|ال|إصدار)/.test(t) ? t : 'أعمال ' + t); };
+const projLabel = c => { const x = [c.txNo && 'معاملة رقم ' + c.txNo, c.district && 'حي ' + c.district].filter(Boolean).join(' – '); return workOf(c.txType) + (x ? ` (${x})` : ''); };
 
 // تفقيط (المبلغ بالحروف)
 const ONES = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
@@ -101,7 +104,7 @@ const myName = () => C.isOwner ? 'المالك' : (C.emp && C.emp.name) || '';
 let SHEETS = {}; // uid → sheet doc
 const DOC_T = {
   req: { t1: 'مطالبة مالية', t2: 'PAYMENT CLAIM', to: 'المكرم / {العميل}   المحترم', hi: 'السلام عليكم ورحمة الله وبركاته، تحية طيبة وبعد،',
-    intro: 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على الدفعات المتفق عليها، نأمل منكم التكرم بسداد المبلغ المستحق الموضح أدناه:',
+    intro: 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على جدول الدفعات المتفق عليه، نأمل منكم التكرم بسداد المبلغ المستحق والموضح أدناه:',
     outro: 'نرجو التكرم بالسداد {الميعاد}، وإرسال إشعار التحويل بعد السداد.\nوتفضلوا بقبول فائق الاحترام والتقدير،،' },
   rc: { t1: 'سند قبض', t2: 'PAYMENT RECEIPT', to: '', hi: '',
     intro: 'استلمنا من المكرم / {العميل} مبلغاً وقدره {المبلغ} ريال سعودي ({بالحروف}) وذلك عن {المشروع}.', outro: 'وهذا سند منا بذلك، وشاكرين لكم حسن تعاونكم.' },
@@ -127,7 +130,8 @@ function ID() { const S = C.S || {}, H = S.hdr || {}, P = C.P || {}, o = P.co ||
 function signers() { const S = C.S || {}, P = C.P || {}; const sv = (S.surveyors || [])[0] || {};
   const L = P.signers && P.signers.length ? P.signers : [{ id: 'eng', title: 'المهندس المسؤول', name: '' }, { id: 'mgr', title: 'المدير العام', stamp: true }, { id: 'sv', title: 'المساح العام', name: sv.name || '', sig: sv.sig || '' }];
   return L.map(x => x.id === 'mgr' ? { ...x, name: S.mgr || x.name || 'م/ سعد مفرح الشمراني', sig: S.mgrSig || '' } : { ...x }); }
-const docT = kind => Object.assign({}, DOC_T[kind], ((C.P || {}).tpl || {})[kind] || {});
+const OLD_T = { 'إشارةً إلى الاتفاق المبرم معكم بخصوص {المشروع}، وبناءً على الدفعات المتفق عليها، نأمل منكم التكرم بسداد المبلغ المستحق الموضح أدناه:': 1 };
+const docT = kind => { const T = Object.assign({}, DOC_T[kind], ((C.P || {}).tpl || {})[kind] || {}); Object.keys(T).forEach(k => { if (OLD_T[T[k]]) T[k] = DOC_T[kind][k]; }); return T; }; // النص القديم المتحفظ ⇒ الصياغة الجديدة
 const msgT = kind => (((C.P || {}).msg || {})[kind]) || MSG_T[kind];
 const sgnOf = kind => (((C.P || {}).sgn || {})[kind]) || DEF_SGN[kind];
 const dueTxt = () => (C.P || {}).dueTxt || 'خلال سبعة أيام من تاريخه';
