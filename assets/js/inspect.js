@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.58';
-import * as F from './fb.js?v=19.58';
-import * as VA from './viewas.js?v=19.58';
-import * as PS from './pdfshare.js?v=19.58';
-import * as LP from './locpick.js?v=19.58';
-import * as GR from './greet.js?v=19.58';
-import * as SM from './selmode.js?v=19.58';
-import * as D from './fi-data.js?v=19.58';
-import * as CO from './fi-co.js?v=19.58';
-import { ownerGuard } from './sup-task.js?v=19.58';
-import './uizoom.js?v=19.58';
+import './click.js?v=19.59';
+import * as F from './fb.js?v=19.59';
+import * as VA from './viewas.js?v=19.59';
+import * as PS from './pdfshare.js?v=19.59';
+import * as LP from './locpick.js?v=19.59';
+import * as GR from './greet.js?v=19.59';
+import * as SM from './selmode.js?v=19.59';
+import * as D from './fi-data.js?v=19.59';
+import * as CO from './fi-co.js?v=19.59';
+import { ownerGuard } from './sup-task.js?v=19.59';
+import './uizoom.js?v=19.59';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -59,6 +59,11 @@ let R = null, RID = null, MEDIA = [], dirty = false, saving = null, savedAt = 0,
 const get = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
 const set = (o, p, v) => { const k = p.split('.'), l = k.pop(); let a = o; k.forEach(x => { if (a[x] == null || typeof a[x] !== 'object') a[x] = {}; a = a[x]; }); a[l] = v; };
 const inp = (p, ph = '', o = {}) => `<input class="fi-in" data-f="${p}" value="${esc(get(R, p) ?? '')}" placeholder="${esc(ph)}" ${o.dir ? `dir="${o.dir}"` : ''} ${o.type ? `type="${o.type}"` : ''} ${o.im ? `inputmode="${o.im}"` : ''}>`;
+// v19.59: «الغرض من الفحص» — تقدر تضيف غرض جديد وبيتحفظ لكل التقارير (fmeta/lists.purp)
+let LISTS = null;
+async function loadLists() { if (LISTS) return LISTS; LISTS = { purp: [] }; try { const d = await F.getDoc(F.doc(db, 'fmeta', 'lists')); if (d.exists()) LISTS.purp = d.data().purp || []; } catch (e) { } return LISTS; }
+const purpOpts = () => { const cur = (R.client || {}).purpose || '', base = D.PURPOSES.filter(x => x !== 'أخرى'); return [...new Set([...base, ...((LISTS || {}).purp || []), cur].filter(Boolean)).values(), 'أخرى']; };
+const selP = () => sel('client.purpose', purpOpts()).replace('</select>', '<option value="__add">＋ إضافة غرض جديد…</option></select>');
 const sel = (p, L, ph = '— اختار —') => `<select class="fi-in" data-f="${p}"><option value="">${ph}</option>${L.map(x => `<option ${get(R, p) === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
 const fld = (ar, en, html) => `<div class="fi-fld"><label>${ar} <small>/ ${en}</small></label>${html}</div>`;
 const sec = (n, ar, en, id) => `<div class="fi-sec"${id ? ` id="${id}"` : ''}><i>${n}</i><b>${ar}</b><small>${en}</small></div>`;
@@ -76,6 +81,7 @@ async function vForm(id) {
       readOnly = !isOwner && d.by !== me.uid; } catch (e) { frame(`${back('#', 'قسم الفحص')}<p class="empty">${esc(F.authMsg(e))}</p>`); return; } }
   if (!RID) { let pc = ''; try { pc = sessionStorage.getItem('fi.co') || ''; sessionStorage.removeItem('fi.co'); } catch (x) { } if (pc) { await CO.load(F, db); const c = CO.get(pc); if (c) R.co = CO.TXT(c); } }
   else if (R.co) await CO.load(F, db);
+  await loadLists();
   root.innerHTML = `<div class="fi-tb no-print"><a class="fi-bk" href="#">→ رجوع</a><span class="fi-tt">تقرير فحص <b id="tbNo">${esc(R.no)}</b></span><span id="svSt" class="fi-st"></span><span style="flex:1"></span>
     <button type="button" class="fi-ic" id="tbNew" title="تقرير جديد" aria-label="تقرير جديد">↻</button><button type="button" class="fi-ic" id="tbSh" title="حفظ / إرسال" aria-label="حفظ / إرسال">⬇</button><button type="button" class="fi-ic" id="tbPr" title="طباعة / PDF" aria-label="طباعة">🖨</button></div>
   <div class="fi-wrap"><div class="fi-page" id="pg"></div></div>`;
@@ -92,7 +98,7 @@ function paintPage() {
     <div class="fi-no"><span>رقم التقرير / Report No</span><b id="pgNo">${esc(R.no || 'FI-' + yr.slice(0, 4) + '/—')}</b><span>تاريخ الزيارة ${esc(R.visit.date || '')}${R.visit.time ? ' · ' + esc(R.visit.time) : ''}</span></div></div>
   ${FV() ? `${sec('★', 'بيانات المكتب الاستشاري', 'Consultant')}<div class="fi-blk"><table class="fi-off"><tr><td>اسم المكتب</td><td>${esc(OF.name)}</td></tr><tr><td>العنوان</td><td>${esc(OF.addr)}</td></tr><tr><td>الجوال</td><td dir="ltr">${OF.mob}</td></tr><tr><td>السجل التجاري</td><td dir="ltr">${OF.cr}</td></tr><tr><td>المدير العام</td><td>${esc(OF.gm)}</td></tr></table></div>` : ''}
   ${sec(S(), 'بيانات الطلب', 'Request')}
-  <div class="fi-blk">${fld('اسم العميل', 'Client', inp('client.name', 'اسم العميل'))}<div class="fi-r2">${fld('الجوال', 'Mobile', inp('client.phone', '05xxxxxxxx', { dir: 'ltr', im: 'tel' }))}${fld('الغرض من الفحص', 'Purpose', sel('client.purpose', D.PURPOSES))}</div>
+  <div class="fi-blk">${fld('اسم العميل', 'Client', inp('client.name', 'اسم العميل'))}<div class="fi-r2">${fld('الجوال', 'Mobile', inp('client.phone', '05xxxxxxxx', { dir: 'ltr', im: 'tel' }))}${fld('الغرض من الفحص', 'Purpose', selP())}</div>
     <div class="fi-r2">${fld('تاريخ الزيارة', 'Visit date', inp('visit.date', '', { type: 'date' }))}${fld('وقت الزيارة', 'Visit time', inp('visit.time', '', { type: 'time' }))}</div></div>
   ${sec(S(), FV() ? 'بيانات المبنى' : 'بيانات العقار', FV() ? 'Building' : 'Property')}
   <div class="fi-blk"><div class="fi-r2">${fld('نوع العقار', 'Type', sel('prop.type', D.PTYPES))}${fld('نوع المبنى', 'Use', sel('prop.use', D.USES))}</div>
@@ -136,8 +142,11 @@ function wireSig() {
 function wire() {
   const pg = $('#pg'); const io0 = () => { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !readOnly && (dirty || !RID) && hasData()) save({ auto: true }); }, { threshold: .4 }); io.observe($('#fiSave')); $('#fiSave').onclick = () => save({ manual: true }); };
   if (pg._w) return io0(); pg._w = 1; // paintPage بيتنادى تاني (تقرير التشطيب) — الـ listeners مرة واحدة بس
-  pg.addEventListener('input', e => { const f = e.target.closest('[data-f]'); if (!f) return; set(R, f.dataset.f, f.value); if (f.dataset.f === 'client.name') { const c = $('.fi-sg:last-child input', pg); if (c) c.value = f.value; } if (f.dataset.f.startsWith('visit.')) $('.fi-no span:last-child').textContent = `تاريخ الزيارة ${R.visit.date || ''}${R.visit.time ? ' · ' + R.visit.time : ''}`; if (f.dataset.f.startsWith('items.')) paintRes(); if (/^(areas|fv)\./.test(f.dataset.f)) { if (f.tagName === 'TEXTAREA') fit(f); if (/\.(val|st)$|^fv\./.test(f.dataset.f)) paintFv(); } touch(); });
-  pg.addEventListener('change', e => { const f = e.target.closest('[data-f]'); if (!f) return; set(R, f.dataset.f, f.value); if (/\.st$/.test(f.dataset.f)) { f.className = 'fi-in st-' + f.value; paintFv(); } touch(); });
+  pg.addEventListener('input', e => { const f = e.target.closest('[data-f]'); if (!f || f.value === '__add') return; set(R, f.dataset.f, f.value); if (f.dataset.f === 'client.name') { const c = $('.fi-sg:last-child input', pg); if (c) c.value = f.value; } if (f.dataset.f.startsWith('visit.')) $('.fi-no span:last-child').textContent = `تاريخ الزيارة ${R.visit.date || ''}${R.visit.time ? ' · ' + R.visit.time : ''}`; if (f.dataset.f.startsWith('items.')) paintRes(); if (/^(areas|fv)\./.test(f.dataset.f)) { if (f.tagName === 'TEXTAREA') fit(f); if (/\.(val|st)$|^fv\./.test(f.dataset.f)) paintFv(); } touch(); });
+  pg.addEventListener('change', async e => { const f = e.target.closest('[data-f]'); if (!f) return;
+    if (f.value === '__add') { const v = (prompt('اكتب الغرض من الفحص:') || '').trim().slice(0, 80); if (!v) { f.value = get(R, f.dataset.f) || ''; return; }
+      await loadLists(); if (!LISTS.purp.includes(v) && !D.PURPOSES.includes(v)) { try { await F.setDoc(F.doc(db, 'fmeta', 'lists'), { purp: F.arrayUnion(v) }, { merge: true }); LISTS.purp.push(v); toast(`اتضاف «${v}» واتحفظ لكل التقارير ✓`); } catch (x) { toast(F.authMsg(x), 1); } }
+      set(R, f.dataset.f, v); f.outerHTML = selP(); touch(); return; } set(R, f.dataset.f, f.value); if (/\.st$/.test(f.dataset.f)) { f.className = 'fi-in st-' + f.value; paintFv(); } touch(); });
   pg.addEventListener('click', async e => {
     if (readOnly) return;
     const ty = e.target.closest('[data-ty]'); if (ty) return toggleType(ty.dataset.ty);
@@ -362,7 +371,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.58').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.59').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
