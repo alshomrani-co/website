@@ -225,6 +225,9 @@ service cloud.firestore {
       allow update: if hasMod('survey') && request.resource.data.by == resource.data.by;
     }
     match /svNoteMeta/{id} { allow read, write: if hasMod('survey'); }
+    // v19.93: نوتة قسم الفحص
+    match /fiNotes/{id} { allow read, delete: if hasMod('inspect'); allow create: if hasMod('inspect') && request.resource.data.by == request.auth.uid; allow update: if hasMod('inspect') && request.resource.data.by == resource.data.by; }
+    match /fiNoteMeta/{id} { allow read, write: if hasMod('inspect'); }
     match /surveys/{id} {
       allow read, create: if hasMod('survey');
       allow update: if hasMod('survey');

@@ -177,3 +177,19 @@ body.fi-pdf .fi-fph img{aspect-ratio:auto!important;width:100%!important;height:
 .fi-scope>span{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 12px;font-size:12.5px;font-weight:700;color:#16171A;background:#fff;border-inline-start:1px solid #16171A}
 .fi-scope>span i{font-style:normal;font:700 10.5px Inter,ui-monospace,monospace;color:#c01818;border:1px solid #c01818;border-radius:2px;padding:0 4px;line-height:16px}
 body.fi-pdf .fi-fph figure{display:flex;flex-direction:column;align-items:center}body.fi-pdf .fi-fph figcaption{align-self:stretch}
+/* v19.93: الملاحظة — الحالة بـ 3 دواير ملوّنة + تقييم التكلفة تحتها */
+.fi-nsp{flex:1}
+.fi-nst{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fi-nst .lb,.fi-pv .lb{font-size:12px;font-weight:800;color:#444;min-width:92px}.fi-nst .lb small,.fi-pv .lb small{color:#999;font-weight:600;font-size:10px;margin-inline-start:3px}
+.fi-nst button{--c:#888;display:inline-flex;align-items:center;gap:6px;border:1.5px solid #e5e2dc;background:#fff;border-radius:999px;padding:5px 12px 5px 10px;font:inherit;font-size:12.5px;font-weight:800;color:#555;cursor:pointer}
+.fi-nst button small{font-size:9.5px;font-weight:600;color:#999}
+.fi-nst button i{width:15px;height:15px;border-radius:50%;border:2px solid var(--c);flex:none;box-sizing:border-box}
+.fi-nst .d-d{--c:#dc2626}.fi-nst .d-x{--c:#16a34a}.fi-nst .d-u{--c:#d97706}
+.fi-nst button.on{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 9%,#fff)}.fi-nst button.on i{background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.fi-nst button.on small{color:var(--c)}
+.fi-nl>.fi-pv{margin-inline-start:0;display:flex;align-items:center;gap:6px}.fi-nl>.fi-pv .fi-in{width:130px}
+/* في الـ PDF: الحالة المختارة لونها قوي، والباقي باهت بس باين */
+body.fi-pdf .fi-nst button{opacity:.32;filter:grayscale(.35)}body.fi-pdf .fi-nst button.on{opacity:1;filter:none;border-width:2px}
+body.fi-pdf .fi-nst button.on i{box-shadow:none}
+body.fi-pdf .fi-nl>.fi-pv .fi-in{border-color:#16171A;font-size:15px}
+body.fi-pdf .nb-fab,body.fi-pdf .nb{display:none!important}

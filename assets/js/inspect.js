@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.92';
-import * as F from './fb.js?v=19.92';
-import * as VA from './viewas.js?v=19.92';
-import * as PS from './pdfshare.js?v=19.92';
-import * as LP from './locpick.js?v=19.92';
-import * as GR from './greet.js?v=19.92';
-import * as SM from './selmode.js?v=19.92';
-import * as D from './fi-data.js?v=19.92';
-import * as CO from './fi-co.js?v=19.92';
-import { ownerGuard } from './sup-task.js?v=19.92';
-import './uizoom.js?v=19.92';
+import './click.js?v=19.93';
+import * as F from './fb.js?v=19.93';
+import * as VA from './viewas.js?v=19.93';
+import * as PS from './pdfshare.js?v=19.93';
+import * as LP from './locpick.js?v=19.93';
+import * as GR from './greet.js?v=19.93';
+import * as SM from './selmode.js?v=19.93';
+import * as D from './fi-data.js?v=19.93';
+import * as CO from './fi-co.js?v=19.93';
+import { ownerGuard } from './sup-task.js?v=19.93';
+import './uizoom.js?v=19.93';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -150,6 +150,8 @@ function wireSig() {
 function wire() {
   const pg = $('#pg'); const io0 = () => { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !readOnly && (dirty || !RID) && hasData()) save({ auto: true }); }, { threshold: .4 }); io.observe($('#fiSave')); $('#fiSave').onclick = () => save({ manual: true }); };
   if (pg._w) return io0(); pg._w = 1; // paintPage بيتنادى تاني (تقرير التشطيب) — الـ listeners مرة واحدة بس
+  pg.addEventListener('click', e => { const b = e.target.closest('[data-nst]'); if (!b || readOnly) return; const w = b.closest('[data-nstp]'), k = b.dataset.nst, path = w.dataset.nstp + '.st';
+    const v = get(R, path) === k ? '' : k; set(R, path, v); $$('[data-nst]', w).forEach(x => x.classList.toggle('on', x.dataset.nst === v)); paintFv(); touch(); }); // v19.93
   pg.addEventListener('input', e => { const f = e.target.closest('[data-f]'); if (!f || f.value === '__add') return; set(R, f.dataset.f, f.value); if (f.dataset.f === 'client.name') { const c = $('.fi-sg:last-child input', pg); if (c) c.value = f.value; } if (f.dataset.f.startsWith('visit.')) $('.fi-no span:last-child').textContent = `تاريخ الزيارة ${R.visit.date || ''}${R.visit.time ? ' · ' + R.visit.time : ''}`; if (f.dataset.f.startsWith('items.')) paintRes(); if (/^(areas|fv)\./.test(f.dataset.f)) { if (f.tagName === 'TEXTAREA') fit(f); if (/\.(val|st)$|^fv\./.test(f.dataset.f)) paintFv(); } touch(); });
   pg.addEventListener('change', async e => { const f = e.target.closest('[data-f]'); if (!f) return;
     if (f.value === '__add') { const v = (prompt('اكتب الغرض من الفحص:') || '').trim().slice(0, 80); if (!v) { f.value = get(R, f.dataset.f) || ''; return; }
@@ -201,14 +203,16 @@ function paintAreas() {
   b.innerHTML = (R.areas.length ? R.areas.map((A, ai) => `<div class="fi-ar" data-ai="${ai}"><h5><span>${A.ic || '📍'}</span><input class="fi-in fi-arn" data-f="areas.${ai}.name" value="${esc(A.name)}" ${ro}><small>${A.notes.length} ملاحظة</small><small class="pdf-only fi-nc">${A.notes.filter(x => !isHid('n:' + x.id) && (x.t || x.val)).length} ملاحظة</small>${readOnly ? '' : `<button type="button" class="no-pdf" data-arx="${ai}" title="امسح المكان" aria-label="امسح المكان">✕</button>`}</h5>
     ${A.notes.map((x, ni) => { const P = MEDIA.filter(m => m.item === 'n:' + x.id), p = `areas.${ai}.notes.${ni}`;
       const hd = isHid('n:' + x.id);
+      // v19.93: ترتيب الملاحظة: الرقم ← الصور ← نص الملاحظة ← الحالة (3 دواير) ← تقييم التكلفة
       return `<div class="fi-nl ${x.t || x.val ? '' : 'pdf-hide'} ${hd ? 'fi-nhid' : ''}" data-nt="${x.id}"><div class="fi-nh">${readOnly ? '' : `<button type="button" class="fi-eye no-pdf ${hd ? 'on' : ''}" data-hid="n:${x.id}" title="${hd ? 'إظهار الملاحظة' : 'إخفاء الملاحظة من التقرير'}" aria-label="إخفاء الملاحظة">${hd ? EYE_OFF : EYE}</button>`}<span class="n">${hd ? 'مخفية — مش هتظهر في التقرير' : `ملحوظة رقم (${N[x.id]})`}</span>
-        <select class="fi-in st-${x.st || 'n'}" data-f="${p}.st" ${ro}>${Object.entries(D.NST).map(([k, [a]]) => `<option value="${k}" ${x.st === k ? 'selected' : ''}>${a}</option>`).join('')}</select>
-        <label class="fi-pv ${D.num(x.val) == null ? 'pdf-e' : ''}"><input class="fi-in" data-f="${p}.val" value="${esc(x.val || '')}" inputmode="decimal" dir="ltr" placeholder="القيمة" ${ro}><small>ر.س</small></label>
-        ${readOnly ? '' : `<button type="button" class="fi-cam no-pdf" data-cam="n:${x.id}" title="صورة للملاحظة">📷${P.length ? ' ' + P.length : ''}</button><button type="button" class="fi-cam no-pdf" data-ntx="${x.id}" title="امسح الملاحظة" aria-label="امسح الملاحظة">🗑</button>`}</div>
-        <textarea class="fi-in" data-f="${p}.t" rows="1" placeholder="اكتب الملاحظة — مثال: شروخ في ديكور CNC" ${ro}>${esc(x.t || '')}</textarea>${P.length ? `<div class="fi-ph sm">${P.map(phHtml).join('')}</div>` : ''}</div>`; }).join('')}
+        ${readOnly ? '' : `<span class="fi-nsp"></span><button type="button" class="fi-cam no-pdf" data-cam="n:${x.id}" title="صورة للملاحظة">📷${P.length ? ' ' + P.length : ''}</button><button type="button" class="fi-cam no-pdf" data-ntx="${x.id}" title="امسح الملاحظة" aria-label="امسح الملاحظة">🗑</button>`}</div>
+        ${P.length ? `<div class="fi-ph sm">${P.map(phHtml).join('')}</div>` : ''}
+        <textarea class="fi-in" data-f="${p}.t" rows="1" placeholder="اكتب الملاحظة — مثال: شروخ في ديكور CNC" ${ro}>${esc(x.t || '')}</textarea>
+        <div class="fi-nst" data-nstp="${p}"><span class="lb">الحالة <small>Status</small></span>${D.NST3.map(([k, a, en]) => `<button type="button" class="d-${k} ${x.st === k ? 'on' : ''}" data-nst="${k}" ${ro}><i></i>${a}<small>${en}</small></button>`).join('')}</div>
+        <label class="fi-pv ${D.num(x.val) == null ? 'pdf-e' : ''}"><span class="lb">تقييم التكلفة <small>Cost</small></span><input class="fi-in" data-f="${p}.val" value="${esc(x.val || '')}" inputmode="decimal" dir="ltr" placeholder="القيمة" ${ro}><small>ر.س</small></label></div>`; }).join('')}
     ${readOnly ? '' : `<button type="button" class="fi-nadd no-pdf" data-nadd="${ai}">+ ملاحظة في ${esc(A.name)}</button>`}</div>`).join('') : '<p class="fi-h">ضيف المكان (المستودع، الصالة…) وبعدين ملاحظاته — كل ملاحظة بتترقّم لوحدها «ملحوظة رقم (1)» ومعاها صورة.</p>')
     + (readOnly ? '' : `<div class="fi-chips no-pdf fi-arc">${D.AREAS.map(([ic, n]) => `<button type="button" data-arn="${esc(n)}">+ ${ic} ${esc(n)}</button>`).join('')}<button type="button" data-arn="">+ مكان تاني…</button></div>
-    <p class="fi-h no-pdf">الحالة: <b>معيب</b> (خساير) · <b>لم يُنفذ</b> · <b>ملاحظة</b> — والقيمة اختيارية لكل ملاحظة وبتتجمع في التقييم المالي.</p>`);
+    <p class="fi-h no-pdf">الحالة: دوس على الدايرة — <b style="color:#c81e1e">معيب</b> (خساير) · <b style="color:#15803d">تم التنفيذ</b> · <b style="color:#b7791f">لم يُنفذ</b> — وتقييم التكلفة اختياري وبيتجمع في التقييم المالي.</p>`);
   $$('textarea', b).forEach(fit);
 }
 function paintFv() {
@@ -359,7 +363,7 @@ async function buildPdf() {
     const hEnd = n => Math.max(...[...n.children].filter(c => !c.classList.contains('fi-ph') && c.offsetParent).map(c => Y(c)[1]), Y(n)[0]); // آخر نص الملاحظة (قبل الصور)
     const RLX = new Set(); // ملاحظات مسموح صورها تنزل الصفحة اللي بعدها (لو الصفحة كانت هتفضل فاضية)
     const cutsNow = () => { const keep = []; const H2 = el.scrollHeight;
-      $$('.fi-nl', el).filter(n => n.offsetParent).forEach(n => { const f = [...n.querySelectorAll('.fi-ph > figure')].find(x => x.offsetParent); keep.push([Y(n)[0], f && !RLX.has(n) ? Y(f)[1] : hEnd(n)]); });
+      $$('.fi-nl', el).filter(n => n.offsetParent).forEach(n => { const f = [...n.querySelectorAll('.fi-ph > figure')].find(x => x.offsetParent); const yy = Y(n); keep.push(yy[1] - yy[0] < PH * .8 ? [yy[0], yy[1]] : [yy[0], f ? Y(f)[1] : hEnd(n)]); }); // v19.93: الملاحظة كلها في صفحة واحدة
       // التقييم المالي + التوقيعات = حتة واحدة في آخر التقرير
       { const S = $$('.fi-sec', el).filter(h => h.offsetParent); if (S.length >= 2) { 
         // v19.87: التوقيعات بتنزل مع آخر حتة من القسم اللي قبلها بس (مش القسم كله) — مفيش قسم بيتنقل كله ويسيب فراغ
@@ -391,7 +395,7 @@ async function buildPdf() {
         if (!done) inP0.forEach((g, k) => phZ(g, z0s[k])); }
       if (done) continue;
       // 1ج) لسه فاضية كتير ⇒ نص الملاحظة اللي بعدها يطلع في الصفحة دي وصورها تكمّل في اللي بعدها
-      if (nx && free() > PH * .2) { const nl = nx.closest('.fi-nl'); if (nl && !RLX.has(nl)) { RLX.add(nl); const C2 = cutsNow().cuts; if (ok(C2) && C2[i + 1] > b + PH * .1) continue; RLX.delete(nl); } }
+      if (false && nx && free() > PH * .2) { const nl = nx.closest('.fi-nl'); if (nl && !RLX.has(nl)) { RLX.add(nl); const C2 = cutsNow().cuts; if (ok(C2) && C2[i + 1] > b + PH * .1) continue; RLX.delete(nl); } }
       // 2) كبّر صور الصفحة دي (من غير ما حاجة تتزق للصفحة اللي بعدها)
       const inP = G.filter(g => { const [t, u] = Y(g); return t >= a - 1 && u <= b + 1; }); let grew = false; const nx0 = firstAfter(b);
       for (let step = 0; step < 4 && inP.length; step++) { let any = false;
@@ -469,7 +473,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.92').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.93').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
@@ -480,4 +484,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('inspect')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم الفحص محتاج صلاحية «قسم الفحص» من المالك.</p></div>`); return; }
   route();
+  import('./sv-note.js?v=19.93').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
 });
