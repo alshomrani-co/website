@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.85';
-import * as F from './fb.js?v=19.85';
-import * as VA from './viewas.js?v=19.85';
-import * as PS from './pdfshare.js?v=19.85';
-import * as LP from './locpick.js?v=19.85';
-import * as GR from './greet.js?v=19.85';
-import * as SM from './selmode.js?v=19.85';
-import * as D from './fi-data.js?v=19.85';
-import * as CO from './fi-co.js?v=19.85';
-import { ownerGuard } from './sup-task.js?v=19.85';
-import './uizoom.js?v=19.85';
+import './click.js?v=19.86';
+import * as F from './fb.js?v=19.86';
+import * as VA from './viewas.js?v=19.86';
+import * as PS from './pdfshare.js?v=19.86';
+import * as LP from './locpick.js?v=19.86';
+import * as GR from './greet.js?v=19.86';
+import * as SM from './selmode.js?v=19.86';
+import * as D from './fi-data.js?v=19.86';
+import * as CO from './fi-co.js?v=19.86';
+import { ownerGuard } from './sup-task.js?v=19.86';
+import './uizoom.js?v=19.86';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -350,6 +350,7 @@ function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.class
     const vis = [...b.querySelectorAll('.fi-fld,img,table,.fi-loc,.fi-ar,.fi-nl,.fi-sg,.fi-pad,p,.fi-fac')].some(e => !e.closest('.pdf-e,.pdf-hide,.no-pdf') && (e.tagName !== 'IMG' || e.offsetParent !== null));
     if (!vis) { h.classList.add('pdf-e'); b.classList.add('pdf-e'); } });
   let k = 0; $$('.fi-sec', pg).forEach(h => { const i = h.querySelector('i'); if (!i || i.textContent === '★' || h.closest('.pdf-e') || h.offsetParent === null) return; i.dataset.n0 = i.textContent; i.textContent = ++k; }); }
+let LASTP = null; // v19.86: صور صفحات آخر PDF — الطباعة بتطبعها هي (نفس شكل الـ PDF بالظبط)
 async function buildPdf() {
   const rz = PS.noZoom(); prepPdf(true); const el = $('#pg'); const PHs = $$('[placeholder]', el).map(e => [e, e.getAttribute('placeholder')]); PHs.forEach(([e]) => e.removeAttribute('placeholder'));
   let unfz = () => { }; try { await new Promise(r => setTimeout(r, 200)); unfz = PS.freezeForms(el); await new Promise(r => setTimeout(r, 60)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 297 / 210);
@@ -407,7 +408,7 @@ async function buildPdf() {
         pages.push(await PS.pageImage(wr, { ratio: r, quality: .88 }));
         off.splice(0).forEach(e => { e.style.removeProperty('display'); delete e.dataset.pz; }); } }
     finally { off.forEach(e => { e.style.removeProperty('display'); delete e.dataset.pz; }); el.style.marginTop = ''; wr.parentNode.insertBefore(el, wr); wr.remove(); }
-    return await PS.pdfFromPages(pages);
+    LASTP = pages.slice(); return await PS.pdfFromPages(pages);
   } finally { unfz(); PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); prepPdf(false); rz(); }
 }
 const pdfName = () => `${FV() ? 'تقرير فني تشطيب' : 'تقرير فحص'} ${R.no || ''} ${String(R.prop.contractor || '').trim() || R.client.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
@@ -429,7 +430,7 @@ function shareUI() {
     // الآيفون بيرفض المشاركة لو استنينا بعد الضغطة ⇒ لو استنينا: الزرار يقول «الملف جاهز — دوس هنا» وضغطة تانية تفتح المشاركة
     let waited = false; if (building) { waited = true; const t0 = b.textContent; b.disabled = true; b.textContent = '⏳ لحظة — الملف بيجهز…'; try { await building; } finally { b.disabled = false; b.textContent = t0; } }
     if ((dirty || !RID)) { waited = true; if (!await ensureSaved(b)) return; }
-    if (a === 'print') { ov.remove(); return doPrint(true); }
+    if (a === 'print') { ov.remove(); return doPrint(true, !waited && blob ? LASTP : null); }
     const t = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob || waited; let rdy = false; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…';
     try { blob = blob || await buildPdf(); const name = pdfName();
       if (a === 'save') { PS.download(blob, name); toast('اتنزّل ✓ — ومحفوظ في الأرشيف'); return; }
@@ -442,14 +443,21 @@ function shareUI() {
       try { await F.updateDoc(F.doc(db, 'freports', RID), { sentAt: F.serverTimestamp(), sentBy: myName() }); } catch (x) { }
     } catch (x) { console.error(x); alert('تعذّر عمل الـ PDF: ' + (x && x.message || x) + '\nجرّب زرار الطباعة.'); } finally { b.disabled = false; b.textContent = rdy ? PS.READY : t; b.classList.toggle('rdy', rdy); } });
 }
-async function doPrint(saved) { if (!saved && !await ensureSaved()) return; prepPdf(true); const off = () => { prepPdf(false); removeEventListener('afterprint', off); }; addEventListener('afterprint', off); setTimeout(() => window.print(), 120); }
+// v19.86: الطباعة = صفحات الـ PDF نفسها (من غير لينك الصفحة والتاريخ اللي المتصفح بيحطهم، ومن غير فراغات)
+async function doPrint(saved, pages) { if (!saved && !await ensureSaved()) return;
+  let P = pages; if (!P || !P.length) { toast('⏳ بيجهز الطباعة…'); try { await buildPdf(); P = LASTP; } catch (e) { P = null; } }
+  if (!P || !P.length) { prepPdf(true); const off = () => { prepPdf(false); removeEventListener('afterprint', off); }; addEventListener('afterprint', off); setTimeout(() => window.print(), 120); return; }
+  document.getElementById('fiPrint')?.remove(); const box = document.createElement('div'); box.id = 'fiPrint'; box.innerHTML = P.map(u => `<div class="fp-pg"><img src="${u}" alt=""></div>`).join('');
+  document.body.appendChild(box); document.body.classList.add('fi-printimg');
+  const off = () => { document.body.classList.remove('fi-printimg'); box.remove(); removeEventListener('afterprint', off); }; addEventListener('afterprint', off);
+  await Promise.all([...box.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => { }) : null)); setTimeout(() => window.print(), 80); }
 addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, quiet: true }).catch(() => { }); } if (dirty && !RID && hasData()) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- router ---------- */
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.85').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.86').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
