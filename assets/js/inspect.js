@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.88';
-import * as F from './fb.js?v=19.88';
-import * as VA from './viewas.js?v=19.88';
-import * as PS from './pdfshare.js?v=19.88';
-import * as LP from './locpick.js?v=19.88';
-import * as GR from './greet.js?v=19.88';
-import * as SM from './selmode.js?v=19.88';
-import * as D from './fi-data.js?v=19.88';
-import * as CO from './fi-co.js?v=19.88';
-import { ownerGuard } from './sup-task.js?v=19.88';
-import './uizoom.js?v=19.88';
+import './click.js?v=19.89';
+import * as F from './fb.js?v=19.89';
+import * as VA from './viewas.js?v=19.89';
+import * as PS from './pdfshare.js?v=19.89';
+import * as LP from './locpick.js?v=19.89';
+import * as GR from './greet.js?v=19.89';
+import * as SM from './selmode.js?v=19.89';
+import * as D from './fi-data.js?v=19.89';
+import * as CO from './fi-co.js?v=19.89';
+import { ownerGuard } from './sup-task.js?v=19.89';
+import './uizoom.js?v=19.89';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -451,7 +451,9 @@ async function doPrint(saved, pages) { if (!saved && !await ensureSaved()) retur
   if (!P || !P.length) { prepPdf(true); const off = () => { prepPdf(false); removeEventListener('afterprint', off); }; addEventListener('afterprint', off); setTimeout(() => window.print(), 120); return; }
   document.getElementById('fiPrint')?.remove(); const box = document.createElement('div'); box.id = 'fiPrint'; box.innerHTML = P.map(u => `<div class="fp-pg"><img src="${u}" alt=""></div>`).join('');
   document.body.appendChild(box); document.body.classList.add('fi-printimg');
-  const off = () => { document.body.classList.remove('fi-printimg'); box.remove(); removeEventListener('afterprint', off); }; addEventListener('afterprint', off);
+  // v19.89: اسم الملف من بره = اسم الشركة + التقرير + العميل (مش «قسم الفحص»)
+  const T0 = document.title; document.title = ('شركة سعد الشمراني — ' + pdfName().replace(/\.pdf$/, '')).replace(/[\\/:*?"<>|]+/g, '-');
+  const off = () => { document.body.classList.remove('fi-printimg'); box.remove(); document.title = T0; removeEventListener('afterprint', off); }; addEventListener('afterprint', off);
   await Promise.all([...box.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => { }) : null)); setTimeout(() => window.print(), 80); }
 addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, quiet: true }).catch(() => { }); } if (dirty && !RID && hasData()) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -459,7 +461,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.88').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.89').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }

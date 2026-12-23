@@ -1,6 +1,6 @@
 // v19.88: «📒 نوتة المساحة» — زي ورقة الطلبات: م · اسم العميل · من طرف · رقم الطلب · ملاحظات
 // زرار عايم تحت على الشمال ⇒ شاشة شكل موبايل على الشمال (ربع الصفحة). بتتحفظ لوحدها وكل القسم بيشوفها لحظياً.
-import { book, kSheet } from './sup-xl.js?v=19.88';
+import { book, kSheet } from './sup-xl.js?v=19.89';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
 const FL = [['name', 'اسم العميل'], ['from', 'من طرف'], ['no', 'رقم الطلب'], ['note', 'ملاحظات']];
