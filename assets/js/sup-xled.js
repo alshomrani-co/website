@@ -1,10 +1,10 @@
 // v17: «➕ إضافة عملاء (إكسل)» — شيت الشركة نفسه جوه الإشراف: نفس الألوان والدمج والعناوين والأوراق
 // تكتب في الخانات، تلوّن بكليك يمين (أو ضغطة طويلة على الموبايل)، وتحفظ ⇒ العملاء الجداد بيتضافوا والتعديلات بتتسجل
-import * as TP from './sup-tpl.js?v=19.80';
-import * as SXL from './sup-xl.js?v=19.80';
-import { openBook, renderSheet } from './xl-view.js?v=19.80';
-import * as CD from './sup-codes.js?v=19.80';
-import { ownerGuard, actNote, SUP } from './sup-task.js?v=19.80';
+import * as TP from './sup-tpl.js?v=19.81';
+import * as SXL from './sup-xl.js?v=19.81';
+import { openBook, renderSheet } from './xl-view.js?v=19.81';
+import * as CD from './sup-codes.js?v=19.81';
+import { ownerGuard, actNote, SUP } from './sup-task.js?v=19.81';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));

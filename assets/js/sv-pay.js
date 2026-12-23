@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=19.80';
-import * as ACC from './acc-send.js?v=19.80';
-import * as SM from './selmode.js?v=19.80';
-import * as GR from './greet.js?v=19.80';
-import { pasteZone } from './paste.js?v=19.80';
-import { xlsx } from './xlsx-lite.js?v=19.80';
-import { readBook } from './sup-xl.js?v=19.80';
+import * as PS from './pdfshare.js?v=19.81';
+import * as ACC from './acc-send.js?v=19.81';
+import * as SM from './selmode.js?v=19.81';
+import * as GR from './greet.js?v=19.81';
+import { pasteZone } from './paste.js?v=19.81';
+import { xlsx } from './xlsx-lite.js?v=19.81';
+import { readBook } from './sup-xl.js?v=19.81';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -521,7 +521,8 @@ function docSheet(kind, c, o, done) {
       (x.inst || []).forEach(y => { if (R.ids.includes(y.id)) y.sent = at; });
       if (x !== c) { try { await C.F.setDoc(C.F.doc(C.db, 'svpay', x.id), { claims: JSON.parse(JSON.stringify(x.claims)), inst: x.inst || [], upd: at }, { merge: true }); } catch (e) { } }
       // v19.51: المطالبة بتوصل لقسم المحاسبة
-      if (st.no && R.amt > 0) ACC.upsert(C.F, C.db, ('svp_' + x.id + '_' + st.no).replace(/[\/]/g, '-'), { dept: 'sv', src: 'svpay', srcId: x.id, client: x.name || '', phone: x.phone || '', title: [x.txType || 'معاملة مساحية', x.txNo ? 'معاملة ' + x.txNo : '', x.district].filter(Boolean).join(' · '), amount: R.amt, claimNo: st.no, sentAt: at, sentVia: via, by: C.me.uid, byName: myName() }).catch(e => console.warn('acc', e)); }
+      if (st.no && R.amt > 0) ACC.upsert(C.F, C.db, ('svp_' + x.id + '_' + st.no).replace(/[\/]/g, '-'), { dept: 'sv', src: 'svpay', srcId: x.id, client: x.name || '', phone: x.phone || '', title: [x.txType || 'معاملة مساحية', x.txNo ? 'معاملة ' + x.txNo : '', x.district].filter(Boolean).join(' · '), ...(V => ({ amount: V.total, ...(V.mode !== 'none' ? { vatMode: V.mode, base: V.base, vat: V.vat } : {}) }))(vatCalc(R.amt, st.vat)), claimNo: st.no, sentAt: at, // v19.81: المحاسبة بتاخد المبلغ بالضريبة
+       sentVia: via, by: C.me.uid, byName: myName() }).catch(e => console.warn('acc', e)); }
     if (done) done(); };
   ov.addEventListener('input', e => { if (e.target.id === 'sdCv') { st.cvat = String(e.target.value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 15); blob = null; } });
   ov.addEventListener('click', async e => { const vb = e.target.closest('[data-vat]'); if (vb) { st.vat = vb.dataset.vat; try { localStorage.setItem('pp.vat', st.vat); } catch (x) { } st.msgDirty = false; paint(); return; }

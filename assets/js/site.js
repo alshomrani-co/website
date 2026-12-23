@@ -1,14 +1,14 @@
-import { setCfg as sndCfg } from './click.js?v=19.80';
-import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.80';
-import * as DECO from './deco.js?v=19.80';
-import * as PERM from './perms.js?v=19.80';
+import { setCfg as sndCfg } from './click.js?v=19.81';
+import { micButton, voiceHTML, wireVoices } from './voice.js?v=19.81';
+import * as DECO from './deco.js?v=19.81';
+import * as PERM from './perms.js?v=19.81';
 // شركة سعد الشمراني — الموقع العام (صفحة واحدة بروابط #) — عربي / English
-import { DEFAULT, migrate, PAGE_BLOCKS } from './data.js?v=19.80';
-import { EN } from './data-en.js?v=19.80';
-import { UI } from './i18n.js?v=19.80';
-import { makeBot } from './bot.js?v=19.80';
-import * as ACC from './site-acc.js?v=19.80';
-import { OCC, activeOcc, greeting, fxHTML, nationalNo } from './occ.js?v=19.80';
+import { DEFAULT, migrate, PAGE_BLOCKS } from './data.js?v=19.81';
+import { EN } from './data-en.js?v=19.81';
+import { UI } from './i18n.js?v=19.81';
+import { makeBot } from './bot.js?v=19.81';
+import * as ACC from './site-acc.js?v=19.81';
+import { OCC, activeOcc, greeting, fxHTML, nationalNo } from './occ.js?v=19.81';
 
 const $ = (s, r = document) => r.querySelector(s);
 const store = (k, area = 'local') => { try { return (area === 'local' ? localStorage : sessionStorage).getItem(k); } catch (e) { return null; } };
@@ -49,7 +49,7 @@ if (PREVIEW) { try { const bc = new BroadcastChannel('sh-preview'); bc.onmessage
     const want = '#/' + (m.route || ''); if (m.route != null && location.hash.replace(/\/$/, '') !== want.replace(/\/$/, '')) { location.hash = want; setTimeout(go, 500); } else go(); }); addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'preview-flag'; b.textContent = t('preview'); document.body.appendChild(b); }); }
 
 let FB = null;
-const fb = () => FB || (FB = import('./fb.js?v=19.80'));
+const fb = () => FB || (FB = import('./fb.js?v=19.81'));
 const MEDIA = {};
 try { Object.assign(MEDIA, JSON.parse(sessionStorage.getItem('sh.media') || '{}')); } catch (e) { }
 function src(s) {
