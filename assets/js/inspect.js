@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.95';
-import * as F from './fb.js?v=19.95';
-import * as VA from './viewas.js?v=19.95';
-import * as PS from './pdfshare.js?v=19.95';
-import * as LP from './locpick.js?v=19.95';
-import * as GR from './greet.js?v=19.95';
-import * as SM from './selmode.js?v=19.95';
-import * as D from './fi-data.js?v=19.95';
-import * as CO from './fi-co.js?v=19.95';
-import { ownerGuard } from './sup-task.js?v=19.95';
-import './uizoom.js?v=19.95';
+import './click.js?v=19.96';
+import * as F from './fb.js?v=19.96';
+import * as VA from './viewas.js?v=19.96';
+import * as PS from './pdfshare.js?v=19.96';
+import * as LP from './locpick.js?v=19.96';
+import * as GR from './greet.js?v=19.96';
+import * as SM from './selmode.js?v=19.96';
+import * as D from './fi-data.js?v=19.96';
+import * as CO from './fi-co.js?v=19.96';
+import { ownerGuard } from './sup-task.js?v=19.96';
+import './uizoom.js?v=19.96';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -326,7 +326,7 @@ function paintSecHid() { const pg = $('#pg'); if (!pg) return;
 // v19.79: مقاس صور الملاحظة في الـ PDF — z = 0 العادي · أقل = أصغر (أعمدة أكتر) · أكبر = أكبر (أعمدة أقل)
 const NP_ON = localStorage.getItem('fi.np') !== '0'; // v19.95: «كل ملاحظة في صفحة لوحدها» شغالة
 // v19.94: رجّع الملاحظات لشكلها العادي بعد الـ PDF
-const NPK = ['grid-column', 'grid-template-columns', 'gap', 'justify-content', 'height', 'width', 'aspect-ratio', 'object-fit', 'margin', 'display', 'margin-top'];
+const NPK = ['flex', 'flex-wrap', 'align-content', 'grid-column', 'grid-template-columns', 'gap', 'justify-content', 'height', 'width', 'aspect-ratio', 'object-fit', 'margin', 'display', 'margin-top'];
 function unNP() { $$('.fi-np').forEach(n => { n.classList.remove('fi-np'); [n, ...n.querySelectorAll('.fi-ph, .fi-ph figure, .fi-ph img')].forEach(e => NPK.forEach(k => e.style.removeProperty(k))); }); $$('.fi-npm').forEach(e => e.classList.remove('fi-npm')); }
 function phZ(g, z) { const im = [...g.querySelectorAll('img')];
   if (z == null) { g.style.removeProperty('grid-template-columns'); g.style.removeProperty('justify-content'); delete g.dataset.z; im.forEach(i => i.style.removeProperty('aspect-ratio')); return; }
@@ -373,7 +373,14 @@ async function buildPdf() {
         // v19.87: التوقيعات بتنزل مع آخر حتة من القسم اللي قبلها بس (مش القسم كله) — مفيش قسم بيتنقل كله ويسيب فراغ
         { const bk = S[S.length - 2].nextElementSibling, L = bk ? [...bk.children].filter(e => e.offsetParent) : []; const lt = L.length ? Y(L[L.length - 1])[0] : Y(S[S.length - 1])[0]; if (H2 - lt < PH * .8) keep.push([lt, H2 - 2]); } } }
       $$('.fi-ar', el).filter(x => x.offsetParent).forEach(x => { const n = [...x.querySelectorAll('.fi-nl')].find(m => m.offsetParent); if (n) keep.push([Y(x)[0], hEnd(n)]); });
-      return { cuts: PS.pageCuts(el, PH, { keep: keep.filter(([a, b]) => b - a < PH * .8) }), H2 }; };
+      const pc = PS.pageCuts(el, PH, { keep: keep.filter(([a, b]) => b - a < PH * .8) }); return { cuts: npCuts(pc, H2), H2 }; };
+    const npCuts = (C, H2) => { const NP = $$('.fi-np', el).filter(n => n.offsetParent); if (!NP.length) return C;
+      const f0 = Y(NP[0]), out = C.filter(c => c < f0[0] - 4); if (f0[1] - out[out.length - 1] > PH + 2) out.push(f0[0] - 4);
+      NP.slice(1).forEach(n => out.push(Y(n)[0] - 4)); let y = Y(NP[NP.length - 1])[1] + 4; if (H2 - y < 10) { out.push(H2); return out; } out.push(y);
+      // اللي بعد الملاحظات: قطع عادي عند أقرب عنصر
+      const cand = $$('.fi-sec, .fi-blk > *, .fi-tbl tr, .fi-fv tr', el).filter(e => e.offsetParent).map(e => Y(e)[0] - 4).filter(v => v > y).sort((a, b) => a - b);
+      while (H2 - y > PH) { const lim = y + PH; let c = 0; for (const v of cand) if (v <= lim && v > y + PH * .35) c = v; if (!c) c = lim; out.push(c); y = c; }
+      out.push(H2); return out; };
     // v19.79: الصفحة متفضلش فاضية — لو فيه فراغ: الملاحظة اللي اتنقلت للصفحة اللي بعدها صورها تصغر شوية علشان تطلع، وإلا صور الصفحة نفسها تكبر لحد ما تتملي
     const UN = () => $$('.fi-nl, .fi-ar, .fi-ph > figure, .fi-blk > *, .fi-sec', el).concat([...el.children]).filter(e => e.offsetParent);
     const firstAfter = c => UN().find(e => Y(e)[0] >= c - 2) || null; // أول حاجة بتبدأ الصفحة اللي بعدها
@@ -381,27 +388,36 @@ async function buildPdf() {
     { const fi = $('.fi-fph img', el), blk = fi && fi.closest('.fi-blk'), hd = blk && blk.previousElementSibling;
       if (fi && hd && fi.naturalWidth) { const W0 = fi.parentNode.clientWidth, ar = fi.naturalHeight / fi.naturalWidth, hMax = Math.min(Math.round(W0 * ar), PH);
         const fac = fi.closest('.fi-fac') || fi.closest('figure'); let an = fac.previousElementSibling; while (an && !an.offsetParent) an = an.previousElementSibling; an = an || hd; // اللي قبل الصورة على طول — الصورة لازم تفضل معاه في نفس الصفحة
-        const fits = () => { const C = cutsNow().cuts, t = Y(an)[0]; let i = 0; while (i < C.length - 1 && C[i + 1] <= t) i++; return Y(blk)[1] <= (C[i + 1] ?? 1e9) + 2; };
+        const fits = () => { const C = cutsNow().cuts, t = Y(an)[0]; let i = 0; while (i < C.length - 1 && C[i + 1] <= t) i++; return Y(blk)[1] + 8 <= (C[i + 1] ?? 1e9); };
         const setH = h => { fi.style.setProperty('height', h + 'px', 'important'); fi.style.setProperty('width', Math.min(W0, Math.round(h / ar)) + 'px', 'important'); fi.style.setProperty('max-height', 'none', 'important'); fi.style.setProperty('margin', '0 auto', 'important'); };
         let ok = 0; for (let h = hMax; h >= 220; h -= 16) { setH(h); if (fits()) { ok = h; break; } }
         if (!ok) ['height', 'width', 'max-height', 'margin'].forEach(k => fi.style.removeProperty(k)); } }
     // v19.94: كل ملاحظة في صفحة لوحدها ومالياها — اسم المكان فوق، الصور أكبر ما يمكن (أحسن ترتيب على حسب عددها)، وتحتها النص والحالة والتكلفة
+    // v19.96: كل ملاحظة في صفحة لوحدها — القطع بيتحدد بإيدينا عند أول كل ملاحظة (مش بالتخمين)، والملاحظة طولها صفحة بالظبط ومستحيل تعدّي
     if (NP_ON) { const NL = $$('.fi-nl', el).filter(n => n.offsetParent); el.classList.toggle('fi-npm', NL.length > 0);
       const pageOf = (C, t) => { let i = 0; while (i < C.length - 1 && C[i + 1] <= t) i++; return i; };
-      NL.forEach((n, k) => { n.classList.add('fi-np'); let C = cutsNow().cuts, t = Y(n)[0], i = pageOf(C, t);
-        if (k === 0 && C[i] + PH - t < PH * .62) { n.style.setProperty('margin-top', (C[i] + PH - t + 6) + 'px', 'important'); C = cutsNow().cuts; t = Y(n)[0]; i = pageOf(C, t); }
-        const s0 = k === 0 ? C[i] : t - 4, Hn = s0 + PH - 10 - t;
-        const g = n.querySelector('.fi-ph'), F_ = g ? [...g.children].filter(f => f.tagName === 'FIGURE' && f.querySelector('img')) : [];
+      const layout = (n, Hn) => { const g = n.querySelector('.fi-ph'), F_ = g ? [...g.children].filter(f => f.tagName === 'FIGURE' && f.querySelector('img')) : [];
         n.style.setProperty('height', 'auto', 'important'); if (g) g.style.setProperty('display', 'none', 'important');
-        const h0 = n.offsetHeight; if (g) g.style.setProperty('display', 'grid', 'important');
-        if (g && F_.length) { const gap = 10, W0 = n.clientWidth - 30, cap = 24, av = Math.max(160, Hn - h0 - gap), m = F_.length;
-          const ar = F_.map(f => { const im = f.querySelector('img'); return im.naturalWidth ? im.naturalHeight / im.naturalWidth : .75; });
-          let best = null; for (let c = 1; c <= Math.min(m, 4); c++) { const rows = Math.ceil(m / c), cw = (W0 - (c - 1) * gap) / c, ch = (av - (rows - 1) * gap) / rows - cap; if (ch < 60) continue;
-            const lone = m % c ? m - 1 : -1, fit = (a, W) => { const r = Math.min(a * 1.4, Math.max(a / 1.4, ch / W)), w = Math.min(W, ch / r); return [w, w * r]; }, S = ar.map((a, j) => fit(a, j === lone ? W0 : cw)) /* الصورة اللي لوحدها في آخر صف بتاخد العرض كله */ /* بيقص لحد 40% بس علشان الصورة تملا مكانها */, sc = S.reduce((x, [w, h]) => x + w * h, 0); if (!best || sc > best.sc) best = { c, rows, cw, ch, S, sc, lone }; }
-          if (best) { g.style.setProperty('grid-template-columns', `repeat(${best.c},minmax(0,1fr))`, 'important'); g.style.setProperty('gap', gap + 'px', 'important'); g.style.setProperty('justify-content', 'stretch', 'important');
-            F_.forEach((f, j) => { const im = f.querySelector('img'), [w, h] = best.S[j]; im.style.setProperty('aspect-ratio', 'auto', 'important'); im.style.setProperty('width', Math.floor(w) + 'px', 'important'); im.style.setProperty('height', Math.floor(h) + 'px', 'important'); im.style.setProperty('object-fit', 'cover', 'important'); im.style.setProperty('margin', '0 auto', 'important');
-              f.style.setProperty('height', Math.floor(best.ch + cap) + 'px', 'important'); if (j === best.lone) f.style.setProperty('grid-column', '1 / -1', 'important'); }); } }
-        n.style.setProperty('height', Hn + 'px', 'important'); }); }
+        const h0 = n.offsetHeight; if (!g || !F_.length) { n.style.setProperty('height', Hn + 'px', 'important'); return; }
+        g.style.setProperty('display', 'flex', 'important'); g.style.setProperty('flex-wrap', 'wrap', 'important'); g.style.setProperty('justify-content', 'center', 'important'); g.style.setProperty('align-content', 'center', 'important');
+        const gap = 10, W0 = n.clientWidth - 30, cap = 22, av = Math.max(140, Hn - h0 - 16), m = F_.length;
+        const ar = F_.map(f => { const im = f.querySelector('img'); return im.naturalWidth ? im.naturalHeight / im.naturalWidth : .75; });
+        let best = null; for (let c = 1; c <= Math.min(m, 4); c++) { const lone = m > 1 && m % c === 1 ? m - 1 : -1, rows = lone >= 0 ? Math.ceil((m - 1) / c) + 1 : Math.ceil(m / c);
+          const cw = (W0 - (c - 1) * gap) / c, ch = (av - (rows - 1) * gap) / rows - cap; if (ch < 50) continue;
+          const fit = (a, W) => { const r = Math.min(a * 1.35, Math.max(a / 1.35, ch / W)), w = Math.min(W, ch / r); return [w, w * r]; }, S = ar.map((a, j) => fit(a, j === lone ? W0 : cw)), sc = S.reduce((x, [w, h]) => x + w * h, 0);
+          if (!best || sc > best.sc) best = { c, S, sc, cw, lone }; }
+        if (!best) best = { c: Math.min(m, 4), cw: W0 / 4, lone: -1, S: ar.map(a => [W0 / 4 - gap, (W0 / 4 - gap) * a]) };
+        const put = k => F_.forEach((f, j) => { const im = f.querySelector('img'), [w, h] = best.S[j];
+          f.style.setProperty('width', Math.floor(m === 1 || j === best.lone ? W0 : w * k) + 'px', 'important'); f.style.setProperty('flex', 'none', 'important'); f.style.setProperty('margin', '0', 'important');
+          im.style.setProperty('aspect-ratio', 'auto', 'important'); im.style.setProperty('width', Math.floor(w * k) + 'px', 'important'); im.style.setProperty('height', Math.floor(h * k) + 'px', 'important'); im.style.setProperty('object-fit', 'cover', 'important'); });
+        g.style.setProperty('gap', gap + 'px', 'important'); g.style.setProperty('flex', '1', 'important');
+        // الصف اللي مش كامل بيتوسّط · والصورة اللي لوحدها في الآخر بتاخد العرض كله
+        let k = 1; put(k); n.style.setProperty('height', Hn + 'px', 'important');
+        const over = () => { n.style.setProperty('height', 'auto', 'important'); g.style.setProperty('flex', 'none', 'important'); const o = n.offsetHeight > Hn; g.style.setProperty('flex', '1', 'important'); n.style.setProperty('height', Hn + 'px', 'important'); return o; };
+        for (let t = 0; t < 12 && over(); t++) { k *= .92; put(k); } }; // لو أي حاجة هتعدّي الصفحة ⇒ الصور تصغر لحد ما الكل يكفي
+      NL.forEach((n, k) => { n.classList.add('fi-np'); let C = cutsNow().cuts, t = Y(n)[0], i = pageOf(C, t), st = k === 0 ? C[i] : t - 4;
+        if (k === 0 && st + PH - t < PH * .62) { n.style.setProperty('margin-top', (st + PH - t + 4) + 'px', 'important'); t = Y(n)[0]; st = t - 4; }
+        layout(n, st + PH - 10 - t); }); }
     const G = $$('.fi-ph', el).filter(g => g.offsetParent && g.dataset.n && !g.closest('.fi-np')), used = (C, i) => C[i + 1] - C[i];
     for (let i = 0, guard = 0; guard < 60; guard++) { let C = cutsNow().cuts; if (i >= C.length - 2) break; const a = C[i], b = C[i + 1];
       const free = () => PH - (b - a); if (free() < PH * .1) { i++; continue; }
@@ -505,7 +521,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.95').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.96').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
@@ -516,5 +532,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('inspect')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم الفحص محتاج صلاحية «قسم الفحص» من المالك.</p></div>`); return; }
   route();
-  import('./sv-note.js?v=19.95').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
+  import('./sv-note.js?v=19.96').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
 });
