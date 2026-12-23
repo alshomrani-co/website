@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.93';
-import * as F from './fb.js?v=19.93';
-import * as VA from './viewas.js?v=19.93';
-import * as PS from './pdfshare.js?v=19.93';
-import * as LP from './locpick.js?v=19.93';
-import * as GR from './greet.js?v=19.93';
-import * as SM from './selmode.js?v=19.93';
-import * as D from './fi-data.js?v=19.93';
-import * as CO from './fi-co.js?v=19.93';
-import { ownerGuard } from './sup-task.js?v=19.93';
-import './uizoom.js?v=19.93';
+import './click.js?v=19.94';
+import * as F from './fb.js?v=19.94';
+import * as VA from './viewas.js?v=19.94';
+import * as PS from './pdfshare.js?v=19.94';
+import * as LP from './locpick.js?v=19.94';
+import * as GR from './greet.js?v=19.94';
+import * as SM from './selmode.js?v=19.94';
+import * as D from './fi-data.js?v=19.94';
+import * as CO from './fi-co.js?v=19.94';
+import { ownerGuard } from './sup-task.js?v=19.94';
+import './uizoom.js?v=19.94';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -204,7 +204,7 @@ function paintAreas() {
     ${A.notes.map((x, ni) => { const P = MEDIA.filter(m => m.item === 'n:' + x.id), p = `areas.${ai}.notes.${ni}`;
       const hd = isHid('n:' + x.id);
       // v19.93: ترتيب الملاحظة: الرقم ← الصور ← نص الملاحظة ← الحالة (3 دواير) ← تقييم التكلفة
-      return `<div class="fi-nl ${x.t || x.val ? '' : 'pdf-hide'} ${hd ? 'fi-nhid' : ''}" data-nt="${x.id}"><div class="fi-nh">${readOnly ? '' : `<button type="button" class="fi-eye no-pdf ${hd ? 'on' : ''}" data-hid="n:${x.id}" title="${hd ? 'إظهار الملاحظة' : 'إخفاء الملاحظة من التقرير'}" aria-label="إخفاء الملاحظة">${hd ? EYE_OFF : EYE}</button>`}<span class="n">${hd ? 'مخفية — مش هتظهر في التقرير' : `ملحوظة رقم (${N[x.id]})`}</span>
+      return `<div class="fi-nl ${x.t || x.val ? '' : 'pdf-hide'} ${hd ? 'fi-nhid' : ''}" data-nt="${x.id}"><div class="pdf-only fi-nar"><span>${A.ic || '📍'}</span><b>${esc(A.name)}</b></div><div class="fi-nh">${readOnly ? '' : `<button type="button" class="fi-eye no-pdf ${hd ? 'on' : ''}" data-hid="n:${x.id}" title="${hd ? 'إظهار الملاحظة' : 'إخفاء الملاحظة من التقرير'}" aria-label="إخفاء الملاحظة">${hd ? EYE_OFF : EYE}</button>`}<span class="n">${hd ? 'مخفية — مش هتظهر في التقرير' : `ملحوظة رقم (${N[x.id]})`}</span>
         ${readOnly ? '' : `<span class="fi-nsp"></span><button type="button" class="fi-cam no-pdf" data-cam="n:${x.id}" title="صورة للملاحظة">📷${P.length ? ' ' + P.length : ''}</button><button type="button" class="fi-cam no-pdf" data-ntx="${x.id}" title="امسح الملاحظة" aria-label="امسح الملاحظة">🗑</button>`}</div>
         ${P.length ? `<div class="fi-ph sm">${P.map(phHtml).join('')}</div>` : ''}
         <textarea class="fi-in" data-f="${p}.t" rows="1" placeholder="اكتب الملاحظة — مثال: شروخ في ديكور CNC" ${ro}>${esc(x.t || '')}</textarea>
@@ -324,6 +324,10 @@ function paintSecHid() { const pg = $('#pg'); if (!pg) return;
   $$('.fi-sec[data-sk]', pg).forEach(h => { const on = isHidS(h.dataset.sk), b = h.querySelector('[data-hs]'); h.classList.toggle('fi-shid', on); secBody(h).forEach(e => e.classList.toggle('fi-shb', on));
     if (b) { b.innerHTML = on ? EYE_OFF : EYE; b.title = on ? 'إظهار القسم في التقرير' : 'إخفاء القسم من التقرير'; } }); }
 // v19.79: مقاس صور الملاحظة في الـ PDF — z = 0 العادي · أقل = أصغر (أعمدة أكتر) · أكبر = أكبر (أعمدة أقل)
+const NP_ON = /[?&]np=1/.test(location.search) || localStorage.getItem('fi.np') === '1'; // v19.94: «كل ملاحظة في صفحة» — مستني الموافقة (معاينة بس)
+// v19.94: رجّع الملاحظات لشكلها العادي بعد الـ PDF
+const NPK = ['grid-template-columns', 'gap', 'justify-content', 'height', 'width', 'aspect-ratio', 'object-fit', 'margin', 'display', 'margin-top'];
+function unNP() { $$('.fi-np').forEach(n => { n.classList.remove('fi-np'); [n, ...n.querySelectorAll('.fi-ph, .fi-ph figure, .fi-ph img')].forEach(e => NPK.forEach(k => e.style.removeProperty(k))); }); $$('.fi-npm').forEach(e => e.classList.remove('fi-npm')); }
 function phZ(g, z) { const im = [...g.querySelectorAll('img')];
   if (z == null) { g.style.removeProperty('grid-template-columns'); g.style.removeProperty('justify-content'); delete g.dataset.z; im.forEach(i => i.style.removeProperty('aspect-ratio')); return; }
   const n = +g.dataset.n || 1, base = n === 1 ? 1 : n === 2 || n === 4 ? 2 : 3; g.dataset.z = z;
@@ -381,7 +385,24 @@ async function buildPdf() {
         const setH = h => { fi.style.setProperty('height', h + 'px', 'important'); fi.style.setProperty('width', Math.min(W0, Math.round(h / ar)) + 'px', 'important'); fi.style.setProperty('max-height', 'none', 'important'); fi.style.setProperty('margin', '0 auto', 'important'); };
         let ok = 0; for (let h = hMax; h >= 220; h -= 16) { setH(h); if (fits()) { ok = h; break; } }
         if (!ok) ['height', 'width', 'max-height', 'margin'].forEach(k => fi.style.removeProperty(k)); } }
-    const G = $$('.fi-ph', el).filter(g => g.offsetParent && g.dataset.n), used = (C, i) => C[i + 1] - C[i];
+    // v19.94: كل ملاحظة في صفحة لوحدها ومالياها — اسم المكان فوق، الصور أكبر ما يمكن (أحسن ترتيب على حسب عددها)، وتحتها النص والحالة والتكلفة
+    if (NP_ON) { const NL = $$('.fi-nl', el).filter(n => n.offsetParent); el.classList.toggle('fi-npm', NL.length > 0);
+      const pageOf = (C, t) => { let i = 0; while (i < C.length - 1 && C[i + 1] <= t) i++; return i; };
+      NL.forEach((n, k) => { n.classList.add('fi-np'); let C = cutsNow().cuts, t = Y(n)[0], i = pageOf(C, t);
+        if (k === 0 && C[i] + PH - t < PH * .62) { n.style.setProperty('margin-top', (C[i] + PH - t + 6) + 'px', 'important'); C = cutsNow().cuts; t = Y(n)[0]; i = pageOf(C, t); }
+        const s0 = k === 0 ? C[i] : t - 4, Hn = s0 + PH - 10 - t;
+        const g = n.querySelector('.fi-ph'), F_ = g ? [...g.children].filter(f => f.tagName === 'FIGURE' && f.querySelector('img')) : [];
+        n.style.setProperty('height', 'auto', 'important'); if (g) g.style.setProperty('display', 'none', 'important');
+        const h0 = n.offsetHeight; if (g) g.style.setProperty('display', 'grid', 'important');
+        if (g && F_.length) { const gap = 10, W0 = n.clientWidth - 30, cap = 24, av = Math.max(160, Hn - h0 - gap), m = F_.length;
+          const ar = F_.map(f => { const im = f.querySelector('img'); return im.naturalWidth ? im.naturalHeight / im.naturalWidth : .75; });
+          let best = null; for (let c = 1; c <= Math.min(m, 4); c++) { const rows = Math.ceil(m / c), cw = (W0 - (c - 1) * gap) / c, ch = (av - (rows - 1) * gap) / rows - cap; if (ch < 60) continue;
+            const S = ar.map(a => { const r = Math.min(a * 1.4, Math.max(a / 1.4, ch / cw)), w = Math.min(cw, ch / r); return [w, w * r]; }) /* بيقص لحد 40% بس علشان الصورة تملا مكانها */, sc = S.reduce((x, [w, h]) => x + w * h, 0); if (!best || sc > best.sc) best = { c, rows, cw, ch, S, sc }; }
+          if (best) { g.style.setProperty('grid-template-columns', `repeat(${best.c},minmax(0,1fr))`, 'important'); g.style.setProperty('gap', gap + 'px', 'important'); g.style.setProperty('justify-content', 'stretch', 'important');
+            F_.forEach((f, j) => { const im = f.querySelector('img'), [w, h] = best.S[j]; im.style.setProperty('aspect-ratio', 'auto', 'important'); im.style.setProperty('width', Math.floor(w) + 'px', 'important'); im.style.setProperty('height', Math.floor(h) + 'px', 'important'); im.style.setProperty('object-fit', 'cover', 'important'); im.style.setProperty('margin', '0 auto', 'important');
+              f.style.setProperty('height', Math.floor(best.ch + cap) + 'px', 'important'); }); } }
+        n.style.setProperty('height', Hn + 'px', 'important'); }); }
+    const G = $$('.fi-ph', el).filter(g => g.offsetParent && g.dataset.n && !g.closest('.fi-np')), used = (C, i) => C[i + 1] - C[i];
     for (let i = 0, guard = 0; guard < 60; guard++) { let C = cutsNow().cuts; if (i >= C.length - 2) break; const a = C[i], b = C[i + 1];
       const free = () => PH - (b - a); if (free() < PH * .1) { i++; continue; }
       // 1) صغّر الملاحظة اللي بعد الصفحة
@@ -403,6 +424,12 @@ async function buildPdf() {
           if (ok(C2) && firstAfter(C2[i + 1]) === nx0) { any = grew = true; } else phZ(g, z0); }
         if (!any) break; }
       i++; }
+    // v19.94: آخر صفحة ماتفضلش لوحدها — لو قصيرة، اللي بعد الملاحظات (التقييم · التوصيات · الملخص · التوقيعات) يصغر شوية لحد ما يطلع في الصفحة اللي قبلها
+    { const ar = $('#arB', el), tail = ar ? (() => { const L = []; let e = ar.nextElementSibling; while (e) { if (e.offsetParent) L.push(e); e = e.nextElementSibling; } return L; })() : [];
+      let C0 = cutsNow().cuts; const n0 = C0.length;
+      if (tail.length && n0 > 2 && C0[n0 - 1] - C0[n0 - 2] < PH * .7) { let ok = false;
+        for (const z of [.94, .88, .82, .76, .7]) { tail.forEach(e => { e.style.setProperty('zoom', z); e.classList.add('fi-tl'); }); if (cutsNow().cuts.length < n0) { ok = true; break; } }
+        if (!ok) tail.forEach(e => { e.style.removeProperty('zoom'); e.style.removeProperty('width'); e.classList.remove('fi-tl'); }); } }
     const cuts = cutsNow().cuts;
     // v19.64: كل صفحة بترسم لوحدها (الصور بتفضل في مكانها بالظبط — الرسمة الطويلة كانت بتزحلق الصور لتحت على الآيفون)
     // وعشان تبقى سريعة: وقت رسم الصفحة، أي جزء بره الصفحة بيتشال مؤقتاً (فالرسمة صغيرة)
@@ -423,7 +450,7 @@ async function buildPdf() {
         off.splice(0).forEach(e => { e.style.removeProperty('display'); delete e.dataset.pz; }); } }
     finally { off.forEach(e => { e.style.removeProperty('display'); delete e.dataset.pz; }); el.style.marginTop = ''; wr.parentNode.insertBefore(el, wr); wr.remove(); }
     LASTP = pages.slice(); return await PS.pdfFromPages(pages);
-  } finally { unfz(); PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); $$('.fi-fph img').forEach(i => ['height', 'width', 'max-height', 'margin'].forEach(k => i.style.removeProperty(k))); prepPdf(false); rz(); }
+  } finally { unfz(); PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); $$('.fi-fph img').forEach(i => ['height', 'width', 'max-height', 'margin'].forEach(k => i.style.removeProperty(k))); unNP(); $$('.fi-tl').forEach(e => { e.style.removeProperty('zoom'); e.style.removeProperty('width'); e.classList.remove('fi-tl'); }); prepPdf(false); rz(); }
 }
 const pdfName = () => `${FV() ? 'تقرير فني تشطيب' : 'تقرير فحص'} ${R.no || ''} ${String(R.prop.contractor || '').trim() || R.client.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
 const fvMsg = () => { if (!FV()) return ''; const C = D.fvCalc(R.fv, visAreas()), M = D.money; return [C.contract != null && `قيمة التشطيب الكامل: *${M(C.contract)} ر.س*`, C.exec != null && `قيمة الأعمال المنفّذة: *${M(C.exec)} ر.س*`, C.def != null && `قيمة الأعمال المعيبة: *${M(C.def)} ر.س*`, C.un != null && `قيمة الأعمال اللي لم تُنفذ: *${M(C.un)} ر.س*`].filter(Boolean).map(x => '\n' + x).join(''); };
@@ -473,7 +500,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.93').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.94').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
@@ -484,5 +511,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('inspect')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم الفحص محتاج صلاحية «قسم الفحص» من المالك.</p></div>`); return; }
   route();
-  import('./sv-note.js?v=19.93').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
+  import('./sv-note.js?v=19.94').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
 });

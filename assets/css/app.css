@@ -1302,3 +1302,5 @@ html[data-theme=dark] .nt-perm{background:#2a1b1d}
 .sv-tw .sv-t.sv-lt th:nth-child(1){width:15%}.sv-tw .sv-t.sv-lt th:nth-child(2){width:22%}.sv-tw .sv-t.sv-lt th:nth-child(3){width:12%}.sv-tw .sv-t.sv-lt th:nth-child(4){width:9%}.sv-tw .sv-t.sv-lt th:nth-child(5){width:11%}.sv-tw .sv-t.sv-lt th:nth-child(6){width:12%}.sv-tw .sv-t.sv-lt th:nth-child(7){width:8%}.sv-tw .sv-t.sv-lt th:nth-child(8){width:11%}
 .sv-tw .sv-t.sv-lt td small{font-size:8.5px}.sv-tw .sv-t.sv-lt td.ac{padding:2px;display:table-cell}
 .sv-tw .sv-t.sv-lt td.ac .btn{display:block;font-size:9px;padding:3px 1px;margin:2px 0;min-height:0;min-width:0;border-radius:7px;width:100%;white-space:normal}}
+/* v19.94: زرار النوتة فوق في الهيدر */
+.nb-fab.nb-top{position:static;padding:6px 12px;font-size:13px;box-shadow:none;gap:6px;flex:none}.nb-fab.nb-top i{font-size:11px;padding:0 6px;min-width:16px}.nb-fab.nb-top.on{opacity:1;pointer-events:auto;background:#E1262B}

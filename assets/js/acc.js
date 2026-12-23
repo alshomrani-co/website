@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=19.93';
-import * as F from './fb.js?v=19.93';
-import * as VA from './viewas.js?v=19.93';
-import * as PS from './pdfshare.js?v=19.93';
-import * as A from './acc-send.js?v=19.93';
-import { pasteZone } from './paste.js?v=19.93';
-import './uizoom.js?v=19.93';
+import './click.js?v=19.94';
+import * as F from './fb.js?v=19.94';
+import * as VA from './viewas.js?v=19.94';
+import * as PS from './pdfshare.js?v=19.94';
+import * as A from './acc-send.js?v=19.94';
+import { pasteZone } from './paste.js?v=19.94';
+import './uizoom.js?v=19.94';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -102,28 +102,30 @@ const markSeen = r => { if (!r.seen) save(r, { seen: true, seenAt: Date.now(), s
 const vatOf = amt => S.vat ? Math.round(amt * (+S.vatRate || 15)) / 100 : 0;
 function msgText(r) { const amt = leftOf(r) || num(r.amount), b = bank();
   return `السلام عليكم ورحمة الله وبركاته\nالأستاذ/ ${r.client || ''} المحترم\n\nنفيدكم بوجود مطالبة مالية${r.claimNo ? ' رقم ' + r.claimNo : ''} بخصوص: ${r.title || ''}${r.code ? ' — ملف ' + r.code : ''}\nالمبلغ المطلوب: ${money(amt)} ر.س${S.vat ? ' (شامل ضريبة القيمة المضافة)' : ''}\n(${tafqit(amt)})\n${b.iban ? `\nللسداد بالتحويل البنكي:\n${b.name ? 'البنك: ' + b.name + '\n' : ''}${b.ben ? 'اسم المستفيد: ' + b.ben + '\n' : ''}الآيبان: ${ibanF(b.iban)}\n` : ''}\nنرجو إرسال صورة التحويل بعد السداد.\nشاكرين تعاونكم\n${S.co}${S.phone ? '\n📞 ' + S.phone : ''}`; }
-const lh = () => `<div class="dc-lh"><img src="${esc(S.logo || 'assets/img/mark.png')}" alt=""><div><b>${esc(S.co)}</b><small dir="ltr">${esc(S.coEn)}</small>${S.cr || S.vatNo ? `<small>${S.cr ? 'س.ت: ' + esc(S.cr) : ''}${S.cr && S.vatNo ? ' · ' : ''}${S.vatNo ? 'الرقم الضريبي: ' + esc(S.vatNo) : ''}</small>` : ''}</div></div>`;
-const foot = () => `<div class="dc-ft">${esc(S.addr || '')}${S.phone ? ' · 📞 ' + esc(S.phone) : ''}${S.email ? ' · ' + esc(S.email) : ''}</div>`;
-const sigs = () => `<div class="dc-sg"><div><b>${esc(S.acctT || 'المحاسب')}</b>${S.sig ? `<img src="${esc(S.sig)}" alt="">` : '<i></i>'}<span>${esc(S.acct || myName() || '')}</span></div><div class="stp">${S.stamp ? `<img src="${esc(S.stamp)}" alt="">` : ''}<b>الختم</b></div><div><b>المدير العام</b>${S.mgrSig ? `<img src="${esc(S.mgrSig)}" alt="">` : '<i></i>'}<span>${esc(S.mgr || '')}</span></div></div>`;
+// v19.94: نفس شكل مطالبة المساحة (الأحمر) — رأس ملوّن ببيانات الشركة · عنوان أحمر · جدول · صندوق المبلغ · التوقيعات · فوتر غامق
+const lh = () => `<div class="pd2-hd"><span class="lgw"><img class="lg" src="${esc(S.logo || 'assets/img/mark.png')}" alt=""></span><div class="co"><b>${esc(S.co)}</b><small dir="ltr">${esc(S.coEn)}</small></div>
+  <div class="ids">${S.phone ? `<span>📞 جوال: <b dir="ltr">${esc(S.phone)}</b></span>` : ''}${S.addr ? `<span>📍 ${esc(S.addr)}</span>` : ''}${S.cr ? `<span>س.ت: <b dir="ltr">${esc(S.cr)}</b></span>` : ''}${S.vatNo ? `<span>الرقم الضريبي: <b dir="ltr">${esc(S.vatNo)}</b></span>` : ''}</div></div>`;
+const foot = () => `<div class="pd2-ft"><span>${esc(S.co || '')}</span><span>${esc([S.phone && 'جوال ' + S.phone, S.email].filter(Boolean).join(' · '))}</span><span>${esc(S.addr || '')}</span></div>`;
+const sigs = () => `<div class="pd2-sg"><div class="gm"><small>المدير العام</small><span class="ss">${S.stamp ? `<img class="stp" src="${esc(S.stamp)}" alt="">` : ''}${S.mgrSig ? `<img class="sig" src="${esc(S.mgrSig)}" alt="">` : '<i class="ln"></i>'}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>`; // v19.94: المدير العام بس — الختم فوق الإمضاء (متداخلين)
 function claimPage(r, kind) { const amt = leftOf(r) || num(r.amount), vat = vatOf(amt / (S.vat ? 1 + (+S.vatRate || 15) / 100 : 1)), net = amt - vat, b = bank(), now = Date.now();
   if (kind === 'txt') return `<div class="dc dc-txt"><h2>مطالبة مالية${r.claimNo ? ' رقم ' + esc(r.claimNo) : ''}</h2><p class="dt">التاريخ: ${dAr(now)}م — ${hijri(now)}</p><pre>${esc(msgText(r))}</pre></div>`;
-  return `<div class="dc dc-off">${lh()}<div class="dc-tt"><h1>مطالبة مالية</h1><small dir="ltr">PAYMENT REQUEST</small></div>
-    <div class="dc-ref"><span>رقم المطالبة: <b dir="ltr">${esc(r.claimNo || '—')}</b></span><span>التاريخ: <b>${dAr(now)}م</b> الموافق <b>${hijri(now)}</b></span></div>
+  return `<div class="pd2">${lh()}<div class="pd2-tt"><h1>مطالبة مالية</h1><small dir="ltr">PAYMENT REQUEST</small></div>
+    <div class="pd2-ref"><span>رقم المطالبة: <b dir="ltr">${esc(r.claimNo || '—')}</b></span><span>التاريخ: <b>${dAr(now)}م</b> الموافق <b>${hijri(now)}</b></span></div><div class="pd2-bd">
     <p class="to">السادة / <b>${esc(r.client || '')}</b> المحترمين${r.code ? ` — ملف رقم <bdi>${esc(r.code)}</bdi>` : ''}</p><p>السلام عليكم ورحمة الله وبركاته، وبعد:<br>نفيدكم بالمبلغ المستحق علينا تحصيله مقابل الخدمات الموضحة أدناه، ونأمل التكرم بالسداد.</p>
-    <table class="dc-tb"><tr><th>#</th><th>البيان</th><th>المبلغ (ر.س)</th></tr><tr><td>1</td><td>${esc(r.title || '')}</td><td>${money(S.vat ? net : amt)}</td></tr>${num(r.paid) ? `<tr class="mut"><td></td><td>إجمالي المطالبة ${money(r.amount)} — المدفوع ${money(r.paid)}</td><td></td></tr>` : ''}
+    <table class="pd2-tb ac-tb"><tr><th>#</th><th>البيان</th><th>المبلغ (ر.س)</th></tr><tr><td>1</td><td>${esc(r.title || '')}</td><td>${money(S.vat ? net : amt)}</td></tr>${num(r.paid) ? `<tr class="mut"><td></td><td>إجمالي المطالبة ${money(r.amount)} — المدفوع ${money(r.paid)}</td><td></td></tr>` : ''}
     ${S.vat ? `<tr class="sub"><td></td><td>ضريبة القيمة المضافة ${+S.vatRate || 15}%</td><td>${money(vat)}</td></tr>` : ''}<tr class="tot"><td></td><td>الإجمالي المطلوب سداده</td><td>${money(amt)}</td></tr></table>
-    <div class="dc-amt"><div><b>المبلغ المطلوب سداده</b><small>${tafqit(amt)}</small></div><strong>${money(amt)} <small>ر.س</small></strong></div>
-    ${b.iban || S.qr ? `<div class="dc-pay"><div><b>بيانات السداد</b>${b.name ? `<span>البنك: ${esc(b.name)}</span>` : ''}${b.ben ? `<span>اسم المستفيد: ${esc(b.ben)}</span>` : ''}${b.iban ? `<span>رقم الآيبان: <b dir="ltr">${esc(ibanF(b.iban))}</b></span>` : ''}<small>نرجو إرسال صورة التحويل بعد السداد</small></div>${S.qr ? `<img src="${esc(S.qr)}" alt="">` : ''}</div>` : ''}
-    <p class="end">وتفضلوا بقبول فائق الاحترام والتقدير،،</p>${sigs()}${foot()}</div>`; }
+    <div class="pd2-amt"><div><b>المبلغ المطلوب سداده</b><small>${tafqit(amt)}</small></div><strong>${money(amt)} <small>ر.س</small></strong></div>
+    ${b.iban || S.qr ? `<div class="pd2-pay"><div><b>بيانات السداد</b>${b.name ? `<span>البنك: ${esc(b.name)}</span>` : ''}${b.ben ? `<span>اسم المستفيد: ${esc(b.ben)}</span>` : ''}${b.iban ? `<span>رقم الآيبان: <b dir="ltr">${esc(ibanF(b.iban))}</b></span>` : ''}<small>نرجو إرسال صورة التحويل بعد السداد</small></div>${S.qr ? `<img src="${esc(S.qr)}" alt="">` : ''}</div>` : ''}
+    <p class="end">وتفضلوا بقبول فائق الاحترام والتقدير،،</p></div>${sigs()}${foot()}</div>`; }
 function rcPage(r, p) { const now = payAt(p) || Date.now();
-  return `<div class="dc dc-off">${lh()}<div class="dc-tt"><h1>سند قبض</h1><small dir="ltr">RECEIPT VOUCHER</small></div>
-    <div class="dc-ref"><span>رقم السند: <b dir="ltr">${esc(p.rno || '—')}</b></span><span>التاريخ: <b>${dAr(now)}م</b> الموافق <b>${hijri(now)}</b></span></div>
-    <table class="dc-kv"><tr><th>استلمنا من</th><td><b>${esc(r.client || '')}</b></td></tr><tr><th>مبلغ وقدره</th><td><b>${money(p.amt)} ر.س</b> — ${tafqit(p.amt)}</td></tr><tr><th>وذلك عن</th><td>${esc(r.title || '')}${r.claimNo ? ` — مطالبة <bdi>${esc(r.claimNo)}</bdi>` : ''}</td></tr>
+  return `<div class="pd2">${lh()}<div class="pd2-tt"><h1>سند قبض</h1><small dir="ltr">RECEIPT VOUCHER</small></div>
+    <div class="pd2-ref"><span>رقم السند: <b dir="ltr">${esc(p.rno || '—')}</b></span><span>التاريخ: <b>${dAr(now)}م</b> الموافق <b>${hijri(now)}</b></span></div><div class="pd2-bd">
+    <table class="pd2-kv"><tr><th>استلمنا من</th><td><b>${esc(r.client || '')}</b></td></tr><tr><th>مبلغ وقدره</th><td><b>${money(p.amt)} ر.س</b> — ${tafqit(p.amt)}</td></tr><tr><th>وذلك عن</th><td>${esc(r.title || '')}${r.claimNo ? ` — مطالبة <bdi>${esc(r.claimNo)}</bdi>` : ''}</td></tr>
     <tr><th>طريقة الدفع</th><td>${esc(p.via || '—')}${p.bank ? ' · ' + esc(p.bank) : ''}${p.ref ? ` · مرجع <bdi>${esc(p.ref)}</bdi>` : ''}</td></tr><tr><th>إجمالي المطالبة</th><td>${money(r.amount)} ر.س</td></tr><tr class="g"><th>إجمالي المدفوع</th><td>${money(r.paid)} ر.س</td></tr><tr class="r"><th>الباقي</th><td>${money(leftOf(r))} ر.س</td></tr></table>
-    <div class="dc-amt g"><div><b>المبلغ المستلم</b><small>${tafqit(p.amt)}</small></div><strong>${money(p.amt)} <small>ر.س</small></strong></div><p class="end">شاكرين لكم حسن تعاونكم،،</p>${sigs()}${foot()}</div>`; }
+    <div class="pd2-amt g"><div><b>المبلغ المستلم</b><small>${tafqit(p.amt)}</small></div><strong>${money(p.amt)} <small>ر.س</small></strong></div><p class="end">شاكرين لكم حسن تعاونكم،،</p></div>${sigs()}${foot()}</div>`; }
 async function pdfOf(html) { const box = document.createElement('div'); box.className = 'dc-box'; box.innerHTML = html; document.body.appendChild(box);
   try { await Promise.all($$('img', box).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); try { await document.fonts.ready; } catch (e) { } await new Promise(r => setTimeout(r, 120));
-    const urls = []; for (const el of $$('.dc', box)) urls.push(await PS.pageImage(el, { ratio: 2 })); return await PS.pdfFromPages(urls); } finally { box.remove(); } }
+    const urls = []; for (const el of $$('.dc, .pd2', box)) urls.push(await PS.pageImage(el, { ratio: 2 })); return await PS.pdfFromPages(urls); } finally { box.remove(); } }
 const fnm = (pre, r) => `${pre} ${r.claimNo || ''} ${r.client || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ');
 async function sharePdf(blob, name, phone, text) { if (PS.isTouch() && PS.canShareFiles()) { try { await PS.shareFile(blob, name, text); return 'مشاركة'; } catch (e) { if (e && e.name === 'AbortError') return ''; } }
   PS.download(blob, name); if (phone) PS.waOpen(phone, text); return 'تنزيل'; }

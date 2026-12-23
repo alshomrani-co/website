@@ -193,3 +193,20 @@ body.fi-pdf .fi-nst button{opacity:.32;filter:grayscale(.35)}body.fi-pdf .fi-nst
 body.fi-pdf .fi-nst button.on i{box-shadow:none}
 body.fi-pdf .fi-nl>.fi-pv .fi-in{border-color:#16171A;font-size:15px}
 body.fi-pdf .nb-fab,body.fi-pdf .nb{display:none!important}
+/* v19.94: الحالة — أخضر / أصفر / أحمر */
+.fi-nst .d-x{--c:#16a34a}.fi-nst .d-u{--c:#d4a106}.fi-nst .d-d{--c:#dc2626}
+.fi-nar{display:none}
+/* v19.94: كل ملاحظة في صفحة لوحدها في الـ PDF */
+body.fi-pdf .fi-npm .fi-ar{border:0;border-radius:0;overflow:visible;margin:0}body.fi-pdf .fi-npm .fi-ar>h5{display:none}
+body.fi-pdf .fi-np{display:flex!important;flex-direction:column;gap:12px;border:1px solid #e5e2dc!important;border-radius:14px;padding:0 14px 14px!important;margin-bottom:10px;box-sizing:border-box;overflow:hidden;background:#fff}
+body.fi-pdf .fi-np .fi-nar{display:flex!important;align-items:center;gap:8px;margin:0 -14px;padding:10px 16px;background:#f6f3ee;border-bottom:1px solid #e5e2dc;font-size:17px}
+body.fi-pdf .fi-np .fi-nh .n{font-size:15px;padding:4px 12px}
+body.fi-pdf .fi-np .fi-ph{flex:1;align-content:start;margin:0}
+body.fi-pdf .fi-np .fi-ph figure{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:#fff;border:0}
+body.fi-pdf .fi-np .fi-ph figure img{border-radius:8px}
+body.fi-pdf .fi-np .fi-ph figcaption{align-self:stretch;text-align:center}
+body.fi-pdf .fi-np textarea.fi-in,body.fi-pdf .fi-np .fi-frz{font-size:18px!important;line-height:1.75!important;padding:12px 14px!important}
+body.fi-pdf .fi-np .fi-nst{gap:10px}body.fi-pdf .fi-np .fi-nst .lb,body.fi-pdf .fi-np .fi-pv .lb{font-size:16px;min-width:130px}
+body.fi-pdf .fi-np .fi-nst button{font-size:16px;padding:8px 18px 8px 14px;gap:9px}body.fi-pdf .fi-np .fi-nst button i{width:20px;height:20px}body.fi-pdf .fi-np .fi-nst button small{font-size:11px}
+body.fi-pdf .fi-np>.fi-pv .fi-in{width:200px!important;font-size:22px!important;padding:8px 14px!important}body.fi-pdf .fi-np>.fi-pv small{font-size:14px}
+body.fi-pdf .fi-nl:not(.fi-np) .fi-nar{display:none!important}

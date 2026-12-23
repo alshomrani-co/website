@@ -1,6 +1,6 @@
 // v19.88: «📒 نوتة المساحة» — زي ورقة الطلبات: م · اسم العميل · من طرف · رقم الطلب · ملاحظات
 // v19.90: نوع المعاملة (اختصارات + تضيف نوع جديد بنفسك) · عميل جديد / قديم · ⭐ مهم لازم يخلص · الدوسة على العميل بتفتح بياناته كاملة
-import { book, kSheet } from './sup-xl.js?v=19.93';
+import { book, kSheet } from './sup-xl.js?v=19.94';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
 const FL = [['name', 'اسم العميل'], ['from', 'من طرف'], ['no', 'رقم الطلب'], ['type', 'نوع'], ['note', 'ملاحظات']];
@@ -24,6 +24,9 @@ export function mountNote({ F, db, me, myName, toast, cfg }) {
     <div class="nb-l" id="nbL"><p class="nb-e">⏳ بيحمّل…</p></div>
     <div class="nb-f"><button type="button" data-a="xl">⬇️ Excel</button><button type="button" data-a="pr">🖨 طباعة</button></div>`;
   document.body.append(fab, nb);
+  // v19.94: الزرار ثابت فوق في الهيدر (جنب الجرس) — ولو الهيدر اتعمل من جديد بيرجع مكانه
+  const pin = () => { const who = document.querySelector('header.top .who'); if (who && !who.contains(fab)) { fab.classList.add('nb-top'); who.prepend(fab); } else if (!who && fab.classList.contains('nb-top')) { fab.classList.remove('nb-top'); document.body.append(fab); } };
+  pin(); setInterval(pin, 800);
   const $ = s => nb.querySelector(s);
   const types = () => [...new Set([...C.types, ...X, ...R.map(x => x.type).filter(Boolean)])];
   const numOf = () => new Map(R.map((x, i) => [x.id, i + 1]));
