@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.79';
-import * as F from './fb.js?v=19.79';
-import * as VA from './viewas.js?v=19.79';
-import * as PS from './pdfshare.js?v=19.79';
-import * as LP from './locpick.js?v=19.79';
-import * as GR from './greet.js?v=19.79';
-import * as SM from './selmode.js?v=19.79';
-import * as D from './fi-data.js?v=19.79';
-import * as CO from './fi-co.js?v=19.79';
-import { ownerGuard } from './sup-task.js?v=19.79';
-import './uizoom.js?v=19.79';
+import './click.js?v=19.80';
+import * as F from './fb.js?v=19.80';
+import * as VA from './viewas.js?v=19.80';
+import * as PS from './pdfshare.js?v=19.80';
+import * as LP from './locpick.js?v=19.80';
+import * as GR from './greet.js?v=19.80';
+import * as SM from './selmode.js?v=19.80';
+import * as D from './fi-data.js?v=19.80';
+import * as CO from './fi-co.js?v=19.80';
+import { ownerGuard } from './sup-task.js?v=19.80';
+import './uizoom.js?v=19.80';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -322,7 +322,7 @@ function paintSecHid() { const pg = $('#pg'); if (!pg) return;
 function phZ(g, z) { const im = [...g.querySelectorAll('img')];
   if (z == null) { g.style.removeProperty('grid-template-columns'); g.style.removeProperty('justify-content'); delete g.dataset.z; im.forEach(i => i.style.removeProperty('aspect-ratio')); return; }
   const n = +g.dataset.n || 1, base = n === 1 ? 1 : n === 2 || n === 4 ? 2 : 3; g.dataset.z = z;
-  if (n === 1) { g.style.setProperty('grid-template-columns', `minmax(0,${[30, 40, 50, 66, 82][z + 2]}%)`, 'important'); g.style.setProperty('justify-content', 'center', 'important'); }
+  if (n === 1) { g.style.setProperty('grid-template-columns', `minmax(0,${[30, 40, 50, 60, 70][z + 2]}%)`, 'important'); g.style.setProperty('justify-content', 'center', 'important'); }
   else { const c = Math.max(1, Math.min(4, base - (z < 0 ? z : Math.max(0, z - 1)))); g.style.setProperty('grid-template-columns', `repeat(${c},1fr)`, 'important'); g.style.removeProperty('justify-content'); }
   const ar = z < 0 ? '4/3' : z === 1 ? (n >= 3 && n !== 4 ? '4/4.6' : '4/4.2') : z > 1 ? '4/3.6' : (n >= 3 && n !== 4 ? '1/1' : '4/3.3'); im.forEach(i => i.style.setProperty('aspect-ratio', ar, 'important')); }
 function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.classList.toggle('fi-pdf', on);
@@ -354,8 +354,11 @@ async function buildPdf() {
     // v19.79: الملاحظة متتقسمش من عنوانها: (عنوان المكان +) رقم الملاحظة + نصها + أول صف صور = حتة واحدة
     const Y = e => { const q = e.getBoundingClientRect(), t = el.getBoundingClientRect().top; return [Math.round(q.top - t), Math.round(q.bottom - t)]; };
     const hEnd = n => Math.max(...[...n.children].filter(c => !c.classList.contains('fi-ph') && c.offsetParent).map(c => Y(c)[1]), Y(n)[0]); // آخر نص الملاحظة (قبل الصور)
+    const RLX = new Set(); // ملاحظات مسموح صورها تنزل الصفحة اللي بعدها (لو الصفحة كانت هتفضل فاضية)
     const cutsNow = () => { const keep = []; const H2 = el.scrollHeight;
-      $$('.fi-nl', el).filter(n => n.offsetParent).forEach(n => { const f = [...n.querySelectorAll('.fi-ph > figure')].find(x => x.offsetParent); keep.push([Y(n)[0], f ? Y(f)[1] : hEnd(n)]); });
+      $$('.fi-nl', el).filter(n => n.offsetParent).forEach(n => { const f = [...n.querySelectorAll('.fi-ph > figure')].find(x => x.offsetParent); keep.push([Y(n)[0], f && !RLX.has(n) ? Y(f)[1] : hEnd(n)]); });
+      // التقييم المالي + التوقيعات = حتة واحدة في آخر التقرير
+      { const S = $$('.fi-sec', el).filter(h => h.offsetParent); if (S.length >= 2) { const a2 = Y(S[S.length - 2])[0]; if (H2 - a2 < PH * .8) keep.push([a2, H2 - 2]); } }
       $$('.fi-ar', el).filter(x => x.offsetParent).forEach(x => { const n = [...x.querySelectorAll('.fi-nl')].find(m => m.offsetParent); if (n) keep.push([Y(x)[0], hEnd(n)]); });
       return { cuts: PS.pageCuts(el, PH, { keep: keep.filter(([a, b]) => b - a < PH * .8) }), H2 }; };
     // v19.79: الصفحة متفضلش فاضية — لو فيه فراغ: الملاحظة اللي اتنقلت للصفحة اللي بعدها صورها تصغر شوية علشان تطلع، وإلا صور الصفحة نفسها تكبر لحد ما تتملي
@@ -369,6 +372,13 @@ async function buildPdf() {
       let done = false;
       if (nx) { const z0 = +nx.dataset.z; for (const z of [z0 - 1, z0 - 2].filter(z => z >= -2)) { phZ(nx, z); const C2 = cutsNow().cuts; if (ok(C2) && C2[i + 1] > b + 20) { done = true; break; } } if (!done) phZ(nx, z0); }
       if (done) continue;
+      // 1ب) اللي بعد الصفحة مالوش صور (التقييم المالي / التوقيعات) ⇒ صغّر صور الصفحة دي شوية علشان يطلع معاها
+      if (!nx || Y(nx)[0] > b + PH * .6) { const inP0 = G.filter(g => { const [t, u] = Y(g); return t >= a - 1 && u <= b + 1; }), z0s = inP0.map(g => +g.dataset.z);
+        for (const d of [1, 2]) { inP0.forEach((g, k) => phZ(g, Math.max(-2, z0s[k] - d))); const C2 = cutsNow().cuts; if (ok(C2) && C2[i + 1] > b + PH * .15) { done = true; break; } }
+        if (!done) inP0.forEach((g, k) => phZ(g, z0s[k])); }
+      if (done) continue;
+      // 1ج) لسه فاضية كتير ⇒ نص الملاحظة اللي بعدها يطلع في الصفحة دي وصورها تكمّل في اللي بعدها
+      if (nx && free() > PH * .2) { const nl = nx.closest('.fi-nl'); if (nl && !RLX.has(nl)) { RLX.add(nl); const C2 = cutsNow().cuts; if (ok(C2) && C2[i + 1] > b + PH * .1) continue; RLX.delete(nl); } }
       // 2) كبّر صور الصفحة دي (من غير ما حاجة تتزق للصفحة اللي بعدها)
       const inP = G.filter(g => { const [t, u] = Y(g); return t >= a - 1 && u <= b + 1; }); let grew = false; const nx0 = firstAfter(b);
       for (let step = 0; step < 4 && inP.length; step++) { let any = false;
@@ -437,7 +447,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.79').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.80').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }

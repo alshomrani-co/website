@@ -1,8 +1,8 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
-import * as CD from './sup-codes.js?v=19.79';
-import * as TP from './sup-tpl.js?v=19.79';
-import * as RS from './sup-reset.js?v=19.79';
+import * as CD from './sup-codes.js?v=19.80';
+import * as TP from './sup-tpl.js?v=19.80';
+import * as RS from './sup-reset.js?v=19.80';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
