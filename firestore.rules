@@ -218,6 +218,12 @@ service cloud.firestore {
     }
 
     // ===== v13: قسم المساحة =====
+    // v19.88: نوتة المساحة — كل قسم المساحة يقرا ويكتب
+    match /svNotes/{id} {
+      allow read, delete: if hasMod('survey');
+      allow create: if hasMod('survey') && request.resource.data.by == request.auth.uid;
+      allow update: if hasMod('survey') && request.resource.data.by == resource.data.by;
+    }
     match /surveys/{id} {
       allow read, create: if hasMod('survey');
       allow update: if hasMod('survey');
