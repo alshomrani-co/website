@@ -1,29 +1,29 @@
-import './click.js?v=19.97';
+import './click.js?v=19.98';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=19.97';
-import * as VA from './viewas.js?v=19.97';
-import { xlsx } from './xlsx-lite.js?v=19.97';
+import * as F from './fb.js?v=19.98';
+import * as VA from './viewas.js?v=19.98';
+import { xlsx } from './xlsx-lite.js?v=19.98';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=19.97';
-import * as CD from './sup-codes.js?v=19.97';
-import * as SXL from './sup-xl.js?v=19.97';
-import * as SHT from './sup-sheet.js?v=19.97';
-import * as BK from './sup-book.js?v=19.97';
-import * as DPK from './datepick.js?v=19.97';
-import * as GT from './greet.js?v=19.97';
-import * as SXE from './sup-xled.js?v=19.97';
-import * as TK from './sup-task.js?v=19.97';
-import * as DP from './sup-dup.js?v=19.97';
-import * as BS from './sup-stage.js?v=19.97';
-import * as DECO from './deco.js?v=19.97';
-import * as GR from './sup-grid.js?v=19.97';
-import * as MP from './sup-map.js?v=19.97';
-import * as PN from './pnotes.js?v=19.97';
-import * as RST from './sup-reset.js?v=19.97';
-import * as CK from './ckeys.js?v=19.97';
-import * as SM from './selmode.js?v=19.97';
-import * as DEL from './sup-del.js?v=19.97';
-import './uizoom.js?v=19.97';
+import * as SX from './sup-x.js?v=19.98';
+import * as CD from './sup-codes.js?v=19.98';
+import * as SXL from './sup-xl.js?v=19.98';
+import * as SHT from './sup-sheet.js?v=19.98';
+import * as BK from './sup-book.js?v=19.98';
+import * as DPK from './datepick.js?v=19.98';
+import * as GT from './greet.js?v=19.98';
+import * as SXE from './sup-xled.js?v=19.98';
+import * as TK from './sup-task.js?v=19.98';
+import * as DP from './sup-dup.js?v=19.98';
+import * as BS from './sup-stage.js?v=19.98';
+import * as DECO from './deco.js?v=19.98';
+import * as GR from './sup-grid.js?v=19.98';
+import * as MP from './sup-map.js?v=19.98';
+import * as PN from './pnotes.js?v=19.98';
+import * as RST from './sup-reset.js?v=19.98';
+import * as CK from './ckeys.js?v=19.98';
+import * as SM from './selmode.js?v=19.98';
+import * as DEL from './sup-del.js?v=19.98';
+import './uizoom.js?v=19.98';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -155,7 +155,7 @@ async function vHome() {
 }
 const relDay = t => { const ms = t && t.seconds ? t.seconds * 1000 : +t || 0; if (!ms) return ''; const d = new Date(ms + 3 * 36e5).toISOString().slice(0, 10), td = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), yd = new Date(Date.now() - 864e5 + 3 * 36e5).toISOString().slice(0, 10), tm = new Date(ms).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' });
   return d === td ? 'النهارده ' + tm : d === yd ? 'امبارح ' + tm : new Date(ms).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: d.slice(0, 4) === td.slice(0, 4) ? undefined : 'numeric' }) + ' ' + tm; };
-const repRow = r => `<a class="li" data-sid="${esc(r.id)}" href="report/?id=${encodeURIComponent(r.id)}"><span class="cno ir">${esc(r.irNo || '—')}</span><div class="main"><b>${esc(r.clientName || r.project || 'بدون اسم')}</b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${relDay(r.at)}</span></div>${r.decision && DEC[r.decision] ? `<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`;
+const repRow = r => `<a class="li" data-sid="${esc(r.id)}" href="report/?id=${encodeURIComponent(r.id)}"><span class="cno ir">${esc(r.irNo || '—')}</span><div class="main"><b>${esc(r.clientName || r.project || 'بدون اسم')}</b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${relDay(r.at)}</span></div>${r.decision && DEC[r.decision] ? `${r.decision === 'conditional' || r.decision === 'rejected' ? '<span class="act-now">⚠️ <i class="an-l">لازم العميل ياخد </i>إجراء فوراً</span>' : ''}<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`;
 
 /* ---------- البحث (٣ خانات مستقلة) ---------- */
 async function vSearch(forNew) {
@@ -394,7 +394,7 @@ async function seedClients() {
 async function exportExcel() {
   const b = $('#xl'); b.disabled = true; const t0 = b.textContent; b.textContent = 'جارٍ التجهيز…';
   try { const cl = await loadClients(true); let more = []; try { b.textContent = 'جارٍ تجميع الطلبات والتقارير…'; more = await TK.recordSheets(tctx()); } catch (x) { console.warn('rec', x); }
-    { const RS = await TK.reqStatuses(F, db); cl.forEach(c => { const x = RS[String(c.no)]; if (x) c.reqSt = x.t; }); } const r = await SXL.exportSheet(cl, more, { F, db, toast }); toast(r && r.template ? 'اتنزّل شيتك محدّث بنفس التنسيق ✓' : 'اتنزّل الشيت ✓ (لسه مفيش نسخة من شيتك — اعمل استيراد مرة)'); } catch (e) { console.error(e); toast(F.authMsg(e), 1); }
+    { const RS = await TK.reqStatuses(F, db); cl.forEach(c => { const x = RS[String(c.no)]; if (x) c.reqSt = x.t; }); } { const FS = await TK.flowStatuses(F, db, cl); cl.forEach(c => { c.flSt = FS[String(c.no)] || ''; }); } const r = await SXL.exportSheet(cl, more, { F, db, toast }); toast(r && r.template ? 'اتنزّل شيتك محدّث بنفس التنسيق ✓' : 'اتنزّل الشيت ✓ (لسه مفيش نسخة من شيتك — اعمل استيراد مرة)'); } catch (e) { console.error(e); toast(F.authMsg(e), 1); }
   b.disabled = false; b.textContent = t0;
 }
 async function importExcel(file, after) {

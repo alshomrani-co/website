@@ -1,8 +1,8 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
-import * as CD from './sup-codes.js?v=19.97';
-import * as TP from './sup-tpl.js?v=19.97';
-import * as RS from './sup-reset.js?v=19.97';
+import * as CD from './sup-codes.js?v=19.98';
+import * as TP from './sup-tpl.js?v=19.98';
+import * as RS from './sup-reset.js?v=19.98';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
@@ -15,7 +15,7 @@ export const STAGE_COLS = [
   ...FL.map((f, i) => [25 + i, `نهاية التمديدات الإلكتروميكانيكية — ${f}`, 1]),
   ...FL.map((f, i) => [28 + i, `البلاط والنوافذ والأبواب — ${f}`, 1]),
   [31, 'التسليم النهائي', 2], [33, 'مرحلة الإشغال / الشهادة', 2]];
-const NCOL = 37, DATE_COLS = new Set([10, 14, 32, 34]);
+const NCOL = 38, DATE_COLS = new Set([10, 14, 32, 34]);
 const SEP = ' — ';
 const stKey = (k, lic, first) => first ? k : `${k} (رخصة ${lic})`;
 export const splitPair = v => { const s = String(v || ''); const i = s.indexOf(SEP); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + SEP.length)]; };
@@ -268,7 +268,7 @@ function yearSheet(Y, clients) {
   grp(13, 2, 'قبل صب الأساسات', ['رقم الطلب', 'تاريخ الرفع']); one(15, 'قبل صب الميدات');
   const fl = ['قبل صب الدور الأرضي', 'قبل صب الدور الأول', 'قبل صب الدور الملحق'];
   grp(16, 3, 'قبل صب سقف كل الدور', fl); grp(19, 3, 'نهاية أعمال العظم وبداية أعمال التمديدات', fl); grp(22, 3, 'نهاية أعمال الواجهات وبداية أعمال العزل', fl); grp(25, 3, 'نهاية أعمال التمديد للأعمال الإلكتروميكانيكية', fl); grp(28, 3, 'أعمال البلاط وتركيب النوافذ والأبواب', fl);
-  grp(31, 2, 'التسليم النهائي', ['رقم الطلب', 'تاريخ الرفع']); grp(33, 2, 'إصدار شهادة الإشغال', ['رقم الطلب', 'تاريخ الرفع']); one(35, 'حالة الطلب'); one(36, 'شهادة الإشغال'); one(37, 'أرقام التواصل');
+  grp(31, 2, 'التسليم النهائي', ['رقم الطلب', 'تاريخ الرفع']); grp(33, 2, 'إصدار شهادة الإشغال', ['رقم الطلب', 'تاريخ الرفع']); one(35, 'حالة الطلب'); one(36, 'شهادة الإشغال'); one(37, 'أرقام التواصل'); one(38, 'الحالة');
   rows.push(h3, h4); heights[2] = 42; heights[3] = 48;
   // العملاء اللي ليهم رقم في السنة دي، بالترتيب
   const L = []; clients.forEach(c => CD.codesOf(c).forEach(k => { const [y, n] = k.split('/').map(Number); if (y === Y) L.push({ c, n }); }));
@@ -277,7 +277,7 @@ function yearSheet(Y, clients) {
     const lics = (c.licenses || []).length ? c.licenses : [{ no: '', date: '' }]; const start = rows.length + 1;
     lics.forEach((l, i) => {
       const r = Array(NCOL).fill(null).map(() => ({ v: '', s: 3 }));
-      if (i === 0) { r[0] = { v: n, s: 3 }; r[1] = { v: c.name || '', s: 4 }; r[2].v = c.type || ''; r[3].v = c.district || ''; r[6].v = c.service || ''; r[7].v = c.serviceYear || ''; { const sv = serialOf(c.superYear); r[9] = sv ? { v: sv, s: 9 } : { v: c.superYear || '', s: 3 }; } r[34] = { v: c.reqSt || c.notes || '', s: 4 }; r[35].v = c.occupancy || ''; r[36].v = c.phones || ''; }
+      if (i === 0) { r[0] = { v: n, s: 3 }; r[1] = { v: c.name || '', s: 4 }; r[2].v = c.type || ''; r[3].v = c.district || ''; r[6].v = c.service || ''; r[7].v = c.serviceYear || ''; { const sv = serialOf(c.superYear); r[9] = sv ? { v: sv, s: 9 } : { v: c.superYear || '', s: 3 }; } r[34] = { v: c.reqSt || c.notes || '', s: 4 }; r[35].v = c.occupancy || ''; r[36].v = c.phones || ''; r[37] = { v: c.flSt || '', s: 4 }; }
       r[4].v = /^\d+$/.test(l.no || '') ? +l.no : (l.no || ''); r[5].v = /^\d+$/.test(l.date || '') ? +l.date : (l.date || '');
       STAGE_COLS.forEach(([col, k, t]) => { const v = (c.stages || {})[stKey(k, l.no, i === 0)]; if (!v) return;
         if (t === 2) { const [a, b] = splitPair(v); r[col - 1].v = /^\d+$/.test(a) ? +a : a; const sv = serialOf(b); r[col] = sv ? { v: sv, s: 9 } : { v: b, s: 3 }; }
@@ -285,9 +285,9 @@ function yearSheet(Y, clients) {
       if ((c.stages || {})[stKey('مرحلة الإشغال / الشهادة', l.no, i === 0)] || /تم.*(اصدار|إصدار)/.test(c.occupancy || '')) { r[32].s = 5; r[33].s = r[33].s === 9 ? 9 : 5; }
       rows.push(r);
     });
-    if (lics.length > 1) { const end = rows.length; [1, 2, 3, 4, 35, 36, 37].forEach(col => merges.push(`${colL(col)}${start}:${colL(col)}${end}`)); }
+    if (lics.length > 1) { const end = rows.length; [1, 2, 3, 4, 35, 36, 37, 38].forEach(col => merges.push(`${colL(col)}${start}:${colL(col)}${end}`)); }
   }
-  const cols = [7, 30, 13, 12, 10, 8, 10, 6, 10, 6, 10, 10, 10, 11, 10, ...Array(15).fill(9), 10, 11, 10, 11, 26, 14, 16];
+  const cols = [7, 30, 13, 12, 10, 8, 10, 6, 10, 6, 10, 10, 10, 11, 10, ...Array(15).fill(9), 10, 11, 10, 11, 26, 14, 16, 22];
   return { name: `تقرير عن مراحل المشاريع (${Y})`, rows, merges, cols, heights, freeze: 'C5', count: L.length };
 }
 export async function exportSheet(clients, extra, ctx) {
