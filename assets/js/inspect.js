@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.91';
-import * as F from './fb.js?v=19.91';
-import * as VA from './viewas.js?v=19.91';
-import * as PS from './pdfshare.js?v=19.91';
-import * as LP from './locpick.js?v=19.91';
-import * as GR from './greet.js?v=19.91';
-import * as SM from './selmode.js?v=19.91';
-import * as D from './fi-data.js?v=19.91';
-import * as CO from './fi-co.js?v=19.91';
-import { ownerGuard } from './sup-task.js?v=19.91';
-import './uizoom.js?v=19.91';
+import './click.js?v=19.92';
+import * as F from './fb.js?v=19.92';
+import * as VA from './viewas.js?v=19.92';
+import * as PS from './pdfshare.js?v=19.92';
+import * as LP from './locpick.js?v=19.92';
+import * as GR from './greet.js?v=19.92';
+import * as SM from './selmode.js?v=19.92';
+import * as D from './fi-data.js?v=19.92';
+import * as CO from './fi-co.js?v=19.92';
+import { ownerGuard } from './sup-task.js?v=19.92';
+import './uizoom.js?v=19.92';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -369,6 +369,14 @@ async function buildPdf() {
     // v19.79: الصفحة متفضلش فاضية — لو فيه فراغ: الملاحظة اللي اتنقلت للصفحة اللي بعدها صورها تصغر شوية علشان تطلع، وإلا صور الصفحة نفسها تكبر لحد ما تتملي
     const UN = () => $$('.fi-nl, .fi-ar, .fi-ph > figure, .fi-blk > *, .fi-sec', el).concat([...el.children]).filter(e => e.offsetParent);
     const firstAfter = c => UN().find(e => Y(e)[0] >= c - 2) || null; // أول حاجة بتبدأ الصفحة اللي بعدها
+    // v19.92: صورة الواجهة بتكبر لحد آخر صفحة «بيانات المبنى» (مابتنزلش لوحدها في صفحة تانية)
+    { const fi = $('.fi-fph img', el), blk = fi && fi.closest('.fi-blk'), hd = blk && blk.previousElementSibling;
+      if (fi && hd && fi.naturalWidth) { const W0 = fi.parentNode.clientWidth, ar = fi.naturalHeight / fi.naturalWidth, hMax = Math.min(Math.round(W0 * ar), PH);
+        const fac = fi.closest('.fi-fac') || fi.closest('figure'); let an = fac.previousElementSibling; while (an && !an.offsetParent) an = an.previousElementSibling; an = an || hd; // اللي قبل الصورة على طول — الصورة لازم تفضل معاه في نفس الصفحة
+        const fits = () => { const C = cutsNow().cuts, t = Y(an)[0]; let i = 0; while (i < C.length - 1 && C[i + 1] <= t) i++; return Y(blk)[1] <= (C[i + 1] ?? 1e9) + 2; };
+        const setH = h => { fi.style.setProperty('height', h + 'px', 'important'); fi.style.setProperty('width', Math.min(W0, Math.round(h / ar)) + 'px', 'important'); fi.style.setProperty('max-height', 'none', 'important'); fi.style.setProperty('margin', '0 auto', 'important'); };
+        let ok = 0; for (let h = hMax; h >= 220; h -= 16) { setH(h); if (fits()) { ok = h; break; } }
+        if (!ok) ['height', 'width', 'max-height', 'margin'].forEach(k => fi.style.removeProperty(k)); } }
     const G = $$('.fi-ph', el).filter(g => g.offsetParent && g.dataset.n), used = (C, i) => C[i + 1] - C[i];
     for (let i = 0, guard = 0; guard < 60; guard++) { let C = cutsNow().cuts; if (i >= C.length - 2) break; const a = C[i], b = C[i + 1];
       const free = () => PH - (b - a); if (free() < PH * .1) { i++; continue; }
@@ -411,7 +419,7 @@ async function buildPdf() {
         off.splice(0).forEach(e => { e.style.removeProperty('display'); delete e.dataset.pz; }); } }
     finally { off.forEach(e => { e.style.removeProperty('display'); delete e.dataset.pz; }); el.style.marginTop = ''; wr.parentNode.insertBefore(el, wr); wr.remove(); }
     LASTP = pages.slice(); return await PS.pdfFromPages(pages);
-  } finally { unfz(); PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); prepPdf(false); rz(); }
+  } finally { unfz(); PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); $$('.fi-fph img').forEach(i => ['height', 'width', 'max-height', 'margin'].forEach(k => i.style.removeProperty(k))); prepPdf(false); rz(); }
 }
 const pdfName = () => `${FV() ? 'تقرير فني تشطيب' : 'تقرير فحص'} ${R.no || ''} ${String(R.prop.contractor || '').trim() || R.client.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
 const fvMsg = () => { if (!FV()) return ''; const C = D.fvCalc(R.fv, visAreas()), M = D.money; return [C.contract != null && `قيمة التشطيب الكامل: *${M(C.contract)} ر.س*`, C.exec != null && `قيمة الأعمال المنفّذة: *${M(C.exec)} ر.س*`, C.def != null && `قيمة الأعمال المعيبة: *${M(C.def)} ر.س*`, C.un != null && `قيمة الأعمال اللي لم تُنفذ: *${M(C.un)} ر.س*`].filter(Boolean).map(x => '\n' + x).join(''); };
@@ -461,7 +469,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.91').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.92').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }

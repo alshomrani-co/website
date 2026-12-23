@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=19.91';
-import * as F from './fb.js?v=19.91';
-import * as VA from './viewas.js?v=19.91';
-import * as PS from './pdfshare.js?v=19.91';
-import * as A from './acc-send.js?v=19.91';
-import { pasteZone } from './paste.js?v=19.91';
-import './uizoom.js?v=19.91';
+import './click.js?v=19.92';
+import * as F from './fb.js?v=19.92';
+import * as VA from './viewas.js?v=19.92';
+import * as PS from './pdfshare.js?v=19.92';
+import * as A from './acc-send.js?v=19.92';
+import { pasteZone } from './paste.js?v=19.92';
+import './uizoom.js?v=19.92';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

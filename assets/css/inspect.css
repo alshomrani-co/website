@@ -176,3 +176,4 @@ body.fi-pdf .fi-fph img{aspect-ratio:auto!important;width:100%!important;height:
 .fi-scope>b small{font-weight:600;color:#bbb;font-size:10px;letter-spacing:.6px;text-transform:uppercase}
 .fi-scope>span{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 12px;font-size:12.5px;font-weight:700;color:#16171A;background:#fff;border-inline-start:1px solid #16171A}
 .fi-scope>span i{font-style:normal;font:700 10.5px Inter,ui-monospace,monospace;color:#c01818;border:1px solid #c01818;border-radius:2px;padding:0 4px;line-height:16px}
+body.fi-pdf .fi-fph figure{display:flex;flex-direction:column;align-items:center}body.fi-pdf .fi-fph figcaption{align-self:stretch}
