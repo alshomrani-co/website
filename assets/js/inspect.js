@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.83';
-import * as F from './fb.js?v=19.83';
-import * as VA from './viewas.js?v=19.83';
-import * as PS from './pdfshare.js?v=19.83';
-import * as LP from './locpick.js?v=19.83';
-import * as GR from './greet.js?v=19.83';
-import * as SM from './selmode.js?v=19.83';
-import * as D from './fi-data.js?v=19.83';
-import * as CO from './fi-co.js?v=19.83';
-import { ownerGuard } from './sup-task.js?v=19.83';
-import './uizoom.js?v=19.83';
+import './click.js?v=19.84';
+import * as F from './fb.js?v=19.84';
+import * as VA from './viewas.js?v=19.84';
+import * as PS from './pdfshare.js?v=19.84';
+import * as LP from './locpick.js?v=19.84';
+import * as GR from './greet.js?v=19.84';
+import * as SM from './selmode.js?v=19.84';
+import * as D from './fi-data.js?v=19.84';
+import * as CO from './fi-co.js?v=19.84';
+import { ownerGuard } from './sup-task.js?v=19.84';
+import './uizoom.js?v=19.84';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -74,7 +74,7 @@ const EYE_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 const isHid = k => !!(R.hid && R.hid[k]); // v19.58: بند مخفي = مش في التقرير ولا في الدرجة
 // v19.62: الملاحظات المخفية (تقرير التشطيب) مش بتترقّم ولا بتدخل في الحساب · وأي قسم كامل تقدر تخفيه من التقرير
 const visAreas = () => (R.areas || []).map(A => ({ ...A, notes: (A.notes || []).filter(x => !isHid('n:' + x.id)) }));
-const isHidS = k => !!(R.hidS && (R.hidS[k] || (k === 'Result' && R.hidS['Inspection Checklist']))); // v19.83: إخفاء «بنود الفحص» بيخفي معاه النتيجة والتوصيات (والنسبة)
+const isHidS = k => !!(R.hidS && R.hidS[k]); // v19.84: إخفاء «بنود الفحص» بيخفي النسبة بس — التوصيات والأسعار بتفضل (وليها عين لوحدها)
 const keys = () => D.keysOf(R.types, R.custom).filter(k => !isHid(k));
 const itemName = k => { if (k === 'facade') return 'واجهة المشروع'; if (k.startsWith('n:')) return `ملحوظة رقم (${D.noteNos(visAreas())[k.slice(2)] || ''})`; const [t, i] = k.split('-'); if (String(i).startsWith('c')) return ((R.custom || {})[t] || [])[+i.slice(1)] || ''; return (D.TMAP[t] || { items: [] }).items[+i] || ''; };
 const typeItems = t => [...(D.TMAP[t] ? D.TMAP[t].items.map((_, i) => D.itemKey(t, i)) : []), ...((R.custom || {})[t] || []).map((_, i) => D.itemKey(t, 'c' + i))];
@@ -318,7 +318,7 @@ async function save({ auto, manual, quiet } = {}) {
 const secBody = h => { const L = []; for (let e = h.nextElementSibling; e && !e.classList.contains('fi-sec') && !e.querySelector('.fi-sec') && !e.classList.contains('fi-auto') && !e.classList.contains('fi-save') && !e.classList.contains('fi-ft'); e = e.nextElementSibling) L.push(e); return L; };
 function paintSecHid() { const pg = $('#pg'); if (!pg) return;
   $$('.fi-sec[data-sk]', pg).forEach(h => { const on = isHidS(h.dataset.sk), b = h.querySelector('[data-hs]'); h.classList.toggle('fi-shid', on); secBody(h).forEach(e => e.classList.toggle('fi-shb', on));
-    if (b) { b.innerHTML = on ? EYE_OFF : EYE; b.title = on ? 'إظهار القسم في التقرير' : 'إخفاء القسم من التقرير'; const lk = h.dataset.sk === 'Result' && !(R.hidS || {}).Result && on; b.disabled = lk; if (lk) b.title = 'مخفي مع «بنود الفحص»'; } }); }
+    if (b) { b.innerHTML = on ? EYE_OFF : EYE; b.title = on ? 'إظهار القسم في التقرير' : 'إخفاء القسم من التقرير'; } }); }
 // v19.79: مقاس صور الملاحظة في الـ PDF — z = 0 العادي · أقل = أصغر (أعمدة أكتر) · أكبر = أكبر (أعمدة أقل)
 function phZ(g, z) { const im = [...g.querySelectorAll('img')];
   if (z == null) { g.style.removeProperty('grid-template-columns'); g.style.removeProperty('justify-content'); delete g.dataset.z; im.forEach(i => i.style.removeProperty('aspect-ratio')); return; }
@@ -329,7 +329,8 @@ function phZ(g, z) { const im = [...g.querySelectorAll('img')];
 function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.classList.toggle('fi-pdf', on);
   // v19.79: الصور في الـ PDF على قد عددها — صورة واحدة في النص · 2 و4 جنب بعض · 3 وأكتر تلاتة في الصف (الصفحات بتتملي من غير فراغات كبيرة)
   $$('.fi-ph', pg).forEach(g => { if (!on) { delete g.dataset.n; phZ(g, null); return; } g.dataset.n = [...g.children].filter(f => f.tagName === 'FIGURE' && f.querySelector('img')).length; phZ(g, 0); });
-  $$('.pdf-e', pg).forEach(e => e.classList.remove('pdf-e')); $$('.fi-sec i[data-n0]', pg).forEach(i => { i.textContent = i.dataset.n0; i.removeAttribute('data-n0'); }); if (!on) return;
+  $$('.pdf-e', pg).forEach(e => e.classList.remove('pdf-e')); $$('.fi-sec i[data-n0]', pg).forEach(i => { i.textContent = i.dataset.n0; i.removeAttribute('data-n0'); }); { const t = $('#rsH b'); if (t && t.dataset.t0) { t.textContent = t.dataset.t0; delete t.dataset.t0; } } if (!on) return;
+  if (isHidS('Inspection Checklist')) { const t = $('#rsH b'); if (t) { t.dataset.t0 = t.textContent; t.textContent = 'التوصيات'; } }
   // v19.58: مفيش بنود متقيّمة (البنود اتقفلت / اتخفت) ⇒ دايرة النتيجة مش بتظهر · ولو كمان مفيش توصيات ولا ملخص ⇒ القسم كله يختفي
   const noSc = !R.types.length || D.scoreOf(R.items, keys()) == null || isHidS('Inspection Checklist');
   if (noSc && !R.decision && !String(R.recs || '').trim() && !String(R.summary || '').trim()) { const h = $('#rsH'); if (h) { h.classList.add('pdf-e'); h.nextElementSibling.classList.add('pdf-e'); } }
@@ -448,7 +449,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.83').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.84').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }

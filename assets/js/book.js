@@ -1,7 +1,7 @@
 // v16.9: صفحة حجز زيارة الإشراف للعميل — بتفتح من الرابط الخاص بيه بس (book.html?t=...)
-import * as F from './fb.js?v=19.83';
-import * as DP from './datepick.js?v=19.83';
-import { stagesFor, SLOTS, setStages, STG_DOC } from './sup-book.js?v=19.83';
+import * as F from './fb.js?v=19.84';
+import * as DP from './datepick.js?v=19.84';
+import { stagesFor, SLOTS, setStages, STG_DOC } from './sup-book.js?v=19.84';
 // v19.17: بنود الإشراف المتعدّلة من المكتب (لو مش موجودة ⇒ القايمة الأصلية)
 const loadStg = async () => { try { const s = await F.getDoc(F.doc(F.db, 'bookLinks', STG_DOC)); if (s.exists()) setStages(s.data()); } catch (e) { } };
 const $ = s => document.querySelector(s);
