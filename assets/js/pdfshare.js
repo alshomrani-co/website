@@ -96,7 +96,7 @@ export function pageCuts(el, PH, { heads = '.section-header,.fi-sec', min = .35,
     for (const t of cand) { if (t > lim) continue; if (t <= y + PH * min) break; if (safe(t)) { c = t; break; } }
     if (!c) c = lim; // مفيش مكان آمن (عنصر أطول من صفحة) ⇒ قطع عادي
     // عنوان قسم قريب من آخر الصفحة ومحتواه في الصفحة اللي بعدها ⇒ العنوان ينزل معاه
-    const h = hs.find(([a, b]) => a < c && b > c - 150 && a > y + PH * .25 && c - b < 150 && !hs.some(([a2]) => a2 > b && a2 < c)); if (h && safe(h[0] - 4)) c = h[0] - 4;
+    const h = hs.find(([a, b]) => a < c && b > c - 150 && a > y + PH * .25 && c - b < 60 && !hs.some(([a2]) => a2 > b && a2 < c)); if (h && safe(h[0] - 4)) c = h[0] - 4;
     cuts.push(c); y = c; }
   cuts.push(H); return cuts; }
 // صورة صغيرة كفاية تتحفظ في قاعدة البيانات (< 900KB)

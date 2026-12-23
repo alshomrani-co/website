@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.84';
-import * as F from './fb.js?v=19.84';
-import * as VA from './viewas.js?v=19.84';
-import * as PS from './pdfshare.js?v=19.84';
-import * as LP from './locpick.js?v=19.84';
-import * as GR from './greet.js?v=19.84';
-import * as SM from './selmode.js?v=19.84';
-import * as D from './fi-data.js?v=19.84';
-import * as CO from './fi-co.js?v=19.84';
-import { ownerGuard } from './sup-task.js?v=19.84';
-import './uizoom.js?v=19.84';
+import './click.js?v=19.85';
+import * as F from './fb.js?v=19.85';
+import * as VA from './viewas.js?v=19.85';
+import * as PS from './pdfshare.js?v=19.85';
+import * as LP from './locpick.js?v=19.85';
+import * as GR from './greet.js?v=19.85';
+import * as SM from './selmode.js?v=19.85';
+import * as D from './fi-data.js?v=19.85';
+import * as CO from './fi-co.js?v=19.85';
+import { ownerGuard } from './sup-task.js?v=19.85';
+import './uizoom.js?v=19.85';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -198,7 +198,7 @@ async function delNote(id) { const A = R.areas.find(a => a.notes.some(x => x.id 
 async function dropPhotos(item) { const L = MEDIA.filter(m => m.item === item); for (const m of L) { try { await F.deleteDoc(F.doc(db, 'fmedia', m.id)); } catch (e) { } } MEDIA = MEDIA.filter(m => m.item !== item); }
 function paintAreas() {
   const b = $('#arB'); if (!b) return; const N = D.noteNos(visAreas()), ro = readOnly ? 'disabled' : '';
-  b.innerHTML = (R.areas.length ? R.areas.map((A, ai) => `<div class="fi-ar" data-ai="${ai}"><h5><span>${A.ic || '📍'}</span><input class="fi-in fi-arn" data-f="areas.${ai}.name" value="${esc(A.name)}" ${ro}><small>${A.notes.length} ملاحظة</small>${readOnly ? '' : `<button type="button" class="no-pdf" data-arx="${ai}" title="امسح المكان" aria-label="امسح المكان">✕</button>`}</h5>
+  b.innerHTML = (R.areas.length ? R.areas.map((A, ai) => `<div class="fi-ar" data-ai="${ai}"><h5><span>${A.ic || '📍'}</span><input class="fi-in fi-arn" data-f="areas.${ai}.name" value="${esc(A.name)}" ${ro}><small>${A.notes.length} ملاحظة</small><small class="pdf-only fi-nc">${A.notes.filter(x => !isHid('n:' + x.id) && (x.t || x.val)).length} ملاحظة</small>${readOnly ? '' : `<button type="button" class="no-pdf" data-arx="${ai}" title="امسح المكان" aria-label="امسح المكان">✕</button>`}</h5>
     ${A.notes.map((x, ni) => { const P = MEDIA.filter(m => m.item === 'n:' + x.id), p = `areas.${ai}.notes.${ni}`;
       const hd = isHid('n:' + x.id);
       return `<div class="fi-nl ${x.t || x.val ? '' : 'pdf-hide'} ${hd ? 'fi-nhid' : ''}" data-nt="${x.id}"><div class="fi-nh">${readOnly ? '' : `<button type="button" class="fi-eye no-pdf ${hd ? 'on' : ''}" data-hid="n:${x.id}" title="${hd ? 'إظهار الملاحظة' : 'إخفاء الملاحظة من التقرير'}" aria-label="إخفاء الملاحظة">${hd ? EYE_OFF : EYE}</button>`}<span class="n">${hd ? 'مخفية — مش هتظهر في التقرير' : `ملحوظة رقم (${N[x.id]})`}</span>
@@ -449,7 +449,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.84').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.85').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }

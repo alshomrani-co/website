@@ -158,3 +158,4 @@ body.fi-pdf .fi-ph figure{break-inside:avoid}
 /* v19.79: الصور في الـ PDF على قد عددها */
 /* v19.83: الجرس والشرايط مايظهروش في الـ PDF */
 body.fi-pdf #bellS,body.fi-pdf .bell-fl,body.fi-pdf .live-bar,body.fi-pdf .upd-bar{display:none!important}
+.fi-ar h5 .fi-nc{display:none}body.fi-pdf .fi-ar h5 small:not(.fi-nc){display:none}body.fi-pdf .fi-ar h5 .fi-nc{display:inline}
