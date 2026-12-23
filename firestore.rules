@@ -599,6 +599,19 @@ service cloud.firestore {
       allow update, delete: if isOwner();
     }
     // v19.50: مفاتيح الربط الأوتوماتيك — العميل بيجيب مفتاح بعينه بس (من غير قايمة) · الإشراف بيكتبها
+    // v20.0: طلبات تغيير كلمة سر العملاء — سكربت جوجل بيطبّقها ويمسح كلمة السر من الطلب
+    match /pwReset/{id} {
+      allow create: if request.resource.data.st == 'new' && request.resource.data.at is int
+        && request.resource.data.pw is string && request.resource.data.pw.size() >= 6 && request.resource.data.pw.size() <= 64
+        && ((request.resource.data.by == 'self' && request.resource.data.keys().hasOnly(['by', 'user', 'ki', 'kl', 'pw', 'at', 'st'])
+              && request.resource.data.user is string && request.resource.data.user.size() <= 40
+              && request.resource.data.ki is string && request.resource.data.ki.size() <= 41 && request.resource.data.kl is string && request.resource.data.kl.size() <= 41)
+          || (request.resource.data.by == 'admin' && (hasMod('report') || hasMod('reports') || hasMod('struct') || hasMod('arch'))
+              && request.resource.data.keys().hasOnly(['by', 'uid', 'pw', 'byUid', 'byName', 'at', 'st']) && request.resource.data.byUid == request.auth.uid
+              && request.resource.data.uid is string && request.resource.data.uid.size() <= 128));
+      allow get: if true;
+      allow list, update, delete: if false;
+    }
     match /clientKeys/{k} {
       allow get: if signedIn();
       allow list: if false;

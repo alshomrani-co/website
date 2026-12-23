@@ -30,6 +30,7 @@ function tick() {
   try {
     const t0 = Date.now();
     try { pushTick(); } catch (e) { Logger.log('push: ' + e); }
+    try { pwTick(); } catch (e) { Logger.log('pw: ' + e); }
     const A = get('settingsPriv/archive') || {};
     patch('settingsPriv/archive', { script: { seen: Date.now(), email: Session.getActiveUser().getEmail() } });
     if (A.restore && !A.restore.done) return restoreRun(A);
@@ -158,6 +159,31 @@ function send(to, title, body, url, tag) {
 }
 
 /* ---------- Firestore REST ---------- */
+/* v20.0: تغيير كلمة سر العملاء (طلبات pwReset) — المكتب، أو العميل بعد ما يثبت إنه صاحب الحساب برقم الرخصة/الهوية */
+function pwTick() {
+  const L = runQuery({ structuredQuery: { from: [{ collectionId: 'pwReset' }], where: { fieldFilter: { field: { fieldPath: 'st' }, op: 'EQUAL', value: { stringValue: 'new' } } }, limit: 20 } });
+  L.forEach(d => { const r = plain(d.fields || {}), path = d.name.split('/documents/')[1]; let st = 'err', msg = '';
+    try {
+      if (Date.now() - (+r.at || 0) > 36e5) st = 'old';
+      else if (r.by === 'admin') { if (!r.uid) throw new Error('no uid'); setPw(r.uid, r.pw); st = 'ok'; patch('customers/' + r.uid, { pwAt: Date.now(), pwBy: r.byName || 'المكتب' }); }
+      else if (r.by === 'self') {
+        const user = String(r.user || '').trim().toLowerCase(); let cs = runQuery({ structuredQuery: { from: [{ collectionId: 'customers' }], where: { fieldFilter: { field: { fieldPath: 'user' }, op: 'EQUAL', value: { stringValue: user } } }, limit: 2 } });
+        if (!cs.length) cs = runQuery({ structuredQuery: { from: [{ collectionId: 'customers' }], where: { fieldFilter: { field: { fieldPath: 'email' }, op: 'EQUAL', value: { stringValue: user + '@clients.shamrani.app' } } }, limit: 2 } });
+        if (!cs.length) st = 'nouser';
+        else { const c = plain(cs[0].fields || {}), uid = cs[0].name.split('/').pop(), tr = c.pwTry || {}, n = Date.now() - (+tr.at || 0) < 36e5 ? (+tr.n || 0) : 0;
+          if (n >= 5) st = 'locked';
+          else { const nos = ((c.clientNos && c.clientNos.length) ? c.clientNos : (c.clientNo != null ? [c.clientNo] : [])).map(Number); let ok = false;
+            [r.ki, r.kl].forEach(k => { if (ok || !/^[il][0-9a-f]{40}$/.test(String(k || ''))) return; const kd = get('clientKeys/' + k); if (kd && (kd.nos || []).some(x => nos.indexOf(+x) >= 0)) ok = true; });
+            if (!ok && r.ki && c.idNo) String(c.idNo).split(/[\/،,\s]+/).forEach(v => { const x = String(v).replace(/\D/g, ''); if (x.length >= 8 && x.length <= 12 && ckKey('i', x) === r.ki) ok = true; });
+            if (ok) { setPw(uid, r.pw); st = 'ok'; patch('customers/' + uid, { pwAt: Date.now(), pwBy: 'العميل', pwTry: { n: 0, at: 0 } }); }
+            else { st = 'bad'; patch('customers/' + uid, { pwTry: { n: n + 1, at: Date.now() } }); } } } }
+    } catch (e) { st = 'err'; msg = String(e).slice(0, 200); }
+    patch(path, { st, pw: '', msg, doneAt: Date.now() }); });
+}
+function setPw(uid, pw) { const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + PROJECT + '/accounts:update', { method: 'post', contentType: 'application/json', headers: H(), muteHttpExceptions: true, payload: JSON.stringify({ localId: uid, password: pw }) });
+  if (r.getResponseCode() >= 300) throw new Error(r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); }
+function ckKey(kind, v) { const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'shmr-ck|' + kind + '|' + v, Utilities.Charset.UTF_8);
+  return kind + b.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join('').slice(0, 40); }
 const H = () => ({ Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Goog-User-Project': PROJECT });
 function call(method, url, body) { const r = UrlFetchApp.fetch(url, { method, contentType: 'application/json', headers: H(), muteHttpExceptions: true, payload: body ? JSON.stringify(body) : undefined }); const c = r.getResponseCode(); if (c === 404) return null; if (c >= 300) throw new Error(c + ' ' + r.getContentText().slice(0, 300)); return JSON.parse(r.getContentText() || '{}'); }
 function get(path, raw) { const d = call('get', FS + '/' + path); return d ? (raw ? d : plain(d.fields || {})) : null; }
