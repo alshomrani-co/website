@@ -210,3 +210,5 @@ body.fi-pdf .fi-np .fi-nst{gap:10px}body.fi-pdf .fi-np .fi-nst .lb,body.fi-pdf .
 body.fi-pdf .fi-np .fi-nst button{font-size:16px;padding:8px 18px 8px 14px;gap:9px}body.fi-pdf .fi-np .fi-nst button i{width:20px;height:20px}body.fi-pdf .fi-np .fi-nst button small{font-size:11px}
 body.fi-pdf .fi-np>.fi-pv .fi-in{width:200px!important;font-size:22px!important;padding:8px 14px!important}body.fi-pdf .fi-np>.fi-pv small{font-size:14px}
 body.fi-pdf .fi-nl:not(.fi-np) .fi-nar{display:none!important}
+/* v19.95: الصورة اللي مش مالية مكانها (طولية) — خلفية هادية وراها بدل الأبيض */
+body.fi-pdf .fi-np .fi-ph figure{background:#f1efea!important;border-radius:10px;justify-content:center;padding-top:0}body.fi-pdf .fi-np .fi-ph figure img{margin:auto!important}body.fi-pdf .fi-np .fi-ph figcaption{background:transparent}

@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.94';
-import * as F from './fb.js?v=19.94';
-import * as VA from './viewas.js?v=19.94';
-import * as PS from './pdfshare.js?v=19.94';
-import * as LP from './locpick.js?v=19.94';
-import * as GR from './greet.js?v=19.94';
-import * as SM from './selmode.js?v=19.94';
-import * as D from './fi-data.js?v=19.94';
-import * as CO from './fi-co.js?v=19.94';
-import { ownerGuard } from './sup-task.js?v=19.94';
-import './uizoom.js?v=19.94';
+import './click.js?v=19.95';
+import * as F from './fb.js?v=19.95';
+import * as VA from './viewas.js?v=19.95';
+import * as PS from './pdfshare.js?v=19.95';
+import * as LP from './locpick.js?v=19.95';
+import * as GR from './greet.js?v=19.95';
+import * as SM from './selmode.js?v=19.95';
+import * as D from './fi-data.js?v=19.95';
+import * as CO from './fi-co.js?v=19.95';
+import { ownerGuard } from './sup-task.js?v=19.95';
+import './uizoom.js?v=19.95';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -324,9 +324,9 @@ function paintSecHid() { const pg = $('#pg'); if (!pg) return;
   $$('.fi-sec[data-sk]', pg).forEach(h => { const on = isHidS(h.dataset.sk), b = h.querySelector('[data-hs]'); h.classList.toggle('fi-shid', on); secBody(h).forEach(e => e.classList.toggle('fi-shb', on));
     if (b) { b.innerHTML = on ? EYE_OFF : EYE; b.title = on ? 'إظهار القسم في التقرير' : 'إخفاء القسم من التقرير'; } }); }
 // v19.79: مقاس صور الملاحظة في الـ PDF — z = 0 العادي · أقل = أصغر (أعمدة أكتر) · أكبر = أكبر (أعمدة أقل)
-const NP_ON = /[?&]np=1/.test(location.search) || localStorage.getItem('fi.np') === '1'; // v19.94: «كل ملاحظة في صفحة» — مستني الموافقة (معاينة بس)
+const NP_ON = localStorage.getItem('fi.np') !== '0'; // v19.95: «كل ملاحظة في صفحة لوحدها» شغالة
 // v19.94: رجّع الملاحظات لشكلها العادي بعد الـ PDF
-const NPK = ['grid-template-columns', 'gap', 'justify-content', 'height', 'width', 'aspect-ratio', 'object-fit', 'margin', 'display', 'margin-top'];
+const NPK = ['grid-column', 'grid-template-columns', 'gap', 'justify-content', 'height', 'width', 'aspect-ratio', 'object-fit', 'margin', 'display', 'margin-top'];
 function unNP() { $$('.fi-np').forEach(n => { n.classList.remove('fi-np'); [n, ...n.querySelectorAll('.fi-ph, .fi-ph figure, .fi-ph img')].forEach(e => NPK.forEach(k => e.style.removeProperty(k))); }); $$('.fi-npm').forEach(e => e.classList.remove('fi-npm')); }
 function phZ(g, z) { const im = [...g.querySelectorAll('img')];
   if (z == null) { g.style.removeProperty('grid-template-columns'); g.style.removeProperty('justify-content'); delete g.dataset.z; im.forEach(i => i.style.removeProperty('aspect-ratio')); return; }
@@ -397,10 +397,10 @@ async function buildPdf() {
         if (g && F_.length) { const gap = 10, W0 = n.clientWidth - 30, cap = 24, av = Math.max(160, Hn - h0 - gap), m = F_.length;
           const ar = F_.map(f => { const im = f.querySelector('img'); return im.naturalWidth ? im.naturalHeight / im.naturalWidth : .75; });
           let best = null; for (let c = 1; c <= Math.min(m, 4); c++) { const rows = Math.ceil(m / c), cw = (W0 - (c - 1) * gap) / c, ch = (av - (rows - 1) * gap) / rows - cap; if (ch < 60) continue;
-            const S = ar.map(a => { const r = Math.min(a * 1.4, Math.max(a / 1.4, ch / cw)), w = Math.min(cw, ch / r); return [w, w * r]; }) /* بيقص لحد 40% بس علشان الصورة تملا مكانها */, sc = S.reduce((x, [w, h]) => x + w * h, 0); if (!best || sc > best.sc) best = { c, rows, cw, ch, S, sc }; }
+            const lone = m % c ? m - 1 : -1, fit = (a, W) => { const r = Math.min(a * 1.4, Math.max(a / 1.4, ch / W)), w = Math.min(W, ch / r); return [w, w * r]; }, S = ar.map((a, j) => fit(a, j === lone ? W0 : cw)) /* الصورة اللي لوحدها في آخر صف بتاخد العرض كله */ /* بيقص لحد 40% بس علشان الصورة تملا مكانها */, sc = S.reduce((x, [w, h]) => x + w * h, 0); if (!best || sc > best.sc) best = { c, rows, cw, ch, S, sc, lone }; }
           if (best) { g.style.setProperty('grid-template-columns', `repeat(${best.c},minmax(0,1fr))`, 'important'); g.style.setProperty('gap', gap + 'px', 'important'); g.style.setProperty('justify-content', 'stretch', 'important');
             F_.forEach((f, j) => { const im = f.querySelector('img'), [w, h] = best.S[j]; im.style.setProperty('aspect-ratio', 'auto', 'important'); im.style.setProperty('width', Math.floor(w) + 'px', 'important'); im.style.setProperty('height', Math.floor(h) + 'px', 'important'); im.style.setProperty('object-fit', 'cover', 'important'); im.style.setProperty('margin', '0 auto', 'important');
-              f.style.setProperty('height', Math.floor(best.ch + cap) + 'px', 'important'); }); } }
+              f.style.setProperty('height', Math.floor(best.ch + cap) + 'px', 'important'); if (j === best.lone) f.style.setProperty('grid-column', '1 / -1', 'important'); }); } }
         n.style.setProperty('height', Hn + 'px', 'important'); }); }
     const G = $$('.fi-ph', el).filter(g => g.offsetParent && g.dataset.n && !g.closest('.fi-np')), used = (C, i) => C[i + 1] - C[i];
     for (let i = 0, guard = 0; guard < 60; guard++) { let C = cutsNow().cuts; if (i >= C.length - 2) break; const a = C[i], b = C[i + 1];
@@ -429,7 +429,12 @@ async function buildPdf() {
       let C0 = cutsNow().cuts; const n0 = C0.length;
       if (tail.length && n0 > 2 && C0[n0 - 1] - C0[n0 - 2] < PH * .7) { let ok = false;
         for (const z of [.94, .88, .82, .76, .7]) { tail.forEach(e => { e.style.setProperty('zoom', z); e.classList.add('fi-tl'); }); if (cutsNow().cuts.length < n0) { ok = true; break; } }
-        if (!ok) tail.forEach(e => { e.style.removeProperty('zoom'); e.style.removeProperty('width'); e.classList.remove('fi-tl'); }); } }
+        if (!ok) tail.forEach(e => { e.style.removeProperty('zoom'); e.classList.remove('fi-tl'); }); }
+      // v19.95: ولو آخر صفحة لسه فيها فراغ تحت ⇒ اللي فيها يكبر شوية لحد ما يملاها (من غير صفحة زيادة)
+      if (tail.length) { const C1 = cutsNow().cuts, n1 = C1.length, t0 = Y(tail[0])[0];
+        if (t0 >= C1[n1 - 2] - 2 && C1[n1 - 1] - C1[n1 - 2] < PH * .85) { let zz = 1;
+          for (const z of [1.06, 1.12, 1.18, 1.24]) { tail.forEach(e => { e.style.setProperty('zoom', z); e.classList.add('fi-tl'); }); const C2 = cutsNow().cuts; if (C2.length > n1) break; zz = z; }
+          tail.forEach(e => { if (zz === 1) { e.style.removeProperty('zoom'); e.classList.remove('fi-tl'); } else e.style.setProperty('zoom', zz); }); } } }
     const cuts = cutsNow().cuts;
     // v19.64: كل صفحة بترسم لوحدها (الصور بتفضل في مكانها بالظبط — الرسمة الطويلة كانت بتزحلق الصور لتحت على الآيفون)
     // وعشان تبقى سريعة: وقت رسم الصفحة، أي جزء بره الصفحة بيتشال مؤقتاً (فالرسمة صغيرة)
@@ -500,7 +505,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.94').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.95').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
@@ -511,5 +516,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('inspect')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم الفحص محتاج صلاحية «قسم الفحص» من المالك.</p></div>`); return; }
   route();
-  import('./sv-note.js?v=19.94').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
+  import('./sv-note.js?v=19.95').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
 });
