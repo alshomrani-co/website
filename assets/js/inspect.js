@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.86';
-import * as F from './fb.js?v=19.86';
-import * as VA from './viewas.js?v=19.86';
-import * as PS from './pdfshare.js?v=19.86';
-import * as LP from './locpick.js?v=19.86';
-import * as GR from './greet.js?v=19.86';
-import * as SM from './selmode.js?v=19.86';
-import * as D from './fi-data.js?v=19.86';
-import * as CO from './fi-co.js?v=19.86';
-import { ownerGuard } from './sup-task.js?v=19.86';
-import './uizoom.js?v=19.86';
+import './click.js?v=19.87';
+import * as F from './fb.js?v=19.87';
+import * as VA from './viewas.js?v=19.87';
+import * as PS from './pdfshare.js?v=19.87';
+import * as LP from './locpick.js?v=19.87';
+import * as GR from './greet.js?v=19.87';
+import * as SM from './selmode.js?v=19.87';
+import * as D from './fi-data.js?v=19.87';
+import * as CO from './fi-co.js?v=19.87';
+import { ownerGuard } from './sup-task.js?v=19.87';
+import './uizoom.js?v=19.87';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -361,7 +361,9 @@ async function buildPdf() {
     const cutsNow = () => { const keep = []; const H2 = el.scrollHeight;
       $$('.fi-nl', el).filter(n => n.offsetParent).forEach(n => { const f = [...n.querySelectorAll('.fi-ph > figure')].find(x => x.offsetParent); keep.push([Y(n)[0], f && !RLX.has(n) ? Y(f)[1] : hEnd(n)]); });
       // التقييم المالي + التوقيعات = حتة واحدة في آخر التقرير
-      { const S = $$('.fi-sec', el).filter(h => h.offsetParent); if (S.length >= 2) { const a2 = Y(S[S.length - 2])[0]; if (H2 - a2 < PH * .8) keep.push([a2, H2 - 2]); } }
+      { const S = $$('.fi-sec', el).filter(h => h.offsetParent); if (S.length >= 2) { 
+        // v19.87: التوقيعات بتنزل مع آخر حتة من القسم اللي قبلها بس (مش القسم كله) — مفيش قسم بيتنقل كله ويسيب فراغ
+        { const bk = S[S.length - 2].nextElementSibling, L = bk ? [...bk.children].filter(e => e.offsetParent) : []; const lt = L.length ? Y(L[L.length - 1])[0] : Y(S[S.length - 1])[0]; if (H2 - lt < PH * .8) keep.push([lt, H2 - 2]); } } }
       $$('.fi-ar', el).filter(x => x.offsetParent).forEach(x => { const n = [...x.querySelectorAll('.fi-nl')].find(m => m.offsetParent); if (n) keep.push([Y(x)[0], hEnd(n)]); });
       return { cuts: PS.pageCuts(el, PH, { keep: keep.filter(([a, b]) => b - a < PH * .8) }), H2 }; };
     // v19.79: الصفحة متفضلش فاضية — لو فيه فراغ: الملاحظة اللي اتنقلت للصفحة اللي بعدها صورها تصغر شوية علشان تطلع، وإلا صور الصفحة نفسها تكبر لحد ما تتملي
@@ -457,7 +459,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.86').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.87').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
