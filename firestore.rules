@@ -224,6 +224,7 @@ service cloud.firestore {
       allow create: if hasMod('survey') && request.resource.data.by == request.auth.uid;
       allow update: if hasMod('survey') && request.resource.data.by == resource.data.by;
     }
+    match /svNoteMeta/{id} { allow read, write: if hasMod('survey'); }
     match /surveys/{id} {
       allow read, create: if hasMod('survey');
       allow update: if hasMod('survey');

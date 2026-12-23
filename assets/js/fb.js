@@ -1,5 +1,5 @@
 // اتصال Firebase المشترك بين الموقع وبوابة الموظفين ولوحة التحكم
-import * as CFG from '../../config.js?v=19.89';
+import * as CFG from '../../config.js?v=19.90';
 const { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } = CFG;
 export const OWNER_UIDS = [OWNER_UID, ...((CFG.OWNER_UIDS || []).filter(Boolean))];
 export const isOwnerUid = uid => !!uid && OWNER_UIDS.includes(uid);
@@ -22,7 +22,7 @@ const roErr = () => { const e = new Error('👁 وضع المراقبة — عر
 const ro = f => (...a) => viewAs() ? Promise.reject(roErr()) : f(...a);
 // v19.82: «نبضة» — أي إجراء بيتحفظ في الموقع بيبعت إشارة صغيرة (pulse/all)، وكل الشاشات المفتوحة بتعمل رفرش لوحدها علشان تبان آخر حاجة
 // (مش وقت الكتابة أو نافذة مفتوحة أو تعديل مش محفوظ — ساعتها بيظهر شريط «🔄 فيه تحديث جديد»)
-const NOPULSE = new Set(['pulse', 'presence', 'visitors', 'stats', 'botlogs', 'pushTokens', 'chats', 'chatmedia', 'chatMeta', 'notifs', 'clientKeys', 'employees', 'svNotes', 'customers', 'actlog', 'archiveLog', 'secrets']);
+const NOPULSE = new Set(['pulse', 'presence', 'visitors', 'stats', 'botlogs', 'pushTokens', 'chats', 'chatmedia', 'chatMeta', 'notifs', 'clientKeys', 'employees', 'svNotes', 'svNoteMeta', 'customers', 'actlog', 'archiveLog', 'secrets']);
 let _pT = 0, _pQ = null;
 const colOf = r => { try { return String(r && r.path || '').split('/')[0]; } catch (e) { return ''; } };
 function bump(cols) { const c = [...new Set(cols)].filter(x => x && !NOPULSE.has(x) && !(x === 'meta')); const u = auth.currentUser; if (!c.length || !u) return;
