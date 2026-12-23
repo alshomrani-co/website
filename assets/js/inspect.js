@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.90';
-import * as F from './fb.js?v=19.90';
-import * as VA from './viewas.js?v=19.90';
-import * as PS from './pdfshare.js?v=19.90';
-import * as LP from './locpick.js?v=19.90';
-import * as GR from './greet.js?v=19.90';
-import * as SM from './selmode.js?v=19.90';
-import * as D from './fi-data.js?v=19.90';
-import * as CO from './fi-co.js?v=19.90';
-import { ownerGuard } from './sup-task.js?v=19.90';
-import './uizoom.js?v=19.90';
+import './click.js?v=19.91';
+import * as F from './fb.js?v=19.91';
+import * as VA from './viewas.js?v=19.91';
+import * as PS from './pdfshare.js?v=19.91';
+import * as LP from './locpick.js?v=19.91';
+import * as GR from './greet.js?v=19.91';
+import * as SM from './selmode.js?v=19.91';
+import * as D from './fi-data.js?v=19.91';
+import * as CO from './fi-co.js?v=19.91';
+import { ownerGuard } from './sup-task.js?v=19.91';
+import './uizoom.js?v=19.91';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -246,7 +246,7 @@ function afterTypes() { R.types.sort((a, b) => D.TYPES.findIndex(x => x.k === a)
 function paintTypes() {
   $$('#tyC [data-ty]').forEach(b => { const on = R.types.includes(b.dataset.ty), t = D.TMAP[b.dataset.ty]; b.className = on ? 'on' : ''; b.textContent = `${on ? '✓ ' : ''}${t.ic} ${t.t}`; });
   const n = keys().length; $('#tySum').innerHTML = R.types.length ? `✓ <b>${R.types.length} فحص متعلّم:</b> ${esc(R.types.map(t => D.TMAP[t].t).join(' · '))} — ${n} بند` : FV() ? '<span>✓ تقرير التشطيب بس — ولو عايز تضيف فحص علّمه من فوق</span>' : '<span class="fi-w">⚠️ لسه مفيش فحص متعلّم</span>';
-  $('#tyPdf').innerHTML = `<div class="fi-chips">${R.types.map(t => `<span class="on">${D.TMAP[t].ic} ${esc(D.TMAP[t].t)}</span>`).join('')}</div>`;
+  $('#tyPdf').innerHTML = R.types.length ? `<div class="fi-scope"><b>نطاق الفحص <small>Scope</small></b>${R.types.map((t, i) => `<span><i>${String(i + 1).padStart(2, '0')}</i>${esc(D.TMAP[t].t)}</span>`).join('')}</div>` : ''; // v19.91: شكل هندسي (من غير إيموجي)
 }
 function paintChecks() {
   const ph = k => MEDIA.filter(m => m.item === k);
@@ -328,7 +328,7 @@ function phZ(g, z) { const im = [...g.querySelectorAll('img')];
   const ar = z < 0 ? '4/3' : z === 1 ? (n >= 3 && n !== 4 ? '4/4.6' : '4/4.2') : z > 1 ? '4/3.6' : (n >= 3 && n !== 4 ? '1/1' : '4/3.3'); im.forEach(i => i.style.setProperty('aspect-ratio', ar, 'important')); }
 function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.classList.toggle('fi-pdf', on);
   // v19.79: الصور في الـ PDF على قد عددها — صورة واحدة في النص · 2 و4 جنب بعض · 3 وأكتر تلاتة في الصف (الصفحات بتتملي من غير فراغات كبيرة)
-  $$('.fi-ph', pg).forEach(g => { if (!on) { delete g.dataset.n; phZ(g, null); return; } g.dataset.n = [...g.children].filter(f => f.tagName === 'FIGURE' && f.querySelector('img')).length; phZ(g, 0); });
+  $$('.fi-ph:not(.fi-fph)', pg).forEach(g => { if (!on) { delete g.dataset.n; phZ(g, null); return; } g.dataset.n = [...g.children].filter(f => f.tagName === 'FIGURE' && f.querySelector('img')).length; phZ(g, 0); });
   $$('.pdf-e', pg).forEach(e => e.classList.remove('pdf-e')); $$('.fi-sec i[data-n0]', pg).forEach(i => { i.textContent = i.dataset.n0; i.removeAttribute('data-n0'); }); { const t = $('#rsH b'); if (t && t.dataset.t0) { t.textContent = t.dataset.t0; delete t.dataset.t0; } } if (!on) return;
   if (isHidS('Inspection Checklist')) { const t = $('#rsH b'); if (t) { t.dataset.t0 = t.textContent; t.textContent = 'التوصيات'; } }
   // v19.58: مفيش بنود متقيّمة (البنود اتقفلت / اتخفت) ⇒ دايرة النتيجة مش بتظهر · ولو كمان مفيش توصيات ولا ملخص ⇒ القسم كله يختفي
@@ -461,7 +461,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.90').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.91').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
