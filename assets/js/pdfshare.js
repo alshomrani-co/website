@@ -82,11 +82,12 @@ export async function makePdf(el, landscape = true) { return pdfFromImage(await 
 // v19.42: قطع الصفحات — أقرب مكان لآخر الصفحة مايقطعش صورة أو سطر أو صف ⇒ مفيش فراغات بيضا كبيرة
 // العنوان مايفضلش لوحده آخر الصفحة، والصورة/الصف/السطر مايتقسمش. PH = طول الصفحة بنفس وحدة العرض
 const ATOM = '.fi-fld,.field-group,.form-group,img,svg,canvas,figure,tr,button,input,textarea,select,.pdf-fz,h1,h2,h3,h4,h5,h6,p,li,label,figcaption,.photo-slot,.radio-btn,.sig-field,.site-photo-fixed,.decision-card,.fi-sco,.fi-vt';
-export function pageCuts(el, PH, { heads = '.section-header,.fi-sec', min = .35 } = {}) {
+export function pageCuts(el, PH, { heads = '.section-header,.fi-sec', min = .35, keep = [] } = {}) {
   const top0 = el.getBoundingClientRect().top, H = el.scrollHeight, R = [];
   const add = e => { if (!e.offsetParent && e.tagName !== 'TR') return; const r = e.getBoundingClientRect(); if (r.height < 1 || r.width < 1) return; R.push([Math.round(r.top - top0), Math.round(r.bottom - top0)]); };
   el.querySelectorAll(ATOM).forEach(add); el.querySelectorAll('*').forEach(e => { if (!e.firstElementChild && e.textContent.trim() && !e.closest(ATOM)) add(e); });
   const hs = [...el.querySelectorAll(heads)].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top - top0), Math.round(r.bottom - top0)]; });
+  keep.forEach(k => R.push(k)); // v19.79: مجموعات لازم تفضل مع بعض (عنوان الملاحظة + نصها + أول صف صور)
   R.sort((a, b) => a[0] - b[0]);
   const safe = y => !R.some(([a, b]) => a < y - 1 && b > y + 1);
   const cand = [...new Set(R.flatMap(([a, b]) => [a - 4, b + 4]).concat(hs.map(([a]) => a - 4)))].filter(y => y > 0 && y < H).sort((a, b) => b - a);
