@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.96';
-import * as F from './fb.js?v=19.96';
-import * as VA from './viewas.js?v=19.96';
-import * as PS from './pdfshare.js?v=19.96';
-import * as LP from './locpick.js?v=19.96';
-import * as GR from './greet.js?v=19.96';
-import * as SM from './selmode.js?v=19.96';
-import * as D from './fi-data.js?v=19.96';
-import * as CO from './fi-co.js?v=19.96';
-import { ownerGuard } from './sup-task.js?v=19.96';
-import './uizoom.js?v=19.96';
+import './click.js?v=19.97';
+import * as F from './fb.js?v=19.97';
+import * as VA from './viewas.js?v=19.97';
+import * as PS from './pdfshare.js?v=19.97';
+import * as LP from './locpick.js?v=19.97';
+import * as GR from './greet.js?v=19.97';
+import * as SM from './selmode.js?v=19.97';
+import * as D from './fi-data.js?v=19.97';
+import * as CO from './fi-co.js?v=19.97';
+import { ownerGuard } from './sup-task.js?v=19.97';
+import './uizoom.js?v=19.97';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -368,6 +368,7 @@ async function buildPdf() {
     const RLX = new Set(); // ملاحظات مسموح صورها تنزل الصفحة اللي بعدها (لو الصفحة كانت هتفضل فاضية)
     const cutsNow = () => { const keep = []; const H2 = el.scrollHeight;
       $$('.fi-nl', el).filter(n => n.offsetParent).forEach(n => { const f = [...n.querySelectorAll('.fi-ph > figure')].find(x => x.offsetParent); const yy = Y(n); keep.push(yy[1] - yy[0] < PH * .8 ? [yy[0], yy[1]] : [yy[0], f ? Y(f)[1] : hEnd(n)]); }); // v19.93: الملاحظة كلها في صفحة واحدة
+      $$('.fi-scope', el).filter(x => x.offsetParent).forEach(x => keep.push(Y(x))); // v19.97: «نطاق الفحص» مايتقسمش بين صفحتين
       // التقييم المالي + التوقيعات = حتة واحدة في آخر التقرير
       { const S = $$('.fi-sec', el).filter(h => h.offsetParent); if (S.length >= 2) { 
         // v19.87: التوقيعات بتنزل مع آخر حتة من القسم اللي قبلها بس (مش القسم كله) — مفيش قسم بيتنقل كله ويسيب فراغ
@@ -388,7 +389,7 @@ async function buildPdf() {
     { const fi = $('.fi-fph img', el), blk = fi && fi.closest('.fi-blk'), hd = blk && blk.previousElementSibling;
       if (fi && hd && fi.naturalWidth) { const W0 = fi.parentNode.clientWidth, ar = fi.naturalHeight / fi.naturalWidth, hMax = Math.min(Math.round(W0 * ar), PH);
         const fac = fi.closest('.fi-fac') || fi.closest('figure'); let an = fac.previousElementSibling; while (an && !an.offsetParent) an = an.previousElementSibling; an = an || hd; // اللي قبل الصورة على طول — الصورة لازم تفضل معاه في نفس الصفحة
-        const fits = () => { const C = cutsNow().cuts, t = Y(an)[0]; let i = 0; while (i < C.length - 1 && C[i + 1] <= t) i++; return Y(blk)[1] + 8 <= (C[i + 1] ?? 1e9); };
+        const fits = () => { const C = cutsNow().cuts, t = Y(an)[0]; let i = 0; while (i < C.length - 1 && C[i + 1] <= t) i++; let e = blk.nextElementSibling, b2 = Y(blk)[1]; while (e && !(e.classList.contains('fi-sec') && e.offsetParent)) { if (e.offsetParent) b2 = Math.max(b2, Y(e)[1]); e = e.nextElementSibling; } return b2 + 8 <= (C[i + 1] ?? 1e9); }; // v19.97: الصورة + «نطاق الفحص» اللي تحتها لازم يكفّوا في نفس الصفحة
         const setH = h => { fi.style.setProperty('height', h + 'px', 'important'); fi.style.setProperty('width', Math.min(W0, Math.round(h / ar)) + 'px', 'important'); fi.style.setProperty('max-height', 'none', 'important'); fi.style.setProperty('margin', '0 auto', 'important'); };
         let ok = 0; for (let h = hMax; h >= 220; h -= 16) { setH(h); if (fits()) { ok = h; break; } }
         if (!ok) ['height', 'width', 'max-height', 'margin'].forEach(k => fi.style.removeProperty(k)); } }
@@ -521,7 +522,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.96').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.97').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
@@ -532,5 +533,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('inspect')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم الفحص محتاج صلاحية «قسم الفحص» من المالك.</p></div>`); return; }
   route();
-  import('./sv-note.js?v=19.96').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
+  import('./sv-note.js?v=19.97').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
 });
