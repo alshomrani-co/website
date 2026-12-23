@@ -1,15 +1,15 @@
-import { setCfg as sndCfg } from './click.js?v=19.81';
+import { setCfg as sndCfg } from './click.js?v=19.82';
 // لوحة التحكم الكاملة: كل محتوى الموقع + الصور + الموظفين + كود الدعوة + النسخ الاحتياطي
-import * as F from './fb.js?v=19.81';
-import { DEFAULT, migrate } from './data.js?v=19.81';
-import * as V5 from './admin-v5.js?v=19.81';
-import { EN } from './data-en.js?v=19.81';
-import * as X from './admin-x.js?v=19.81';
-import * as ALOG from './admin-log.js?v=19.81';
-import * as V15 from './admin-v15.js?v=19.81';
-import * as DECO from './deco.js?v=19.81';
-import './uizoom.js?v=19.81';
-import * as SMA from './selmode.js?v=19.81';
+import * as F from './fb.js?v=19.82';
+import { DEFAULT, migrate } from './data.js?v=19.82';
+import * as V5 from './admin-v5.js?v=19.82';
+import { EN } from './data-en.js?v=19.82';
+import * as X from './admin-x.js?v=19.82';
+import * as ALOG from './admin-log.js?v=19.82';
+import * as V15 from './admin-v15.js?v=19.82';
+import * as DECO from './deco.js?v=19.82';
+import './uizoom.js?v=19.82';
+import * as SMA from './selmode.js?v=19.82';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db, MODULES } = F;
 const $ = (s, r = document) => r.querySelector(s);
@@ -94,6 +94,7 @@ function dirty() {
   try { localStorage.setItem('sh.preview', JSON.stringify(D)); } catch (e) { } if (bc) bc.postMessage(D);
 }
 addEventListener('beforeunload', e => { if (JSON.stringify(D) !== saved) { e.preventDefault(); e.returnValue = ''; } });
+window.SH_dirty = () => { try { return JSON.stringify(D) !== saved; } catch (e) { return true; } }; // v19.82
 
 async function loadContent() {
   try { const s = await F.getDoc(F.doc(db, 'site', 'content')); const d = s.exists() ? s.data() : null; const r = d && d.json ? JSON.parse(d.json) : d && d.data; if (r) D = deepMerge(clone(DEFAULT), r); sndCfg(D.sound); } catch (e) { toast('تعذّر تحميل المحتوى: ' + F.authMsg(e), 1); }

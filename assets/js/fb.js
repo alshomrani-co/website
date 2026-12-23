@@ -1,5 +1,5 @@
 // اتصال Firebase المشترك بين الموقع وبوابة الموظفين ولوحة التحكم
-import * as CFG from '../../config.js?v=19.81';
+import * as CFG from '../../config.js?v=19.82';
 const { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } = CFG;
 export const OWNER_UIDS = [OWNER_UID, ...((CFG.OWNER_UIDS || []).filter(Boolean))];
 export const isOwnerUid = uid => !!uid && OWNER_UIDS.includes(uid);
@@ -20,8 +20,37 @@ export { OWNER_UID, EMAIL_DOMAIN, onAuthStateChanged, signInWithEmailAndPassword
 export const viewAs = () => { try { return sessionStorage.getItem('sh.viewAs') || ''; } catch (e) { return ''; } };
 const roErr = () => { const e = new Error('👁 وضع المراقبة — عرض فقط'); e.code = 'view-only'; return e; };
 const ro = f => (...a) => viewAs() ? Promise.reject(roErr()) : f(...a);
-export const setDoc = ro(_setDoc), updateDoc = ro(_updateDoc), deleteDoc = ro(_deleteDoc), addDoc = ro(_addDoc), runTransaction = ro(_runTransaction);
-export const writeBatch = (...a) => { const b = _writeBatch(...a); if (viewAs()) b.commit = () => Promise.reject(roErr()); return b; };
+// v19.82: «نبضة» — أي إجراء بيتحفظ في الموقع بيبعت إشارة صغيرة (pulse/all)، وكل الشاشات المفتوحة بتعمل رفرش لوحدها علشان تبان آخر حاجة
+// (مش وقت الكتابة أو نافذة مفتوحة أو تعديل مش محفوظ — ساعتها بيظهر شريط «🔄 فيه تحديث جديد»)
+const NOPULSE = new Set(['pulse', 'presence', 'visitors', 'stats', 'botlogs', 'pushTokens', 'chats', 'chatmedia', 'chatMeta', 'notifs', 'clientKeys', 'employees', 'customers', 'actlog', 'archiveLog', 'secrets']);
+let _pT = 0, _pQ = null;
+const colOf = r => { try { return String(r && r.path || '').split('/')[0]; } catch (e) { return ''; } };
+function bump(cols) { const c = [...new Set(cols)].filter(x => x && !NOPULSE.has(x) && !(x === 'meta')); const u = auth.currentUser; if (!c.length || !u) return;
+  _pQ = [...new Set([...(_pQ || []), ...c])]; const now = Date.now(), wait = Math.max(0, _pT + 4000 - now);
+  if (bump.t) return; bump.t = setTimeout(() => { bump.t = 0; _pT = Date.now(); const cc = (_pQ || []).slice(0, 6).join(','); _pQ = null;
+    _setDoc(doc(db, 'pulse', 'all'), { at: Date.now(), by: u.uid, c: cc }).catch(() => { }); }, wait + 300); }
+const wr = f => (...a) => { if (viewAs()) return Promise.reject(roErr()); return f(...a).then(r => { bump([colOf(a[0])]); return r; }); };
+export const setDoc = wr(_setDoc), updateDoc = wr(_updateDoc), deleteDoc = wr(_deleteDoc), addDoc = wr(_addDoc), runTransaction = ro(_runTransaction);
+export const writeBatch = (...a) => { const b = _writeBatch(...a); if (viewAs()) { b.commit = () => Promise.reject(roErr()); return b; }
+  const C = []; ['set', 'update', 'delete'].forEach(k => { const f = b[k].bind(b); b[k] = (r, ...x) => { C.push(colOf(r)); return f(r, ...x); }; });
+  const cm = b.commit.bind(b); b.commit = () => cm().then(r => { bump(C); return r; }); return b; };
+// الاستماع: لو حد تاني عمل إجراء ⇒ رفرش هادي (بيرجع لنفس المكان في الصفحة)
+(function live() { if (typeof window === 'undefined' || window.__shLive) return; window.__shLive = 1;
+  try { const k = 'sh.ly.' + location.pathname + location.hash, y = +sessionStorage.getItem(k); if (y) { sessionStorage.removeItem(k); const go = () => scrollTo(0, y); setTimeout(go, 600); setTimeout(go, 1600); } } catch (e) { }
+  let lastIn = 0, pend = false, bar = null, unsub = null, base = null; const T0 = Date.now();
+  addEventListener('input', () => lastIn = Date.now(), true); addEventListener('change', () => lastIn = Date.now(), true);
+  const typing = () => { const e = document.activeElement; return !!(e && (e.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && !/^(button|submit|checkbox|radio|range|file)$/.test(e.type || '')))); };
+  const busy = () => window.SH_noReload === true || (typeof window.SH_dirty === 'function' && window.SH_dirty()) || typing() || Date.now() - lastIn < 180e3
+    || document.body.classList.contains('fi-pdf') || [...document.querySelectorAll('.xl-ov,.sh-ov,.va-ov,.pp-ov,.fi-ov,.mf-ov,.xl-box,dialog[open],[role=dialog],#mbBox,.upd-bar')].some(e => !e.hidden && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0);
+  const reload = () => { try { if (Date.now() - (+sessionStorage.getItem('sh.lr') || 0) < 45e3) return false; sessionStorage.setItem('sh.lr', Date.now()); sessionStorage.setItem('sh.ly.' + location.pathname + location.hash, String(scrollY | 0)); } catch (e) { } location.reload(); return true; };
+  const showBar = () => { if (bar || !document.body) return; bar = document.createElement('button'); bar.type = 'button'; bar.className = 'live-bar'; bar.textContent = '🔄 فيه تحديث جديد — دوس علشان يظهر';
+    bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:99997;background:#1d4ed8;color:#fff;border:0;border-radius:99px;padding:9px 18px;font:inherit;font-weight:800;font-size:13.5px;box-shadow:0 12px 26px -10px rgba(0,0,0,.45);cursor:pointer';
+    bar.onclick = () => { try { sessionStorage.removeItem('sh.lr'); } catch (e) { } reload(); }; document.body.appendChild(bar); };
+  const tryNow = () => { if (!pend) return; if (document.hidden) return; if (busy()) { showBar(); return; } pend = false; if (!reload()) { pend = true; setTimeout(tryNow, 46e3); } };
+  setInterval(tryNow, 15e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(tryNow, 800); });
+  onAuthStateChanged(auth, u => { if (unsub) { unsub(); unsub = null; } if (!u) return;
+    try { unsub = onSnapshot(doc(db, 'pulse', 'all'), s => { const d = s.exists() ? s.data() : null; if (base == null) { base = d ? d.at || 0 : 0; return; } if (!d) return;
+      if ((d.at || 0) <= base) return; base = d.at; if (d.by === u.uid || d.at < T0) return; pend = true; setTimeout(tryNow, 2500); }, () => { }); } catch (e) { } }); })();
 
 let secondary = null;
 export function secondaryAuth() { if (!secondary) { const a = initializeApp(firebaseConfig, 'secondary'); secondary = getAuth(a); } return secondary; }

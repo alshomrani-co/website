@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=19.81';
-import * as F from './fb.js?v=19.81';
-import * as VA from './viewas.js?v=19.81';
-import * as PS from './pdfshare.js?v=19.81';
-import * as LP from './locpick.js?v=19.81';
-import * as GR from './greet.js?v=19.81';
-import * as SM from './selmode.js?v=19.81';
-import * as D from './fi-data.js?v=19.81';
-import * as CO from './fi-co.js?v=19.81';
-import { ownerGuard } from './sup-task.js?v=19.81';
-import './uizoom.js?v=19.81';
+import './click.js?v=19.82';
+import * as F from './fb.js?v=19.82';
+import * as VA from './viewas.js?v=19.82';
+import * as PS from './pdfshare.js?v=19.82';
+import * as LP from './locpick.js?v=19.82';
+import * as GR from './greet.js?v=19.82';
+import * as SM from './selmode.js?v=19.82';
+import * as D from './fi-data.js?v=19.82';
+import * as CO from './fi-co.js?v=19.82';
+import { ownerGuard } from './sup-task.js?v=19.82';
+import './uizoom.js?v=19.82';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -56,6 +56,7 @@ async function vHome() {
 const blank = () => ({ no: '', title: '', client: { name: '', phone: '', purpose: '' }, prop: { type: '', use: '', city: 'الرياض', district: '', area: '', age: '', floors: '', deed: '', plot: '', plan: '', contractor: '' }, loc: null, co: null, visit: { date: dk(Date.now()), time: '' },
   types: [], custom: {}, items: {}, read: {}, decision: '', recs: '', summary: '', insp: { name: myName(), title: 'مهندس فحص' }, sig: { x: '', c: '', m: '' }, fv: { on: false, contract: '', exec: '', def: '', un: '', vat: 'ex' }, areas: [], hid: {}, hidS: {}, draft: true });
 let R = null, RID = null, MEDIA = [], dirty = false, saving = null, savedAt = 0, readOnly = false;
+window.SH_dirty = () => dirty || !!saving; // v19.82: مفيش رفرش لوحده وفيه تعديل مش محفوظ
 const get = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
 const set = (o, p, v) => { const k = p.split('.'), l = k.pop(); let a = o; k.forEach(x => { if (a[x] == null || typeof a[x] !== 'object') a[x] = {}; a = a[x]; }); a[l] = v; };
 const inp = (p, ph = '', o = {}) => `<input class="fi-in" data-f="${p}" value="${esc(get(R, p) ?? '')}" placeholder="${esc(ph)}" ${o.dir ? `dir="${o.dir}"` : ''} ${o.type ? `type="${o.type}"` : ''} ${o.im ? `inputmode="${o.im}"` : ''}>`;
@@ -447,7 +448,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.81').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=19.82').then(M => M.vMap(host, { F, db, toast })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }

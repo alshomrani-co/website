@@ -1,7 +1,7 @@
 // v19.20: «🔄 ريستارت الإشراف» (المالك بس + كلمة السر) — بيمسح العملاء/نسخة الإكسل/تقارير بتختارها
 // والتقارير اللي متمسحتش بترجع أوتوماتيك لنفس العميل (الاسم + رقم الرخصة) أول ما الإكسل الجديد يترفع
-import { ownerGuard, actNote, SUP } from './sup-task.js?v=19.81';
-import * as CD from './sup-codes.js?v=19.81';
+import { ownerGuard, actNote, SUP } from './sup-task.js?v=19.82';
+import * as CD from './sup-codes.js?v=19.82';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 export const licN = s => toEn(s).replace(/\D/g, '').replace(/^0+/, '');

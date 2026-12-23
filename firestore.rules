@@ -395,6 +395,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stages', 'stageDates', 'stageSvc', 'stagesBy', 'stagesAt']);
       allow delete: if isOwner();
     }
+    // v19.82: إشارة «فيه تحديث» — أي حد داخل بيكتب وقت وإيمتى بس (من غير بيانات)
+    match /pulse/{id} {
+      allow read: if signedIn();
+      allow write: if signedIn() && id == 'all' && request.resource.data.keys().hasOnly(['at', 'by', 'c'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.at is number && request.resource.data.c is string && request.resource.data.c.size() < 200;
+    }
     match /meta/{id} {
       allow read: if hasMod('report') || hasMod('reports');
       allow write: if hasMod('report') || hasMod('reports');
