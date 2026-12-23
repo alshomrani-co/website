@@ -18,7 +18,7 @@ async function pageImage0(el, { ratio = 2.2, quality = .9, type = 'jpeg' } = {})
   const opt = { width: w, height: h, pixelRatio: ratio, quality, _type: type, backgroundColor: '#fff', cacheBust: false, style: { transform: 'none', zoom: '1', margin: '0', boxShadow: 'none' } };
   // v19.27: الصور مابتظهرش في أول رسمة على الآيفون/سفاري (مشكلة معروفة في html-to-image) ⇒ رسمة تسخين صغيرة الأول وبعدين الحقيقية
   // v19.28: الخانات الأصلية مابتدخلش الرسمة خالص (كانت بتتكرر وقيمها بتتلخبط على الآيفون) — النسخة الثابتة بس
-  opt.filter = n => !(n.tagName === 'SELECT' || n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && (FZ_IN.test(n.type || '') || n.type === 'file' || n.type === 'hidden')));
+  opt.filter = n => !((n.id === 'bellS' || (n.classList && (n.classList.contains('bell-fl') || n.classList.contains('bell') || n.classList.contains('no-pdf') || n.classList.contains('live-bar') || n.classList.contains('upd-bar')))) || n.tagName === 'SELECT' || n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && (FZ_IN.test(n.type || '') || n.type === 'file' || n.type === 'hidden')));
   const own = !el._fz, unfz = freezeForms(el), unimg = hideImgs(el);
   try { const url = await draw(H, el, opt); return unimg.L.length ? await paintImgs(url, unimg.L, w, type === 'png' ? 'image/png' : 'image/jpeg', quality) : url; } finally { unimg(); if (own) unfz(); }
 }

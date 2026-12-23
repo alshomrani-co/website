@@ -156,3 +156,5 @@ body.fi-pdf .fi-ph figure{break-inside:avoid}
 .fi-eye:hover{color:#c8102e;border-color:#fca5a5;background:#fff5f5}.fi-eye.on{color:#c8102e;background:#fee2e2;border-color:#fca5a5}
 .fi-sec .fi-seye{width:32px;height:32px;border-radius:999px}.fi-sec.fi-shid .fi-seye{color:#c8102e;background:#fee2e2;border-color:#fca5a5;opacity:1}
 /* v19.79: الصور في الـ PDF على قد عددها */
+/* v19.83: الجرس والشرايط مايظهروش في الـ PDF */
+body.fi-pdf #bellS,body.fi-pdf .bell-fl,body.fi-pdf .live-bar,body.fi-pdf .upd-bar{display:none!important}
