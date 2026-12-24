@@ -1342,3 +1342,4 @@ button.qk{border:0;cursor:pointer}.qk.as{background:#1e3a8a;color:#fff;animation
 .qp-n{color:#8a6d00;background:#fff8e1;border-radius:10px;padding:6px 9px;font-size:11.5px;line-height:1.7}
 @media (max-width:700px){.qk-pop{left:56px;width:min(300px,calc(100vw - 70px))}}
 .qp-pw .qp-bt{display:flex;gap:4px}.qp-pw .qp-bt button{border:0;background:#fff;border-radius:8px;padding:4px 7px;cursor:pointer}.qp-pw small i{font-style:normal;font-weight:600;color:#aaa}.qp-pv.mt{color:#999;font-weight:600;font-size:12.5px}
+.qk-pop .qp-t{display:flex;align-items:center;gap:7px}.qp-ic{width:22px;height:22px;flex:none}.qk.as{background:#fff;color:#1f2937;border:1px solid #e5e7eb!important}

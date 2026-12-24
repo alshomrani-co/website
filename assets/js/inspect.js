@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=20.31';
-import * as F from './fb.js?v=20.31';
-import * as VA from './viewas.js?v=20.31';
-import * as PS from './pdfshare.js?v=20.31';
-import * as LP from './locpick.js?v=20.31';
-import * as GR from './greet.js?v=20.31';
-import * as SM from './selmode.js?v=20.31';
-import * as D from './fi-data.js?v=20.31';
-import * as CO from './fi-co.js?v=20.31';
-import { ownerGuard } from './sup-task.js?v=20.31';
-import './uizoom.js?v=20.31';
+import './click.js?v=20.32';
+import * as F from './fb.js?v=20.32';
+import * as VA from './viewas.js?v=20.32';
+import * as PS from './pdfshare.js?v=20.32';
+import * as LP from './locpick.js?v=20.32';
+import * as GR from './greet.js?v=20.32';
+import * as SM from './selmode.js?v=20.32';
+import * as D from './fi-data.js?v=20.32';
+import * as CO from './fi-co.js?v=20.32';
+import { ownerGuard } from './sup-task.js?v=20.32';
+import './uizoom.js?v=20.32';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -522,7 +522,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=20.31').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=20.32').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
@@ -533,5 +533,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('inspect')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم الفحص محتاج صلاحية «قسم الفحص» من المالك.</p></div>`); return; }
   route();
-  import('./sv-note.js?v=20.31').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
+  import('./sv-note.js?v=20.32').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
 });
