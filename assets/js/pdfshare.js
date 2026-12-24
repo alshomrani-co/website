@@ -95,8 +95,9 @@ export function pageCuts(el, PH, { heads = '.section-header,.fi-sec', min = .35,
   R.sort((a, b) => a[0] - b[0]);
   const safe = y => !R.some(([a, b]) => a < y - 1 && b > y + 1);
   const cand = [...new Set(R.flatMap(([a, b]) => [a - 4, b + 4]).concat(hs.map(([a]) => a - 4)))].filter(y => y > 0 && y < H).sort((a, b) => b - a);
+  const FB = [...el.querySelectorAll('.pv-brk')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top - top0) - 4).filter(f => f > 20).sort((a, b) => a - b); // v20.60: «↧ صفحة جديدة»
   const cuts = [0]; let y = 0;
-  while (H - y > PH) { const lim = y + PH; let c = 0;
+  while (H - y > PH || FB.some(f => f > y + 20)) { const fb = FB.find(f => f > y + 20 && f <= y + PH); if (fb != null) { cuts.push(fb); y = fb; continue; } if (H - y <= PH) break; const lim = y + PH; let c = 0;
     for (const t of cand) { if (t > lim) continue; if (t <= y + PH * min) break; if (safe(t)) { c = t; break; } }
     if (!c) c = lim; // مفيش مكان آمن (عنصر أطول من صفحة) ⇒ قطع عادي
     // عنوان قسم قريب من آخر الصفحة ومحتواه في الصفحة اللي بعدها ⇒ العنوان ينزل معاه
@@ -134,12 +135,11 @@ export const READY = '✅ الملف جاهز — دوس هنا للإرسال';
 const NM = { 'محمد': 'Mohammed', 'احمد': 'Ahmed', 'أحمد': 'Ahmed', 'عبدالله': 'Abdullah', 'عبدالرحمن': 'Abdulrahman', 'عبدالعزيز': 'Abdulaziz', 'عبدالمجيد': 'Abdulmajeed', 'سعد': 'Saad', 'سعود': 'Saud', 'علي': 'Ali', 'خالد': 'Khaled', 'فهد': 'Fahad', 'ابراهيم': 'Ibrahim', 'إبراهيم': 'Ibrahim', 'سلمان': 'Salman', 'ناصر': 'Nasser', 'صالح': 'Saleh', 'يوسف': 'Yousef', 'عمر': 'Omar', 'سليمان': 'Sulaiman', 'فيصل': 'Faisal', 'تركي': 'Turki', 'نايف': 'Naif', 'بندر': 'Bandar', 'ماجد': 'Majed', 'منصور': 'Mansour', 'المنصور': 'Almansour', 'الشمراني': 'Alshamrani', 'حسن': 'Hassan', 'حسين': 'Hussein', 'مشعل': 'Mishal', 'سلطان': 'Sultan', 'شركة': 'Co', 'مؤسسة': 'Est' };
 const TR = { 'ا': 'a', 'أ': 'a', 'إ': 'e', 'آ': 'a', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'o', 'ي': 'i', 'ى': 'a', 'ة': 'a', 'ئ': 'e', 'ؤ': 'o', 'ء': '' };
 export const latin = w => { if (NM[w]) return NM[w]; let o = [...w].map((c, i) => i === 0 && c === 'و' ? 'w' : i === 0 && c === 'ي' ? 'y' : (TR[c] ?? c)).join('').replace(/[^A-Za-z0-9]/g, ''); if (/^al/.test(o) && NM[w.slice(2)]) o = 'Al' + NM[w.slice(2)].toLowerCase(); return o ? o[0].toUpperCase() + o.slice(1) : ''; };
-// v20.57: الآيفون بالاسم العربي (طلب المكتب) — مسافات ← _ ومن غير رموز؛ asciiName فاضل احتياطي
-const iosName = n => { const b = String(n || 'report').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|#%&{}$!'@+`=]+/g, '-').replace(/\s+/g, '_').replace(/_+/g, '_').slice(0, 80); return (b || 'report') + '.pdf'; };
+// v20.60: واتساب على الآيفون رفض الاسم العربي تاني («Couldn't send message») ⇒ رجعنا للاسم اللاتيني (رقم التقرير + اسم العميل بحروف إنجليزي)
 const asciiName = n => { const s = String(n || '').replace(/\.pdf$/i, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^تقرير\s*/, ''); const p = s.split(/[\s\-_]+/).map(w => /[\u0600-\u06FF]/.test(w) ? latin(w) : (w.match(/[A-Za-z0-9]+/g) || []).join('-')).filter(Boolean); return ('Shamrani' + (p.length ? '-' + p.join('-') : '-report')).slice(0, 90) + '.pdf'; };
 export async function shareFile(blob, name, text) {
   if (CAP()) { const P = NP(); if (!P) { appOld(); return 'old'; } await copyText(text); return nativeShare(P, blob, name, text); }
-  const ios = isIOS(), f = ios ? new File([await blob.arrayBuffer()], iosName(name), { type: 'application/pdf', lastModified: Date.now() }) : new File([blob], name, { type: blob.type || 'application/pdf' });
+  const ios = isIOS(), f = ios ? new File([await blob.arrayBuffer()], asciiName(name), { type: 'application/pdf', lastModified: Date.now() }) : new File([blob], name, { type: blob.type || 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     const cp = await copyText(text); // لازم قبل المشاركة (لسه جوه ضغطة الزرار)
     if (cp) note('📋 الرسالة اتنسخت — بعد ما تختار العميل وتبعت الملف، الصقها في المحادثة');
