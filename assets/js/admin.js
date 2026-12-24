@@ -1,15 +1,15 @@
-import { setCfg as sndCfg } from './click.js?v=20.3';
+import { setCfg as sndCfg } from './click.js?v=20.31';
 // لوحة التحكم الكاملة: كل محتوى الموقع + الصور + الموظفين + كود الدعوة + النسخ الاحتياطي
-import * as F from './fb.js?v=20.3';
-import { DEFAULT, migrate } from './data.js?v=20.3';
-import * as V5 from './admin-v5.js?v=20.3';
-import { EN } from './data-en.js?v=20.3';
-import * as X from './admin-x.js?v=20.3';
-import * as ALOG from './admin-log.js?v=20.3';
-import * as V15 from './admin-v15.js?v=20.3';
-import * as DECO from './deco.js?v=20.3';
-import './uizoom.js?v=20.3';
-import * as SMA from './selmode.js?v=20.3';
+import * as F from './fb.js?v=20.31';
+import { DEFAULT, migrate } from './data.js?v=20.31';
+import * as V5 from './admin-v5.js?v=20.31';
+import { EN } from './data-en.js?v=20.31';
+import * as X from './admin-x.js?v=20.31';
+import * as ALOG from './admin-log.js?v=20.31';
+import * as V15 from './admin-v15.js?v=20.31';
+import * as DECO from './deco.js?v=20.31';
+import './uizoom.js?v=20.31';
+import * as SMA from './selmode.js?v=20.31';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db, MODULES } = F;
 const $ = (s, r = document) => r.querySelector(s);
@@ -236,11 +236,16 @@ function shell() {
       as: { t: '⚙️ سكربت جوجل', m: 'alshomrani2025@gmail.com', r: 'إيميل الأرشيف (Editor في الفايربيز)', L: [['📝 فتح السكربت', GSP], ['📋 سجل التنفيذ', 'https://script.google.com/home/executions'], ['🗄 مركز الأرشفة', '#archive']] } };
     const pop = document.createElement('div'); pop.className = 'qk-pop'; pop.hidden = true; document.body.appendChild(pop);
     root.querySelectorAll('[data-qp]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.qp, q = QP[k]; if (!pop.hidden && pop.dataset.k === k) { pop.hidden = true; return; }
-      pop.dataset.k = k; pop.innerHTML = `<b class="qp-t">${q.t}</b><div class="qp-a"><small>الحساب المربوط</small><span dir="ltr">${q.m}</span><button type="button" class="qp-cp" title="نسخ">📋</button></div><small class="qp-r">${q.r}</small>
-        <div class="qp-l">${q.L.map(([t, u]) => `<a href="${u.startsWith('#') ? u : ac(u, q.m)}" ${u.startsWith('#') ? '' : 'target="_blank" rel="noopener"'}>${t}</a>`).join('')}</div><small class="qp-n">🔒 كلمة السر مش بتتحفظ هنا (كود الموقع بيتقري من أي حد) — خليها في مدير كلمات السر بتاع كروم.</small>`;
+      pop.dataset.k = k; pop.innerHTML = `<b class="qp-t">${q.t}</b><div class="qp-a"><small>الحساب المربوط</small><span dir="ltr">${q.m}</span><button type="button" class="qp-cp" title="نسخ">📋</button></div><small class="qp-r">${q.r}</small><div class="qp-a qp-pw"><small>كلمة السر <i>(محفوظة في حسابك بس)</i></small><span dir="ltr" class="qp-pv">…</span><span class="qp-bt"><button type="button" class="qp-ey" title="إظهار">👁</button><button type="button" class="qp-cpw" title="نسخ">📋</button><button type="button" class="qp-ed" title="تعديل">✎</button></span></div>
+        <div class="qp-l">${q.L.map(([t, u]) => `<a href="${u.startsWith('#') ? u : ac(u, q.m)}" ${u.startsWith('#') ? '' : 'target="_blank" rel="noopener"'}>${t}</a>`).join('')}</div><small class="qp-n">🔒 كلمة السر مش في كود الموقع — محفوظة في الفايربيز ومحدش يقدر يقراها غير حساب المالك.</small>`;
       const r = b.getBoundingClientRect(); pop.style.top = Math.max(10, Math.min(innerHeight - 360, r.top - 20)) + 'px'; pop.hidden = false;
       pop.querySelector('.qp-cp').onclick = () => navigator.clipboard && navigator.clipboard.writeText(q.m).then(() => toast('اتنسخ الإيميل ✓'));
-      pop.querySelectorAll('a[href^="#"]').forEach(a => a.onclick = () => { pop.hidden = true; }); });
+      pop.querySelectorAll('a[href^="#"]').forEach(a => a.onclick = () => { pop.hidden = true; });
+      const pv = pop.querySelector('.qp-pv'), VR = F.doc(db, 'settingsPriv', 'vault'); let pw = '', vis = false; const show = () => { pv.textContent = pw ? (vis ? pw : '•'.repeat(Math.min(12, pw.length))) : 'مش متسجّلة — دوس ✎'; pv.classList.toggle('mt', !pw); };
+      F.getDoc(VR).then(d => { pw = (d.exists() && d.data()[k]) || ''; show(); }).catch(() => { pv.textContent = '—'; });
+      pop.querySelector('.qp-ey').onclick = () => { vis = !vis; show(); };
+      pop.querySelector('.qp-cpw').onclick = () => pw && navigator.clipboard && navigator.clipboard.writeText(pw).then(() => toast('اتنسخت كلمة السر ✓'));
+      pop.querySelector('.qp-ed').onclick = async () => { const v = prompt(`كلمة سر ${q.m}:`, pw); if (v == null) return; try { await F.setDoc(VR, { [k]: v.trim(), upd: Date.now() }, { merge: true }); pw = v.trim(); vis = false; show(); toast('اتحفظت ✓'); } catch (x) { toast(F.authMsg(x), 1); } }; });
     document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) pop.hidden = true; }); }
   $('#lo').onclick = async () => { if (JSON.stringify(D) !== saved && !confirm('في تعديلات متنشرتش. تخرج؟')) return; await F.signOut(auth); location.href = 'portal.html'; };
   $('#bg').onclick = () => $('#side').classList.toggle('on');
@@ -294,7 +299,7 @@ function rerender() {
   if (cur === 'json') return viewJson(mp);
   const ctx = { F, db, save, brandOK: () => { brandOK = true; }, D: () => D, setD: v => { D = v; }, dirty, rerender, toast, esc, me: () => me, isOwner: () => isOwner, upload, mediaURL, bindEditor, field, EN, DEFAULT, clone, deepMerge };
   if (cur === 'owners') return V5.vOwners(mp, ctx);
-  if (cur === 'users') return import('./admin-users.js?v=20.3').then(M => M.vUsers(mp, ctx));
+  if (cur === 'users') return import('./admin-users.js?v=20.31').then(M => M.vUsers(mp, ctx));
   if (cur === 'actlog') return ALOG.vActLog(mp, ctx);
   if (cur === 'pages' || cur === 'layout') return V5.vPages(mp, ctx);
   if (cur === 'occasion') return V5.vOccasion(mp, ctx);

@@ -1,6 +1,6 @@
 // v20.1: «👤 المستخدمين» — حسابات العملاء المسجّلة بس (من غير الموظفين)
 // العدد · الأحياء · الدول · بحث وفلاتر · تنزيل إكسل · فتح الحساب: البيانات، الأقسام اللي بيشوفها، كلمة سر جديدة، إيقاف، حذف
-import * as PR from './pwreset.js?v=20.3';
+import * as PR from './pwreset.js?v=20.31';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
