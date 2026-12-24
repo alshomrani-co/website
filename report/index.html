@@ -1704,10 +1704,10 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=20.58';
-import * as CD from '../assets/js/sup-codes.js?v=20.58';
-import * as LP from '../assets/js/locpick.js?v=20.58';
-import * as GR from '../assets/js/greet.js?v=20.58';
+import * as F from '../assets/js/fb.js?v=20.59';
+import * as CD from '../assets/js/sup-codes.js?v=20.59';
+import * as LP from '../assets/js/locpick.js?v=20.59';
+import * as GR from '../assets/js/greet.js?v=20.59';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1747,7 +1747,7 @@ async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports
   await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=20.58');
+  const PS = await import('../assets/js/pdfshare.js?v=20.59');
   // v20.55: سفاري/الآيفون بيسقط رسمة الـ canvas ⇒ التوقيع بيتحط صورة ثابتة مكان اللوحة وقت الرسم
   const SG = []; Object.values(window.sigPads || {}).forEach(P => { const u = P.snap && P.snap(); if (!u) return; const cv = P.canvas, im = document.createElement('img'); im.className = 'sig-pad sig-snap'; im.alt = ''; im.src = u; im.style.cssText = 'display:block;width:100%;object-fit:contain'; cv.parentNode.insertBefore(im, cv); const d0 = cv.style.display; cv.style.display = 'none'; SG.push(() => { im.remove(); cv.style.display = d0; }); });
   window.__unsig = () => { SG.splice(0).forEach(f => f()); };
@@ -1799,20 +1799,23 @@ async function reportPdf() {
         cuts = PS.pageCuts(el, PH); } }
     // v20.58: الشريط الأحمر (الفوتر) دايماً في آخر الصفحة الأخيرة
     { const FT = el.querySelector('.form-footer'), n = cuts.length; if (FT && n >= 2 && FT.offsetParent && Yt(FT) >= cuts[n - 2] - 2) { const gap = PH - (cuts[n - 1] - cuts[n - 2]) - 3;
-      if (gap > 4) { const m0 = parseFloat(getComputedStyle(FT).marginTop) || 0; FT.style.setProperty('margin-top', (m0 + gap) + 'px', 'important');
-        { let g = gap; while (g > 4 && PS.pageCuts(el, PH).length !== n) { g -= 12; FT.style.setProperty('margin-top', (m0 + g) + 'px', 'important'); } } if (PS.pageCuts(el, PH).length !== n) FT.style.removeProperty('margin-top'); else window.__svF = () => FT.style.removeProperty('margin-top'); cuts = PS.pageCuts(el, PH); } } }
+      if (gap > 4) { // v20.59: جزء من الفراغ فوق «التوقيعات» (مش لازقة في اللي قبلها) والباقي فوق الشريط الأحمر
+        const SH = el.querySelector('.end-block > .section-header'); let sg = 0;
+        if (SH && gap > 60 && Yt(SH) > cuts[n - 2] + 40) { sg = Math.round(Math.min(gap * .4, 140)); const s0 = parseFloat(getComputedStyle(SH).marginTop) || 0; SH.style.setProperty('margin-top', (s0 + sg) + 'px', 'important'); window.__svH = () => SH.style.removeProperty('margin-top'); }
+        const m0 = parseFloat(getComputedStyle(FT).marginTop) || 0; FT.style.setProperty('margin-top', (m0 + gap - sg) + 'px', 'important');
+        { let g = gap - sg; while (g > 4 && PS.pageCuts(el, PH).length !== n) { g -= 12; FT.style.setProperty('margin-top', (m0 + g) + 'px', 'important'); } } if (PS.pageCuts(el, PH).length !== n) { FT.style.removeProperty('margin-top'); if (window.__svH) { window.__svH(); window.__svH = null; } } else window.__svF = () => FT.style.removeProperty('margin-top'); cuts = PS.pageCuts(el, PH); } } }
     window.__svZ = ZD; const H2 = el.scrollHeight;
     const ratio = Math.max(1, Math.min(2, Math.sqrt(14e6 / (W * H2))));
     const url = await PS.pageImage(el, { ratio, quality: .9 }); const im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
     const k = im.width / W, pages = [], cv = document.createElement('canvas'), g = cv.getContext('2d');
     for (let i = 0; i < cuts.length - 1; i++) { const a = Math.round(cuts[i] * k), h = Math.round((cuts[i + 1] - cuts[i]) * k); if (h < 8) continue; cv.width = im.width; cv.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, h); g.drawImage(im, 0, a, im.width, h, 0, 0, im.width, h); pages.push(cv.toDataURL('image/jpeg', .82)); }
     return await PS.pdfFromPages(pages);
-  } finally { window.__unsig && window.__unsig(); if (window.__svS) { window.__svS(); window.__svS = null; } if (window.__svF) { window.__svF(); window.__svF = null; } (window.__svZ || []).forEach(e => { e.style.removeProperty('zoom'); e.style.removeProperty('min-height'); }); if (window.__svP) { window.__svP(1); window.__svP = null; } (window.__svG || []).forEach(([e, k]) => e.style.removeProperty(k)); window.__svG = null; window.__svZ = null; unfz(); rz(); MQ.forEach(([r, t]) => { try { r.media.mediaText = t; } catch (e) { } }); PH.forEach(([e, v]) => e.setAttribute('placeholder', v)); st.remove(); window.dispatchEvent(new Event('afterprint')); scrollTo(0, prevS); }
+  } finally { window.__unsig && window.__unsig(); if (window.__svS) { window.__svS(); window.__svS = null; } if (window.__svF) { window.__svF(); window.__svF = null; } if (window.__svH) { window.__svH(); window.__svH = null; } (window.__svZ || []).forEach(e => { e.style.removeProperty('zoom'); e.style.removeProperty('min-height'); }); if (window.__svP) { window.__svP(1); window.__svP = null; } (window.__svG || []).forEach(([e, k]) => e.style.removeProperty(k)); window.__svG = null; window.__svZ = null; unfz(); rz(); MQ.forEach(([r, t]) => { try { r.media.mediaText = t; } catch (e) { } }); PH.forEach(([e, v]) => e.setAttribute('placeholder', v)); st.remove(); window.dispatchEvent(new Event('afterprint')); scrollTo(0, prevS); }
 }
 // v20.54: قايمة المهندسين من Firestore + «➕ إضافة مهندس» بيتحفظ على طول (ويظهر في غرفة التحكم)
 async function engInit() {
   const sel = $('#sig1-name-select'); if (!sel || sel.dataset.eng) return; sel.dataset.eng = 1;
-  const EN = await import('../assets/js/engineers.js?v=20.58'); let L = await EN.listEng(F, db);
+  const EN = await import('../assets/js/engineers.js?v=20.59'); let L = await EN.listEng(F, db);
   const tIn = () => sel.closest('.sig-box-body') && sel.closest('.sig-box-body').querySelector('input[type=text]:not([id])');
   const paint = () => { const cur = sel.value; [...sel.options].forEach(o => { if (o.value === '__add') o.remove(); });
     L.forEach(e => { if (![...sel.options].some(o => o.text === e.name)) sel.add(new Option(e.name, e.name)); });
@@ -1850,7 +1853,7 @@ async function shareUI() {
     <button type="button" class="sh-b sh-x" data-a="pr">🖨 طباعة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=20.58');
+  const PSp = import('../assets/js/pdfshare.js?v=20.59');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const wb = e.target.closest('[data-wt]'); if (wb) { grp = wb.dataset.wt === 'g'; ov.querySelectorAll('#shWt button').forEach(x => x.classList.toggle('on', x === wb)); ov.querySelector('#shPF').hidden = grp; ov.querySelector('#shGh').hidden = !grp; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove(); if (a === 'pr') { ov.remove(); return window.prepareAndPrint(); }
     try { const PS = await PSp; const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; const f = await get(b), name = repName();
@@ -2078,6 +2081,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=20.58"></script>
+<script src="../assets/js/autoupd.js?v=20.59"></script>
 </body>
 </html>
