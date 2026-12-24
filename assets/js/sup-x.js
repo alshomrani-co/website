@@ -1,7 +1,7 @@
 // الإشراف v5: ربط حساب العميل بملفه، ملفات المشروع (لينكات جوجل درايف)، وتعليقات العميل والرد عليها
-import * as F from './fb.js?v=20.53';
-import { ownerGuard } from './sup-task.js?v=20.53';
-import * as CD from './sup-codes.js?v=20.53';
+import * as F from './fb.js?v=20.54';
+import { ownerGuard } from './sup-task.js?v=20.54';
+import * as CD from './sup-codes.js?v=20.54';
 const { db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -53,7 +53,7 @@ export async function homeExtras(host, toast, ctx = {}) {
     $('#ncm').innerHTML = L.length ? L.map(c => `<a class="li" href="#c/${c.clientNo}"><span class="dot-new"></span><div class="main"><b>${esc(c.byName || 'عميل')} · ملف ${esc(c.clientNo)}</b><span>${esc(c.refTitle || '')} — ${esc(c.text.slice(0, 70))}</span></div></a>`).join('') : '<p class="empty" style="padding:10px">مفيش تعليقات جديدة</p>';
   } catch (e) { $('#ncm').innerHTML = `<p class="empty" style="padding:10px">${esc(F.authMsg(e))}</p>`; $('#cc').textContent = '—'; }
   // v20.0: حسابات العملاء — البيانات + كلمة سر جديدة
-  try { const PR = await import('./pwreset.js?v=20.53'); const pctx = { F, db, toast, me: ctx.me || F.auth.currentUser, byName: ctx.byName || (ctx.emp && ctx.emp.name) || '' };
+  try { const PR = await import('./pwreset.js?v=20.54'); const pctx = { F, db, toast, me: ctx.me || F.auth.currentUser, byName: ctx.byName || (ctx.emp && ctx.emp.name) || '' };
     await PR.accountsCard($('#hxG'), pctx);
     $$('#pend .li, #alk .li', host).forEach(li => { const b = li.querySelector('[data-lk],[data-aok]'); if (!b) return; const id = b.dataset.lk || b.dataset.aok; const k = document.createElement('button'); k.type = 'button'; k.className = 'btn'; k.textContent = '🔑'; k.title = 'الحساب وكلمة السر';
       k.onclick = async () => { try { const s = await F.getDoc(F.doc(db, 'customers', id)); if (s.exists()) PR.adminSheet({ id, ...s.data() }, pctx); } catch (e) { toast(F.authMsg(e), 1); } }; b.parentNode.insertBefore(k, b); }); } catch (e) { console.warn('pr', e); }

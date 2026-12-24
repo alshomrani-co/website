@@ -1,7 +1,7 @@
 // v19.21: الحذف الجماعي من «☑️ تحديد» — للمالك بس وبكلمة السر
-import { ownerGuard } from './sup-task.js?v=20.53';
-import * as CD from './sup-codes.js?v=20.53';
-import { licN } from './sup-reset.js?v=20.53';
+import { ownerGuard } from './sup-task.js?v=20.54';
+import * as CD from './sup-codes.js?v=20.54';
+import { licN } from './sup-reset.js?v=20.54';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const names = (L, n = 8) => L.slice(0, n).join('، ') + (L.length > n ? ` … و${L.length - n} كمان` : '');
 async function batched(F, db, ops) { for (let i = 0; i < ops.length; i += 400) { const wb = F.writeBatch(db); ops.slice(i, i + 400).forEach(o => o(wb)); await wb.commit(); } }

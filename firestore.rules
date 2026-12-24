@@ -194,6 +194,16 @@ service cloud.firestore {
       allow delete: if hasMod('cms');
     }
 
+    // v20.54: أسماء المهندسين المشرفين — اللي عنده قسم التقارير يضيف، والمالك يعدّل ويحذف
+    match /engineers/{id} {
+      allow read: if signedIn();
+      allow create: if hasMod('report') && request.resource.data.keys().hasOnly(['name', 'title', 'by', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 60
+        && request.resource.data.get('title', '') is string && request.resource.data.get('title', '').size() <= 60;
+      allow update: if isOwner() && request.resource.data.keys().hasOnly(['name', 'title', 'by', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 60;
+      allow delete: if isOwner();
+    }
     match /settingsPriv/{id} {
       allow read, write: if isOwner();
     }
