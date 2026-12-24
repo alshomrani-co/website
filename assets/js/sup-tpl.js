@@ -1,6 +1,6 @@
 // v16.8: شيت الإكسل الأصلي كقالب — التنزيل بيكتب البيانات جوه شيت الشركة نفسه فيفضل بنفس التنسيق والألوان بالظبط
 // + قراية ألوان الخلايا (أصفر/أزرق/أحمر/برتقالي) كحالة لكل مرحلة
-import * as CD from './sup-codes.js?v=20.42';
+import * as CD from './sup-codes.js?v=20.43';
 
 /* ---------------- ZIP: قراية بالتفاصيل + كتابة (مع ضغط) ---------------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -169,6 +169,16 @@ export async function exportFromTemplate({ buf, clients, X, more }) {
     const put = (r, c, v, isDate) => { E.set(r, c, v, { date: isDate }); changed[path] = 1; };
     const want = c => X.clientRows(c); // [{lic, fields}] — نفس شكل البيانات اللي بتتقري من الشيت
     if (clients.some(c => c.flSt != null) && !/الحالة/.test(String((cur[3] || {})[38] ?? ''))) { put(3, 38, 'الحالة', false); const s3 = (sty[3] || {})[37]; if (s3 != null) E.restyle(3, 38, s3); } // v19.97: عمود «الحالة»
+    if (clients.some(c => c.flSt != null)) { // v20.43: عمود AL يبقى عريض وظاهر (في القوالب كان ضيق/مخفي)
+      let cols = doc.getElementsByTagNameNS(NS, 'cols')[0]; const ws = doc.documentElement;
+      if (!cols) { cols = doc.createElementNS(NS, 'cols'); ws.insertBefore(cols, doc.getElementsByTagNameNS(NS, 'sheetData')[0]); }
+      const mk = (a, b, src) => { const e = src ? src.cloneNode(false) : doc.createElementNS(NS, 'col'); e.setAttribute('min', a); e.setAttribute('max', b); return e; };
+      const hit = [...cols.getElementsByTagNameNS(NS, 'col')].find(e => +e.getAttribute('min') <= 38 && +e.getAttribute('max') >= 38);
+      const w = hit ? +hit.getAttribute('width') || 0 : 0;
+      if (!hit || w < 16 || hit.getAttribute('hidden') === '1') { const nw = mk(38, 38, hit); nw.setAttribute('width', '22'); nw.setAttribute('customWidth', '1'); nw.removeAttribute('hidden');
+        if (hit) { const a0 = +hit.getAttribute('min'), b0 = +hit.getAttribute('max'); if (a0 < 38) cols.insertBefore(mk(a0, 37, hit), hit); cols.insertBefore(nw, hit); if (b0 > 38) cols.insertBefore(mk(39, b0, hit), hit); cols.removeChild(hit); }
+        else { const nx = [...cols.getElementsByTagNameNS(NS, 'col')].find(e => +e.getAttribute('min') > 38); cols.insertBefore(nw, nx || null); }
+        changed[path] = 1; } }
     const applyStatus = (r, col, st) => { const s0 = (sty[r] || {})[col] ?? E.style(r, col); const curSt = statusOfRgb(SI.rgbOf(s0)); if ((st || '') === curSt) return; let fid;
       if (st) fid = fillFor(STATUS[st][2]); else { const sB = (sty[r] || {})[35] ?? (sty[r] || {})[2]; fid = SI.xfs[+sB || 0] || 0; if (statusOfRgb(SI.fills[fid])) fid = 0; }
       E.restyle(r, col, xfWithFill(s0, fid)); changed[path] = 1; };
