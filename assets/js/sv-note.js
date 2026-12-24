@@ -1,6 +1,6 @@
 // v19.88: «📒 نوتة المساحة» — زي ورقة الطلبات: م · اسم العميل · من طرف · رقم الطلب · ملاحظات
 // v19.90: نوع المعاملة (اختصارات + تضيف نوع جديد بنفسك) · عميل جديد / قديم · ⭐ مهم لازم يخلص · الدوسة على العميل بتفتح بياناته كاملة
-import { book, kSheet } from './sup-xl.js?v=20.54';
+import { book, kSheet } from './sup-xl.js?v=20.55';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
 const FL = [['name', 'اسم العميل'], ['from', 'من طرف'], ['no', 'رقم الطلب'], ['type', 'نوع'], ['note', 'ملاحظات']];
