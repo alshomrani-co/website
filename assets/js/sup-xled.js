@@ -1,10 +1,10 @@
 // v17: «➕ إضافة عملاء (إكسل)» — شيت الشركة نفسه جوه الإشراف: نفس الألوان والدمج والعناوين والأوراق
 // تكتب في الخانات، تلوّن بكليك يمين (أو ضغطة طويلة على الموبايل)، وتحفظ ⇒ العملاء الجداد بيتضافوا والتعديلات بتتسجل
-import * as TP from './sup-tpl.js?v=20.57';
-import * as SXL from './sup-xl.js?v=20.57';
-import { openBook, renderSheet } from './xl-view.js?v=20.57';
-import * as CD from './sup-codes.js?v=20.57';
-import { ownerGuard, actNote, SUP } from './sup-task.js?v=20.57';
+import * as TP from './sup-tpl.js?v=20.58';
+import * as SXL from './sup-xl.js?v=20.58';
+import { openBook, renderSheet } from './xl-view.js?v=20.58';
+import * as CD from './sup-codes.js?v=20.58';
+import { ownerGuard, actNote, SUP } from './sup-task.js?v=20.58';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -27,7 +27,7 @@ export async function vSheetX(host, ctx) {
     return;
   }
   let clients = []; try { clients = await loadClients(true); } catch (e) { }
-  try { const TK = await import('./sup-task.js?v=20.57'); const FS = await TK.flowStatuses(F, db, clients); clients = clients.map(c => ({ ...c, flSt: FS[String(c.no)] || '' })); } catch (e) { console.warn('flow', e); } // v20.51: الحالة بتتحدّث في الشيت كل ما يتفتح
+  try { const TK = await import('./sup-task.js?v=20.58'); const FS = await TK.flowStatuses(F, db, clients); clients = clients.map(c => ({ ...c, flSt: FS[String(c.no)] || '' })); } catch (e) { console.warn('flow', e); } // v20.51: الحالة بتتحدّث في الشيت كل ما يتفتح
   let buf; try { const r = await TP.exportFromTemplate({ buf: T.buf, clients, X: X() }); buf = await r.blob.arrayBuffer(); } catch (e) { console.error(e); buf = T.buf; }
   const B = await openBook(buf);
   let st = document.getElementById('xsCss'); if (!st) { st = document.createElement('style'); st.id = 'xsCss'; document.head.appendChild(st); } st.textContent = B.css.replaceAll('.xv .s', '.xs-w .xv-t td.s');
