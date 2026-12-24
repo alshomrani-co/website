@@ -1,29 +1,30 @@
-import './click.js?v=20.43';
+import './click.js?v=20.5';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=20.43';
-import * as VA from './viewas.js?v=20.43';
-import { xlsx } from './xlsx-lite.js?v=20.43';
+import * as F from './fb.js?v=20.5';
+import * as VA from './viewas.js?v=20.5';
+import { xlsx } from './xlsx-lite.js?v=20.5';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=20.43';
-import * as CD from './sup-codes.js?v=20.43';
-import * as SXL from './sup-xl.js?v=20.43';
-import * as SHT from './sup-sheet.js?v=20.43';
-import * as BK from './sup-book.js?v=20.43';
-import * as DPK from './datepick.js?v=20.43';
-import * as GT from './greet.js?v=20.43';
-import * as SXE from './sup-xled.js?v=20.43';
-import * as TK from './sup-task.js?v=20.43';
-import * as DP from './sup-dup.js?v=20.43';
-import * as BS from './sup-stage.js?v=20.43';
-import * as DECO from './deco.js?v=20.43';
-import * as GR from './sup-grid.js?v=20.43';
-import * as MP from './sup-map.js?v=20.43';
-import * as PN from './pnotes.js?v=20.43';
-import * as RST from './sup-reset.js?v=20.43';
-import * as CK from './ckeys.js?v=20.43';
-import * as SM from './selmode.js?v=20.43';
-import * as DEL from './sup-del.js?v=20.43';
-import './uizoom.js?v=20.43';
+import * as SX from './sup-x.js?v=20.5';
+import * as CD from './sup-codes.js?v=20.5';
+import * as SXL from './sup-xl.js?v=20.5';
+import * as SHT from './sup-sheet.js?v=20.5';
+import * as BK from './sup-book.js?v=20.5';
+import * as DPK from './datepick.js?v=20.5';
+import * as GT from './greet.js?v=20.5';
+import * as SXE from './sup-xled.js?v=20.5';
+import * as TK from './sup-task.js?v=20.5';
+import * as DP from './sup-dup.js?v=20.5';
+import * as BS from './sup-stage.js?v=20.5';
+import * as DECO from './deco.js?v=20.5';
+import * as GR from './sup-grid.js?v=20.5';
+import * as MP from './sup-map.js?v=20.5';
+import * as LP from './locpick.js?v=20.5';
+import * as PN from './pnotes.js?v=20.5';
+import * as RST from './sup-reset.js?v=20.5';
+import * as CK from './ckeys.js?v=20.5';
+import * as SM from './selmode.js?v=20.5';
+import * as DEL from './sup-del.js?v=20.5';
+import './uizoom.js?v=20.5';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -214,6 +215,7 @@ async function vClient(no) {
     <dt>رقم العميل</dt><dd><b dir="ltr">${esc(CD.label(c))}</b>${CD.codesOf(c).length > 1 ? ` <small>(كمان: ${esc(CD.codesOf(c).filter(k => k !== CD.primary(c)).join('، '))})</small>` : ''} <small style="color:var(--mut)">· داخلي #${c.no}</small>${isOwner ? ' <button class="btn btn-ghost sm" id="edCode">✏️ تعديل الرقم</button>' : ''}${CD.codesOf(c).some(k => (DUP[k] || []).length > 1) ? '<br><em class="dupw">⚠️ الرقم ده متكرر لأكتر من عميل في الشيت</em>' : ''}</dd>${(c.licenses || []).map(l => `<dt>رقم الرخصة</dt><dd>${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''}${l.note ? ` <small>${esc(l.note)}</small>` : ''}</dd>`).join('')}${Object.entries(XF_L).filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join('')}${c.salut && GT.SALUT[c.salut] ? `<dt>✉️ المخاطبة</dt><dd>${esc(GT.SALUT[c.salut])}</dd>` : ''}${c.waGroup ? `<dt>👥 جروب الواتساب</dt><dd>${esc(c.waGroup)}</dd>` : ''}
     ${canSup() || c.supType ? `<dt>🛡 الإشراف</dt><dd>${canSup() ? `${BK.supCardsHtml('supT', c.supType || '')}<small class="sup-h">بنود الحجز اللي بتظهر للعميل على حسب النوع — دوس على المختار تاني تشيله</small>` : esc(BK.SUP_L[c.supType] || '')}</dd>` : ''}
     ${canSup() ? `<dt>⛔ الحجز</dt><dd><label class="hold-t"><input type="checkbox" id="bkHold" ${c.bookHold ? 'checked' : ''}> إيقاف الحجز — ملفات ناقصة</label><small class="sup-h">لما يتفعّل، العميل لما يفتح رابط الحجز بيشوف رسالة الملفات الناقصة ومش بيقدر يحجز</small><div id="holdD"></div></dd>` : c.bookHold ? '<dt>⛔ الحجز</dt><dd><span class="hold-tag">⛔ الحجز موقوف — ملفات ناقصة</span></dd>' : ''}
+    <dt>📍 موقع المشروع</dt><dd class="geo-dd"><div id="cGeo"></div>${c.geoFrom === 'booking' && LP.okGeo(c.geo) ? `<small class="sup-h" style="color:#1f7a3a;font-weight:700">↩︎ اتسحب أوتوماتيك من حجز العميل${c.geoAt ? ' يوم ' + new Date(+c.geoAt).toLocaleDateString('ar-SA', { day: 'numeric', month: 'numeric' }) : ''}</small>` : ''}<small class="sup-h">منفصل عن «خريطة المواقع» — ده بيظهر في خريطة الحجوزات بس.</small></dd>
     ${c.service ? `<dt>رقم الخدمة</dt><dd>${esc(c.service)} ${c.serviceYear ? `<small>(${esc(c.serviceYear)})</small>` : ''}</dd>` : ''}${c.superYear ? `<dt>طلب الإشراف</dt><dd>${esc(c.superYear)}</dd>` : ''}${c.occupancy ? `<dt>شهادة الإشغال</dt><dd>${esc(c.occupancy)}</dd>` : ''}
     ${c.notes ? `<dt>ملاحظات</dt><dd>${esc(c.notes)}</dd>` : ''}<dt>المرجع في الإكسل</dt><dd>${(c.refs || []).length ? esc([...new Set((c.refs || []).map(r => { const m = /^(\d{4})(?:-[A-Z])?#(\d*)$/.exec(r); return m ? `شيت ${m[1]} · مشروع ${m[2] || '—'}` : r; }))].join('، ')) : 'اتضاف من الإشراف'}</dd>
     ${c.createdAt ? `<dt>اتضاف</dt><dd>${fmt(c.createdAt)} ${c.createdByName ? '— ' + esc(c.createdByName) : ''}</dd>` : ''}</dl>
@@ -221,6 +223,8 @@ async function vClient(no) {
   <div class="card"><h3>🏗 مراحل التنفيذ (أرقام الطلبات)</h3>${st.length ? `<table class="stg" id="stT">${multi ? LIC.map((l, i) => { const R = st.filter(([k]) => licIx(k) === i); return `<tr class="lic-h"><th colspan="3">📄 رخصة ${esc(l.no)}${l.date ? ` <small>(${esc(l.date)})</small>` : ''} <i>${R.length}</i></th></tr>` + (R.map(([k, v]) => stRow(k, v)).join('') || '<tr class="lic-e"><td colspan="3">لسه مفيش أرقام طلبات للرخصة دي</td></tr>'); }).join('') : st.map(([k, v]) => stRow(k, v)).join('')}</table>` : '<p class="empty" style="padding:10px">لسه مفيش مراحل مسجلة</p>'}
     <form class="st-add" id="stAdd"><select id="stK" class="in">${(() => { const op = k => `<option value="${esc(k)}" ${k === nextStage ? 'selected' : ''}>${esc(multi ? stName(k) : k)}${(c.stages || {})[k] ? ' ✓' : ''}</option>`; return multi ? LIC.map((l, i) => `<optgroup label="📄 رخصة ${esc(l.no)}">${allStages.filter(k => licIx(k) === i).map(op).join('')}</optgroup>`).join('') : allStages.map(op).join(''); })()}</select><input id="stN" class="in" inputmode="numeric" dir="ltr" placeholder="رقم الطلب" autocomplete="off"><input id="stS" class="in" dir="ltr" maxlength="40" placeholder="رقم الخدمة" autocomplete="off" title="🔢 رقم الخدمة (اختياري)"><input id="stD" class="in" type="date" value="${TK.today()}" title="📅 تاريخ الرفع"><button class="btn btn-red sm">➕ إضافة</button></form><div class="st-ask" id="stAskBox" title="ابعت المرحلة دي لموظف يشتغل عليها — رقم الطلب مش لازم"></div></div></div>
   <h3 class="sec-t">التقارير <span class="chip" id="rc">…</span></h3><div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div>`);
+  { const gh = $('#cGeo'); if (gh) LP.locField(gh, { value: c.geo, readOnly: !canSup(), note: 'حدد مكان المشروع — حجوزات العميل هتظهر عليه في خريطة الحجوزات', onChange: async g => {
+    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), { geo: g, geoFrom: g ? 'office' : '', geoAt: Date.now() }); c.geo = g; c.geoFrom = g ? 'office' : ''; dropCache(); BK.syncGeo(tctx(), c.no, g); toast(g ? '📍 اتحفظ موقع المشروع ✓ — حجوزاته هتظهر عليه' : 'اتشال موقع المشروع'); } catch (x) { toast(F.authMsg(x), 1); } } }); }
   try {
     // v16.7: كل تقارير العميل لأي حد معاه صلاحية الإشراف (التعديل للمالك بس)
     const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.where('clientNo', '==', c.no))); const L = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.seq || 0) - (a.seq || 0) || ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0));
@@ -341,6 +345,7 @@ function vAdd() {
   <form class="card form" id="af" style="display:grid;gap:14px;max-width:720px">
     <div class="fld"><label>اسم العميل / المشروع *</label><input id="aName" maxlength="120" required></div>
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="aPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div><div class="fld"><label>الحي</label><input id="aDist"></div></div>${idFld({})}
+    <div class="fld geo-dd"><label>📍 موقع المشروع <small class="hint">(اختياري — بيظهر في خريطة الحجوزات، وأي حجز للعميل بياخده أوتوماتيك)</small></label><div id="aGeo"></div></div>
     <div class="fld"><label>وصف المشروع</label><input id="aType" list="aTypeL" maxlength="160" placeholder="مثلاً: فيلا سكنية دورين وملحق" autocomplete="off"><datalist id="aTypeL"><option value="فيلا سكنية"><option value="دوبلكس"><option value="فلل متلاصقة"><option value="عمارة سكنية"><option value="مجمع تجاري سكني"><option value="مبنى تجاري"><option value="استراحة"></datalist></div>
     <div class="fld"><label>📄 الرخص <small class="hint">(كل رخصة ليها مراحلها وأرقام طلباتها لوحدها)</small></label><div id="aLics" class="lic-b"></div></div>
     <details class="xf-d" open><summary>🏗 بيانات المشروع للتقرير <small class="hint">(بتتملي في التقرير لوحدها)</small></summary>${xfHtml({})}</details>
@@ -350,7 +355,7 @@ function vAdd() {
     <div class="fld"><label>ملاحظات</label><textarea id="aNotes" rows="3"></textarea></div>
     <button class="btn btn-red" id="aGo">حفظ العميل</button><p class="err" id="aErr"></p></form>`);
   TK.setStages(SXL.STAGE_COLS.map(x => x[1])); const getStg = TK.stagePicker($('#aStg')); let getWho = () => ({ kind: 'all', dept: TK.STRUCT }); TK.whoPicker($('#aWho'), tctx(), { dept: TK.STRUCT }).then(g => getWho = g).catch(() => { });
-  const getLics = licBox($('#aLics'), []); xfInit($('#af'));
+  const getLics = licBox($('#aLics'), []); xfInit($('#af')); const aG = LP.locField($('#aGeo'), { note: 'حدد مكان المشروع — حجوزات العميل هتظهر عليه في خريطة الحجوزات' });
   let aSup = ''; $('#aSupT').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; aSup = aSup === b.dataset.v ? '' : b.dataset.v; $('#aSupT').querySelectorAll('[data-v]').forEach(x => { x.classList.toggle('on', x.dataset.v === aSup); x.setAttribute('aria-pressed', x.dataset.v === aSup); }); };
   loadClients().then(L => { const y = CD.nowYear(); $('#nxt').textContent = `${y}/${CD.maxInYear(L, y) + 1}`; }).catch(() => { });
   $('#af').onsubmit = async e => {
@@ -364,7 +369,7 @@ function vAdd() {
       const [no, code] = await F.runTransaction(db, async tx => {
         const mref = F.doc(db, 'meta', 'counters'); const m = await tx.get(mref); const md = m.exists() ? m.data() : {}; const n = (md.clientNo || 0) + 1;
         const yn = Math.max(md['y' + Y] || 0, CD.maxInYear(L0, Y)) + 1, code = `${Y}/${yn}`;
-        const c = { no: n, codes: [code], year: Y, name, type: $('#aType').value.trim(), district: $('#aDist').value.trim(), licenses: lics, ...xf, service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, ...(aSup ? { supType: aSup } : {}), createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
+        const c = { no: n, codes: [code], year: Y, name, type: $('#aType').value.trim(), district: $('#aDist').value.trim(), licenses: lics, ...xf, service: '', serviceYear: '', phones: ph, notes: $('#aNotes').value.trim(), occupancy: '', stages: {}, refs: [], reportsCount: 0, ...(aSup ? { supType: aSup } : {}), ...(aG.get() ? { geo: aG.get(), geoFrom: 'office', geoAt: Date.now() } : {}), createdAt: F.serverTimestamp(), createdBy: me.uid, createdByName: isOwner ? 'المالك' : (emp && emp.name) || '' };
         c.search = [n, code, norm(name), ...lics.map(l => l.no), ...plSplit(xf.plot)].filter(Boolean).join(' ');
         tx.set(mref, { clientNo: n, ['y' + Y]: yn }, { merge: true }); tx.set(F.doc(db, 'clients', String(n)), c); return [n, code];
       });

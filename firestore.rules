@@ -25,6 +25,11 @@ service cloud.firestore {
     function myRoom(d) { return isActiveEmp() && d is string && d != '' && (empDoc().data.get('dept', '') == d || empDoc().data.get('mgr', '') == d); }
     function okText(x) { return x.text is string && x.text.size() <= 1000 && (x.text.size() > 0 || (x.get('kind', '') in ['img', 'voice', 'file'] && x.media is string)); }
     function today() { return int(math.floor((request.time.toMillis() + 10800000) / 86400000)); }
+    // v20.5: موقع المشروع في الحجز (اختياري) — إحداثيات بس
+    function okGeo(d) {
+      return !('geo' in d) || (d.geo is map && d.geo.keys().hasOnly(['lat', 'lng', 'src'])
+        && d.geo.lat is number && d.geo.lng is number && d.geo.lat >= -90 && d.geo.lat <= 90 && d.geo.lng >= -180 && d.geo.lng <= 180);
+    }
     function stampNew(k) {
       return !(k in request.resource.data) || request.resource.data[k] == request.time;
     }
@@ -431,7 +436,7 @@ service cloud.firestore {
       allow create: if hasMod('report') || hasMod('reports')
         || (request.resource.data.src == 'link'
             && request.resource.data.status == 'new'
-            && request.resource.data.keys().hasOnly(['token', 'clientNo', 'code', 'name', 'stage', 'date', 'slot', 'notes', 'phone', 'status', 'src', 'at'])
+            && request.resource.data.keys().hasOnly(['token', 'clientNo', 'code', 'name', 'stage', 'date', 'slot', 'notes', 'phone', 'status', 'src', 'at', 'geo']) && okGeo(request.resource.data)
             && request.resource.data.token is string && request.resource.data.token.size() <= 40
             && exists(/databases/$(database)/documents/bookLinks/$(request.resource.data.token))
             && get(/databases/$(database)/documents/bookLinks/$(request.resource.data.token)).data.active == true
@@ -448,7 +453,7 @@ service cloud.firestore {
         // v19.50: العميل المربوط بيحجز من حسابه (لو الحجز مش موقوف لملفات ناقصة)
         || (request.resource.data.src == 'cust'
             && request.resource.data.status == 'new'
-            && request.resource.data.keys().hasOnly(['clientNo', 'code', 'name', 'stage', 'date', 'slot', 'notes', 'phone', 'status', 'src', 'uid', 'at'])
+            && request.resource.data.keys().hasOnly(['clientNo', 'code', 'name', 'stage', 'date', 'slot', 'notes', 'phone', 'status', 'src', 'uid', 'at', 'geo']) && okGeo(request.resource.data)
             && request.resource.data.uid == request.auth.uid
             && myClient(request.resource.data.clientNo)
             && get(/databases/$(database)/documents/clients/$(string(request.resource.data.clientNo))).data.get('bookHold', false) != true
@@ -464,7 +469,7 @@ service cloud.firestore {
         || (request.resource.data.src == 'new'
             && request.resource.data.status == 'new'
             && id == request.resource.data.token
-            && request.resource.data.keys().hasOnly(['token', 'src', 'status', 'name', 'phone', 'ctype', 'district', 'licNo', 'licDate', 'stage', 'date', 'slot', 'notes', 'engName', 'engPhone', 'at'])
+            && request.resource.data.keys().hasOnly(['token', 'src', 'status', 'name', 'phone', 'ctype', 'district', 'licNo', 'licDate', 'stage', 'date', 'slot', 'notes', 'engName', 'engPhone', 'at', 'geo']) && okGeo(request.resource.data)
             && request.resource.data.token is string && request.resource.data.token.size() <= 40
             && exists(/databases/$(database)/documents/newLinks/$(request.resource.data.token))
             && get(/databases/$(database)/documents/newLinks/$(request.resource.data.token)).data.active == true

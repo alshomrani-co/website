@@ -1,6 +1,6 @@
 // v19.13: تثبيت موقع صورة الموقع العام — إجباري مع الصورة
 // «📍 أنا في الموقع دلوقتي» (GPS) أو «🗺 اختار الموقع بنفسي» (خريطة + لصق لينك/إحداثيات) — والإلغاء بيرجّع null
-import { leaflet } from './sup-map.js?v=20.43';
+import { leaflet } from './sup-map.js?v=20.5';
 
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.').replace(/،/g, ',');
 const okLL = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && !(a === 0 && b === 0);
@@ -40,7 +40,8 @@ const css = () => { if (document.getElementById('lpCss')) return; const st = doc
 const gps = () => new Promise(res => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }), () => res(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); });
 
 // الخريطة: العلامة في النص — حرّك الخريطة لحد ما تقع على المشروع · أو الصق لينك
-function mapPick(start) {
+export function mapPick(start, opt = {}) {
+  css();
   return new Promise(async resolve => {
     const w = document.createElement('div'); w.className = 'lp-full';
     w.innerHTML = `<div class="lp-top"><h4>🗺 اختار موقع المشروع</h4><button type="button" data-a="back">→ رجوع</button></div>
@@ -65,6 +66,7 @@ function mapPick(start) {
       if (!r) return msg('⚠️ مش لاقي إحداثيات في اللينك ده — افتحه في جوجل ماب وانسخ اللينك الطويل أو الإحداثيات (زي 24.88, 46.61)');
       if (r.short) return msg('⚠️ ده لينك مختصر والمتصفح مش بيقدر يفتحه — افتحه، ومن جوجل ماب انسخ اللينك الطويل أو اضغط مطوّل على المكان وانسخ الإحداثيات');
       goTo(r, 'link'); msg('✓ اتحدد الموقع من اللينك — اتأكد من العلامة ودوس «تثبيت»', true); };
+    if (opt.paste) setTimeout(() => $('#lpQ').focus(), 80);
     $('#lpQ').addEventListener('paste', () => setTimeout(paste, 30)); $('#lpQ').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); paste(); } };
     w.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
       if (a === 'back') return done(null);
@@ -91,5 +93,28 @@ export function askLoc({ current = null, title = '📍 ثبّت موقع الص�
         if (!p) return st('⚠️ مش قادر أجيب الموقع — شغّل الـ GPS واسمح للأبلكيشن، وجرّب تاني أو اختار من الخريطة', 'err'); return done({ ...p, src: 'gps', at: Date.now() }); }
       if (a === 'map') { ov.style.display = 'none'; const r = await mapPick(current); ov.style.display = ''; if (r) done(r); } });
   });
+}
+/* v20.5: خانة «📍 موقع المشروع» (الحجز / إضافة عميل / ملف العميل) — منفصلة عن خريطة مواقع الإشراف */
+export const leafletLib = () => leaflet();
+export const okGeo = g => !!g && okLL(+g.lat, +g.lng);
+export const geoUrl = g => `https://www.google.com/maps/search/?api=1&query=${(+g.lat).toFixed(6)},${(+g.lng).toFixed(6)}`;
+export const dirUrl = g => `https://www.google.com/maps/dir/?api=1&destination=${(+g.lat).toFixed(6)},${(+g.lng).toFixed(6)}&travelmode=driving`;
+export const geoDist = (a, b) => { const R = 6371e3, r = x => x * Math.PI / 180, dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+export const geoClean = g => okGeo(g) ? { lat: +(+g.lat).toFixed(7), lng: +(+g.lng).toFixed(7), src: ['gps', 'map', 'link'].includes(g.src) ? g.src : 'map' } : null;
+const LFCSS = `.lf{border:2px dashed #E1262B;border-radius:16px;padding:12px;background:#fff6f6;display:grid;gap:9px;text-align:right}.lf.has{border-style:solid;border-color:#bfe5cc;background:#f4fbf6}
+.lf>b{font-size:13.5px}.lf-r{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.lf-r button{font:inherit;font-weight:800;font-size:12px;border:1px solid #e7e2da;background:#fff;border-radius:12px;padding:9px 4px;cursor:pointer;color:#16171A;line-height:1.5}
+.lf-r button i{display:block;font-style:normal;font-size:20px}.lf-ok{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px}.lf-ok b{color:#1f7a3a}.lf-ok span{direction:ltr;color:#555}
+.lf-ok a,.lf-ok button{font:inherit;font-weight:800;font-size:12px;color:#1d4ed8;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}.lf-st{font-size:12.5px;font-weight:700;color:#991b1b}.lf-st:empty{display:none}.lf-st.ok{color:#14532d}`;
+export function locField(host, { value = null, onChange, note = 'حدد مكان المشروع عشان المهندس يوصلك على طول', readOnly = false } = {}) {
+  if (!document.getElementById('lfCss')) { const st = document.createElement('style'); st.id = 'lfCss'; st.textContent = LFCSS; document.head.appendChild(st); }
+  let v = geoClean(value);
+  const paint = (msg, ok) => { host.innerHTML = `<div class="lf${v ? ' has' : ''}">${v ? '' : `<b>${note}</b>`}${readOnly ? '' : `<div class="lf-r"><button type="button" data-l="map"><i>🗺</i>اختار من الخريطة</button><button type="button" data-l="link"><i>🔗</i>الصق لينك</button><button type="button" data-l="gps"><i>📍</i>أنا في الموقع</button></div>`}
+    ${v ? `<div class="lf-ok"><b>✓ اتحدد الموقع</b><span>${v.lat.toFixed(5)}, ${v.lng.toFixed(5)}</span><a href="${geoUrl(v)}" target="_blank" rel="noopener">🧭 فتح في جوجل ماب</a>${readOnly ? '' : '<button type="button" data-l="x">✕ شيل</button>'}</div>` : (readOnly ? '<span class="lf-st">مفيش موقع متسجّل</span>' : '')}<div class="lf-st${ok ? ' ok' : ''}">${msg || ''}</div></div>`; };
+  const set = (g, msg) => { v = geoClean(g); paint(msg, true); onChange && onChange(v); };
+  host.onclick = async e => { const b = e.target.closest('[data-l]'); if (!b) return; const a = b.dataset.l;
+    if (a === 'x') return set(null);
+    if (a === 'gps') { b.disabled = true; paint('⏳ جارٍ تحديد موقعك…'); const p = await gps(); if (!p) return paint('⚠️ مش قادر أجيب موقعك — شغّل الـ GPS واسمح للمتصفح، أو اختار من الخريطة'); return set({ ...p, src: 'gps' }, '✓ اتاخد موقعك الحالي'); }
+    const r = await mapPick(v, { paste: a === 'link' }); if (r) set(r); };
+  paint(); return { get: () => v, set: g => set(g) };
 }
 export const LOC_SRC = { gps: '📍 GPS', map: '🗺 اتحدد على الخريطة', link: '🔗 من لينك' };
