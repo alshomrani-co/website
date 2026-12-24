@@ -1,15 +1,15 @@
-import { setCfg as sndCfg } from './click.js?v=20.2';
+import { setCfg as sndCfg } from './click.js?v=20.3';
 // لوحة التحكم الكاملة: كل محتوى الموقع + الصور + الموظفين + كود الدعوة + النسخ الاحتياطي
-import * as F from './fb.js?v=20.2';
-import { DEFAULT, migrate } from './data.js?v=20.2';
-import * as V5 from './admin-v5.js?v=20.2';
-import { EN } from './data-en.js?v=20.2';
-import * as X from './admin-x.js?v=20.2';
-import * as ALOG from './admin-log.js?v=20.2';
-import * as V15 from './admin-v15.js?v=20.2';
-import * as DECO from './deco.js?v=20.2';
-import './uizoom.js?v=20.2';
-import * as SMA from './selmode.js?v=20.2';
+import * as F from './fb.js?v=20.3';
+import { DEFAULT, migrate } from './data.js?v=20.3';
+import * as V5 from './admin-v5.js?v=20.3';
+import { EN } from './data-en.js?v=20.3';
+import * as X from './admin-x.js?v=20.3';
+import * as ALOG from './admin-log.js?v=20.3';
+import * as V15 from './admin-v15.js?v=20.3';
+import * as DECO from './deco.js?v=20.3';
+import './uizoom.js?v=20.3';
+import * as SMA from './selmode.js?v=20.3';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db, MODULES } = F;
 const $ = (s, r = document) => r.querySelector(s);
@@ -229,7 +229,19 @@ function shell() {
   <div class="adm"><nav class="side" id="side">${links}</nav><main class="main-p"><div class="adm-back" id="admBack"></div><div id="mp"></div></main><aside class="pv-pane" id="pvPane" hidden><div class="pv-bar"><b id="pvT">👁 معاينة حية</b><div class="pv-seg"><button type="button" data-pvd="d" class="on" title="كمبيوتر">💻</button><button type="button" data-pvd="m" title="موبايل">📱</button></div><button type="button" class="pv-b" id="pvBig" title="تكبير">⤢</button><button type="button" class="pv-b" id="pvX" title="إخفاء">✕</button></div><div class="pv-box" id="pvBox"><iframe id="pvF" title="معاينة"></iframe></div></aside></div><button type="button" class="pv-open" id="pvOpen" hidden>👁 معاينة</button>
   <div class="savebar" id="savebar"><span>عندك تعديلات لسه متنشرتش</span><button class="btn btn-ghost sm" id="undoBtn" style="background:transparent;color:#fff;border-color:#555">تراجع عن الكل</button><button class="btn btn-red" id="saveBtn">حفظ ونشر</button></div>`;
   // v19.57: اختصارات المالك — Firebase (القواعد) و GitHub (ريبو الموقع) في الجنب على طول
-  if (isOwner) root.insertAdjacentHTML('beforeend', `<div class="qk-dock"><a class="qk fb" href="https://console.firebase.google.com/project/alshmorani-1a1a2/firestore/databases/-default-/security/rules" target="_blank" rel="noopener" title="Firebase — قواعد Firestore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 8 3l3.5 6.5L13 7l6 12-7 3.5z" fill="#FFA000"/><path d="M5 19 8 3l3.5 6.5z" fill="#F57C00"/><path d="M5 19 13 7l6 12-7 3.5z" fill="#FFCA28"/></svg><span>Firebase</span></a><a class="qk gh" href="https://github.com/alshomrani-co/website" target="_blank" rel="noopener" title="GitHub — ريبو الموقع"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg><span>GitHub</span></a></div>`);
+  if (isOwner) root.insertAdjacentHTML('beforeend', `<div class="qk-dock"><button type="button" class="qk fb" data-qp="fb" title="Firebase — الحساب والروابط"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 8 3l3.5 6.5L13 7l6 12-7 3.5z" fill="#FFA000"/><path d="M5 19 8 3l3.5 6.5z" fill="#F57C00"/><path d="M5 19 13 7l6 12-7 3.5z" fill="#FFCA28"/></svg><span>Firebase</span></button><button type="button" class="qk as" data-qp="as" title="سكربت جوجل — الحساب والروابط"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l4 7-4 7H7l-4-7z" fill="#4285F4"/><path d="M9.5 8.5 7 11l2.5 2.5M14.5 8.5 17 11l-2.5 2.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Apps Script</span></button><a class="qk gh" href="https://github.com/alshomrani-co/website" target="_blank" rel="noopener" title="GitHub — ريبو الموقع"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg><span>GitHub</span></a></div>`);
+  // v20.3: كروت صغيرة للحسابات المربوطة (من غير كلمات سر — كود الموقع عام)
+  if (isOwner) { const PID = 'alshmorani-1a1a2', GSP = 'https://script.google.com/home/projects/1VD0ZCip5CbZMOCjocjJOhpb7Cdsc039QPeD0pfJmGRDc32NZTaapiS00/edit', ac = (u, au) => `${u}${u.includes('?') ? '&' : '?'}authuser=${encodeURIComponent(au)}`;
+    const QP = { fb: { t: '🔥 Firebase', m: 'kemo.alfayz@gmail.com', r: 'المالك (Owner)', L: [['🔐 قواعد Firestore', `https://console.firebase.google.com/project/${PID}/firestore/databases/-default-/security/rules`], ['👥 Users and permissions', `https://console.firebase.google.com/project/${PID}/settings/iam`], ['🗂 قاعدة البيانات', `https://console.firebase.google.com/project/${PID}/firestore/databases/-default-/data`], ['👤 Authentication', `https://console.firebase.google.com/project/${PID}/authentication/users`], ['🧩 تفعيل Google Drive API', `https://console.cloud.google.com/apis/library/drive.googleapis.com?project=${PID}`]] },
+      as: { t: '⚙️ سكربت جوجل', m: 'alshomrani2025@gmail.com', r: 'إيميل الأرشيف (Editor في الفايربيز)', L: [['📝 فتح السكربت', GSP], ['📋 سجل التنفيذ', 'https://script.google.com/home/executions'], ['🗄 مركز الأرشفة', '#archive']] } };
+    const pop = document.createElement('div'); pop.className = 'qk-pop'; pop.hidden = true; document.body.appendChild(pop);
+    root.querySelectorAll('[data-qp]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.qp, q = QP[k]; if (!pop.hidden && pop.dataset.k === k) { pop.hidden = true; return; }
+      pop.dataset.k = k; pop.innerHTML = `<b class="qp-t">${q.t}</b><div class="qp-a"><small>الحساب المربوط</small><span dir="ltr">${q.m}</span><button type="button" class="qp-cp" title="نسخ">📋</button></div><small class="qp-r">${q.r}</small>
+        <div class="qp-l">${q.L.map(([t, u]) => `<a href="${u.startsWith('#') ? u : ac(u, q.m)}" ${u.startsWith('#') ? '' : 'target="_blank" rel="noopener"'}>${t}</a>`).join('')}</div><small class="qp-n">🔒 كلمة السر مش بتتحفظ هنا (كود الموقع بيتقري من أي حد) — خليها في مدير كلمات السر بتاع كروم.</small>`;
+      const r = b.getBoundingClientRect(); pop.style.top = Math.max(10, Math.min(innerHeight - 360, r.top - 20)) + 'px'; pop.hidden = false;
+      pop.querySelector('.qp-cp').onclick = () => navigator.clipboard && navigator.clipboard.writeText(q.m).then(() => toast('اتنسخ الإيميل ✓'));
+      pop.querySelectorAll('a[href^="#"]').forEach(a => a.onclick = () => { pop.hidden = true; }); });
+    document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) pop.hidden = true; }); }
   $('#lo').onclick = async () => { if (JSON.stringify(D) !== saved && !confirm('في تعديلات متنشرتش. تخرج؟')) return; await F.signOut(auth); location.href = 'portal.html'; };
   $('#bg').onclick = () => $('#side').classList.toggle('on');
   // البوابة/الموقع من أي صفحة — ولو في تعديلات متنشرتش بيسأل الأول
@@ -282,7 +294,7 @@ function rerender() {
   if (cur === 'json') return viewJson(mp);
   const ctx = { F, db, save, brandOK: () => { brandOK = true; }, D: () => D, setD: v => { D = v; }, dirty, rerender, toast, esc, me: () => me, isOwner: () => isOwner, upload, mediaURL, bindEditor, field, EN, DEFAULT, clone, deepMerge };
   if (cur === 'owners') return V5.vOwners(mp, ctx);
-  if (cur === 'users') return import('./admin-users.js?v=20.2').then(M => M.vUsers(mp, ctx));
+  if (cur === 'users') return import('./admin-users.js?v=20.3').then(M => M.vUsers(mp, ctx));
   if (cur === 'actlog') return ALOG.vActLog(mp, ctx);
   if (cur === 'pages' || cur === 'layout') return V5.vPages(mp, ctx);
   if (cur === 'occasion') return V5.vOccasion(mp, ctx);
