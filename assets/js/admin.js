@@ -1,15 +1,15 @@
-import { setCfg as sndCfg } from './click.js?v=20.55';
+import { setCfg as sndCfg } from './click.js?v=20.56';
 // لوحة التحكم الكاملة: كل محتوى الموقع + الصور + الموظفين + كود الدعوة + النسخ الاحتياطي
-import * as F from './fb.js?v=20.55';
-import { DEFAULT, migrate } from './data.js?v=20.55';
-import * as V5 from './admin-v5.js?v=20.55';
-import { EN } from './data-en.js?v=20.55';
-import * as X from './admin-x.js?v=20.55';
-import * as ALOG from './admin-log.js?v=20.55';
-import * as V15 from './admin-v15.js?v=20.55';
-import * as DECO from './deco.js?v=20.55';
-import './uizoom.js?v=20.55';
-import * as SMA from './selmode.js?v=20.55';
+import * as F from './fb.js?v=20.56';
+import { DEFAULT, migrate } from './data.js?v=20.56';
+import * as V5 from './admin-v5.js?v=20.56';
+import { EN } from './data-en.js?v=20.56';
+import * as X from './admin-x.js?v=20.56';
+import * as ALOG from './admin-log.js?v=20.56';
+import * as V15 from './admin-v15.js?v=20.56';
+import * as DECO from './deco.js?v=20.56';
+import './uizoom.js?v=20.56';
+import * as SMA from './selmode.js?v=20.56';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db, MODULES } = F;
 const $ = (s, r = document) => r.querySelector(s);
@@ -299,7 +299,7 @@ function rerender() {
   if (cur === 'json') return viewJson(mp);
   const ctx = { F, db, save, brandOK: () => { brandOK = true; }, D: () => D, setD: v => { D = v; }, dirty, rerender, toast, esc, me: () => me, isOwner: () => isOwner, upload, mediaURL, bindEditor, field, EN, DEFAULT, clone, deepMerge };
   if (cur === 'owners') return V5.vOwners(mp, ctx);
-  if (cur === 'users') return import('./admin-users.js?v=20.55').then(M => M.vUsers(mp, ctx));
+  if (cur === 'users') return import('./admin-users.js?v=20.56').then(M => M.vUsers(mp, ctx));
   if (cur === 'actlog') return ALOG.vActLog(mp, ctx);
   if (cur === 'pages' || cur === 'layout') return V5.vPages(mp, ctx);
   if (cur === 'occasion') return V5.vOccasion(mp, ctx);
@@ -408,11 +408,11 @@ async function viewTeam(mp) {
   };
   $('#eq').oninput = paintEmps;
   loadTeam(); loadEng();
-  $('#enF').onsubmit = async e => { e.preventDefault(); const EN = await import('./engineers.js?v=20.55'); try { await EN.addEng(F, db, { name: $('#enN').value, title: $('#enT').value || 'مهندس مشرف', by: 'المالك' }); e.target.reset(); toast('اتضاف ✓'); loadEng(); } catch (x) { toast(F.authMsg ? F.authMsg(x) : String(x), 1); } };
+  $('#enF').onsubmit = async e => { e.preventDefault(); const EN = await import('./engineers.js?v=20.56'); try { await EN.addEng(F, db, { name: $('#enN').value, title: $('#enT').value || 'مهندس مشرف', by: 'المالك' }); e.target.reset(); toast('اتضاف ✓'); loadEng(); } catch (x) { toast(F.authMsg ? F.authMsg(x) : String(x), 1); } };
 }
 // v20.54: إدارة أسماء المهندسين المشرفين
 async function loadEng() {
-  const EN = await import('./engineers.js?v=20.55'), el = $('#enL'); if (!el) return; const L = await EN.listEng(F, db); $('#enC').textContent = L.length;
+  const EN = await import('./engineers.js?v=20.56'), el = $('#enL'); if (!el) return; const L = await EN.listEng(F, db); $('#enC').textContent = L.length;
   el.innerHTML = L.length ? L.map(e => `<div class="item" data-id="${e.id}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1;min-width:140px">${esc(e.name)}</b><small style="color:var(--mut)">${esc(e.title || '')}${e.by ? ' · أضافه ' + esc(e.by) : ''}</small><button type="button" class="btn btn-ghost sm" data-e="ed">✎</button><button type="button" class="btn btn-ghost sm" data-e="del">🗑</button></div>`).join('') : '<p class="empty">لسه مفيش — ضيف أول مهندس.</p>';
   el.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => { const id = b.closest('[data-id]').dataset.id, e = L.find(x => x.id === id);
     try { if (b.dataset.e === 'del') { if (!confirm(`حذف «${e.name}» من القايمة؟ (التقارير القديمة مش هتتأثر)`)) return; await F.deleteDoc(F.doc(db, 'engineers', id)); }
