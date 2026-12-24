@@ -33,6 +33,7 @@ function tick() {
     try { pwTick(); } catch (e) { Logger.log('pw: ' + e); }
     const A = get('settingsPriv/archive') || {};
     patch('settingsPriv/archive', { script: { seen: Date.now(), email: Session.getActiveUser().getEmail() } });
+    try { const u = ScriptApp.getService().getUrl(); if (u && /\/exec$/.test(u)) { const P = get('pub/hook') || {}; if (P.pw !== u) patch('pub/hook', { pw: u, at: Date.now() }); } } catch (e) { }
     if (A.restore && !A.restore.done) return restoreRun(A);
     if (A.req && !A.req.done) return archiveRun(A, A.req, t0);
     if (A.sched && A.sched !== 'off') { const next = +A.nextRun || 0; if (Date.now() >= next) { const keep = +A.keep || 6, b = new Date(); b.setMonth(b.getMonth() - keep);
@@ -160,9 +161,16 @@ function send(to, title, body, url, tag) {
 
 /* ---------- Firestore REST ---------- */
 /* v20.0: تغيير كلمة سر العملاء (طلبات pwReset) — المكتب، أو العميل بعد ما يثبت إنه صاحب الحساب برقم الرخصة/الهوية */
+/* v20.4: تنفيذ لحظي — الموقع بيصحّي السكربت أول ما الطلب يتبعت (Deploy ← Web app) */
+function doGet() {
+  const c = CacheService.getScriptCache(); if (!c.get('pwKick')) { c.put('pwKick', '1', 2); try { pwTick(); } catch (e) { Logger.log('kick: ' + e); } }
+  return ContentService.createTextOutput('ok');
+}
+function doPost() { return doGet(); }
 function pwTick() {
   const L = runQuery({ structuredQuery: { from: [{ collectionId: 'pwReset' }], where: { fieldFilter: { field: { fieldPath: 'st' }, op: 'EQUAL', value: { stringValue: 'new' } } }, limit: 20 } });
-  L.forEach(d => { const r = plain(d.fields || {}), path = d.name.split('/documents/')[1]; let st = 'err', msg = '';
+  const CC = CacheService.getScriptCache();
+  L.forEach(d => { const r = plain(d.fields || {}), path = d.name.split('/documents/')[1]; let st = 'err', msg = ''; if (CC.get('pw:' + path)) return; CC.put('pw:' + path, '1', 300);
     try {
       if (Date.now() - (+r.at || 0) > 36e5) st = 'old';
       else if (r.by === 'admin' && (!r.uid || get('employees/' + r.uid) || ownerUids().indexOf(r.uid) >= 0)) throw new Error('not a customer');

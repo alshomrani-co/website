@@ -1,5 +1,5 @@
 // لوحة التحكم v5: المُلّاك، الصفحات (ترتيب/إخفاء/خط/أيقونات لكل صفحة)، قص الصور
-import { PAGE_BLOCKS } from './data.js?v=20.32';
+import { PAGE_BLOCKS } from './data.js?v=20.4';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -148,7 +148,7 @@ export function cropper(srcUrl, aspect) {
 }
 
 /* ---------- المناسبات والأعياد ---------- */
-import { OCC, activeOcc, greeting, autoOcc } from './occ.js?v=20.32';
+import { OCC, activeOcc, greeting, autoOcc } from './occ.js?v=20.4';
 export function vOccasion(mp, c) {
   const D = c.D(), esc = c.esc; D.occasion = D.occasion || { active: 'none', auto: false, until: '', text: '', fx: true }; const o = D.occasion;
   const cur = activeOcc(o), au = autoOcc();

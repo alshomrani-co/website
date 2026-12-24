@@ -600,6 +600,12 @@ service cloud.firestore {
     }
     // v19.50: مفاتيح الربط الأوتوماتيك — العميل بيجيب مفتاح بعينه بس (من غير قايمة) · الإشراف بيكتبها
     // v20.0: طلبات تغيير كلمة سر العملاء — سكربت جوجل بيطبّقها ويمسح كلمة السر من الطلب
+    // v20.4: رابط تشغيل السكربت اللحظي (السكربت بيكتبه بنفسه)
+    match /pub/{id} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
     match /pwReset/{id} {
       allow create: if request.resource.data.st == 'new' && request.resource.data.at is int
         && (isOwner() && request.resource.data.by == 'admin' && request.resource.data.get('op', '') in ['disable', 'enable', 'delete']

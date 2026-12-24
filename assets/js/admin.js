@@ -1,15 +1,15 @@
-import { setCfg as sndCfg } from './click.js?v=20.32';
+import { setCfg as sndCfg } from './click.js?v=20.4';
 // لوحة التحكم الكاملة: كل محتوى الموقع + الصور + الموظفين + كود الدعوة + النسخ الاحتياطي
-import * as F from './fb.js?v=20.32';
-import { DEFAULT, migrate } from './data.js?v=20.32';
-import * as V5 from './admin-v5.js?v=20.32';
-import { EN } from './data-en.js?v=20.32';
-import * as X from './admin-x.js?v=20.32';
-import * as ALOG from './admin-log.js?v=20.32';
-import * as V15 from './admin-v15.js?v=20.32';
-import * as DECO from './deco.js?v=20.32';
-import './uizoom.js?v=20.32';
-import * as SMA from './selmode.js?v=20.32';
+import * as F from './fb.js?v=20.4';
+import { DEFAULT, migrate } from './data.js?v=20.4';
+import * as V5 from './admin-v5.js?v=20.4';
+import { EN } from './data-en.js?v=20.4';
+import * as X from './admin-x.js?v=20.4';
+import * as ALOG from './admin-log.js?v=20.4';
+import * as V15 from './admin-v15.js?v=20.4';
+import * as DECO from './deco.js?v=20.4';
+import './uizoom.js?v=20.4';
+import * as SMA from './selmode.js?v=20.4';
 try { DECO.applyLite(); } catch (e) { }
 const { auth, db, MODULES } = F;
 const $ = (s, r = document) => r.querySelector(s);
@@ -299,7 +299,7 @@ function rerender() {
   if (cur === 'json') return viewJson(mp);
   const ctx = { F, db, save, brandOK: () => { brandOK = true; }, D: () => D, setD: v => { D = v; }, dirty, rerender, toast, esc, me: () => me, isOwner: () => isOwner, upload, mediaURL, bindEditor, field, EN, DEFAULT, clone, deepMerge };
   if (cur === 'owners') return V5.vOwners(mp, ctx);
-  if (cur === 'users') return import('./admin-users.js?v=20.32').then(M => M.vUsers(mp, ctx));
+  if (cur === 'users') return import('./admin-users.js?v=20.4').then(M => M.vUsers(mp, ctx));
   if (cur === 'actlog') return ALOG.vActLog(mp, ctx);
   if (cur === 'pages' || cur === 'layout') return V5.vPages(mp, ctx);
   if (cur === 'occasion') return V5.vOccasion(mp, ctx);

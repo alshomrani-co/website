@@ -17,10 +17,15 @@ const MSG = {
 };
 export const msgOf = (st, en) => (MSG[st] || MSG.err)[en ? 1 : 0];
 // بيستنى السكربت يخلّص الطلب (بيلف كل دقيقة)
+let HOOK = null;
+async function kick(F, db) {
+  try { if (HOOK == null) { const s = await F.getDoc(F.doc(db, 'pub', 'hook')); HOOK = (s.exists() && s.data().pw) || ''; }
+    if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(HOOK)) fetch(HOOK + '?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).catch(() => { }); } catch (e) { HOOK = ''; }
+}
 export async function waitDone(F, db, id, onTick, maxMs = 150000) {
-  const t0 = Date.now();
+  const t0 = Date.now(); kick(F, db); let i = 0;
   while (Date.now() - t0 < maxMs) {
-    await new Promise(r => setTimeout(r, 3000));
+    await new Promise(r => setTimeout(r, i++ < 20 ? 700 : 2500)); if (i === 8) kick(F, db);
     try { const s = await F.getDoc(F.doc(db, 'pwReset', id)); const d = s.exists() ? s.data() : null; if (d && d.st && d.st !== 'new') return d; } catch (e) { }
     onTick && onTick(Math.round((Date.now() - t0) / 1000));
   }
