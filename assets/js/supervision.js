@@ -1,29 +1,29 @@
-import './click.js?v=20.0';
+import './click.js?v=20.01';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=20.0';
-import * as VA from './viewas.js?v=20.0';
-import { xlsx } from './xlsx-lite.js?v=20.0';
+import * as F from './fb.js?v=20.01';
+import * as VA from './viewas.js?v=20.01';
+import { xlsx } from './xlsx-lite.js?v=20.01';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=20.0';
-import * as CD from './sup-codes.js?v=20.0';
-import * as SXL from './sup-xl.js?v=20.0';
-import * as SHT from './sup-sheet.js?v=20.0';
-import * as BK from './sup-book.js?v=20.0';
-import * as DPK from './datepick.js?v=20.0';
-import * as GT from './greet.js?v=20.0';
-import * as SXE from './sup-xled.js?v=20.0';
-import * as TK from './sup-task.js?v=20.0';
-import * as DP from './sup-dup.js?v=20.0';
-import * as BS from './sup-stage.js?v=20.0';
-import * as DECO from './deco.js?v=20.0';
-import * as GR from './sup-grid.js?v=20.0';
-import * as MP from './sup-map.js?v=20.0';
-import * as PN from './pnotes.js?v=20.0';
-import * as RST from './sup-reset.js?v=20.0';
-import * as CK from './ckeys.js?v=20.0';
-import * as SM from './selmode.js?v=20.0';
-import * as DEL from './sup-del.js?v=20.0';
-import './uizoom.js?v=20.0';
+import * as SX from './sup-x.js?v=20.01';
+import * as CD from './sup-codes.js?v=20.01';
+import * as SXL from './sup-xl.js?v=20.01';
+import * as SHT from './sup-sheet.js?v=20.01';
+import * as BK from './sup-book.js?v=20.01';
+import * as DPK from './datepick.js?v=20.01';
+import * as GT from './greet.js?v=20.01';
+import * as SXE from './sup-xled.js?v=20.01';
+import * as TK from './sup-task.js?v=20.01';
+import * as DP from './sup-dup.js?v=20.01';
+import * as BS from './sup-stage.js?v=20.01';
+import * as DECO from './deco.js?v=20.01';
+import * as GR from './sup-grid.js?v=20.01';
+import * as MP from './sup-map.js?v=20.01';
+import * as PN from './pnotes.js?v=20.01';
+import * as RST from './sup-reset.js?v=20.01';
+import * as CK from './ckeys.js?v=20.01';
+import * as SM from './selmode.js?v=20.01';
+import * as DEL from './sup-del.js?v=20.01';
+import './uizoom.js?v=20.01';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -155,7 +155,7 @@ async function vHome() {
 }
 const relDay = t => { const ms = t && t.seconds ? t.seconds * 1000 : +t || 0; if (!ms) return ''; const d = new Date(ms + 3 * 36e5).toISOString().slice(0, 10), td = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), yd = new Date(Date.now() - 864e5 + 3 * 36e5).toISOString().slice(0, 10), tm = new Date(ms).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' });
   return d === td ? 'النهارده ' + tm : d === yd ? 'امبارح ' + tm : new Date(ms).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: d.slice(0, 4) === td.slice(0, 4) ? undefined : 'numeric' }) + ' ' + tm; };
-const repRow = r => `<a class="li" data-sid="${esc(r.id)}" href="report/?id=${encodeURIComponent(r.id)}"><span class="cno ir">${esc(r.irNo || '—')}</span><div class="main"><b>${esc(r.clientName || r.project || 'بدون اسم')}</b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${relDay(r.at)}</span></div>${r.decision && DEC[r.decision] ? `${r.decision === 'conditional' || r.decision === 'rejected' ? '<span class="act-now">⚠️ <i class="an-l">لازم العميل ياخد </i>إجراء فوراً</span>' : ''}<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`;
+const repRow = r => `<a class="li" data-sid="${esc(r.id)}" href="report/?id=${encodeURIComponent(r.id)}"><span class="cno ir">${esc(r.irNo || '—')}</span><div class="main"><b>${esc(r.clientName || r.project || 'بدون اسم')}</b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${relDay(r.at)}</span></div>${r.decision && DEC[r.decision] ? `${r.decision === 'conditional' || r.decision === 'rejected' ? '<span class="act-now">⚠️ مطلوب إجراء فوري</span>' : ''}<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`;
 
 /* ---------- البحث (٣ خانات مستقلة) ---------- */
 async function vSearch(forNew) {
