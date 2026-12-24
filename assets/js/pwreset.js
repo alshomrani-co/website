@@ -17,10 +17,11 @@ const MSG = {
 };
 export const msgOf = (st, en) => (MSG[st] || MSG.err)[en ? 1 : 0];
 // بيستنى السكربت يخلّص الطلب (بيلف كل دقيقة)
+const HOOK0 = 'https://script.google.com/macros/s/AKfycby9hftNBfPcO2-YOZ2f_54wdyUbdLxbsh0OQ7c65LGx-A-AwYYuCSaksPYD7rAiKCsZ/exec'; // رابط تشغيل بس، مش سر
 let HOOK = null;
 async function kick(F, db) {
-  try { if (HOOK == null) { const s = await F.getDoc(F.doc(db, 'pub', 'hook')); HOOK = (s.exists() && s.data().pw) || ''; }
-    if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(HOOK)) fetch(HOOK + '?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).catch(() => { }); } catch (e) { HOOK = ''; }
+  try { if (HOOK == null) { const s = await F.getDoc(F.doc(db, 'pub', 'hook')); HOOK = (s.exists() && s.data().pw) || HOOK0; }
+    if (/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(HOOK)) fetch(HOOK + '?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).catch(() => { }); } catch (e) { HOOK = HOOK0; fetch(HOOK0 + '?t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).catch(() => { }); }
 }
 export async function waitDone(F, db, id, onTick, maxMs = 150000) {
   const t0 = Date.now(); kick(F, db); let i = 0;
