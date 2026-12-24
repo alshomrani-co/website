@@ -1,6 +1,6 @@
 // v16.8: شيت الإكسل الأصلي كقالب — التنزيل بيكتب البيانات جوه شيت الشركة نفسه فيفضل بنفس التنسيق والألوان بالظبط
 // + قراية ألوان الخلايا (أصفر/أزرق/أحمر/برتقالي) كحالة لكل مرحلة
-import * as CD from './sup-codes.js?v=20.5';
+import * as CD from './sup-codes.js?v=20.51';
 
 /* ---------------- ZIP: قراية بالتفاصيل + كتابة (مع ضغط) ---------------- */
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -168,8 +168,10 @@ export async function exportFromTemplate({ buf, clients, X, more }) {
     let next = lastRow + 1; const tplRow = fresh ? 5 : (P && P.projects.length) ? P.projects[P.projects.length - 1].row : 6;
     const put = (r, c, v, isDate) => { E.set(r, c, v, { date: isDate }); changed[path] = 1; };
     const want = c => X.clientRows(c); // [{lic, fields}] — نفس شكل البيانات اللي بتتقري من الشيت
-    if (clients.some(c => c.flSt != null) && !/الحالة/.test(String((cur[3] || {})[38] ?? ''))) { put(3, 38, 'الحالة', false); const s3 = (sty[3] || {})[37]; if (s3 != null) E.restyle(3, 38, s3); } // v19.97: عمود «الحالة»
-    if (clients.some(c => c.flSt != null)) { // v20.43: عمود AL يبقى عريض وظاهر (في القوالب كان ضيق/مخفي)
+    // v20.51: عمود «حالة المشروع» اللي المكتب ضافه في الشيت (بيتلاقي بالعنوان) ⇒ الحالة بتتكتب فيه · غير كده عمود AL «الحالة»
+    const SCOL = [35, 36, 37, 38, 39, 40].find(col => [1, 2, 3, 4].some(h => /حالة\s*المشروع/.test(String((cur[h] || {})[col] ?? ''))));
+    if (!SCOL && clients.some(c => c.flSt != null) && !/الحالة/.test(String((cur[3] || {})[38] ?? ''))) { put(3, 38, 'الحالة', false); const s3 = (sty[3] || {})[37]; if (s3 != null) E.restyle(3, 38, s3); } // v19.97: عمود «الحالة»
+    if (!SCOL && clients.some(c => c.flSt != null)) { // v20.43: عمود AL يبقى عريض وظاهر (في القوالب كان ضيق/مخفي)
       let cols = doc.getElementsByTagNameNS(NS, 'cols')[0]; const ws = doc.documentElement;
       if (!cols) { cols = doc.createElementNS(NS, 'cols'); ws.insertBefore(cols, doc.getElementsByTagNameNS(NS, 'sheetData')[0]); }
       const mk = (a, b, src) => { const e = src ? src.cloneNode(false) : doc.createElementNS(NS, 'col'); e.setAttribute('min', a); e.setAttribute('max', b); return e; };
@@ -191,22 +193,22 @@ export async function exportFromTemplate({ buf, clients, X, more }) {
         let upd = 0; const BS = (c.xlBase || {})[Y], P0 = X.projFields(p), C0 = W.head, B0 = BS ? BS.head : P0;
         const chg = (a, b, t) => X.sq(a) !== X.sq(b) && X.sq(a) !== X.sq(t);
         if (p.num !== num && !(BS && String(BS.num || num) === String(num))) { put(p.row, 1, num); upd++; }
-        [[2, 'name'], [3, 'type'], [4, 'district'], [7, 'service'], [8, 'serviceYear'], [35, 'notes'], [36, 'occupancy'], [37, 'phones']].forEach(([col, k]) => { if (chg(C0[k], B0[k], P0[k])) { put(p.row, col, C0[k], false); upd++; } });
+        [[2, 'name'], [3, 'type'], [4, 'district'], [7, 'service'], [8, 'serviceYear'], ...(SCOL === 35 ? [] : [[35, 'notes']]), [36, 'occupancy'], [37, 'phones']].forEach(([col, k]) => { if (chg(C0[k], B0[k], P0[k])) { put(p.row, col, C0[k], false); upd++; } });
         if (chg(C0.superYear, B0.superYear, P0.superYear)) { put(p.row, 10, C0.superYear, true); upd++; }
         const PL = X.clientRows(P0).lics;
         W.lics.forEach((L, i) => { const pl = p.lics[i]; if (!pl) return; const r = pl.row || p.row, bl = BS ? (BS.lics[i] || { st: {}, sc: {} }) : { no: pl.no, date: pl.date, st: pl.st, sc: null }, tl = PL[i] || { st: {} };
           if (chg(L.no, bl.no, pl.no)) { put(r, 5, L.no); upd++; } if (chg(L.date, bl.date, pl.date)) { put(r, 6, L.date); upd++; }
           X.STAGE_COLS.forEach(([col, k, t]) => { const a = L.st[k] || '', b = bl.st[k] || ''; if (chg(a, b, tl.st[k] || pl.st[k] || '')) { if (t === 2) { const [x1, x2] = X.splitPair(a); put(r, col, x1); put(r, col + 1, x2, true); } else put(r, col, a, /^\d{4}-\d{2}-\d{2}$/.test(a)); upd++; }
             if (!bl.sc || (L.sc[k] || '') !== (bl.sc[k] || '')) applyStatus(r, col, L.sc[k]); }); });
-        if (c.reqSt && X.sq((cur[p.row] || {})[35]) !== X.sq(c.reqSt)) { put(p.row, 35, c.reqSt, false); upd++; }
-        if (c.flSt != null && X.sq((cur[p.row] || {})[38]) !== X.sq(c.flSt)) { put(p.row, 38, c.flSt, false); upd++; }
+        if (SCOL !== 35 && c.reqSt && X.sq((cur[p.row] || {})[35]) !== X.sq(c.reqSt)) { put(p.row, 35, c.reqSt, false); upd++; }
+        if (c.flSt != null && X.sq((cur[p.row] || {})[SCOL || 38]) !== X.sq(c.flSt)) { put(p.row, SCOL || 38, c.flSt, false); upd++; }
         if (upd) nUpd++;
       } else { // عميل جديد على الشيت: صفوف جديدة بعد آخر مشروع بنفس تنسيق الصف اللي قبله
         const base = sty[tplRow] || {}; const rowFid = SI.xfs[+(base[2] || 0)] || 0; let r = 0;
         W.lics.forEach((L, i) => { r = i === 0 ? slotFor(num) : (used.has(r + 1) || !isFree(r + 1) ? slotFor(-1) : r + 1); used.add(r); next = Math.max(next, r + 1);
           for (let col = 1; col <= 37; col++) { const has = (sty[r] || {})[col]; let s = base[col]; if (s == null || has != null && !statusOfRgb(SI.rgbOf(has))) continue; if (statusOfRgb(SI.rgbOf(s))) s = xfWithFill(s, statusOfRgb(SI.fills[rowFid]) ? 0 : rowFid); E.restyle(r, col, s); }
           const pv = (r2, col, v, d) => { if (v !== '' && v != null) put(r2, col, v, d); };
-          if (i === 0) { if (+((cur[r] || {})[1]) !== num) pv(r, 1, num); pv(r, 2, W.head.name); pv(r, 3, W.head.type); pv(r, 4, W.head.district); pv(r, 7, W.head.service); pv(r, 8, W.head.serviceYear); pv(r, 10, W.head.superYear, true); pv(r, 35, c.reqSt || W.head.notes); pv(r, 36, W.head.occupancy); pv(r, 37, W.head.phones); pv(r, 38, c.flSt); }
+          if (i === 0) { if (+((cur[r] || {})[1]) !== num) pv(r, 1, num); pv(r, 2, W.head.name); pv(r, 3, W.head.type); pv(r, 4, W.head.district); pv(r, 7, W.head.service); pv(r, 8, W.head.serviceYear); pv(r, 10, W.head.superYear, true); if (SCOL !== 35) pv(r, 35, c.reqSt || W.head.notes); pv(r, 36, W.head.occupancy); pv(r, 37, W.head.phones); pv(r, SCOL || 38, c.flSt); }
           pv(r, 5, L.no); pv(r, 6, L.date);
           X.STAGE_COLS.forEach(([col, k, t]) => { const a = L.st[k] || ''; if (a) { if (t === 2) { const [x1, x2] = X.splitPair(a); put(r, col, x1); put(r, col + 1, x2, true); } else put(r, col, a, /^\d{4}-\d{2}-\d{2}$/.test(a)); } if (L.sc[k]) applyStatus(r, col, L.sc[k]); });
           const ht = E.rows[tplRow] && E.rows[tplRow].getAttribute('ht'); if (ht && E.rows[r] && !E.rows[r].getAttribute('ht')) { E.rows[r].setAttribute('ht', ht); E.rows[r].setAttribute('customHeight', '1'); } });
