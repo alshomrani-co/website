@@ -1,7 +1,7 @@
 // v17.6: «📊 حسب المرحلة» — اختار مرحلة وشوف مين خلص · مين شغال · مين لسه
-import * as SXL from './sup-xl.js?v=20.52';
-import * as CD from './sup-codes.js?v=20.52';
-import * as TK from './sup-task.js?v=20.52';
+import * as SXL from './sup-xl.js?v=20.53';
+import * as CD from './sup-codes.js?v=20.53';
+import * as TK from './sup-task.js?v=20.53';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
 const STAGES = SXL.STAGE_COLS.map(([, k]) => k);
@@ -46,6 +46,6 @@ export async function vByStage(host, ctx) {
   $('#bsNone').onclick = () => { showNone = !showNone; if (showNone) tab = 'none'; paint(); };
   $('#bsT').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; paint(); } };
   $('#bsB').onclick = e => { const b = e.target.closest('[data-ask]'); if (!b) return; e.preventDefault(); const c = C.find(x => x.no === +b.closest('[data-no]').dataset.no); if (c) TK.forwardModal(c, sel, '', { ...ctx, code: CD.label(c), done: () => vByStage(host, ctx) }); };
-  $('#bsXl').onclick = async () => { const { xlsx, download } = await import('./xlsx.js?v=20.52'); const data = [['الحالة', 'رقم العميل', 'الاسم', 'النوع', 'الحي', 'رقم الطلب', 'الموظف']]; rows.forEach(({ c, s }) => data.push([GRP[s.g][1], CD.label(c), c.name || '', c.type || '', c.district || '', s.v || '', (s.t && s.t.toName) || ''])); download(await xlsx(data, { sheet: 'المرحلة' }), `حسب-المرحلة-${sel.replace(/^g:/, '').replace(/[\\/:*?"<>|]/g, '-')}.xlsx`); toast('تم التنزيل ✓'); };
+  $('#bsXl').onclick = async () => { const { xlsx, download } = await import('./xlsx.js?v=20.53'); const data = [['الحالة', 'رقم العميل', 'الاسم', 'النوع', 'الحي', 'رقم الطلب', 'الموظف']]; rows.forEach(({ c, s }) => data.push([GRP[s.g][1], CD.label(c), c.name || '', c.type || '', c.district || '', s.v || '', (s.t && s.t.toName) || ''])); download(await xlsx(data, { sheet: 'المرحلة' }), `حسب-المرحلة-${sel.replace(/^g:/, '').replace(/[\\/:*?"<>|]/g, '-')}.xlsx`); toast('تم التنزيل ✓'); };
   paint();
 }

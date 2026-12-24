@@ -1,18 +1,18 @@
 // قسم المساحة: تقرير مساحي جديد (من الصك + الخريطة) ← مراجعة إجبارية ← PDF، وكل التقارير، وغرفة التحكم
-import './click.js?v=20.52';
-import * as F from './fb.js?v=20.52';
-import * as GR from './greet.js?v=20.52';
-import * as VA from './viewas.js?v=20.52';
-import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=20.52';
-import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=20.52';
-import { importGIS } from './gisimport.js?v=20.52';
-import * as DECO from './deco.js?v=20.52';
+import './click.js?v=20.53';
+import * as F from './fb.js?v=20.53';
+import * as GR from './greet.js?v=20.53';
+import * as VA from './viewas.js?v=20.53';
+import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=20.53';
+import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=20.53';
+import { importGIS } from './gisimport.js?v=20.53';
+import * as DECO from './deco.js?v=20.53';
 try { DECO.applyLite(); } catch (e) { }
 const AMANAH = 'https://maps.alriyadh.gov.sa/geoportal/geomap';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=20.52';
-import './uizoom.js?v=20.52';
-import * as PS from './pdfshare.js?v=20.52';
-import * as PAY from './sv-pay.js?v=20.52';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=20.53';
+import './uizoom.js?v=20.53';
+import * as PS from './pdfshare.js?v=20.53';
+import * as PAY from './sv-pay.js?v=20.53';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -461,5 +461,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('survey')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم المساحة محتاج صلاحية «قسم المساحة» من المالك.</p></div>`); return; }
   route();
-  import('./sv-note.js?v=20.52').then(N => N.mountNote({ F, db, me, myName: () => isOwner ? 'المالك' : (emp && emp.name) || '', toast })).catch(e => console.error(e)); // v19.88: نوتة المساحة
+  import('./sv-note.js?v=20.53').then(N => N.mountNote({ F, db, me, myName: () => isOwner ? 'المالك' : (emp && emp.name) || '', toast })).catch(e => console.error(e)); // v19.88: نوتة المساحة
 });
