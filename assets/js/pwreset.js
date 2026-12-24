@@ -8,8 +8,10 @@ export const userOf = c => (c && c.user) || (c && c.email && c.email.endsWith(CD
 export const genPw = () => String(Math.floor(100000 + Math.random() * 900000));
 const MSG = {
   ok: ['✓ اتغيّرت كلمة السر', 'Password changed ✓'],
-  bad: ['رقم الرخصة أو الهوية مش مطابق للحساب ده', 'The permit / ID number does not match this account'],
-  nouser: ['اسم المستخدم ده مش متسجّل', 'This username is not registered'],
+  bad: ['الرقم ده مش مطابق لرقم الرخصة ولا رقم الهوية المسجّلين في ملف مشروعك', 'This number matches neither the permit nor the ID in your project file'],
+  nouser: ['اسم المستخدم ده مش موجود — اتأكد من الكتابة (نفس الاسم اللي سجّلت بيه)', 'This username does not exist — check the spelling'],
+  staff: ['ده حساب موظف — كلمة السر بتتغيّر من لوحة التحكم مش من هنا', 'This is a staff account — reset it from the control panel'],
+  nolink: ['حسابك لسه مش مربوط بملف مشروع، فمش هنقدر نتأكد منك — كلّم المكتب وهيغيّرهالك', 'Your account is not linked to a project file yet — contact the office'],
   locked: ['محاولات كتير — جرّب بعد ساعة أو كلّم المكتب', 'Too many attempts — try again in an hour or contact the office'],
   old: ['الطلب اتأخر — جرّب تاني', 'The request expired — try again'],
   err: ['حصلت مشكلة — جرّب تاني أو كلّم المكتب', 'Something went wrong — try again or contact the office'],
@@ -63,7 +65,8 @@ export function selfForm(host, { F, db, T, toast, user0 = '', onDone }) {
       const r = await F.addDoc(F.collection(db, 'pwReset'), { by: 'self', user, ki, kl, pw, at: Date.now(), st: 'new' });
       const d = await waitDone(F, db, r.id, s => { b.textContent = T(`جارٍ التأكد… ${s} ث`, `Checking… ${s}s`); });
       if (d.st === 'ok') { er.style.color = '#1f9d55'; er.textContent = msgOf('ok', en); toast && toast(msgOf('ok', en)); setTimeout(() => onDone && onDone({ user, pw }), 900); return; }
-      er.textContent = msgOf(d.st, en);
+      er.textContent = msgOf(d.st, en) + (d.st === 'bad' && d.msg !== '' && d.msg != null ? T(` — باقي ${d.msg} محاولات`, ` — ${d.msg} attempts left`) : '');
+      const fu = { nouser: '#prU', staff: '#prU', bad: '#prK', nolink: '#prK', locked: '#prK' }[d.st]; if (fu) { const x = q(fu); x.classList.add('pr-bad'); x.focus(); x.addEventListener('input', () => x.classList.remove('pr-bad'), { once: true }); }
     } catch (x) { er.textContent = F.authMsg ? F.authMsg(x) : String(x); }
     b.disabled = false; b.textContent = T('غيّر كلمة السر ✓', 'Change password ✓'); };
 }

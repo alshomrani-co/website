@@ -162,7 +162,9 @@ function send(to, title, body, url, tag) {
 /* ---------- Firestore REST ---------- */
 /* v20.0: تغيير كلمة سر العملاء (طلبات pwReset) — المكتب، أو العميل بعد ما يثبت إنه صاحب الحساب برقم الرخصة/الهوية */
 /* v20.4: تنفيذ لحظي — الموقع بيصحّي السكربت أول ما الطلب يتبعت (Deploy ← Web app) */
+var PW_VIA = 'tick';
 function doGet() {
+  PW_VIA = 'kick';
   const c = CacheService.getScriptCache(); if (!c.get('pwKick')) { c.put('pwKick', '1', 2); try { pwTick(); } catch (e) { Logger.log('kick: ' + e); } }
   return ContentService.createTextOutput('ok');
 }
@@ -183,14 +185,14 @@ function pwTick() {
         if (!cs.length) cs = runQuery({ structuredQuery: { from: [{ collectionId: 'customers' }], where: { fieldFilter: { field: { fieldPath: 'email' }, op: 'EQUAL', value: { stringValue: user + '@clients.shamrani.app' } } }, limit: 2 } });
         if (!cs.length) st = 'nouser';
         else { const c = plain(cs[0].fields || {}), uid = cs[0].name.split('/').pop(), tr = c.pwTry || {}, n = Date.now() - (+tr.at || 0) < 36e5 ? (+tr.n || 0) : 0;
-          if (get('employees/' + uid) || ownerUids().indexOf(uid) >= 0) st = 'nouser'; else if (n >= 5) st = 'locked';
-          else { const nos = ((c.clientNos && c.clientNos.length) ? c.clientNos : (c.clientNo != null ? [c.clientNo] : [])).map(Number); let ok = false;
+          if (get('employees/' + uid) || ownerUids().indexOf(uid) >= 0) st = 'staff'; else if (n >= 5) st = 'locked';
+          else { const nos = ((c.clientNos && c.clientNos.length) ? c.clientNos : (c.clientNo != null ? [c.clientNo] : [])).map(Number); let ok = false; if (!nos.length && !c.idNo) { st = 'nolink'; } else {
             [r.ki, r.kl].forEach(k => { if (ok || !/^[il][0-9a-f]{40}$/.test(String(k || ''))) return; const kd = get('clientKeys/' + k); if (kd && (kd.nos || []).some(x => nos.indexOf(+x) >= 0)) ok = true; });
             if (!ok && r.ki && c.idNo) String(c.idNo).split(/[\/،,\s]+/).forEach(v => { const x = String(v).replace(/\D/g, ''); if (x.length >= 8 && x.length <= 12 && ckKey('i', x) === r.ki) ok = true; });
             if (ok) { setPw(uid, r.pw); st = 'ok'; patch('customers/' + uid, { pwAt: Date.now(), pwBy: 'العميل', pwTry: { n: 0, at: 0 } }); }
-            else { st = 'bad'; patch('customers/' + uid, { pwTry: { n: n + 1, at: Date.now() } }); } } } }
+            else { st = 'bad'; msg = String(Math.max(0, 4 - n)); patch('customers/' + uid, { pwTry: { n: n + 1, at: Date.now() } }); } } } } }
     } catch (e) { st = 'err'; msg = String(e).slice(0, 200); }
-    patch(path, { st, pw: '', msg, doneAt: Date.now() }); });
+    patch(path, { st, pw: '', msg, doneAt: Date.now(), via: PW_VIA, ms: Date.now() - (+r.at || 0) }); });
 }
 function authCall(m, body) { const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + PROJECT + '/accounts:' + m, { method: 'post', contentType: 'application/json', headers: H(), muteHttpExceptions: true, payload: JSON.stringify(body) });
   const c = r.getResponseCode(); if (c >= 300 && !(m === 'delete' && /USER_NOT_FOUND/.test(r.getContentText()))) throw new Error(c + ' ' + r.getContentText().slice(0, 200)); }

@@ -1757,3 +1757,5 @@ html[data-theme=dark] .cp-it{border-color:#2c2d33}html[data-theme=dark] .cp-ic,h
 .cp-dec.conditional{--g:rgba(217,119,6,.5);color:#92400e;background:#fef3c7;border-color:#d97706}.cp-dec.rejected{--g:rgba(220,38,38,.5);color:#991b1b;background:#fee2e2;border-color:#dc2626}
 @media (prefers-reduced-motion:reduce){.cp-dec{animation:none}}
 .cp-act{display:block;margin-top:6px;font-size:13px;font-weight:800;color:#b91c1c} /* v19.97 */
+
+.pr-bad{border-color:#d7262b!important;background:#fdecec!important;box-shadow:0 0 0 3px rgba(215,38,43,.15)!important;animation:prShk .35s}@keyframes prShk{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}

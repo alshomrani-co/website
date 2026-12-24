@@ -1343,3 +1343,5 @@ button.qk{border:0;cursor:pointer}.qk.as{background:#1e3a8a;color:#fff;animation
 @media (max-width:700px){.qk-pop{left:56px;width:min(300px,calc(100vw - 70px))}}
 .qp-pw .qp-bt{display:flex;gap:4px}.qp-pw .qp-bt button{border:0;background:#fff;border-radius:8px;padding:4px 7px;cursor:pointer}.qp-pw small i{font-style:normal;font-weight:600;color:#aaa}.qp-pv.mt{color:#999;font-weight:600;font-size:12.5px}
 .qk-pop .qp-t{display:flex;align-items:center;gap:7px}.qp-ic{width:22px;height:22px;flex:none}.qk.as{background:#fff;color:#1f2937;border:1px solid #e5e7eb!important}
+
+.pr-bad{border-color:#d7262b!important;background:#fdecec!important;box-shadow:0 0 0 3px rgba(215,38,43,.15)!important;animation:prShk .35s}@keyframes prShk{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}

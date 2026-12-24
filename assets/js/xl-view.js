@@ -1,5 +1,5 @@
 // v17: عرض شيت إكسل (xlsx) كجدول HTML بنفس شكله: الألوان (مع ألوان الثيم)، الخطوط، الحدود، الدمج، عرض الأعمدة، ارتفاع الصفوف، التجميد
-import { zipRead } from './sup-tpl.js?v=20.41';
+import { zipRead } from './sup-tpl.js?v=20.42';
 
 const NS = '*';
 const T = (el, t) => [...el.getElementsByTagNameNS(NS, t)];
