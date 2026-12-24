@@ -1,5 +1,5 @@
 // v17.2: «⚠️ رقم مكرر» — مين عليه نفس الرقم + تصليح العملاء اللي اتلزق عليهم رقم/رخصة عميل تاني
-import * as CD from './sup-codes.js?v=20.61';
+import * as CD from './sup-codes.js?v=20.62';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function modal(html) { const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card">${html}</div>`; document.body.appendChild(ov); const close = () => ov.remove(); ov.onclick = e => { if (e.target === ov || e.target.closest('[data-close]')) close(); }; return { ov, close, $: s => ov.querySelector(s) }; }
 
