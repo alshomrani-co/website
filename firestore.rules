@@ -602,13 +602,18 @@ service cloud.firestore {
     // v20.0: طلبات تغيير كلمة سر العملاء — سكربت جوجل بيطبّقها ويمسح كلمة السر من الطلب
     match /pwReset/{id} {
       allow create: if request.resource.data.st == 'new' && request.resource.data.at is int
-        && request.resource.data.pw is string && request.resource.data.pw.size() >= 6 && request.resource.data.pw.size() <= 64
+        && (isOwner() && request.resource.data.by == 'admin' && request.resource.data.get('op', '') in ['disable', 'enable', 'delete']
+              && request.resource.data.keys().hasOnly(['by', 'op', 'uid', 'byUid', 'byName', 'at', 'st']) && request.resource.data.byUid == request.auth.uid
+              && request.resource.data.uid is string && request.resource.data.uid.size() <= 128
+              && !exists(/databases/$(database)/documents/employees/$(request.resource.data.uid)) && !exists(/databases/$(database)/documents/owners/$(request.resource.data.uid))
+          || request.resource.data.pw is string && request.resource.data.pw.size() >= 6 && request.resource.data.pw.size() <= 64
         && ((request.resource.data.by == 'self' && request.resource.data.keys().hasOnly(['by', 'user', 'ki', 'kl', 'pw', 'at', 'st'])
               && request.resource.data.user is string && request.resource.data.user.size() <= 40
               && request.resource.data.ki is string && request.resource.data.ki.size() <= 41 && request.resource.data.kl is string && request.resource.data.kl.size() <= 41)
           || (request.resource.data.by == 'admin' && (hasMod('report') || hasMod('reports') || hasMod('struct') || hasMod('arch'))
               && request.resource.data.keys().hasOnly(['by', 'uid', 'pw', 'byUid', 'byName', 'at', 'st']) && request.resource.data.byUid == request.auth.uid
-              && request.resource.data.uid is string && request.resource.data.uid.size() <= 128));
+              && request.resource.data.uid is string && request.resource.data.uid.size() <= 128 && request.resource.data.uid != 'bRGeKE9GqXYFh2F93FO6osHYxr63'
+              && !exists(/databases/$(database)/documents/employees/$(request.resource.data.uid)) && !exists(/databases/$(database)/documents/owners/$(request.resource.data.uid)))));
       allow get: if true;
       allow list, update, delete: if false;
     }

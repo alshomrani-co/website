@@ -165,13 +165,17 @@ function pwTick() {
   L.forEach(d => { const r = plain(d.fields || {}), path = d.name.split('/documents/')[1]; let st = 'err', msg = '';
     try {
       if (Date.now() - (+r.at || 0) > 36e5) st = 'old';
+      else if (r.by === 'admin' && (!r.uid || get('employees/' + r.uid) || ownerUids().indexOf(r.uid) >= 0)) throw new Error('not a customer');
+      else if (r.by === 'admin' && r.op) {
+        if (r.op === 'delete') { authCall('delete', { localId: r.uid }); del('projects/' + PROJECT + '/databases/(default)/documents/customers/' + r.uid); st = 'ok'; }
+        else if (r.op === 'disable' || r.op === 'enable') { authCall('update', { localId: r.uid, disableUser: r.op === 'disable' }); patch('customers/' + r.uid, { disabled: r.op === 'disable', disAt: Date.now() }); st = 'ok'; } }
       else if (r.by === 'admin') { if (!r.uid) throw new Error('no uid'); setPw(r.uid, r.pw); st = 'ok'; patch('customers/' + r.uid, { pwAt: Date.now(), pwBy: r.byName || 'المكتب' }); }
       else if (r.by === 'self') {
         const user = String(r.user || '').trim().toLowerCase(); let cs = runQuery({ structuredQuery: { from: [{ collectionId: 'customers' }], where: { fieldFilter: { field: { fieldPath: 'user' }, op: 'EQUAL', value: { stringValue: user } } }, limit: 2 } });
         if (!cs.length) cs = runQuery({ structuredQuery: { from: [{ collectionId: 'customers' }], where: { fieldFilter: { field: { fieldPath: 'email' }, op: 'EQUAL', value: { stringValue: user + '@clients.shamrani.app' } } }, limit: 2 } });
         if (!cs.length) st = 'nouser';
         else { const c = plain(cs[0].fields || {}), uid = cs[0].name.split('/').pop(), tr = c.pwTry || {}, n = Date.now() - (+tr.at || 0) < 36e5 ? (+tr.n || 0) : 0;
-          if (n >= 5) st = 'locked';
+          if (get('employees/' + uid) || ownerUids().indexOf(uid) >= 0) st = 'nouser'; else if (n >= 5) st = 'locked';
           else { const nos = ((c.clientNos && c.clientNos.length) ? c.clientNos : (c.clientNo != null ? [c.clientNo] : [])).map(Number); let ok = false;
             [r.ki, r.kl].forEach(k => { if (ok || !/^[il][0-9a-f]{40}$/.test(String(k || ''))) return; const kd = get('clientKeys/' + k); if (kd && (kd.nos || []).some(x => nos.indexOf(+x) >= 0)) ok = true; });
             if (!ok && r.ki && c.idNo) String(c.idNo).split(/[\/،,\s]+/).forEach(v => { const x = String(v).replace(/\D/g, ''); if (x.length >= 8 && x.length <= 12 && ckKey('i', x) === r.ki) ok = true; });
@@ -180,6 +184,8 @@ function pwTick() {
     } catch (e) { st = 'err'; msg = String(e).slice(0, 200); }
     patch(path, { st, pw: '', msg, doneAt: Date.now() }); });
 }
+function authCall(m, body) { const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + PROJECT + '/accounts:' + m, { method: 'post', contentType: 'application/json', headers: H(), muteHttpExceptions: true, payload: JSON.stringify(body) });
+  const c = r.getResponseCode(); if (c >= 300 && !(m === 'delete' && /USER_NOT_FOUND/.test(r.getContentText()))) throw new Error(c + ' ' + r.getContentText().slice(0, 200)); }
 function setPw(uid, pw) { const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + PROJECT + '/accounts:update', { method: 'post', contentType: 'application/json', headers: H(), muteHttpExceptions: true, payload: JSON.stringify({ localId: uid, password: pw }) });
   if (r.getResponseCode() >= 300) throw new Error(r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); }
 function ckKey(kind, v) { const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'shmr-ck|' + kind + '|' + v, Utilities.Charset.UTF_8);

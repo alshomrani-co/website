@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl = s => esc(s).replace(/\n/g, '<br>');
-let FB = null; const fb = () => FB || (FB = import('./fb.js?v=20.01'));
+let FB = null; const fb = () => FB || (FB = import('./fb.js?v=20.1'));
 const EN = () => document.documentElement.lang === 'en';
 const T = (ar, en) => EN() ? en : ar;
 const st = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -83,7 +83,7 @@ function paintAcc() {
 }
 // ③ ربط الحساب بالمشروع — العميل بيكتب رقم المشروع والرخصة ⇒ بيظهر عند الموظف «✓ مطابقين» أو «⚠️ مش مطابق» والموظف بيأكد
 // v19.50: ربط أوتوماتيك برقم الهوية المسجّل بالرخصة أو برقم الرخصة — وتحتها طلب الربط/الكود زي الأول
-let CK = null; const ck = () => CK || (CK = import('./ckeys.js?v=20.01'));
+let CK = null; const ck = () => CK || (CK = import('./ckeys.js?v=20.1'));
 function autoForm(host, uid, onLinked) {
   const box = document.createElement('div'); box.className = 'al-w'; host.prepend(box); let kind = '';
   const paint = () => {
@@ -164,7 +164,7 @@ async function submit(e) {
   } catch (x) { if ($('#aErr')) $('#aErr').textContent = x.msg || errMsg(F, x); }
   if (b.isConnected) b.disabled = false;
 }
-async function selfReset(F, user0) { const el = $('#acc'); if (!el) return; const PR = await import('./pwreset.js?v=20.01');
+async function selfReset(F, user0) { const el = $('#acc'); if (!el) return; const PR = await import('./pwreset.js?v=20.1');
   PR.selfForm(el, { F, db: F.db, T, toast, user0, onDone: r => { mode = 'in'; paintAcc(); if (r) { const m = $('#aMail'), p = $('#aPw'); if (m) m.value = r.user; if (p) { p.value = r.pw; p.focus(); } } } }); }
 async function forgot() {
   const F = await fb(); const mail = $('#aMail').value.trim(); const er = $('#aErr');
@@ -253,7 +253,7 @@ const relDay = r => { const m = repMs(r); if (!m) return ''; const n = Math.roun
   return n <= 0 ? T('النهارده', 'Today') : n === 1 ? T('امبارح', 'Yesterday') : n < 7 ? T(`من ${n} أيام`, `${n} days ago`) : n < 30 ? T(`من ${Math.round(n / 7) < 2 ? 'أسبوع' : Math.round(n / 7) + ' أسابيع'}`, `${Math.round(n / 7)} wk ago`) : n < 365 ? T(`من ${Math.round(n / 30) < 2 ? 'شهر' : Math.round(n / 30) + ' شهور'}`, `${Math.round(n / 30)} mo ago`) : T(`من ${Math.round(n / 365) < 2 ? 'سنة' : Math.round(n / 365) + ' سنين'}`, `${Math.round(n / 365)} yr ago`); };
 
 /* v19.50: «📅 طلب حجز إشراف» من جوه حساب العميل — نفس بنود الحجز اللي في الرابط (ونوع الإشراف مش بيظهر) */
-let BK = null; const bkMod = () => BK || (BK = import('./sup-book.js?v=20.01').then(async M => { try { const F = await fb(); const s = await F.getDoc(F.doc(F.db, 'bookLinks', M.STG_DOC)); if (s.exists()) M.setStages(s.data()); } catch (e) { } return M; }));
+let BK = null; const bkMod = () => BK || (BK = import('./sup-book.js?v=20.1').then(async M => { try { const F = await fb(); const s = await F.getDoc(F.doc(F.db, 'bookLinks', M.STG_DOC)); if (s.exists()) M.setStages(s.data()); } catch (e) { } return M; }));
 const BST = { new: ['🆕 ' + T('مستني تأكيد', 'Pending'), 'warn'], ok: ['✓ ' + T('اتأكد الميعاد', 'Confirmed'), 'ok'], done: ['✔ ' + T('تمت الزيارة', 'Done'), 'ok'], cancel: ['✕ ' + T('اتلغى', 'Cancelled'), 'red'] };
 const ymd = (o = 0) => new Date(Date.now() + 3 * 36e5 + o * 864e5).toISOString().slice(0, 10);
 const dayLbl = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(EN() ? 'en-GB' : 'ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return d; } };
