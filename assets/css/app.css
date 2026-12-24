@@ -1261,8 +1261,8 @@ html[data-theme=dark] .nt-perm{background:#2a1b1d}
 .nb-fab i{font-style:normal;background:#E1262B;border-radius:99px;padding:0 8px;font-size:12px;min-width:20px;text-align:center}.nb-fab.on{opacity:0;pointer-events:none}
 .nb{position:fixed;left:16px;top:76px;bottom:16px;width:min(400px,27vw);min-width:340px;z-index:9001;background:#fff;color:#16171A;border-radius:20px;border:1px solid #e7e2da;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden;animation:nbIn .22s ease}
 .nb[hidden]{display:none}@keyframes nbIn{from{transform:translateX(-30px);opacity:0}}
-.nb-h{position:relative;padding:14px 14px 10px;background:linear-gradient(180deg,#fff5f5,#fff);border-bottom:1px solid #f1e3e3}
-.nb-h>b{font-size:18px;display:block}.nb-h>small{color:#888;font-size:12px}
+.nb>.nb-h{position:relative;padding:14px 14px 10px;background:linear-gradient(180deg,#fff5f5,#fff);border-bottom:1px solid #f1e3e3}
+.nb>.nb-h>b{font-size:18px;display:block}.nb>.nb-h>small{color:#888;font-size:12px}
 .nb-x{position:absolute;left:12px;top:12px;border:0;background:#f3f4f6;border-radius:99px;width:32px;height:32px;font-size:15px;cursor:pointer;color:#333}
 .nb-s{margin-top:10px;display:flex;gap:6px}.nb-s input{flex:1;min-width:0;border:1px solid #e5e7eb;border-radius:12px;padding:8px 10px;font:inherit;font-size:13px;background:#fff;color:inherit}
 .nb-add{flex:none;border:0;background:#E1262B;color:#fff;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}

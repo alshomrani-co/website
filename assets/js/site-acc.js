@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl = s => esc(s).replace(/\n/g, '<br>');
-let FB = null; const fb = () => FB || (FB = import('./fb.js?v=20.51'));
+let FB = null; const fb = () => FB || (FB = import('./fb.js?v=20.52'));
 const EN = () => document.documentElement.lang === 'en';
 const T = (ar, en) => EN() ? en : ar;
 const st = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -83,7 +83,7 @@ function paintAcc() {
 }
 // ③ ربط الحساب بالمشروع — العميل بيكتب رقم المشروع والرخصة ⇒ بيظهر عند الموظف «✓ مطابقين» أو «⚠️ مش مطابق» والموظف بيأكد
 // v19.50: ربط أوتوماتيك برقم الهوية المسجّل بالرخصة أو برقم الرخصة — وتحتها طلب الربط/الكود زي الأول
-let CK = null; const ck = () => CK || (CK = import('./ckeys.js?v=20.51'));
+let CK = null; const ck = () => CK || (CK = import('./ckeys.js?v=20.52'));
 function autoForm(host, uid, onLinked) {
   const box = document.createElement('div'); box.className = 'al-w'; host.prepend(box); let kind = '';
   const paint = () => {
@@ -164,7 +164,7 @@ async function submit(e) {
   } catch (x) { if ($('#aErr')) $('#aErr').textContent = x.msg || errMsg(F, x); }
   if (b.isConnected) b.disabled = false;
 }
-async function selfReset(F, user0) { const el = $('#acc'); if (!el) return; const PR = await import('./pwreset.js?v=20.51');
+async function selfReset(F, user0) { const el = $('#acc'); if (!el) return; const PR = await import('./pwreset.js?v=20.52');
   PR.selfForm(el, { F, db: F.db, T, toast, user0, onDone: r => { mode = 'in'; paintAcc(); if (r) { const m = $('#aMail'), p = $('#aPw'); if (m) m.value = r.user; if (p) { p.value = r.pw; p.focus(); } } } }); }
 async function forgot() {
   const F = await fb(); const mail = $('#aMail').value.trim(); const er = $('#aErr');
@@ -188,10 +188,36 @@ export function pageMy() {
 }
 const cpTop = (u, cu) => `<header class="cp-top"><a href="#/" class="cp-lg" title="${T('الموقع', 'Website')}"><img src="assets/img/mark.png" alt=""></a><b class="cp-tt">${T('تابع مشروعك', 'Follow your project')}<small>${T('شركة سعد الشمراني للاستشارات الهندسية', 'Saad Al-Shamrani Engineering Consultancy')}</small></b>
   <button type="button" class="cp-av" id="cpAv" aria-label="${T('حسابي', 'My account')}">${cu && cu.photo ? `<img src="${cu.photo}" alt="">` : esc(((cu && cu.name) || u.email || '؟').trim().slice(0, 1))}</button>
-  <div class="cp-menu" id="cpMenu" hidden><div class="cp-me"><b>${esc((cu && cu.name) || u.displayName || u.email)}</b><small dir="ltr">${esc(u.email && !u.email.endsWith(CDOM) ? u.email : (cu && cu.user ? '👤 ' + cu.user : ''))}</small></div><button type="button" id="myEdit">✎ ${T('بياناتي', 'My details')}</button><button type="button" onclick="window.SH_review&&SH_review()">⭐ ${T('قيّم تجربتك', 'Rate us')}</button><a href="#/">🏠 ${T('الموقع', 'Website')}</a><button type="button" id="myOut" class="out">↩ ${T('خروج', 'Sign out')}</button></div></header><div id="myProf"></div>`;
+  <div class="cp-menu" id="cpMenu" hidden><div class="cp-me"><b>${esc((cu && cu.name) || u.displayName || u.email)}</b><small dir="ltr">${esc(u.email && !u.email.endsWith(CDOM) ? u.email : (cu && cu.user ? '👤 ' + cu.user : ''))}</small></div><button type="button" id="myEdit">✎ ${T('بياناتي', 'My details')}</button><button type="button" id="myPw">🔑 ${T('تغيير كلمة السر', 'Change password')}</button><button type="button" onclick="window.SH_review&&SH_review()">⭐ ${T('قيّم تجربتك', 'Rate us')}</button><a href="#/">🏠 ${T('الموقع', 'Website')}</a><button type="button" id="myOut" class="out">↩ ${T('خروج', 'Sign out')}</button></div></header><div id="myProf"></div>`;
 const wireTop = (F, u, cu) => { const av = $('#cpAv'), m = $('#cpMenu'); if (av) av.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; };
   document.addEventListener('click', e => { if (m && !m.hidden && !m.contains(e.target)) m.hidden = true; }, { once: false });
-  $('#myOut').onclick = () => out(F); $('#myEdit').onclick = () => { m.hidden = true; profile(F, u, cu); }; };
+  $('#myOut').onclick = () => out(F); $('#myPw').onclick = () => { m.hidden = true; changePw(F, u); }; $('#myEdit').onclick = () => { m.hidden = true; profile(F, u, cu); }; };
+// v20.52: العميل يغيّر كلمة السر بنفسه (لازم كلمة السر الحالية) — حسابات جوجل مالهاش كلمة سر
+function changePw(F, u) {
+  const g = (u.providerData || []).some(p => p.providerId === 'google.com') && !(u.providerData || []).some(p => p.providerId === 'password');
+  const ov = document.createElement('div'); ov.className = 'pr-ov'; ov.innerHTML = `<div class="pr-sh" role="dialog"><button type="button" class="pr-x" aria-label="${T('إغلاق', 'Close')}">✕</button><h3>🔑 ${T('تغيير كلمة السر', 'Change password')}</h3>
+  ${g ? `<p class="pr-nt">${T('حسابك بيدخل بجوجل — مالوش كلمة سر عندنا.', 'You sign in with Google — no password here.')}</p>` : `<form class="pr-f cpw"><label>${T('كلمة السر الحالية', 'Current password')}</label><input id="pw0" type="password" dir="ltr" autocomplete="current-password" required>
+  <label>${T('كلمة السر الجديدة', 'New password')}</label><input id="pw1" type="password" dir="ltr" autocomplete="new-password" minlength="6" required>
+  <label>${T('اكتبها تاني', 'Repeat it')}</label><input id="pw2" type="password" dir="ltr" autocomplete="new-password" minlength="6" required>
+  <label class="cpw-sh"><input type="checkbox" id="pwSh"> ${T('إظهار', 'Show')}</label>
+  <button class="btn btn-red" id="pwGo">${T('غيّر كلمة السر ✓', 'Change password ✓')}</button><p class="pr-m" id="pwM"></p>
+  <p class="pr-nt">${T('نسيت كلمة السر الحالية؟ اخرج ودوس «نسيت كلمة السر» في صفحة الدخول.', 'Forgot it? Sign out and use “Forgot password”.')}</p></form>`}</div>`;
+  document.body.appendChild(ov); const q = s => ov.querySelector(s), close = () => ov.remove();
+  q('.pr-x').onclick = close; ov.onclick = e => { if (e.target === ov) close(); }; const f = q('.cpw'); if (!f) return;
+  q('#pwSh').onchange = e => ['#pw0', '#pw1', '#pw2'].forEach(k => q(k).type = e.target.checked ? 'text' : 'password');
+  f.onsubmit = async e => { e.preventDefault(); const m = q('#pwM'), b = q('#pwGo'), p0 = q('#pw0').value, p1 = q('#pw1').value.trim(), bad = (k, t) => { ov.querySelectorAll('.pr-bad').forEach(x => x.classList.remove('pr-bad')); if (k) { void q(k).offsetWidth; q(k).classList.add('pr-bad'); } m.className = 'pr-m bad'; m.textContent = t; };
+    if (p1.length < 6) return bad('#pw1', T('كلمة السر الجديدة ٦ حروف/أرقام على الأقل', 'At least 6 characters'));
+    if (p1 !== q('#pw2').value.trim()) return bad('#pw2', T('الكلمتين مش زي بعض', 'Passwords don’t match'));
+    if (p1 === p0) return bad('#pw1', T('دي نفس كلمة السر الحالية', 'Same as the current one'));
+    b.disabled = true; m.className = 'pr-m'; m.textContent = T('جارٍ التغيير…', 'Changing…');
+    try { await F.reauthenticateWithCredential(u, F.EmailAuthProvider.credential(u.email, p0)); await F.updatePassword(u, p1);
+      m.className = 'pr-m ok'; m.textContent = T('✓ اتغيّرت كلمة السر — استخدم الجديدة المرة الجاية', '✓ Password changed'); setTimeout(close, 1800); }
+    catch (x) { const c = x && x.code || ''; b.disabled = false;
+      if (/wrong-password|invalid-credential|invalid-login/.test(c)) bad('#pw0', T('كلمة السر الحالية غلط', 'Current password is wrong'));
+      else if (/too-many/.test(c)) bad('#pw0', T('محاولات كتير — استنى شوية وجرّب تاني', 'Too many attempts — try later'));
+      else if (/weak-password/.test(c)) bad('#pw1', T('كلمة السر ضعيفة — خليها ٦ على الأقل', 'Too weak'));
+      else bad('', F.authMsg ? F.authMsg(x) : String(x)); } };
+}
 let ctx = null;
 export async function wireMy() {
   const F = await fb(); const box = $('#my');
@@ -253,7 +279,7 @@ const relDay = r => { const m = repMs(r); if (!m) return ''; const n = Math.roun
   return n <= 0 ? T('النهارده', 'Today') : n === 1 ? T('امبارح', 'Yesterday') : n < 7 ? T(`من ${n} أيام`, `${n} days ago`) : n < 30 ? T(`من ${Math.round(n / 7) < 2 ? 'أسبوع' : Math.round(n / 7) + ' أسابيع'}`, `${Math.round(n / 7)} wk ago`) : n < 365 ? T(`من ${Math.round(n / 30) < 2 ? 'شهر' : Math.round(n / 30) + ' شهور'}`, `${Math.round(n / 30)} mo ago`) : T(`من ${Math.round(n / 365) < 2 ? 'سنة' : Math.round(n / 365) + ' سنين'}`, `${Math.round(n / 365)} yr ago`); };
 
 /* v19.50: «📅 طلب حجز إشراف» من جوه حساب العميل — نفس بنود الحجز اللي في الرابط (ونوع الإشراف مش بيظهر) */
-let BK = null; const bkMod = () => BK || (BK = import('./sup-book.js?v=20.51').then(async M => { try { const F = await fb(); const s = await F.getDoc(F.doc(F.db, 'bookLinks', M.STG_DOC)); if (s.exists()) M.setStages(s.data()); } catch (e) { } return M; }));
+let BK = null; const bkMod = () => BK || (BK = import('./sup-book.js?v=20.52').then(async M => { try { const F = await fb(); const s = await F.getDoc(F.doc(F.db, 'bookLinks', M.STG_DOC)); if (s.exists()) M.setStages(s.data()); } catch (e) { } return M; }));
 const BST = { new: ['🆕 ' + T('مستني تأكيد', 'Pending'), 'warn'], ok: ['✓ ' + T('اتأكد الميعاد', 'Confirmed'), 'ok'], done: ['✔ ' + T('تمت الزيارة', 'Done'), 'ok'], cancel: ['✕ ' + T('اتلغى', 'Cancelled'), 'red'] };
 const ymd = (o = 0) => new Date(Date.now() + 3 * 36e5 + o * 864e5).toISOString().slice(0, 10);
 const dayLbl = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(EN() ? 'en-GB' : 'ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return d; } };
@@ -277,7 +303,7 @@ function bookPane(c) {
 }
 async function wireBook(el, c) {
   const f = $('#cpBk', el); if (!f) return; c = c || {}; let slot = 'am', G = { get: () => null }, warned = false;
-  import('./locpick.js?v=20.51').then(LP => { const h = $('#bkL', f); if (h) G = LP.locField(h, { value: c.geo, note: T('حدد مكان المشروع عشان المهندس يوصلك على طول', 'Pin your project so the engineer finds it') }); }).catch(() => { });
+  import('./locpick.js?v=20.52').then(LP => { const h = $('#bkL', f); if (h) G = LP.locField(h, { value: c.geo, note: T('حدد مكان المشروع عشان المهندس يوصلك على طول', 'Pin your project so the engineer finds it') }); }).catch(() => { });
   $$('#bkT button', f).forEach(b => b.onclick = () => { slot = b.dataset.v; $$('#bkT button', f).forEach(x => x.classList.toggle('on', x === b)); });
   bkMod().then(M => { const sel = $('#bkS', f); if (sel) sel.innerHTML = M.stagesFor(c.supType).map(x => `<option>${esc(x)}</option>`).join(''); }).catch(() => { const sel = $('#bkS', f); if (sel) sel.innerHTML = `<option>${T('زيارة إشراف', 'Supervision visit')}</option>`; });
   f.onsubmit = async e => { e.preventDefault(); const { F, u, no } = ctx, er = $('#bkE', f), b = $('#bkGo', f); const d = $('#bkD', f).value, ph = F.toEn($('#bkP', f).value).replace(/\D/g, '');
