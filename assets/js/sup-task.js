@@ -38,7 +38,7 @@ export async function flowStatuses(F, db, clients) { const T = {}, M = {};
   try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(5000))); s.docs.forEach(d => { const t = d.data(); if (t.clientNo == null) return; (T[String(t.clientNo)] = T[String(t.clientNo)] || []).push(t); }); } catch (e) { console.warn('flSt', e); return M; }
   const occ = t => !t.archived && !t.arcOut && nst(t.status) === 'occ' && !!t.confirmed;
   (clients || []).forEach(c => { const L = T[String(c.no)] || [], k = String(c.no);
-    if (!L.length) { if (!Object.keys(c.stages || {}).some(x => (c.stages || {})[x])) M[k] = 'جديد'; return; }
+    if (!L.length) { if (c.xlSt) M[k] = c.xlSt; else if (!Object.keys(c.stages || {}).some(x => (c.stages || {})[x])) M[k] = 'جديد'; return; } // v20.66: مفيش طلبات ⇒ حالة الإكسل زي ما هي
     const has = f => L.some(f);
     M[k] = has(t => occ(t) && t.sentAt && !t.payDone && !t.doneHidden) ? 'مطالبة مالية'
       : has(t => occ(t) && !t.sentAt && !t.payDone && !t.doneHidden) ? 'إتمام إصدار شهادة إشغال'
@@ -767,22 +767,23 @@ export async function vFollow(host, ctx, tab, dept) {
   let PJ = clientsCache() || [], pjMode = 'all', pjLoaded = false; const PSEL = new Set();
   const pjLoad = () => { if (pjLoaded) return; pjLoaded = true; F.getDocs(F.collection(db, 'clients')).then(s => { PJ = s.docs.map(d => d.data()).sort((a, b) => (b.no || 0) - (a.no || 0)); if (tab === 'pj' || COLS.nw) paint(); }).catch(() => { }); };
   const pjCnt = () => { const C = {}; L.forEach(t => { if (t._note || t.clientNo == null || t.archived) return; const o = C[t.clientNo] || (C[t.clientNo] = { n: 0, d: 0 }); o.n++; if (isDone(t.status)) o.d++; }); return C; };
+  const xlNew = c => !c.xlSt || /^جديد/.test(String(c.xlSt).trim()); // v20.66: حالة المشروع من الإكسل
   const pjEmpty = (c, C) => !C[c.no] && !Object.keys(c.stages || {}).filter(k => (c.stages || {})[k]).length;
   // v19.13: فلاتر «كل المشاريع» — السنة · الحالة · الإشراف · النوع · الحي · لون الشيت · الترتيب (بتتجمع مع بعض وبتتحفظ)
-  const PF0 = { y: '', st: '', sup: '', ty: '', ds: '', col: '', sort: 'new' }; let PF = { ...PF0 }; try { Object.assign(PF, JSON.parse(sessionStorage.getItem('sh.pjF') || '{}')); } catch (e) { } if (pjMode === 'empty') PF.st = 'empty';
+  const PF0 = { y: '', st: '', xs: '', sup: '', ty: '', ds: '', col: '', sort: 'new' }; let PF = { ...PF0 }; try { Object.assign(PF, JSON.parse(sessionStorage.getItem('sh.pjF') || '{}')); } catch (e) { } if (pjMode === 'empty') PF.st = 'empty';
   const pjYears = c => (c.codes || []).map(k => +String(k).split('/')[0]).filter(Boolean);
   const pjSt = (c, C) => { const o = C[c.no]; if (pjEmpty(c, C)) return 'empty'; if (o) return o.d < o.n ? 'open' : 'done'; return 'nums'; };
   const PJ_ST = [['empty', '⚪ مفيش عليه حاجة'], ['open', '🟠 عليه طلبات مفتوحة'], ['done', '✅ كل طلباته منجزة'], ['nums', '🔢 ليه أرقام طلبات بس']];
   const PJ_COL = [['y', '🟡 ' + SXL.COLOR_L.y], ['b', '🔵 ' + SXL.COLOR_L.b], ['r', '🔴 ' + SXL.COLOR_L.r]];
   const opts = (L, v, all) => `<option value="">${all}</option>` + L.map(([k, l]) => `<option value="${esc(k)}" ${String(v) === String(k) ? 'selected' : ''}>${esc(l)}</option>`).join('');
   const uniq = f => { const M = {}; PJ.forEach(c => { const v = String(f(c) || '').trim(); if (v) M[v] = (M[v] || 0) + 1; }); return Object.entries(M).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, `${k} (${n})`]); };
-  const pjCard = (c, C) => { const o = C[c.no], e = pjEmpty(c, C); return `<div class="fl-c pj-c ${e ? 'pj-e' : ''}" data-pj="${esc(c.no)}"><label class="fl-ck" title="اختيار"><input type="checkbox" data-pk="${esc(c.no)}" ${PSEL.has(+c.no) ? 'checked' : ''}></label><a class="fl-m" href="#c/${esc(c.no)}"><span class="cno yc">${esc((c.codes || [])[0] || c.no)}</span><b>${esc(c.name || '')}</b>${c.bookHold ? '<span class="hold-tag sm" title="الحجز موقوف — ملفات ناقصة">⛔ الحجز موقوف</span>' : ''}<span class="fl-s">${e ? '<b class="st-b sb-b">⚪ مفيش حاجة متنفّذة</b>' : o ? `<b class="st-b sb-o">${o.n} ${o.n === 1 ? 'طلب' : 'طلبات'} · ${o.d} منجز</b>` : `<b class="st-b sb-g">${Object.keys(c.stages || {}).length} رقم طلب</b>`}${c.type ? ' · ' + esc(c.type) : ''}</span></a></div>`; };
+  const pjCard = (c, C) => { const o = C[c.no], e = pjEmpty(c, C); return `<div class="fl-c pj-c ${e ? 'pj-e' : ''}" data-pj="${esc(c.no)}"><label class="fl-ck" title="اختيار"><input type="checkbox" data-pk="${esc(c.no)}" ${PSEL.has(+c.no) ? 'checked' : ''}></label><a class="fl-m" href="#c/${esc(c.no)}"><span class="cno yc">${esc((c.codes || [])[0] || c.no)}</span><b>${esc(c.name || '')}</b>${c.bookHold ? '<span class="hold-tag sm" title="الحجز موقوف — ملفات ناقصة">⛔ الحجز موقوف</span>' : ''}<span class="fl-s">${c.xlSt && !xlNew(c) ? `<b class="st-b sb-x">📊 ${esc(c.xlSt)}</b>${e ? '' : ' · '}` : ''}${e && !(c.xlSt && !xlNew(c)) ? '<b class="st-b sb-b">⚪ مفيش حاجة متنفّذة</b>' : e ? '' : o ? `<b class="st-b sb-o">${o.n} ${o.n === 1 ? 'طلب' : 'طلبات'} · ${o.d} منجز</b>` : `<b class="st-b sb-g">${Object.keys(c.stages || {}).length} رقم طلب</b>`}${c.type ? ' · ' + esc(c.type) : ''}</span></a></div>`; };
   // v19.97: «🆕 جديد» — العملاء اللي اتضافوا ولسه مااتبعتلهمش أي أمر (مفيش طلبات ولا أرقام طلبات)
-  const nwList = q => { const C = pjCnt(); return PJ.filter(c => c.createdAt && pjEmpty(c, C) && !c.archived && (!q || q.split(' ').every(w => norm(`${c.name || ''} ${(c.codes || []).join(' ')} ${c.no} ${c.type || ''} ${c.district || ''}`).includes(w)))).sort((a, b) => (ms(b.createdAt) || 0) - (ms(a.createdAt) || 0) || (b.no || 0) - (a.no || 0)); };
+  const nwList = q => { const C = pjCnt(); return PJ.filter(c => c.createdAt && pjEmpty(c, C) && xlNew(c) && !c.archived && (!q || q.split(' ').every(w => norm(`${c.name || ''} ${(c.codes || []).join(' ')} ${c.no} ${c.type || ''} ${c.district || ''}`).includes(w)))).sort((a, b) => (ms(b.createdAt) || 0) - (ms(a.createdAt) || 0) || (b.no || 0) - (a.no || 0)); };
   const nwHtml = q => { const R = nwList(q); return R.length ? `<div class="pj-bar"><span class="hint">عملاء اتضافوا ولسه مااتبعتلهمش أي أمر — علّم اللي عايزه ودوس «↪️ وجّه المتعلّم»</span></div>` + R.map(c => pjCard(c, pjCnt()).replace('class="fl-s">', 'class="fl-s">' + (c.createdByName ? `👤 ${esc(c.createdByName)} · ` : ''))).join('') : `<p class="empty">${pjLoaded || PJ.length ? 'مفيش عملاء جداد — كل العملاء اتبعتلهم أوامر ✓' : 'جارٍ التحميل…'}</p>`; };
   const pjHtml = q => { const C = pjCnt(); const all = PJ.filter(c => !q || q.split(' ').every(w => norm(`${c.name || ''} ${(c.codes || []).join(' ')} ${c.no} ${(c.licenses || []).map(l => l.no).join(' ')} ${c.type || ''} ${c.district || ''} ${c.plot || ''} ${c.plan || ''}`).includes(w)));
     let R = all.filter(c => (!PF.y || pjYears(c).includes(+PF.y)) && (!PF.st || pjSt(c, C) === PF.st) && (!PF.sup || (PF.sup === 'none' ? !c.supType : c.supType === PF.sup))
-      && (!PF.ty || String(c.type || '').trim() === PF.ty) && (!PF.ds || String(c.district || '').trim() === PF.ds) && (!PF.col || SXL.clientColor(c) === PF.col));
+      && (!PF.xs || String(c.xlSt || 'جديد').trim() === PF.xs) && (!PF.ty || String(c.type || '').trim() === PF.ty) && (!PF.ds || String(c.district || '').trim() === PF.ds) && (!PF.col || SXL.clientColor(c) === PF.col));
     const nT = c => (C[c.no] || {}).n || 0;
     R.sort(PF.sort === 'old' ? (a, b) => (a.no || 0) - (b.no || 0) : PF.sort === 'name' ? (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar') : PF.sort === 'most' ? (a, b) => nT(b) - nT(a) || (b.no || 0) - (a.no || 0) : (a, b) => (b.no || 0) - (a.no || 0));
     const tot = R.length, on = Object.keys(PF0).some(k => k !== 'sort' && PF[k]); R = R.slice(0, 150);
@@ -790,6 +791,7 @@ export async function vFollow(host, ctx, tab, dept) {
     return `<div class="pj-bar pj-flt">
       <select class="in" data-pf="y" aria-label="السنة">${opts(Ys, PF.y, '📅 كل السنين')}</select>
       <select class="in" data-pf="st" aria-label="الحالة">${opts(PJ_ST, PF.st, '📊 كل الحالات')}</select>
+      <select class="in" data-pf="xs" aria-label="حالة المشروع">${opts(uniq(c => c.xlSt || 'جديد'), PF.xs, '📊 كل حالات المشروع')}</select>
       <select class="in" data-pf="sup" aria-label="الإشراف">${opts([['normal', '🛡 إشراف عادي'], ['full', '🛡️ إشراف شامل'], ['none', '— من غير إشراف']], PF.sup, '🛡 كل الإشراف')}</select>
       <select class="in" data-pf="ty" aria-label="نوع المشروع">${opts(uniq(c => c.type), PF.ty, '🏠 كل الأنواع')}</select>
       <select class="in" data-pf="ds" aria-label="الحي">${opts(uniq(c => c.district), PF.ds, '📍 كل الأحياء')}</select>
