@@ -207,7 +207,7 @@
 .c3-bk em{font-style:normal;font-weight:800}.c3-bk b[dir=ltr]{font-family:ui-monospace,Menlo,monospace;letter-spacing:.5px}.c3-bk img{width:96px;height:96px;object-fit:contain}
 .c3-end{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;padding:10px 0 4px}.c3-end p{margin:0 0 34px;font-weight:700}
 .c3-sg{text-align:center;min-width:230px}.c3-sg small{display:block;font-weight:800;font-size:12.5px}.c3-sg .ss{display:block;position:relative;height:112px}
-.c3-sg .stp{position:absolute;width:112px;height:112px;object-fit:contain;left:6px;top:0;opacity:.9}.c3-sg .sig{position:absolute;height:72px;max-width:170px;object-fit:contain;right:6px;top:22px}
+.c3-sg .sig{position:absolute;height:78px;max-width:180px;object-fit:contain;left:50%;transform:translateX(-50%);top:20px;z-index:1;mix-blend-mode:multiply}.c3-sg .stp{position:absolute;width:112px;height:112px;object-fit:contain;left:calc(50% - 98px);top:0;z-index:2;opacity:.92;mix-blend-mode:multiply} /* v20.70: الختم فوق الإمضاء ومايل شمال */
 .c3-sg .ln{position:absolute;left:30px;right:30px;bottom:12px;border-bottom:1px solid #aaa}.c3-sg b{display:block;font-size:13.5px}
 /* v20.65: 🏗 استلامات الإشراف */
 .btn-mi{position:relative;background:#16171A!important;color:#fff!important;border:0}.btn-mi i{font-style:normal;position:absolute;top:-8px;inset-inline-start:-8px;background:#E1262B;color:#fff;border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font:800 12px Inter,sans-serif;box-shadow:0 0 0 2px #fff;animation:bhPulse 1.8s infinite}
