@@ -108,18 +108,18 @@ export function adminSheet(c, { F, db, toast, me, byName }) {
 
 /* ---------- المكتب: بحث في حسابات العملاء ---------- */
 export async function accountsCard(host, ctx) {
-  const { F, db, toast } = ctx; let L = null;
+  const { F, db, toast } = ctx; let L = null, ALL = false; // v20.67: «👥 عرض الكل»
   host.insertAdjacentHTML('beforeend', `<div class="card cx pr-card" id="prCard"><h3>🔑 حسابات العملاء <span class="chip" id="prCn">…</span></h3>
-    <input id="prQ" class="pr-q" placeholder="ابحث بالاسم أو اسم المستخدم أو الجوال أو رقم الملف"><div id="prL"><p class="empty" style="padding:10px">اكتب للبحث</p></div></div>`);
+    <div class="pr-qr"><input id="prQ" class="pr-q" placeholder="ابحث بالاسم أو اسم المستخدم أو الجوال أو رقم الملف"><button type="button" class="btn" id="prAll">👥 عرض الكل</button></div><div id="prL"><p class="empty" style="padding:10px">اكتب للبحث أو دوس «👥 عرض الكل»</p></div></div>`);
   const q = s => host.querySelector(s), staff = new Set(F.OWNER_UIDS || []);
   const load = async () => { if (L) return L; try { (await F.getDocs(F.collection(db, 'employees'))).docs.forEach(d => staff.add(d.id)); } catch (e) { }
     const s = await F.getDocs(F.collection(db, 'customers')); L = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => !staff.has(x.id) && !/@shamrani-basma\.app$/i.test(x.email || '')); q('#prCn').textContent = L.length; return L; };
   const nz = s => toEn(String(s || '')).toLowerCase().replace(/[\s\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
   const row = c => `<div class="li"><div class="main"><b>${esc(c.name || 'بدون اسم')}${userOf(c) ? ` <small dir="ltr" style="color:var(--mut)">· 👤 ${esc(userOf(c))}</small>` : ''}</b><span dir="ltr" style="text-align:right">${esc(c.phone || '')}${c.clientNo != null ? ` · ملف ${esc(c.clientNo)}` : ' · مش مربوط'}${c.via === 'google' ? ' · Google' : ''}</span></div><button type="button" class="btn" data-pr="${esc(c.id)}">🔑 الحساب</button></div>`;
-  const paint = () => { const t = nz(q('#prQ').value); if (!t) { q('#prL').innerHTML = '<p class="empty" style="padding:10px">اكتب للبحث</p>'; return; }
-    const R = L.filter(c => [c.name, userOf(c), c.phone, c.email, c.clientNo, c.clientName].some(v => nz(v).includes(t))).slice(0, 30);
+  const paint = () => { const t = nz(q('#prQ').value); q('#prAll').classList.toggle('on', ALL); q('#prAll').textContent = ALL ? '✕ إخفاء الكل' : '👥 عرض الكل'; if (!t && !ALL) { q('#prL').innerHTML = '<p class="empty" style="padding:10px">اكتب للبحث أو دوس «👥 عرض الكل»</p>'; return; }
+    const R = L.filter(c => !t || [c.name, userOf(c), c.phone, c.email, c.clientNo, c.clientName].some(v => nz(v).includes(t))).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar')).slice(0, t ? 60 : 500);
     q('#prL').innerHTML = R.length ? R.map(row).join('') : '<p class="empty" style="padding:10px">مفيش نتايج</p>';
     q('#prL').querySelectorAll('[data-pr]').forEach(b => b.onclick = () => adminSheet(L.find(x => x.id === b.dataset.pr), ctx)); };
   try { await load(); } catch (e) { q('#prL').innerHTML = `<p class="empty" style="padding:10px">${esc(F.authMsg ? F.authMsg(e) : e)}</p>`; q('#prCn').textContent = '—'; return; }
-  q('#prQ').oninput = paint;
+  q('#prQ').oninput = paint; q('#prAll').onclick = () => { ALL = !ALL; paint(); };
 }
