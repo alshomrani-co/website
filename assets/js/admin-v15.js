@@ -1,5 +1,5 @@
 // لوحة التحكم v15: الخلفيات والحداد · هوية الشركة (بتأكيد باسورد المالك) · أسئلة المساعد · مركز الأرشفة · الإشعارات
-import { BGS, bgCSS, bgURL, bgKey } from './deco.js?v=20.62';
+import { BGS, bgCSS, bgURL, bgKey } from './deco.js?v=20.63';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -121,7 +121,7 @@ export function vBotQA(mp, c) {
     $$('[data-b]', mp).forEach(e => e.oninput = () => { L[+e.dataset.b].btn = e.value; c.dirty(); });
     $$('[data-x]', mp).forEach(b => b.onclick = () => { if (!confirm('تحذف السؤال ده؟')) return; L.splice(+b.dataset.x, 1); c.dirty(); paint(); });
     $('#qaAdd').onclick = () => { L.push({ k: '', a: '', link: '', btn: '' }); c.dirty(); paint(); };
-    $('#qaGo').onclick = async () => { const { makeBot } = await import('./bot.js?v=20.62'); const D2 = c.D(); const bot = makeBot({ V: () => D2, lang: () => 'ar', t: k => k, wa: () => '#', tel: '' }); try { const a = bot.answer($('#qaT').value); $('#qaR').innerHTML = (a.text || '') + (a.miss ? ' <b style="color:var(--red)">(مفهمش)</b>' : '') + (a.human ? ' <b>(هيعرض التحويل للمهندس)</b>' : ''); } catch (e) { $('#qaR').textContent = 'التجربة مش متاحة هنا — جرّب من الموقع'; } };
+    $('#qaGo').onclick = async () => { const { makeBot } = await import('./bot.js?v=20.63'); const D2 = c.D(); const bot = makeBot({ V: () => D2, lang: () => 'ar', t: k => k, wa: () => '#', tel: '' }); try { const a = bot.answer($('#qaT').value); $('#qaR').innerHTML = (a.text || '') + (a.miss ? ' <b style="color:var(--red)">(مفهمش)</b>' : '') + (a.human ? ' <b>(هيعرض التحويل للمهندس)</b>' : ''); } catch (e) { $('#qaR').textContent = 'التجربة مش متاحة هنا — جرّب من الموقع'; } };
   };
   paint();
 }

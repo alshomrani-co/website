@@ -7,6 +7,7 @@
   const src = new URL(me.src, location.href), CUR = src.searchParams.get('v') || '', ROOT = new URL('../../', src).href;
   // شيل ?_u= من العنوان بعد التحديث
   try { const u = new URL(location.href); if (u.searchParams.has('_u')) { u.searchParams.delete('_u'); history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { }
+  try { const r = document.createElement('script'); r.src = new URL('resume.js?v=' + CUR, src).href; (document.head || document.documentElement).appendChild(r); } catch (e) { } // v20.63: نفس المكان لما ترجع + الشاشة المصغّرة
   let pending = '', bar = null;
   const typing = () => { const a = document.activeElement; if (a && (a.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(button|submit|checkbox|radio|range|file)$/.test(a.type || '')))) return true;
     return !!document.querySelector('.xl-ov textarea, .va-ov textarea, #mbBox:not([hidden]) textarea, dialog[open]'); };
