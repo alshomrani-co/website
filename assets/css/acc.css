@@ -213,5 +213,5 @@
 .btn-mi{position:relative;background:#16171A!important;color:#fff!important;border:0}.btn-mi i{font-style:normal;position:absolute;top:-8px;inset-inline-start:-8px;background:#E1262B;color:#fff;border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font:800 12px Inter,sans-serif;box-shadow:0 0 0 2px #fff;animation:bhPulse 1.8s infinite}
 .mi-stg{margin:8px 0 2px;font-weight:800;font-size:15px;color:#7f1d1d;background:#fdf2f3;border-radius:10px;padding:7px 10px}.mi-sub{margin:0 0 6px;font-size:12.5px;color:var(--mut,#777)}
 /* v20.68: بند إيصال السداد + QR الآيبان */
-.c3-rc{grid-column:1/-1;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fff7e6;border:1.5px dashed #f59e0b;color:#7c4a03;font-size:12.5px;line-height:1.8}.c3-rc b{color:#92400e}
+.c3-rc{grid-column:1/-1;margin:8px 0 0;color:#E1262B;font-weight:800;font-size:14px}
 .c3-qr{margin:0;text-align:center;flex:none}.c3-qr img{width:104px!important;height:104px!important;display:block;background:#fff;border:1px solid #e3ded6;border-radius:8px;padding:4px}.c3-qr figcaption{font-size:10px;color:#777;margin-top:3px;font-weight:700}

@@ -1,14 +1,14 @@
-import './click.js?v=20.68';
+import './click.js?v=20.69';
 // بوابة الموظفين: دخول، تسجيل بكود دعوة، انتظار موافقة، الأقسام، الدعم الفني، أرشيف التقارير
-import * as F from './fb.js?v=20.68';
-import * as VA from './viewas.js?v=20.68';
-import * as PN from './pnotes.js?v=20.68';
-import { micButton, voiceHTML, wireVoices } from './voice.js?v=20.68';
-import * as DECO from './deco.js?v=20.68';
-import * as PERM from './perms.js?v=20.68';
-import './uizoom.js?v=20.68';
-import * as TK from './sup-task.js?v=20.68';
-import * as SMP from './selmode.js?v=20.68';
+import * as F from './fb.js?v=20.69';
+import * as VA from './viewas.js?v=20.69';
+import * as PN from './pnotes.js?v=20.69';
+import { micButton, voiceHTML, wireVoices } from './voice.js?v=20.69';
+import * as DECO from './deco.js?v=20.69';
+import * as PERM from './perms.js?v=20.69';
+import './uizoom.js?v=20.69';
+import * as TK from './sup-task.js?v=20.69';
+import * as SMP from './selmode.js?v=20.69';
 // تذكّرني + الخروج + الخلفية (نجدي افتراضي للبوابة)
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
 const AVN = (nm, e, noName) => { const n = String(nm || '').trim().split(/\s+/)[0] || 'حسابي'; let ph = (e && (e.photoSm || e.photo)) || ''; try { ph = ph || (F.auth.currentUser && F.auth.currentUser.photoURL) || ''; } catch (x) { } ph = /^(https:|data:image\/)/.test(ph) ? ph : ''; return `<span class="av av-n${noName ? ' av-p' : ''}" title="${esc(String(nm || ''))}">${ph ? `<img src="${esc(ph)}" alt="">` : '<i>👤</i>'}${noName ? '' : `<b>${esc(n)}</b>`}</span>`; };
@@ -128,7 +128,7 @@ function viewHome() {
   const stt = $('.tile[data-k=struct]'); if (stt) stt.addEventListener('click', () => markSeen('struct'));
 }
 // v18: كارت «قسم الإنشائي» بينوّر بعدد الطلبات الجديدة
-async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js?v=20.68'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
+async function paintStructTile(k = 'struct', dept, sk = 'struct') { const b = $(`.tile[data-k=${k}]`); if (!b) return; try { const TK = await import('./sup-task.js?v=20.69'); const n = await TK.deptCount({ F, db, me, emp, isOwner, canSup: isOwner || mods().includes('report') || mods().includes('reports'), byName: isOwner ? 'المالك' : (emp && emp.name) || '' }, dept, seenAt(sk));
   b.classList.toggle('t-new', !!n); let bd = b.querySelector('.badge'); if (n) { if (!bd) { bd = document.createElement('span'); bd.className = 'badge'; b.prepend(bd); } bd.textContent = n > 99 ? '99+' : n; } else if (bd) bd.remove();
   let ln = b.querySelector('.nline'); if (!n) { if (ln) ln.remove(); return; } if (!ln) { ln = document.createElement('div'); ln.className = 'nline'; b.appendChild(ln); } ln.innerHTML = `<span>📩 ${n} جديد</span>`; } catch (e) { } }
 // v17.8: كارت «الدعم والمحادثات» بينوّر ويبيّن العدد لو فيه طلب أو رسالة جديدة
@@ -426,7 +426,7 @@ F.onAuthStateChanged(auth, async u => {
 let live = false, engLive = false;
 function startLive() {
   if (live) return; live = true;
-  if (can('acct')) setTimeout(() => import('./acc-send.js?v=20.68').then(A => A.remCheck(F, db, { byName: (emp && emp.name) || '', by: me && me.uid })).catch(() => { }), 6000); // v20.65: 🔔 مطالبات فات عليها 3 أيام ومتسددتش
+  if (can('acct')) setTimeout(() => import('./acc-send.js?v=20.69').then(A => A.remCheck(F, db, { byName: (emp && emp.name) || '', by: me && me.uid })).catch(() => { }), 6000); // v20.65: 🔔 مطالبات فات عليها 3 أيام ومتسددتش
   if (!can('support') && me && !isOwner) engLive = true;
   if (can('support') || engLive) unsubs.push(F.onSnapshot(can('support') ? F.query(F.collection(db, 'chats'), F.orderBy('upd', 'desc'), F.limit(200)) : F.query(F.collection(db, 'chats'), F.where('eng', '==', me.uid), F.limit(200)), s => {
     const before = counts.chats; chats = s.docs.map(d => ({ id: d.id, ...d.data() })); if (!can('support')) chats.sort((a, b) => ((b.upd && b.upd.seconds) || 0) - ((a.upd && a.upd.seconds) || 0)); counts.chats = chats.filter(c => c.unread > 0).length;

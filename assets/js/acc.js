@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=20.68';
-import * as F from './fb.js?v=20.68';
-import * as VA from './viewas.js?v=20.68';
-import * as PS from './pdfshare.js?v=20.68';
-import * as A from './acc-send.js?v=20.68';
-import { pasteZone } from './paste.js?v=20.68';
-import './uizoom.js?v=20.68';
+import './click.js?v=20.69';
+import * as F from './fb.js?v=20.69';
+import * as VA from './viewas.js?v=20.69';
+import * as PS from './pdfshare.js?v=20.69';
+import * as A from './acc-send.js?v=20.69';
+import { pasteZone } from './paste.js?v=20.69';
+import './uizoom.js?v=20.69';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -116,7 +116,7 @@ function calc(items, vm) { const R0 = VR(), k = vm === 'in' ? 1 / (1 + R0 / 100)
   let net, vat, gross; if (vm === 'in') { gross = base; net = r2(base * k); vat = r2(gross - net); } else if (vm === 'ex') { net = base; vat = r2(net * R0 / 100); gross = r2(net + vat); } else { net = gross = base; vat = 0; }
   return { rows: items.map(i => ({ ...i, up: r2(i.p * k), tot: r2(i.q * i.p * k) })), net, vat, gross }; }
 function msgText(r) { const amt = leftOf(r) || num(r.amount), b = bank();
-  return `السلام عليكم ورحمة الله وبركاته\nالأستاذ/ ${r.client || ''} المحترم\n\nنفيدكم بوجود مطالبة مالية${r.claimNo ? ' رقم ' + r.claimNo : ''} بخصوص: ${r.title || ''}${r.code ? ' — ملف ' + r.code : ''}\nالمبلغ المطلوب: ${money(amt)} ر.س${vmOf(r) !== 'none' ? ' (شامل ضريبة القيمة المضافة)' : ''}\n(${tafqit(amt)})\n${b.iban ? `\nللسداد بالتحويل البنكي:\n${b.name ? 'البنك: ' + b.name + '\n' : ''}${b.ben ? 'اسم المستفيد: ' + b.ben + '\n' : ''}${b.acc ? 'رقم الحساب: ' + b.acc + '\n' : ''}الآيبان: ${ibanF(b.iban)}\n` : ''}\n📎 بعد السداد نرجو إرسال إيصال التحويل على الرقم ده${r.claimNo ? ' مع ذكر رقم المطالبة ' + r.claimNo : ''}.\nشاكرين تعاونكم\n${S.co}${S.phone ? '\n📞 ' + S.phone : ''}`; }
+  return `السلام عليكم ورحمة الله وبركاته\nالأستاذ/ ${r.client || ''} المحترم\n\nنفيدكم بوجود مطالبة مالية${r.claimNo ? ' رقم ' + r.claimNo : ''} بخصوص: ${r.title || ''}${r.code ? ' — ملف ' + r.code : ''}\nالمبلغ المطلوب: ${money(amt)} ر.س${vmOf(r) !== 'none' ? ' (شامل ضريبة القيمة المضافة)' : ''}\n(${tafqit(amt)})\n${b.iban ? `\nللسداد بالتحويل البنكي:\n${b.name ? 'البنك: ' + b.name + '\n' : ''}${b.ben ? 'اسم المستفيد: ' + b.ben + '\n' : ''}${b.acc ? 'رقم الحساب: ' + b.acc + '\n' : ''}الآيبان: ${ibanF(b.iban)}\n` : ''}\nنرجو إرسال إيصال السداد بعد التحويل.\nشاكرين تعاونكم\n${S.co}${S.phone ? '\n📞 ' + S.phone : ''}`; }
 // v19.94: نفس شكل مطالبة المساحة (الأحمر) — رأس ملوّن ببيانات الشركة · عنوان أحمر · جدول · صندوق المبلغ · التوقيعات · فوتر غامق
 const lh = () => `<div class="pd2-hd"><span class="lgw"><img class="lg" src="${esc(S.logo || 'assets/img/mark.png')}" alt=""></span><div class="co"><b>${esc(S.co)}</b><small dir="ltr">${esc(S.coEn)}</small></div>
   <div class="ids">${S.phone ? `<span>📞 جوال: <b dir="ltr">${esc(S.phone)}</b></span>` : ''}${S.addr ? `<span>📍 ${esc(S.addr)}</span>` : ''}${S.cr ? `<span>س.ت: <b dir="ltr">${esc(S.cr)}</b></span>` : ''}${S.vatNo ? `<span>الرقم الضريبي: <b dir="ltr">${esc(S.vatNo)}</b></span>` : ''}</div></div>`;
@@ -142,7 +142,7 @@ function claimPage(r, kind) { const now = Date.now();
         <tr class="gt"><td colspan="4">الإجمالي النهائي المستحق${vm !== 'none' ? ' (شامل الضريبة)' : ''}</td><td>${m2(C.gross)}</td></tr>
         ${paid ? `<tr class="pd"><td colspan="4">المدفوع</td><td>${m2(paid)}</td></tr><tr class="gt"><td colspan="4">المتبقي المطلوب سداده</td><td>${m2(left)}</td></tr>` : ''}
         <tr class="wd"><td colspan="5"><b>المبلغ كتابةً:</b> ${tafqit(due)}</td></tr></tfoot></table>
-    ${b.iban || S.qr ? `<div class="c3-bk"><div><h5>🏦 بيانات السداد</h5>${b.name ? `<span><em>اسم البنك:</em> ${esc(b.name)}</span>` : ''}${b.ben ? `<span><em>اسم الحساب:</em> ${esc(b.ben)}</span>` : ''}${b.acc ? `<span><em>رقم الحساب:</em> <b dir="ltr">${esc(b.acc)}</b></span>` : ''}${b.iban ? `<span class="ib"><em>الآيبان (IBAN):</em> <b dir="ltr">${esc(ibanF(b.iban))}</b></span>` : ''}<p class="c3-rc">📎 <b>بعد السداد:</b> نرجو إرسال <b>إيصال التحويل</b>${S.phone ? ` على واتساب <bdi dir="ltr">${esc(S.phone)}</bdi>` : ''} مع ذكر رقم المطالبة <bdi dir="ltr">${esc(r.claimNo || '')}</bdi> — علشان يتسجّل السداد ويوصلكم سند القبض.</p></div>${S.qr ? `<figure class="c3-qr"><img src="${esc(S.qr)}" alt=""><figcaption>امسح للآيبان</figcaption></figure>` : ''}</div>` : ''}
+    ${b.iban || S.qr ? `<div class="c3-bk"><div><h5>🏦 بيانات السداد</h5>${b.name ? `<span><em>اسم البنك:</em> ${esc(b.name)}</span>` : ''}${b.ben ? `<span><em>اسم الحساب:</em> ${esc(b.ben)}</span>` : ''}${b.acc ? `<span><em>رقم الحساب:</em> <b dir="ltr">${esc(b.acc)}</b></span>` : ''}${b.iban ? `<span class="ib"><em>الآيبان (IBAN):</em> <b dir="ltr">${esc(ibanF(b.iban))}</b></span>` : ''}<p class="c3-rc">نرجو إرسال إيصال السداد بعد التحويل</p></div>${S.qr ? `<figure class="c3-qr"><img src="${esc(S.qr)}" alt=""><figcaption>امسح للآيبان</figcaption></figure>` : ''}</div>` : ''}
     <div class="c3-end"><p>وتفضلوا بقبول خالص التحية والتقدير،،</p><div class="c3-sg"><small>ختم الشركة وتوقيع الإدارة</small><span class="ss">${S.stamp ? `<img class="stp" src="${esc(S.stamp)}" alt="">` : ''}${S.mgrSig ? `<img class="sig" src="${esc(S.mgrSig)}" alt="">` : '<i class="ln"></i>'}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>
     ${foot()}</div>`; }
 function rcPage(r, p) { const now = payAt(p) || Date.now();
