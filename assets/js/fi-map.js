@@ -1,5 +1,5 @@
 // v19.55: 🗺️ خريطة تقارير الفحص — كل تقرير اتسجل له موقع بيظهر دبوس، والصورة من بره (الواجهة) في الـ popup
-import { leaflet } from './sup-map.js?v=20.63';
+import { leaflet } from './sup-map.js?v=20.64';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ms = x => x && x.toMillis ? x.toMillis() : x && x.seconds ? x.seconds * 1000 : +x || 0;
 const colOf = r => r.draft ? '#6b7280' : r.score == null ? '#1d4ed8' : r.score >= 85 ? '#16a34a' : r.score >= 50 ? '#d97706' : '#E1262B';

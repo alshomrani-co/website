@@ -520,6 +520,8 @@ html[dir=rtl] .bot-fab{padding:6px 6px 6px 18px}
 .bot-fab.hide{transform:scale(0);pointer-events:none}
 .bf-ic{position:relative;width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 16px -6px rgba(225,38,43,.7)}
 .bf-ic svg{width:34px;height:34px;animation:bfFloat 3s ease-in-out infinite}
+.bf-ic img{width:27px;height:auto;animation:bfFloat 3s ease-in-out infinite;filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))} /* v20.64: لوجو الشركة في زرار المحادثة */
+.bf-ic{background:#fff!important;box-shadow:0 0 0 2px rgba(225,38,43,.18),0 6px 16px -6px rgba(225,38,43,.7)}
 .bf-d{animation:bfDot 1.4s ease-in-out infinite}.bf-d.d2{animation-delay:.18s}.bf-d.d3{animation-delay:.36s}
 @keyframes bfDot{0%,60%,100%{transform:translateY(0);opacity:.6}30%{transform:translateY(-2.5px);opacity:1}}
 @keyframes bfFloat{50%{transform:translateY(-2px) rotate(-4deg)}}

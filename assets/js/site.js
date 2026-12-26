@@ -1,14 +1,14 @@
-import { setCfg as sndCfg } from './click.js?v=20.63';
-import { micButton, voiceHTML, wireVoices } from './voice.js?v=20.63';
-import * as DECO from './deco.js?v=20.63';
-import * as PERM from './perms.js?v=20.63';
+import { setCfg as sndCfg } from './click.js?v=20.64';
+import { micButton, voiceHTML, wireVoices } from './voice.js?v=20.64';
+import * as DECO from './deco.js?v=20.64';
+import * as PERM from './perms.js?v=20.64';
 // شركة سعد الشمراني — الموقع العام (صفحة واحدة بروابط #) — عربي / English
-import { DEFAULT, migrate, PAGE_BLOCKS } from './data.js?v=20.63';
-import { EN } from './data-en.js?v=20.63';
-import { UI } from './i18n.js?v=20.63';
-import { makeBot } from './bot.js?v=20.63';
-import * as ACC from './site-acc.js?v=20.63';
-import { OCC, activeOcc, greeting, fxHTML, nationalNo } from './occ.js?v=20.63';
+import { DEFAULT, migrate, PAGE_BLOCKS } from './data.js?v=20.64';
+import { EN } from './data-en.js?v=20.64';
+import { UI } from './i18n.js?v=20.64';
+import { makeBot } from './bot.js?v=20.64';
+import * as ACC from './site-acc.js?v=20.64';
+import { OCC, activeOcc, greeting, fxHTML, nationalNo } from './occ.js?v=20.64';
 
 const $ = (s, r = document) => r.querySelector(s);
 const store = (k, area = 'local') => { try { return (area === 'local' ? localStorage : sessionStorage).getItem(k); } catch (e) { return null; } };
@@ -49,7 +49,7 @@ if (PREVIEW) { try { const bc = new BroadcastChannel('sh-preview'); bc.onmessage
     const want = '#/' + (m.route || ''); if (m.route != null && location.hash.replace(/\/$/, '') !== want.replace(/\/$/, '')) { location.hash = want; setTimeout(go, 500); } else go(); }); addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'preview-flag'; b.textContent = t('preview'); document.body.appendChild(b); }); }
 
 let FB = null;
-const fb = () => FB || (FB = import('./fb.js?v=20.63'));
+const fb = () => FB || (FB = import('./fb.js?v=20.64'));
 const MEDIA = {};
 try { Object.assign(MEDIA, JSON.parse(sessionStorage.getItem('sh.media') || '{}')); } catch (e) { }
 function src(s) {
@@ -1047,7 +1047,7 @@ function initTease() {
   setTimeout(() => {
     if (!$('#bot').hidden || store('sh.tease', 'session')) return; storeSet('sh.tease', '1', 'session');
     const d = document.createElement('div'); d.className = 'bot-tease'; d.id = 'botTease';
-    d.innerHTML = `<span class="bt-x" role="button" aria-label="×">×</span><b>${LANG === 'en' ? 'Hi 👋 How can I help?' : 'هلا 👋 كيف أقدر أخدمك؟'}</b>`;
+    d.innerHTML = `<span class="bt-x" role="button" aria-label="×">×</span><b>${LANG === 'en' ? 'How can I help you? 😊' : 'كيف أقدر أخدمك؟ 😊'}</b>`;
     $('#botFab').appendChild(d); teasePlace(); $('#botFab').dataset.n = '1'; $('#botFab').classList.add('has-n'); snd('pop');
     d.onclick = e => { e.stopPropagation(); if (e.target.closest('.bt-x')) { hideTease(); return; } openBot(); };
   }, 5000);
