@@ -69,3 +69,15 @@ export async function sendDlg(ctx, pre = {}, done) {
       close(); toast && toast(cur ? 'اتحفظ ✓' : '📤 اتبعتت للمحاسبة ✓'); done && done(id); }
     catch (e) { b.disabled = false; $('#asE').textContent = F.authMsg ? F.authMsg(e) : String(e.message || e); } };
 }
+
+// v20.65: 🔔 تنبيه المطالبة اللي ماتسددتش ولا اتحذفت — كل «remDays» يوم (الافتراضي 3) لحد ما تتسدد أو تتلغي
+// بيشتغل عند أي حد معاه صلاحية المحاسبة (صفحة المحاسبة + البوابة) ⇒ إشعار لقسم المحاسبة واللي بعت المطالبة
+export async function remCheck(F, db, { byName = '', by = '', days } = {}) {
+  try { let D = +days; if (!D) { try { const s = await F.getDoc(F.doc(db, 'accSettings', 'main')); D = s.exists() ? +s.data().remDays : 0; } catch (e) { } } D = D > 0 ? D : 3;
+    const snap = await F.getDocs(F.query(F.collection(db, 'finReqs'), F.where('status', '==', 'open'), F.limit(500))); const now = Date.now(); let n = 0;
+    for (const d of snap.docs) { const r = { id: d.id, ...d.data() }; if (n >= 25) break;
+      const from = +r.remAt || +r.at || now; if (now - from < D * 864e5) continue; const age = Math.floor((now - (+r.at || now)) / 864e5);
+      const t = `🔔 مطالبة ماتسددتش من ${age} يوم — ${r.client || ''}`, body = `${r.claimNo ? r.claimNo + ' · ' : ''}${r.title || ''}${num(r.amount) ? ' · الباقي ' + money(leftOf(r)) + ' ر.س' : ''}`;
+      try { await F.updateDoc(F.doc(db, 'finReqs', r.id), { remAt: now, remN: (+r.remN || 0) + 1, log: [...(r.log || []), { at: now, by: byName || 'النظام', t: `🔔 تنبيه: فات ${age} يوم ولسه ماتسددتش` }].slice(-60) }); } catch (e) { continue; }
+      n++; notifyAcc(F, db, r.id, r, t); if (r.by && r.by !== by) note(F, db, 'u:' + r.by, t, body, '', by); }
+    return n; } catch (e) { return 0; } }

@@ -426,6 +426,7 @@ F.onAuthStateChanged(auth, async u => {
 let live = false, engLive = false;
 function startLive() {
   if (live) return; live = true;
+  if (can('acct')) setTimeout(() => import('./acc-send.js?v=20.64').then(A => A.remCheck(F, db, { byName: (emp && emp.name) || '', by: me && me.uid })).catch(() => { }), 6000); // v20.65: 🔔 مطالبات فات عليها 3 أيام ومتسددتش
   if (!can('support') && me && !isOwner) engLive = true;
   if (can('support') || engLive) unsubs.push(F.onSnapshot(can('support') ? F.query(F.collection(db, 'chats'), F.orderBy('upd', 'desc'), F.limit(200)) : F.query(F.collection(db, 'chats'), F.where('eng', '==', me.uid), F.limit(200)), s => {
     const before = counts.chats; chats = s.docs.map(d => ({ id: d.id, ...d.data() })); if (!can('support')) chats.sort((a, b) => ((b.upd && b.upd.seconds) || 0) - ((a.upd && a.upd.seconds) || 0)); counts.chats = chats.filter(c => c.unread > 0).length;

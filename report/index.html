@@ -1997,6 +1997,13 @@ async function save() {
     await F.setDoc(F.doc(db, 'reports', id), data, { merge: true });
     // v19: الموقع على الخريطة (آخر تقرير لكل عميل) + إشعار لمدير الإشراف أول ما التقرير يتعمل
     if (SITE_LOC && cNo) { try { await F.setDoc(F.doc(db, 'sites', String(cNo)), { clientNo: cNo, code: String(cCode || ''), name: data.clientName || data.project || '', lat: +SITE_LOC.lat, lng: +SITE_LOC.lng, acc: +SITE_LOC.acc || 0, rid: id, irNo: data.irNo || '', type: data.type || '', decision: data.decision || '', byName: ownerName, by: owner, license: ((client && client.licenses) || []).map(l => l.no).filter(Boolean).join(' / '), thumb: await thumbOf(s.sitePhoto), at: Date.now() }, { merge: true }); } catch (e) { console.warn('site', e); } }
+    // v20.65: 🏗 استلام دور (الأرضي/الأول/الملحق/أي سقف…) ⇒ تذكير للمحاسب علشان يشوف المطالبة
+    try { const lb = [...document.querySelectorAll('.page-wrap label')].find(l => /Work Acceptance Request/i.test(l.textContent)), fe = lb && lb.parentElement.querySelector('textarea,input');
+      const req = ((fe && fe.value) || '').trim().replace(/\s+/g, ' ').slice(0, 160), MILE = /(أرض|ارض|الأول|الاول|الثاني|الثالث|ملحق|سقف|سطح|بدروم|قبو|ميزانين)/;
+      if (req && MILE.test(req) && (!meta || meta.mileTxt !== req)) { const cl = client || {};
+        await F.setDoc(F.doc(db, 'accMiles', id), { rid: id, irNo: data.irNo || '', clientNo: cNo || null, code: String(cCode || ''), client: data.clientName || data.project || '', phone: String(cl.phone || cl.mobile || '').replace(/\D/g, '').slice(0, 15), stage: req, type: data.type || '', decision: data.decision || '', by: owner, byName: ownerName || '', at: Date.now(), st: 'new' }, { merge: true });
+        await F.updateDoc(F.doc(db, 'reports', id), { mileTxt: req }); data.mileTxt = req;
+        ntf('d:المحاسبة', 'acc', `🏗 استلام: ${req}`.slice(0, 120), [data.clientName || data.project || '', data.irNo || '', ownerName ? 'من ' + ownerName : ''].filter(Boolean).join(' · '), 'accounting.html#miles'); } } catch (e) { console.warn('mile', e); }
     if (fresh && !isOwner) ntf('m:الإشراف', 'rep', `📋 ${ownerName || 'موظف'} عمل تقرير إشراف ${data.irNo || ''}`.trim(), [data.clientName || data.project || '', data.type || ''].filter(Boolean).join(' · '), 'report/?id=' + id);
     meta = { ...(meta || {}), ...data };
     if (fresh) {

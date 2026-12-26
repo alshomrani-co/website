@@ -547,6 +547,12 @@ service cloud.firestore {
             && request.resource.data.status in ['open', 'paid']);
       allow delete: if isOwner();
     }
+    // v20.65: 🏗 تذكير المحاسب باستلامات الإشراف (الأرضي/الأول/الملحق/أي سقف) — اللي بيكتب التقرير بيعمله، والمحاسب بيقرر
+    match /accMiles/{id} {
+      allow read: if hasMod('acct');
+      allow create, update: if hasMod('acct') || hasMod('report');
+      allow delete: if hasMod('acct');
+    }
     match /accMeta/{id} {
       allow read, write: if hasMod('acct');
     }
