@@ -1,7 +1,7 @@
 // v19: «📊 افتح في شيت» — المهام اللي اتعلّم عليها بتتحط في شيت بيتعدّل جوه الأبلكيشن
 // تكتب في أي خانة، تزوّد صفوف وأعمدة، وبعدها 🖨 PDF بلوجو الشركة أو ⬇ Excel أو 💾 حفظ على الجهاز
-import * as PS from './pdfshare.js?v=20.67';
-import { xlsx } from './xlsx.js?v=20.67';
+import * as PS from './pdfshare.js?v=20.68';
+import { xlsx } from './xlsx.js?v=20.68';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TY = { sup: '#dbeafe', pour: '#ffedd5', exec: '#ccfbf1', hand: '#dcfce7', occ: '#ede9fe' };
