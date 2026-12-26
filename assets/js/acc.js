@@ -23,6 +23,8 @@ const can = m => isOwner || (emp && emp.active !== false && Array.isArray(emp.mo
 const myName = () => isOwner ? ((emp && emp.name) || 'المالك') : ((emp && emp.name) || '');
 const DEF_S = { co: 'شركة سعد مفرح مبارك الشمراني للاستشارات الهندسية', coEn: 'Saad Al-Shamrani Engineering Consultants', cr: '', vatNo: '', vat: false, vatRate: 15, addr: 'حي العارض — الرياض — المملكة العربية السعودية', phone: '0570086833', email: '',
   banks: [{ name: '', ben: '', iban: '' }], qr: '', logo: 'assets/img/mark.png', stamp: '', sig: '', acct: '', acctT: 'المحاسب', mgr: 'م/ سعد مفرح الشمراني', mgrSig: '', lateDays: 30, remDays: 3 };
+const ALINMA = { name: 'مصرف الإنماء (alinma bank)', ben: 'مكتب سعد مفرح الشمراني للاستشارات الهندسية', acc: '68203950411000', iban: 'SA8905000068203950411000' }; // v20.68
+const ibK = x => String(x || '').replace(/\s/g, '').toUpperCase();
 async function loadS() {
   let d = {}; try { const s = await F.getDoc(F.doc(db, 'accSettings', 'main')); if (s.exists()) d = s.data(); } catch (e) { }
   S = Object.assign(structuredClone(DEF_S), d);
@@ -30,6 +32,9 @@ async function loadS() {
     try { const p = await F.getDoc(F.doc(db, 'svSettings', 'pay')); if (p.exists()) { const x = p.data(); if (x.bank && x.bank.iban) S.banks = [{ name: x.bank.name || '', ben: x.bank.ben || '', iban: x.bank.iban || '' }]; if (x.qr) S.qr = x.qr; if (x.co) { S.cr = x.co.cr || S.cr; S.vatNo = x.co.vat || S.vatNo; } } } catch (e) { }
     try { const m = await F.getDoc(F.doc(db, 'svSettings', 'main')); if (m.exists()) { const x = m.data(); S.stamp = S.stamp || x.stamp || ''; S.mgrSig = S.mgrSig || x.mgrSig || ''; S.mgr = x.mgr || S.mgr; } } catch (e) { }
   }
+  // v20.68: حساب مصرف الإنماء هو الأساسي في المطالبات (أول حساب) + الـQR بتاعه — لو اتشال من الإعدادات بيفضل متشال
+  if (!S.noAlinma) { const B = (S.banks || []).filter(b => b && (b.iban || b.name)), i = B.findIndex(b => ibK(b.iban) === ALINMA.iban); if (i < 0) B.unshift({ ...ALINMA }); else if (i > 0) B.unshift(B.splice(i, 1)[0]); if (!B[0].acc) B[0].acc = ALINMA.acc; S.banks = B; }
+  if (!S.qr || (S.banks[0] && ibK(S.banks[0].iban) === ALINMA.iban && !S.qrSet)) S.qr = 'assets/img/alinma-qr.png';
 }
 const bank = () => (S.banks || []).find(b => b && b.iban) || {};
 const ibanN = s => toEn(s).replace(/\s/g, '').toUpperCase();
@@ -111,7 +116,7 @@ function calc(items, vm) { const R0 = VR(), k = vm === 'in' ? 1 / (1 + R0 / 100)
   let net, vat, gross; if (vm === 'in') { gross = base; net = r2(base * k); vat = r2(gross - net); } else if (vm === 'ex') { net = base; vat = r2(net * R0 / 100); gross = r2(net + vat); } else { net = gross = base; vat = 0; }
   return { rows: items.map(i => ({ ...i, up: r2(i.p * k), tot: r2(i.q * i.p * k) })), net, vat, gross }; }
 function msgText(r) { const amt = leftOf(r) || num(r.amount), b = bank();
-  return `السلام عليكم ورحمة الله وبركاته\nالأستاذ/ ${r.client || ''} المحترم\n\nنفيدكم بوجود مطالبة مالية${r.claimNo ? ' رقم ' + r.claimNo : ''} بخصوص: ${r.title || ''}${r.code ? ' — ملف ' + r.code : ''}\nالمبلغ المطلوب: ${money(amt)} ر.س${vmOf(r) !== 'none' ? ' (شامل ضريبة القيمة المضافة)' : ''}\n(${tafqit(amt)})\n${b.iban ? `\nللسداد بالتحويل البنكي:\n${b.name ? 'البنك: ' + b.name + '\n' : ''}${b.ben ? 'اسم المستفيد: ' + b.ben + '\n' : ''}الآيبان: ${ibanF(b.iban)}\n` : ''}\nنرجو إرسال صورة التحويل بعد السداد.\nشاكرين تعاونكم\n${S.co}${S.phone ? '\n📞 ' + S.phone : ''}`; }
+  return `السلام عليكم ورحمة الله وبركاته\nالأستاذ/ ${r.client || ''} المحترم\n\nنفيدكم بوجود مطالبة مالية${r.claimNo ? ' رقم ' + r.claimNo : ''} بخصوص: ${r.title || ''}${r.code ? ' — ملف ' + r.code : ''}\nالمبلغ المطلوب: ${money(amt)} ر.س${vmOf(r) !== 'none' ? ' (شامل ضريبة القيمة المضافة)' : ''}\n(${tafqit(amt)})\n${b.iban ? `\nللسداد بالتحويل البنكي:\n${b.name ? 'البنك: ' + b.name + '\n' : ''}${b.ben ? 'اسم المستفيد: ' + b.ben + '\n' : ''}${b.acc ? 'رقم الحساب: ' + b.acc + '\n' : ''}الآيبان: ${ibanF(b.iban)}\n` : ''}\n📎 بعد السداد نرجو إرسال إيصال التحويل على الرقم ده${r.claimNo ? ' مع ذكر رقم المطالبة ' + r.claimNo : ''}.\nشاكرين تعاونكم\n${S.co}${S.phone ? '\n📞 ' + S.phone : ''}`; }
 // v19.94: نفس شكل مطالبة المساحة (الأحمر) — رأس ملوّن ببيانات الشركة · عنوان أحمر · جدول · صندوق المبلغ · التوقيعات · فوتر غامق
 const lh = () => `<div class="pd2-hd"><span class="lgw"><img class="lg" src="${esc(S.logo || 'assets/img/mark.png')}" alt=""></span><div class="co"><b>${esc(S.co)}</b><small dir="ltr">${esc(S.coEn)}</small></div>
   <div class="ids">${S.phone ? `<span>📞 جوال: <b dir="ltr">${esc(S.phone)}</b></span>` : ''}${S.addr ? `<span>📍 ${esc(S.addr)}</span>` : ''}${S.cr ? `<span>س.ت: <b dir="ltr">${esc(S.cr)}</b></span>` : ''}${S.vatNo ? `<span>الرقم الضريبي: <b dir="ltr">${esc(S.vatNo)}</b></span>` : ''}</div></div>`;
@@ -137,7 +142,7 @@ function claimPage(r, kind) { const now = Date.now();
         <tr class="gt"><td colspan="4">الإجمالي النهائي المستحق${vm !== 'none' ? ' (شامل الضريبة)' : ''}</td><td>${m2(C.gross)}</td></tr>
         ${paid ? `<tr class="pd"><td colspan="4">المدفوع</td><td>${m2(paid)}</td></tr><tr class="gt"><td colspan="4">المتبقي المطلوب سداده</td><td>${m2(left)}</td></tr>` : ''}
         <tr class="wd"><td colspan="5"><b>المبلغ كتابةً:</b> ${tafqit(due)}</td></tr></tfoot></table>
-    ${b.iban || S.qr ? `<div class="c3-bk"><div><h5>🏦 بيانات السداد</h5>${b.name ? `<span><em>اسم البنك:</em> ${esc(b.name)}</span>` : ''}${b.ben ? `<span><em>اسم الحساب:</em> ${esc(b.ben)}</span>` : ''}${b.iban ? `<span class="ib"><em>الآيبان (IBAN):</em> <b dir="ltr">${esc(ibanF(b.iban))}</b></span>` : ''}<small>نرجو إرسال صورة التحويل بعد السداد</small></div>${S.qr ? `<img src="${esc(S.qr)}" alt="">` : ''}</div>` : ''}
+    ${b.iban || S.qr ? `<div class="c3-bk"><div><h5>🏦 بيانات السداد</h5>${b.name ? `<span><em>اسم البنك:</em> ${esc(b.name)}</span>` : ''}${b.ben ? `<span><em>اسم الحساب:</em> ${esc(b.ben)}</span>` : ''}${b.acc ? `<span><em>رقم الحساب:</em> <b dir="ltr">${esc(b.acc)}</b></span>` : ''}${b.iban ? `<span class="ib"><em>الآيبان (IBAN):</em> <b dir="ltr">${esc(ibanF(b.iban))}</b></span>` : ''}<p class="c3-rc">📎 <b>بعد السداد:</b> نرجو إرسال <b>إيصال التحويل</b>${S.phone ? ` على واتساب <bdi dir="ltr">${esc(S.phone)}</bdi>` : ''} مع ذكر رقم المطالبة <bdi dir="ltr">${esc(r.claimNo || '')}</bdi> — علشان يتسجّل السداد ويوصلكم سند القبض.</p></div>${S.qr ? `<figure class="c3-qr"><img src="${esc(S.qr)}" alt=""><figcaption>امسح للآيبان</figcaption></figure>` : ''}</div>` : ''}
     <div class="c3-end"><p>وتفضلوا بقبول خالص التحية والتقدير،،</p><div class="c3-sg"><small>ختم الشركة وتوقيع الإدارة</small><span class="ss">${S.stamp ? `<img class="stp" src="${esc(S.stamp)}" alt="">` : ''}${S.mgrSig ? `<img class="sig" src="${esc(S.mgrSig)}" alt="">` : '<i class="ln"></i>'}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>
     ${foot()}</div>`; }
 function rcPage(r, p) { const now = payAt(p) || Date.now();
@@ -148,7 +153,10 @@ function rcPage(r, p) { const now = payAt(p) || Date.now();
     <div class="pd2-amt g"><div><b>المبلغ المستلم</b><small>${tafqit(p.amt)}</small></div><strong>${money(p.amt)} <small>ر.س</small></strong></div><p class="end">شاكرين لكم حسن تعاونكم،،</p></div>${sigs()}${foot()}</div>`; }
 async function pdfOf(html) { const box = document.createElement('div'); box.className = 'dc-box'; box.innerHTML = html; document.body.appendChild(box);
   try { await Promise.all($$('img', box).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); try { await document.fonts.ready; } catch (e) { } await new Promise(r => setTimeout(r, 120));
-    const urls = []; for (const el of $$('.dc, .pd2', box)) urls.push(await PS.pageImage(el, { ratio: 2 })); return await PS.pdfFromPages(urls); } finally { box.remove(); } }
+    const urls = []; for (const el of $$('.dc, .pd2', box)) { fitPage(el); urls.push(await PS.pageImage(el, { ratio: 2 })); } return await PS.pdfFromPages(urls); } finally { box.remove(); } }
+// v20.68: لو المطالبة أطول من صفحة A4 (بنود كتير) المحتوى بيصغر شوية لحد ما ييجي في الصفحة — من غير ما حاجة تتقص
+function fitPage(el) { const kids = [...el.children].filter(c => !c.classList.contains("pd2-ft")); let k = 1; const over = () => el.scrollHeight > el.clientHeight + 1 || kids.some(c => c.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1);
+  while (over() && k > .62) { k = Math.round((k - .03) * 100) / 100; kids.forEach(c => c.style.zoom = k); } if (k < 1) el.dataset.fit = k; }
 const fnm = (pre, r) => `${pre} ${r.claimNo || ''} ${r.client || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ');
 async function sharePdf(blob, name, phone, text) { if (PS.isTouch() && PS.canShareFiles()) { try { await PS.shareFile(blob, name, text); return 'مشاركة'; } catch (e) { if (e && e.name === 'AbortError') return ''; } }
   PS.download(blob, name); if (phone) PS.waOpen(phone, text); return 'تنزيل'; }
@@ -316,10 +324,10 @@ function vSet() {
   <div class="card ac-set"><h3>✍ التوقيع والختم</h3><div class="ac-g2"><div class="fld"><label>اسم المحاسب</label><input class="in" data-k="acct" value="${esc(S.acct)}"></div><div class="fld"><label>المسمّى</label><input class="in" data-k="acctT" value="${esc(S.acctT)}"></div><div class="fld"><label>المدير العام</label><input class="in" data-k="mgr" value="${esc(S.mgr)}"></div><div class="fld"><label>⚠️ المطالبة تبقى متأخرة بعد (يوم)</label><input class="in" dir="ltr" data-k="lateDays" value="${esc(S.lateDays)}"></div><div class="fld"><label>🔔 تنبيه لو ماتسددتش بعد (يوم)</label><input class="in" dir="ltr" data-k="remDays" value="${esc(S.remDays)}"></div></div>
     <div class="ac-g2">${img('sig', 'توقيع المحاسب')}${img('mgrSig', 'توقيع المدير العام')}${img('stamp', 'الختم')}${img('logo', 'اللوجو')}</div></div>
   <div class="row-acts"><button class="btn btn-red" id="stGo">💾 حفظ الإعدادات</button><button class="btn btn-ghost" id="stPv">👁 معاينة مطالبة</button></div>`);
-  $$('[data-img]').forEach(i => i.onchange = async () => { const f = i.files[0]; if (!f) return; try { S[i.dataset.img] = await F.compressImage(f, i.dataset.img === 'qr' ? 700 : 520, .85); collect(); vSet(); } catch (e) { toast('تعذّر قراءة الصورة', 1); } });
+  $$('[data-img]').forEach(i => i.onchange = async () => { const f = i.files[0]; if (!f) return; try { S[i.dataset.img] = await F.compressImage(f, i.dataset.img === 'qr' ? 700 : 520, .85); if (i.dataset.img === 'qr') S.qrSet = true; collect(); vSet(); } catch (e) { toast('تعذّر قراءة الصورة', 1); } });
   $$('[data-rm]').forEach(b => b.onclick = () => { S[b.dataset.rm] = ''; collect(); vSet(); });
   function collect() { $$('[data-k]').forEach(i => { S[i.dataset.k] = i.value.trim(); }); S.vat = $('#stVat').checked; S.vatRate = num(S.vatRate) || 15; S.lateDays = num(S.lateDays) || 30; S.remDays = num(S.remDays) || 3;
-    const nb = [0, 1, 2].map(i => ({ name: (($(`[data-b="${i}"][data-f="name"]`) || {}).value || '').trim(), ben: (($(`[data-b="${i}"][data-f="ben"]`) || {}).value || '').trim(), iban: ibanN(($(`[data-b="${i}"][data-f="iban"]`) || {}).value || '') })).filter(b => b.name || b.iban); S.banks = nb.length ? nb : [{ name: '', ben: '', iban: '' }]; }
+    const nb = [0, 1, 2].map(i => ({ name: (($(`[data-b="${i}"][data-f="name"]`) || {}).value || '').trim(), ben: (($(`[data-b="${i}"][data-f="ben"]`) || {}).value || '').trim(), iban: ibanN(($(`[data-b="${i}"][data-f="iban"]`) || {}).value || '') })).filter(b => b.name || b.iban); const ob = S.banks || []; nb.forEach(b => { const o = ob.find(x => ibK(x.iban) === ibK(b.iban)); if (o && o.acc) b.acc = o.acc; }); S.noAlinma = !nb.some(b => ibK(b.iban) === ALINMA.iban); S.banks = nb.length ? nb : [{ name: '', ben: '', iban: '' }]; }
   $('#stGo').onclick = async () => { collect(); const bad = S.banks.find(b => b.iban && !/^SA\d{22}$/.test(b.iban)); if (bad && !confirm(`الآيبان ${bad.iban} شكله مش صح (SA + 22 رقم) — تحفظ برضو؟`)) return;
     try { await F.setDoc(F.doc(db, 'accSettings', 'main'), { ...S, at: Date.now(), by: myName() }); toast('اتحفظت الإعدادات ✓'); } catch (e) { toast(F.authMsg(e), 1); } };
   $('#stPv').onclick = () => { collect(); claimDlg({ id: '_pv', client: 'عميل تجريبي', title: 'أتعاب إصدار شهادة الإشغال', items: [{ t: 'أتعاب إصدار شهادة الإشغال', q: 1, p: 8500 }], vm: 'ex', amount: 9775, paid: 0, dept: 'sup', byName: myName(), claimNo: 'AC-0000-0000', phone: '', status: 'open', seen: true, log: [] }); };
