@@ -127,7 +127,8 @@ const lh = () => `<div class="pd2-hd"><span class="lgw"><img class="lg" src="${e
   <div class="ids">${S.phone ? `<span>📞 جوال: <b dir="ltr">${esc(S.phone)}</b></span>` : ''}${S.addr ? `<span>📍 ${esc(S.addr)}</span>` : ''}${S.cr ? `<span>س.ت: <b dir="ltr">${esc(S.cr)}</b></span>` : ''}${S.vatNo ? `<span>الرقم الضريبي: <b dir="ltr">${esc(S.vatNo)}</b></span>` : ''}</div></div>`;
 const foot = () => `<div class="pd2-ft"><span>${esc(S.co || '')}</span><span>${esc([S.phone && 'جوال ' + S.phone, S.email].filter(Boolean).join(' · '))}</span><span>${esc(S.addr || '')}</span></div>`;
 const sigs = () => `<div class="pd2-sg"><div class="gm"><small>المدير العام</small><span class="ss">${S.mgrSig ? `<img class="sig" src="${esc(imS('mgrSig'))}" alt="">` : '<i class="ln"></i>'}${S.stamp ? `<img class="stp" src="${esc(imS('stamp'))}" alt="">` : ''}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>`; // v19.94: المدير العام بس — الختم فوق الإمضاء (متداخلين)
-function claimPage(r, kind) { const now = Date.now();
+const cdT = r => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r && r.cdate || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], 9) : Date.now(); }; // v20.71: تاريخ المطالبة
+function claimPage(r, kind) { const now = cdT(r);
   if (kind === 'txt') return `<div class="dc dc-txt"><h2>مطالبة مالية${r.claimNo ? ' رقم ' + esc(r.claimNo) : ''}</h2><p class="dt">التاريخ: ${dAr(now)}م — ${hijri(now)}</p><pre>${esc(msgText(r))}</pre></div>`;
   // v20.65: تصميم جديد — الشركة · العنوان · صندوق المرجع · كارت المُرسِل والعميل · جدول البنود (الكمية × سعر الوحدة) · الضريبة · المبلغ كتابةً · السداد · الختم والتوقيع
   const vm = vmOf(r), C = calc(itemsOf(r), vm), paid = num(r.paid), left = Math.max(0, r2(C.gross - paid)), due = paid ? left : C.gross, b = bank();
@@ -176,13 +177,14 @@ async function claimDlg(r, mode0) {
     <div class="fld"><label>🧮 المبالغ اللي كتبتها</label><div class="ac-seg s3" id="cmV"><button type="button" data-v="ex">➕ غير شامل الضريبة<small>بيزوّد ${VR()}% عليها</small></button><button type="button" data-v="in">✓ شامل الضريبة<small>بيطلّع الضريبة منها</small></button><button type="button" data-v="none">بدون ضريبة<small>المبلغ زي ما هو</small></button></div></div>
     <div class="it-tot" id="cmTot"></div>
     <div class="ac-g3"><div class="fld"><label>📱 جوال العميل</label><input class="in" id="cmP" dir="ltr" inputmode="tel" maxlength="15" value="${esc(r.phone || '')}" placeholder="05xxxxxxxx"></div><div class="fld"><label>الرقم الضريبي للعميل</label><input class="in" id="cmCV" dir="ltr" inputmode="numeric" maxlength="20" value="${esc(r.cvat || '')}" placeholder="اختياري"></div><div class="fld"><label>تاريخ الاستحقاق</label><input class="in" type="date" id="cmDu" value="${esc(r.due || dKey(Date.now() + remD() * 864e5))}"></div></div>
+    <div class="ac-g2"><div class="fld"><label>📅 تاريخ المطالبة <small>الأساسي النهارده</small></label><input class="in" type="date" id="cmCd" value="${esc(r.cdate || dKey())}"></div><div></div></div>
     <div class="fld" id="cmMF"><label>✏️ نص الرسالة — عدّل زي ما تحب</label><textarea class="in" id="cmM" rows="9"></textarea></div>
     <div class="ac-pv" id="cmPv"></div><p class="err" id="cmE"></p>
     <div class="xl-acts"><button class="btn btn-ok" id="cmGo">📤 إرسال واتساب</button><button class="btn btn-ghost" id="cmDl">⬇ تنزيل</button><button class="btn btn-ghost" id="cmCp">📋 نسخ</button>${bank().iban ? '<button class="btn btn-ghost" id="cmIb">🏦 نسخ الآيبان</button>' : ''}<button class="btn btn-ghost" data-close>إغلاق</button></div>`, 'ac-wide');
   let dirty = false; const T = M.$('#cmM'); let IT = itemsOf(r), vm = vmOf(r);
   if (IT.length === 1 && !IT[0].p && !IT[0].t) IT[0].t = r.title || '';
   const items = () => IT.filter(i => i.t.trim() || i.p).map(i => ({ t: i.t.trim().slice(0, 160), q: num(i.q) || 1, p: num(i.p) }));
-  const cur = () => { const it = items(), C = calc(it.length ? it : [{ t: '', q: 1, p: 0 }], vm); return { ...r, items: it, vm, amount: C.gross, net: C.net, vat: C.vat, title: M.$('#cmT').value.trim() || r.title || (it[0] && it[0].t) || '', phone: toEn(M.$('#cmP').value).replace(/\D/g, ''), cvat: toEn(M.$('#cmCV').value).replace(/\D/g, '').slice(0, 20), due: M.$('#cmDu').value || '' }; };
+  const cur = () => { const it = items(), C = calc(it.length ? it : [{ t: '', q: 1, p: 0 }], vm); return { ...r, items: it, vm, amount: C.gross, net: C.net, vat: C.vat, title: M.$('#cmT').value.trim() || r.title || (it[0] && it[0].t) || '', phone: toEn(M.$('#cmP').value).replace(/\D/g, ''), cvat: toEn(M.$('#cmCV').value).replace(/\D/g, '').slice(0, 20), due: M.$('#cmDu').value || '', cdate: M.$('#cmCd').value || dKey() }; };
   // البنود: تبدأ ببند واحد، و«➕ إضافة بند» تزوّد براحتك
   const rowH = (i, k) => `<div class="it-r" data-i="${k}"><input class="in it-t" maxlength="160" placeholder="مثال: أتعاب الإشراف الهندسي" value="${esc(i.t)}"><small class="it-lq">الكمية</small><small class="it-lp">السعر (ر.س)</small><input class="in it-q" dir="ltr" inputmode="decimal" value="${esc(i.q)}"><input class="in it-p" dir="ltr" inputmode="decimal" placeholder="0" value="${i.p ? esc(i.p) : ''}"><b class="it-s"></b><button type="button" class="it-x" title="شيل البند" ${IT.length < 2 ? 'disabled' : ''}>✕</button></div>`;
   const drawIt = () => { M.$('#cmIt').innerHTML = IT.map(rowH).join(''); sums(); };
@@ -199,12 +201,12 @@ async function claimDlg(r, mode0) {
     M.$('#cmGo').textContent = mode === 'msg' ? '💬 إرسال واتساب' : '📤 إرسال PDF واتساب'; if (!dirty) T.value = msgText(cur());
     const pv = M.$('#cmPv'); pv.hidden = mode === 'msg'; if (mode !== 'msg') { pv.innerHTML = `<div class="ac-pvi">${claimPage(cur(), mode)}</div>`; } };
   M.$('.ac-mode').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { mode = b.dataset.m; paint(); } };
-  T.oninput = () => { dirty = true; }; ['#cmT', '#cmP', '#cmCV', '#cmDu'].forEach(s => M.$(s).oninput = () => { clearTimeout(M._t); M._t = setTimeout(paint, 250); });
+  T.oninput = () => { dirty = true; }; ['#cmT', '#cmP', '#cmCV', '#cmDu', '#cmCd'].forEach(s => M.$(s).oninput = () => { clearTimeout(M._t); M._t = setTimeout(paint, 250); });
   paint();
   const prep = async () => { const x = cur(); if (!(num(x.amount) > 0)) { M.$('#cmE').textContent = 'اكتب سعر البند'; const p = M.$('.it-p'); if (p) p.focus(); return null; }
     if (r.id === '_pv') return x;
     const up = {}; if (num(x.amount) !== num(r.amount)) up.amount = num(x.amount); if (x.title !== r.title) up.title = x.title.slice(0, 160); if (x.phone && x.phone !== r.phone) up.phone = x.phone.slice(0, 15);
-    if (JSON.stringify(x.items) !== JSON.stringify(r.items || null)) up.items = x.items.slice(0, 30); if (x.vm !== r.vm) up.vm = x.vm; if (x.net !== r.net) up.net = x.net; if (x.vat !== r.vat) up.vat = x.vat; if (x.cvat !== (r.cvat || '')) up.cvat = x.cvat; if (x.due !== (r.due || '')) up.due = x.due;
+    if (JSON.stringify(x.items) !== JSON.stringify(r.items || null)) up.items = x.items.slice(0, 30); if (x.vm !== r.vm) up.vm = x.vm; if (x.net !== r.net) up.net = x.net; if (x.vat !== r.vat) up.vat = x.vat; if (x.cvat !== (r.cvat || '')) up.cvat = x.cvat; if (x.due !== (r.due || '')) up.due = x.due; if (x.cdate !== (r.cdate || '')) up.cdate = x.cdate;
     if (!r.claimNo) up.claimNo = await counter('c', (y, n) => `AC-${y}-${n}`); if (Object.keys(up).length) await save(r, up, up.amount != null ? `✎ المبلغ ${money(up.amount)}` : ''); return { ...r }; };
   const logSent = async how => { if (r.id === '_pv') return; try { await save(r, { sentAt: Date.now(), sentVia: how, seen: true }, `📤 اتبعتت المطالبة للعميل (${how})`); } catch (e) { } };
   M.$('#cmGo').onclick = async () => { const b = M.$('#cmGo'); b.disabled = true; M.$('#cmE').textContent = '';
@@ -324,7 +326,7 @@ async function loadCX() { if (CLX) return CLX; const M = new Map(); const add = 
   CLX = [...M.values()]; return CLX; }
 const normN = s => toEn(String(s || '')).replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
 function vNew() {
-  const r = NC || (NC = { id: '_new', dept: 'acc', client: '', phone: '', cvat: '', code: '', clientNo: null, title: '', items: [{ t: '', q: 1, p: 0 }], vm: S.vat ? 'ex' : 'none', due: dKey(Date.now() + remD() * 864e5), note: '', at: Date.now() });
+  const r = NC || (NC = { id: '_new', dept: 'acc', client: '', phone: '', cvat: '', code: '', clientNo: null, title: '', items: [{ t: '', q: 1, p: 0 }], vm: S.vat ? 'ex' : 'none', due: dKey(Date.now() + remD() * 864e5), cdate: dKey(), note: '', at: Date.now() });
   let mode = 'off';
   frame(`<a class="glass-back" href="#">→ المطالبات</a>
   <div class="nc-hd"><div><h1>🧾 مطالبة جديدة</h1><p>اكتب بيانات العميل والبنود — الضريبة والإجمالي بيتحسبوا لوحدهم، والمطالبة بتظهر جنبك زي ما هتوصل للعميل.</p></div><span class="nc-no">رقم المطالبة بيتحجز أول ما تحفظ</span></div>
@@ -342,7 +344,7 @@ function vNew() {
         <div class="fld" style="margin-top:14px"><label>🧮 الأسعار اللي كتبتها</label><div class="ac-seg s3" id="ncVm"><button type="button" data-v="ex">➕ غير شامل الضريبة<small>بيزوّد ${VR()}% عليها</small></button><button type="button" data-v="in">✓ شامل الضريبة<small>بيطلّع الضريبة منها</small></button><button type="button" data-v="none">بدون ضريبة<small>المبلغ زي ما هو</small></button></div></div>
         <div class="it-tot" id="ncTot"></div></section>
       <section class="nc-s"><h2><i>3</i> الاستحقاق والملاحظات</h2>
-        <div class="nc-g2"><div class="fld"><label>تاريخ الاستحقاق</label><input class="in" type="date" id="ncDu" value="${esc(r.due)}"></div><div class="fld"><label>ملاحظة داخلية <small>مش بتظهر للعميل</small></label><input class="in" id="ncN" maxlength="300" placeholder="اختياري" value="${esc(r.note)}"></div></div></section>
+        <div class="nc-g2"><div class="fld"><label>📅 تاريخ المطالبة <small>الأساسي النهارده</small></label><input class="in" type="date" id="ncCd" value="${esc(r.cdate)}"></div><div class="fld"><label>تاريخ الاستحقاق</label><input class="in" type="date" id="ncDu" value="${esc(r.due)}"></div><div class="fld"><label>ملاحظة داخلية <small>مش بتظهر للعميل</small></label><input class="in" id="ncN" maxlength="300" placeholder="اختياري" value="${esc(r.note)}"></div></div></section>
     </div>
     <aside class="nc-p"><div class="nc-pt"><b>👁 المعاينة</b><div class="nc-pm" id="ncM">${[['off', '🏢 رسمي'], ['txt', '📝 مكتوب']].map(([k, l]) => `<button type="button" data-m="${k}" class="${mode === k ? 'on' : ''}">${l}</button>`).join('')}</div></div><div class="nc-pv" id="ncPv"></div></aside>
   </div>
@@ -365,7 +367,7 @@ function vNew() {
   $('#ncD').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; r.dept = b.dataset.d; $$('#ncD button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#ncM').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; $$('#ncM button').forEach(x => x.classList.toggle('on', x === b)); pv(); };
   const bind = (s, k, f = v => v) => { $(s).oninput = () => { r[k] = f($(s).value); pv(); }; };
-  bind('#ncP', 'phone', v => toEn(v).replace(/\D/g, '').slice(0, 15)); bind('#ncK', 'code', v => v.trim()); bind('#ncV', 'cvat', v => toEn(v).replace(/\D/g, '').slice(0, 20)); bind('#ncT', 'title'); bind('#ncDu', 'due'); bind('#ncN', 'note');
+  bind('#ncP', 'phone', v => toEn(v).replace(/\D/g, '').slice(0, 15)); bind('#ncK', 'code', v => v.trim()); bind('#ncV', 'cvat', v => toEn(v).replace(/\D/g, '').slice(0, 20)); bind('#ncT', 'title'); bind('#ncDu', 'due'); bind('#ncCd', 'cdate', v => v || dKey()); bind('#ncN', 'note');
   // اسم العميل + اقتراحات من العملاء اللي اتعاملنا معاهم (بياخد الجوال والملف والرقم الضريبي)
   const sg = $('#ncSg'); let SG = [];
   const pick = x => { r.client = x.client; r.phone = r.phone || x.phone; r.code = r.code || x.code; r.cvat = r.cvat || x.cvat; if (x.clientNo != null) r.clientNo = x.clientNo; $('#ncC').value = r.client; $('#ncP').value = r.phone; $('#ncK').value = r.code; $('#ncV').value = r.cvat; sg.hidden = true; pv(); $('#ncT').focus(); };
@@ -379,7 +381,7 @@ function vNew() {
   const store = async () => { $('#ncE').textContent = ''; const x = cur();
     if (!r.client.trim()) { $('#ncE').textContent = 'اكتب اسم العميل'; $('#ncC').focus(); return null; }
     if (!(x.amount > 0)) { $('#ncE').textContent = 'اكتب سعر البند'; const p = $('#ncIt .it-p'); if (p) p.focus(); return null; }
-    const data = { dept: r.dept, client: r.client.trim().slice(0, 120), phone: r.phone, code: r.code.slice(0, 20), clientNo: r.clientNo ?? null, cvat: r.cvat, title: x.title.slice(0, 160), items: x.items.slice(0, 30), vm: r.vm, amount: x.amount, net: x.net, vat: x.vat, due: r.due || '', note: r.note.trim().slice(0, 300) };
+    const data = { dept: r.dept, client: r.client.trim().slice(0, 120), phone: r.phone, code: r.code.slice(0, 20), clientNo: r.clientNo ?? null, cvat: r.cvat, title: x.title.slice(0, 160), items: x.items.slice(0, 30), vm: r.vm, amount: x.amount, net: x.net, vat: x.vat, due: r.due || '', cdate: r.cdate || dKey(), note: r.note.trim().slice(0, 300) };
     if (saved) { await save(saved, { ...data }, '✎ اتعدّلت'); return saved; }
     const id = 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), claimNo = await counter('c', (y, n) => `AC-${y}-${n}`);
     const d = await A.upsert(F, db, id, { ...data, src: 'acc', claimNo, seen: true, by: me.uid, byName: myName() }, { notify: false });
