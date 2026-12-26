@@ -25,6 +25,11 @@ const DEF_S = { co: 'شركة سعد مفرح مبارك الشمراني للا
   banks: [{ name: '', ben: '', iban: '' }], qr: '', logo: 'assets/img/mark.png', stamp: '', sig: '', acct: '', acctT: 'المحاسب', mgr: 'م/ سعد مفرح الشمراني', mgrSig: '', lateDays: 30, remDays: 3 };
 const ALINMA = { name: 'مصرف الإنماء (alinma bank)', ben: 'مكتب سعد مفرح الشمراني للاستشارات الهندسية', acc: '68203950411000', iban: 'SA8905000068203950411000' }; // v20.68
 const ibK = x => String(x || '').replace(/\s/g, '').toUpperCase();
+// v20.70: الختم والإمضاء من غير خلفية بيضا — علشان الختم يقعد فوق الإمضاء والاتنين يبانوا
+const clearBg = src => new Promise(res => { if (!src) return res(''); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const m = Math.min(p[i], p[i + 1], p[i + 2]); if (m > 238) p[i + 3] = 0; else if (m > 200) p[i + 3] = Math.round(p[i + 3] * (238 - m) / 38); } x.putImageData(d, 0, 0); res(c.toDataURL('image/png')); } catch (e) { res(src); } }; im.onerror = () => res(src); im.src = src; });
+const IMT = {}; const imT = async k => { const v = S[k] || ''; if (!IMT[k] || IMT[k][0] !== v) IMT[k] = [v, await clearBg(v)]; return IMT[k][1]; };
+const prepSig = async () => { await imT('stamp'); await imT('mgrSig'); }, imS = k => IMT[k] && IMT[k][0] === S[k] ? IMT[k][1] : S[k] || '';
 async function loadS() {
   let d = {}; try { const s = await F.getDoc(F.doc(db, 'accSettings', 'main')); if (s.exists()) d = s.data(); } catch (e) { }
   S = Object.assign(structuredClone(DEF_S), d);
@@ -121,7 +126,7 @@ function msgText(r) { const amt = leftOf(r) || num(r.amount), b = bank();
 const lh = () => `<div class="pd2-hd"><span class="lgw"><img class="lg" src="${esc(S.logo || 'assets/img/mark.png')}" alt=""></span><div class="co"><b>${esc(S.co)}</b><small dir="ltr">${esc(S.coEn)}</small></div>
   <div class="ids">${S.phone ? `<span>📞 جوال: <b dir="ltr">${esc(S.phone)}</b></span>` : ''}${S.addr ? `<span>📍 ${esc(S.addr)}</span>` : ''}${S.cr ? `<span>س.ت: <b dir="ltr">${esc(S.cr)}</b></span>` : ''}${S.vatNo ? `<span>الرقم الضريبي: <b dir="ltr">${esc(S.vatNo)}</b></span>` : ''}</div></div>`;
 const foot = () => `<div class="pd2-ft"><span>${esc(S.co || '')}</span><span>${esc([S.phone && 'جوال ' + S.phone, S.email].filter(Boolean).join(' · '))}</span><span>${esc(S.addr || '')}</span></div>`;
-const sigs = () => `<div class="pd2-sg"><div class="gm"><small>المدير العام</small><span class="ss">${S.stamp ? `<img class="stp" src="${esc(S.stamp)}" alt="">` : ''}${S.mgrSig ? `<img class="sig" src="${esc(S.mgrSig)}" alt="">` : '<i class="ln"></i>'}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>`; // v19.94: المدير العام بس — الختم فوق الإمضاء (متداخلين)
+const sigs = () => `<div class="pd2-sg"><div class="gm"><small>المدير العام</small><span class="ss">${S.mgrSig ? `<img class="sig" src="${esc(imS('mgrSig'))}" alt="">` : '<i class="ln"></i>'}${S.stamp ? `<img class="stp" src="${esc(imS('stamp'))}" alt="">` : ''}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>`; // v19.94: المدير العام بس — الختم فوق الإمضاء (متداخلين)
 function claimPage(r, kind) { const now = Date.now();
   if (kind === 'txt') return `<div class="dc dc-txt"><h2>مطالبة مالية${r.claimNo ? ' رقم ' + esc(r.claimNo) : ''}</h2><p class="dt">التاريخ: ${dAr(now)}م — ${hijri(now)}</p><pre>${esc(msgText(r))}</pre></div>`;
   // v20.65: تصميم جديد — الشركة · العنوان · صندوق المرجع · كارت المُرسِل والعميل · جدول البنود (الكمية × سعر الوحدة) · الضريبة · المبلغ كتابةً · السداد · الختم والتوقيع
@@ -143,7 +148,7 @@ function claimPage(r, kind) { const now = Date.now();
         ${paid ? `<tr class="pd"><td colspan="4">المدفوع</td><td>${m2(paid)}</td></tr><tr class="gt"><td colspan="4">المتبقي المطلوب سداده</td><td>${m2(left)}</td></tr>` : ''}
         <tr class="wd"><td colspan="5"><b>المبلغ كتابةً:</b> ${tafqit(due)}</td></tr></tfoot></table>
     ${b.iban || S.qr ? `<div class="c3-bk"><div><h5>🏦 بيانات السداد</h5>${b.name ? `<span><em>اسم البنك:</em> ${esc(b.name)}</span>` : ''}${b.ben ? `<span><em>اسم الحساب:</em> ${esc(b.ben)}</span>` : ''}${b.acc ? `<span><em>رقم الحساب:</em> <b dir="ltr">${esc(b.acc)}</b></span>` : ''}${b.iban ? `<span class="ib"><em>الآيبان (IBAN):</em> <b dir="ltr">${esc(ibanF(b.iban))}</b></span>` : ''}<p class="c3-rc">نرجو إرسال إيصال السداد بعد التحويل</p></div>${S.qr ? `<figure class="c3-qr"><img src="${esc(S.qr)}" alt=""><figcaption>امسح للآيبان</figcaption></figure>` : ''}</div>` : ''}
-    <div class="c3-end"><p>وتفضلوا بقبول خالص التحية والتقدير،،</p><div class="c3-sg"><small>ختم الشركة وتوقيع الإدارة</small><span class="ss">${S.stamp ? `<img class="stp" src="${esc(S.stamp)}" alt="">` : ''}${S.mgrSig ? `<img class="sig" src="${esc(S.mgrSig)}" alt="">` : '<i class="ln"></i>'}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>
+    <div class="c3-end"><p>وتفضلوا بقبول خالص التحية والتقدير،،</p><div class="c3-sg"><small>ختم الشركة وتوقيع الإدارة</small><span class="ss">${S.mgrSig ? `<img class="sig" src="${esc(imS('mgrSig'))}" alt="">` : '<i class="ln"></i>'}${S.stamp ? `<img class="stp" src="${esc(imS('stamp'))}" alt="">` : ''}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>
     ${foot()}</div>`; }
 function rcPage(r, p) { const now = payAt(p) || Date.now();
   return `<div class="pd2">${lh()}<div class="pd2-tt"><h1>سند قبض</h1><small dir="ltr">RECEIPT VOUCHER</small></div>
@@ -151,7 +156,7 @@ function rcPage(r, p) { const now = payAt(p) || Date.now();
     <table class="pd2-kv"><tr><th>استلمنا من</th><td><b>${esc(r.client || '')}</b></td></tr><tr><th>مبلغ وقدره</th><td><b>${money(p.amt)} ر.س</b> — ${tafqit(p.amt)}</td></tr><tr><th>وذلك عن</th><td>${esc(r.title || '')}${r.claimNo ? ` — مطالبة <bdi>${esc(r.claimNo)}</bdi>` : ''}</td></tr>
     <tr><th>طريقة الدفع</th><td>${esc(p.via || '—')}${p.bank ? ' · ' + esc(p.bank) : ''}${p.ref ? ` · مرجع <bdi>${esc(p.ref)}</bdi>` : ''}</td></tr><tr><th>إجمالي المطالبة</th><td>${money(r.amount)} ر.س</td></tr><tr class="g"><th>إجمالي المدفوع</th><td>${money(r.paid)} ر.س</td></tr><tr class="r"><th>الباقي</th><td>${money(leftOf(r))} ر.س</td></tr></table>
     <div class="pd2-amt g"><div><b>المبلغ المستلم</b><small>${tafqit(p.amt)}</small></div><strong>${money(p.amt)} <small>ر.س</small></strong></div><p class="end">شاكرين لكم حسن تعاونكم،،</p></div>${sigs()}${foot()}</div>`; }
-async function pdfOf(html) { const box = document.createElement('div'); box.className = 'dc-box'; box.innerHTML = html; document.body.appendChild(box);
+async function pdfOf(html) { await prepSig(); const box = document.createElement('div'); box.className = 'dc-box'; box.innerHTML = html; document.body.appendChild(box);
   try { await Promise.all($$('img', box).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); try { await document.fonts.ready; } catch (e) { } await new Promise(r => setTimeout(r, 120));
     const urls = []; for (const el of $$('.dc, .pd2', box)) { fitPage(el); urls.push(await PS.pageImage(el, { ratio: 2 })); } return await PS.pdfFromPages(urls); } finally { box.remove(); } }
 // v20.68: لو المطالبة أطول من صفحة A4 (بنود كتير) المحتوى بيصغر شوية لحد ما ييجي في الصفحة — من غير ما حاجة تتقص
@@ -349,6 +354,6 @@ F.onAuthStateChanged(auth, async u => {
   me = u; isOwner = await F.ownerOf(u.uid); const VAx = await VA.resolve(u, isOwner); if (VAx) { me = VAx.me; emp = VAx.emp; isOwner = false; VA.banner(); }
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('acct')) { frame(`<a class="glass-back" href="portal.html">→ البوابة</a><div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم المحاسبة محتاج صلاحية «قسم المحاسبة» من المالك.</p></div>`); return; }
-  await loadS(); await loadMI(); route();
+  await loadS(); await prepSig(); await loadMI(); route();
   const rc = async () => { const n = await A.remCheck(F, db, { byName: myName(), by: me.uid, days: remD() }); if (n) { await load(); refresh(); } }; setTimeout(rc, 2500); setInterval(rc, 36e5); // v20.65: 🔔 تنبيه كل 3 أيام
 });
