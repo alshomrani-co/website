@@ -378,7 +378,7 @@ const DEC = { approved: ['معتمد', 'ok'], conditional: ['معتمد بشرو
 function paintReports() {
   const el = $('#rl'); if (!el) return; const q = $('#q').value.trim();
   const L = reports.filter(r => !q || ((r.project || '') + (r.irNo || '') + (r.clientName || '') + (r.byName || '') + (r.type || '')).includes(q));
-  el.innerHTML = L.length ? L.map(r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"><div class="main"><b>${esc(r.project || 'بدون اسم')} <span style="display:inline;color:var(--mut);font-weight:600">· ${esc(r.irNo || '')}</span></b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${r.at && r.at.toDate ? r.at.toDate().toLocaleDateString('ar-SA') : ''}</span></div>${r.decision && DEC[r.decision] ? `${r.decision === 'conditional' || r.decision === 'rejected' ? '<span class="act-now">⚠️ مطلوب إجراء فوري</span>' : ''}<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`).join('') : '<p class="empty">مفيش تقارير لسه</p>';
+  el.innerHTML = L.length ? L.map(r => `<a class="li" href="report/?id=${encodeURIComponent(r.id)}"><div class="main"><b>${esc(r.project || 'بدون اسم')} <span style="display:inline;color:var(--mut);font-weight:600">· ${esc(r.irNo || '')}</span></b><span>${esc(r.type || '')} — ${esc(r.byName || '')} — ${r.at && r.at.toDate ? r.at.toDate().toLocaleDateString('ar-SA') : ''}</span></div>${r.decision && DEC[r.decision] ? `${r.decision === 'conditional' || r.decision === 'rejected' ? '<span class="act-now">⚠️ مطلوب تعديل الملاحظات</span>' : ''}<span class="chip ${DEC[r.decision][1]}">${DEC[r.decision][0]}</span>` : ''}</a>`).join('') : '<p class="empty">مفيش تقارير لسه</p>';
 }
 
 /* ---------- routing ---------- */
