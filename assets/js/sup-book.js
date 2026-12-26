@@ -1,9 +1,9 @@
 // v16.9: حجز الإشراف — رابط خاص لكل عميل + قايمة الحجوزات في الإشراف + حجز من المكتب
-import * as CD from './sup-codes.js?v=20.65';
-import * as TK from './sup-task.js?v=20.65';
-import * as GR from './greet.js?v=20.65';
-import * as WT from './watarget.js?v=20.65';
-import * as LP from './locpick.js?v=20.65';
+import * as CD from './sup-codes.js?v=20.66';
+import * as TK from './sup-task.js?v=20.66';
+import * as GR from './greet.js?v=20.66';
+import * as WT from './watarget.js?v=20.66';
+import * as LP from './locpick.js?v=20.66';
 
 export const STAGES = ['طلب إشراف / زيارة أولى', 'أعمال تجهيز الموقع', 'بدء المشروع', 'قبل صب الأساسات', 'قبل صب الميدات', 'قبل صب سقف الدور الأرضي', 'قبل صب سقف الدور الأول', 'قبل صب سقف الملحق', 'نهاية أعمال العظم', 'نهاية الواجهات والعزل', 'نهاية التمديدات الإلكتروميكانيكية', 'البلاط والنوافذ والأبواب', 'التسليم النهائي', 'شهادة الإشغال', 'أخرى'];
 // v19.11: بنود الإشراف — «شامل» كل البنود · «عادي» البنود المختارة بس (نوع الإشراف مش بيظهر للعميل)
