@@ -1354,3 +1354,4 @@ button.qk{border:0;cursor:pointer}.qk.as{background:#1e3a8a;color:#fff;animation
 .bk-pop{direction:rtl;text-align:right;display:grid;gap:3px;font-family:inherit}.bk-pop b{font-size:14px}.bk-pop small{color:#555;font-size:12px}.bk-pop .bk-src{color:#1d4ed8;font-weight:700}.bk-pop .bk-src.w{color:#b45309}.bk-pa{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.bk-pa .btn{justify-content:center;text-align:center;color:#fff}.bk-pa .btn-ghost{color:inherit}
 .bk-i.bk-hl{outline:3px solid #f59e0b;outline-offset:2px;transition:outline .3s}
 .geo-dd .lf{max-width:520px}
+.st-b.sb-x{background:#e0f2fe;color:#075985;--g:rgba(2,132,199,.35)} /* v20.66: حالة المشروع من الإكسل */

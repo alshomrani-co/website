@@ -135,7 +135,7 @@ const sameName = (a, b) => { a = normName(a); b = normName(b); if (!a || !b) ret
 export function parseYearSheet(sh) {
   const m = /(20\d\d)/.exec(sh.name || ''); if (!m) return null; const Y = +m[1];
   const R = sh.rows, keys = Object.keys(R).map(Number).sort((a, b) => a - b);
-  const out = []; let cur = null; const stHdr = [1, 2, 3, 4].some(h => /حالة\s*المشروع/.test(String((R[h] || {})[35] ?? ''))); // v20.51: عمود AI بقى «حالة المشروع» ⇒ مش ملاحظات
+  const out = []; let cur = null; const SCOL = [35, 36, 37, 38, 39, 40].find(col => [1, 2, 3, 4].some(h => /حالة\s*المشروع/.test(String((R[h] || {})[col] ?? '')))), stHdr = SCOL === 35; // v20.51: عمود AI بقى «حالة المشروع» ⇒ مش ملاحظات · v20.66: الحالة نفسها بتتقري
   for (const r of keys) {
     if (r < 5) continue; const row = R[r]; const get = c => cellStr(row[c], c);
     const A = get(1), B = get(2), E = get(5);
@@ -149,6 +149,7 @@ export function parseYearSheet(sh) {
     ['notes', 'occupancy', 'phones'].forEach((k, i) => { if (k === 'notes' && stHdr) return; let v = get(35 + i); if (k === 'phones') v = v.split(/[\/\s،,-]+/).filter(Boolean).map(x => /^5\d{8}$/.test(x) ? '0' + x : x).join(' / '); if (v && !cur[k].includes(v)) cur[k] = cur[k] ? cur[k] + ' / ' + v : v; });
     const st = {}, sc = {}; const stOf = c => sh.sty && sh.rgbOf ? TP.statusOfRgb(sh.rgbOf((sh.sty[r] || {})[c])) : '';
     STAGE_COLS.forEach(([c, k, t]) => { const a = get(c), b = t === 2 ? get(c + 1) : ''; const v = t === 2 ? [a, b].filter(Boolean).join(SEP) : a; if (v) st[k] = v; const s2 = stOf(c) || (t === 2 ? stOf(c + 1) : ''); if (s2) sc[k] = s2; });
+    if (SCOL) { const sv = sq(get(SCOL)); if (sv && !cur.xlSt) cur.xlSt = sv; } // v20.66: «حالة المشروع» من الإكسل
     cur.endRow = r;
     if (E || !cur.lics.length) cur.lics.push({ no: E, date: get(6), st, sc, row: r }); else { Object.assign(cur.lics[cur.lics.length - 1].st, st); Object.assign(cur.lics[cur.lics.length - 1].sc, sc); }
   }
@@ -167,7 +168,7 @@ export function clientRows(c) {
 function projToClient(p) {
   const lics = p.lics.filter(l => l.no).map(l => ({ no: l.no, date: l.date }));
   const stages = {}, stageColors = {}; p.lics.forEach((l, i) => { Object.entries(l.st).forEach(([k, v]) => stages[stKey(k, l.no, i === 0)] = v); Object.entries(l.sc || {}).forEach(([k, v]) => stageColors[stKey(k, l.no, i === 0)] = v); });
-  const o = { name: p.name, type: p.type, district: p.district, licenses: lics, service: p.service, serviceYear: p.serviceYear, superYear: p.superYear, phones: p.phones.replace(/\s*\/\s*/g, ' / '), notes: p.notes, occupancy: p.occupancy, stages, stageColors }; if (!o.superYear) delete o.superYear; o.rowColor = p.rc || ''; return o;
+  const o = { name: p.name, type: p.type, district: p.district, licenses: lics, service: p.service, serviceYear: p.serviceYear, superYear: p.superYear, phones: p.phones.replace(/\s*\/\s*/g, ' / '), notes: p.notes, occupancy: p.occupancy, stages, stageColors }; if (!o.superYear) delete o.superYear; o.rowColor = p.rc || ''; if (p.xlSt) o.xlSt = p.xlSt; return o;
 }
 
 /* ================= الاستيراد ================= */
@@ -192,7 +193,7 @@ export async function importSheet(file, clients, ctx) {
     if (c) {
       used.add(c.no + '|' + code);
       const ch = {}; const sq = x => String(x || '').replace(/\s+/g, ' ').trim(); const diff = (k, v) => { if (v && sq(c[k]) !== sq(v)) ch[k] = v; };
-      ['name', 'type', 'district', 'service', 'serviceYear', 'superYear', 'phones', 'notes', 'occupancy'].forEach(k => diff(k, nc[k])); if (!updBy[c.no] && sq(c.rowColor) !== sq(nc.rowColor)) ch.rowColor = nc.rowColor || '';
+      ['name', 'type', 'district', 'service', 'serviceYear', 'superYear', 'phones', 'notes', 'occupancy', 'xlSt'].forEach(k => diff(k, nc[k])); if (!updBy[c.no] && sq(c.rowColor) !== sq(nc.rowColor)) ch.rowColor = nc.rowColor || '';
       const first = !updBy[c.no]; const st = first ? {} : { ...(c.stages || {}) }; Object.assign(st, nc.stages);
       const stCh = Object.keys({ ...st, ...(c.stages || {}) }).filter(k => sq(st[k]) !== sq((c.stages || {})[k])).length; if (stCh) ch.stages = st;
       const lic = [...(c.licenses || [])]; nc.licenses.forEach(l => { const o = lic.find(x => x.no === l.no); if (!o) lic.push(l); else if (l.date && o.date !== l.date) o.date = l.date; }); if (JSON.stringify(lic) !== JSON.stringify(c.licenses || [])) ch.licenses = lic;
@@ -224,7 +225,7 @@ export async function importSheet(file, clients, ctx) {
     ${REL && REL.miss.length ? `<details class="xl-warn"><summary>⚠️ ${REL.miss.reduce((s, o) => s + o.n, 0)} تقرير مالقيتلهمش عميل بنفس الاسم والرخصة في الشيت (${REL.miss.length} عميل)</summary><ul>${REL.miss.slice(0, 40).map(o => `<li><b dir="ltr">${esc(o.code || '')}</b> ${esc(o.name)}${o.lic.length ? ' · رخصة ' + esc(o.lic.join('، ')) : ' · من غير رخصة'} · ${o.n} تقرير</li>`).join('')}</ul><p class="hint">هيفضلوا محفوظين ويرجعوا لو رفعت شيت فيه العميل ده باسمه ورخصته.</p></details>` : ''}
     ${(plan.warn || []).length ? `<details open class="xl-warn"><summary>⚠️ رخص مكتوبة على عميلين (${plan.warn.length})</summary><ul>${plan.warn.slice(0, 30).map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
     ${plan.add.length ? `<details open><summary>العملاء الجداد (${plan.add.length})</summary><ul>${plan.add.slice(0, 60).map(a => `<li><b dir="ltr">${a.code || a.year + '/—'}</b> ${esc(a.p.name)}</li>`).join('')}${plan.add.length > 60 ? '<li>…</li>' : ''}</ul></details>` : ''}
-    ${vis.length ? `<details><summary>اللي هيتحدّث (${vis.length})</summary><ul>${vis.slice(0, 80).map(u => `<li><b dir="ltr">${esc(CD.label(u.c))}</b> ${esc(u.c.name)} — ${Object.keys(u.ch).filter(k => k !== 'refs').map(k => ({ rowColor: 'لون الصف', stages: `${u.stCh} مرحلة`, licenses: 'الرخص', codes: 'رقم السنة', phones: 'الجوال', notes: 'الملاحظات', occupancy: 'شهادة الإشغال', name: 'الاسم', type: 'الوصف', district: 'الحي', service: 'رقم الخدمة', serviceYear: 'سنة الخدمة' }[k] || k)).join('، ')}</li>`).join('')}</ul></details>` : ''}
+    ${vis.length ? `<details><summary>اللي هيتحدّث (${vis.length})</summary><ul>${vis.slice(0, 80).map(u => `<li><b dir="ltr">${esc(CD.label(u.c))}</b> ${esc(u.c.name)} — ${Object.keys(u.ch).filter(k => k !== 'refs').map(k => ({ rowColor: 'لون الصف', stages: `${u.stCh} مرحلة`, xlSt: 'حالة المشروع', licenses: 'الرخص', codes: 'رقم السنة', phones: 'الجوال', notes: 'الملاحظات', occupancy: 'شهادة الإشغال', name: 'الاسم', type: 'الوصف', district: 'الحي', service: 'رقم الخدمة', serviceYear: 'سنة الخدمة' }[k] || k)).join('، ')}</li>`).join('')}</ul></details>` : ''}
     <p class="hint">مفيش حاجة هتتمسح: الشيت بيضيف ويحدّث بس. البيانات اللي اتكتبت في الإشراف ومش موجودة في الشيت بتفضل زي ما هي.</p>
     <div class="xl-acts"><button class="btn btn-red" id="xlGo" ${plan.add.length + plan.upd.length ? '' : 'disabled'}>استيراد</button><button class="btn btn-ghost" id="xlC">إلغاء</button><span id="xlP" class="hint"></span></div>`;
   B.querySelector('#xlC').onclick = close;
