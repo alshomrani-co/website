@@ -1707,10 +1707,10 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=20.64';
-import * as CD from '../assets/js/sup-codes.js?v=20.64';
-import * as LP from '../assets/js/locpick.js?v=20.64';
-import * as GR from '../assets/js/greet.js?v=20.64';
+import * as F from '../assets/js/fb.js?v=20.65';
+import * as CD from '../assets/js/sup-codes.js?v=20.65';
+import * as LP from '../assets/js/locpick.js?v=20.65';
+import * as GR from '../assets/js/greet.js?v=20.65';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1750,7 +1750,7 @@ async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports
   await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=20.64');
+  const PS = await import('../assets/js/pdfshare.js?v=20.65');
   // v20.55: سفاري/الآيفون بيسقط رسمة الـ canvas ⇒ التوقيع بيتحط صورة ثابتة مكان اللوحة وقت الرسم
   const SG = []; Object.values(window.sigPads || {}).forEach(P => { const u = P.snap && P.snap(); if (!u) return; const cv = P.canvas, im = document.createElement('img'); im.className = 'sig-pad sig-snap'; im.alt = ''; im.src = u; im.style.cssText = 'display:block;width:100%;object-fit:contain'; cv.parentNode.insertBefore(im, cv); const d0 = cv.style.display; cv.style.display = 'none'; SG.push(() => { im.remove(); cv.style.display = d0; }); });
   window.__unsig = () => { SG.splice(0).forEach(f => f()); };
@@ -1817,11 +1817,11 @@ async function reportPdf() {
   } finally { document.body.classList.remove('pv-hide'); window.__unsig && window.__unsig(); if (window.__svS) { window.__svS(); window.__svS = null; } if (window.__svF) { window.__svF(); window.__svF = null; } if (window.__svH) { window.__svH(); window.__svH = null; } (window.__svZ || []).forEach(e => { e.style.removeProperty('zoom'); e.style.removeProperty('min-height'); }); if (window.__svP) { window.__svP(1); window.__svP = null; } (window.__svG || []).forEach(([e, k]) => e.style.removeProperty(k)); window.__svG = null; window.__svZ = null; unfz(); rz(); MQ.forEach(([r, t]) => { try { r.media.mediaText = t; } catch (e) { } }); PH.forEach(([e, v]) => e.setAttribute('placeholder', v)); st.remove(); window.dispatchEvent(new Event('afterprint')); scrollTo(0, prevS); }
 }
 // v20.60: «📄 عرض الصفحات» — شكل الصفحات وتحريك البنود
-let PV = null; async function pvInit() { if (PV) return; try { const [PS, M] = await Promise.all([import('../assets/js/pdfshare.js?v=20.64'), import('../assets/js/pageview.js?v=20.64')]); PV = M.initPV({ PS, save: () => window.scheduleSave && window.scheduleSave() }); } catch (e) { console.warn('pv', e); } }
+let PV = null; async function pvInit() { if (PV) return; try { const [PS, M] = await Promise.all([import('../assets/js/pdfshare.js?v=20.65'), import('../assets/js/pageview.js?v=20.65')]); PV = M.initPV({ PS, save: () => window.scheduleSave && window.scheduleSave() }); } catch (e) { console.warn('pv', e); } }
 // v20.54: قايمة المهندسين من Firestore + «➕ إضافة مهندس» بيتحفظ على طول (ويظهر في غرفة التحكم)
 async function engInit() {
   const sel = $('#sig1-name-select'); if (!sel || sel.dataset.eng) return; sel.dataset.eng = 1;
-  const EN = await import('../assets/js/engineers.js?v=20.64'); let L = await EN.listEng(F, db);
+  const EN = await import('../assets/js/engineers.js?v=20.65'); let L = await EN.listEng(F, db);
   const tIn = () => sel.closest('.sig-box-body') && sel.closest('.sig-box-body').querySelector('input[type=text]:not([id])');
   const paint = () => { const cur = sel.value; [...sel.options].forEach(o => { if (o.value === '__add') o.remove(); });
     L.forEach(e => { if (![...sel.options].some(o => o.text === e.name)) sel.add(new Option(e.name, e.name)); });
@@ -1859,7 +1859,7 @@ async function shareUI() {
     <button type="button" class="sh-b sh-x" data-a="pr">🖨 طباعة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=20.64');
+  const PSp = import('../assets/js/pdfshare.js?v=20.65');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const wb = e.target.closest('[data-wt]'); if (wb) { grp = wb.dataset.wt === 'g'; ov.querySelectorAll('#shWt button').forEach(x => x.classList.toggle('on', x === wb)); ov.querySelector('#shPF').hidden = grp; ov.querySelector('#shGh').hidden = !grp; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove(); if (a === 'pr') { ov.remove(); return window.prepareAndPrint(); }
     try { const PS = await PSp; const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; const f = await get(b), name = repName();
@@ -2088,6 +2088,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=20.64"></script>
+<script src="../assets/js/autoupd.js?v=20.65"></script>
 </body>
 </html>
