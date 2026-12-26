@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=20.71';
-import * as F from './fb.js?v=20.71';
-import * as VA from './viewas.js?v=20.71';
-import * as PS from './pdfshare.js?v=20.71';
-import * as A from './acc-send.js?v=20.71';
-import { pasteZone } from './paste.js?v=20.71';
-import './uizoom.js?v=20.71';
+import './click.js?v=20.72';
+import * as F from './fb.js?v=20.72';
+import * as VA from './viewas.js?v=20.72';
+import * as PS from './pdfshare.js?v=20.72';
+import * as A from './acc-send.js?v=20.72';
+import { pasteZone } from './paste.js?v=20.72';
+import './uizoom.js?v=20.72';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -164,8 +164,14 @@ async function pdfOf(html) { await prepSig(); const box = document.createElement
 function fitPage(el) { const kids = [...el.children].filter(c => !c.classList.contains("pd2-ft")); let k = 1; const over = () => el.scrollHeight > el.clientHeight + 1 || kids.some(c => c.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1);
   while (over() && k > .62) { k = Math.round((k - .03) * 100) / 100; kids.forEach(c => c.style.zoom = k); } if (k < 1) el.dataset.fit = k; }
 const fnm = (pre, r) => `${pre} ${r.claimNo || ''} ${r.client || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ');
+// v20.72: على الكمبيوتر الواتساب مايقبلش ملف أوتوماتيك ⇒ الملف بينزل + محادثة العميل بتتفتح (في نافذة اتفتحت وقت الضغطة علشان المتصفح مايقفلهاش) + تنبيه «اسحب الملف»
+let WAW = null; const waPre = () => { WAW = null; if (PS.isTouch() && PS.canShareFiles()) return; try { WAW = window.open('', 'shamrani_wa'); if (WAW) WAW.document.write('<p style="font:16px sans-serif;text-align:center;margin-top:40vh">⏳ بيتجهّز ملف المطالبة…</p>'); } catch (e) { } };
 async function sharePdf(blob, name, phone, text) { if (PS.isTouch() && PS.canShareFiles()) { try { await PS.shareFile(blob, name, text); return 'مشاركة'; } catch (e) { if (e && e.name === 'AbortError') return ''; } }
-  PS.download(blob, name); if (phone) PS.waOpen(phone, text); return 'تنزيل'; }
+  PS.download(blob, name); const n = PS.waNo(phone), u = `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+  if (WAW && !WAW.closed) WAW.location.href = u; else { const w = window.open(u, 'shamrani_wa'); if (!w) location.href = u; } WAW = null;
+  dragHint(name, !!n); return 'تنزيل'; }
+const waX = () => { try { if (WAW && !WAW.closed) WAW.close(); } catch (e) { } WAW = null; };
+function dragHint(name, hasNo) { const o = document.createElement('div'); o.className = 'wa-hint'; o.innerHTML = `<b>⬇ الملف نزل على الجهاز</b><span>${hasNo ? 'محادثة العميل اتفتحت في الواتساب' : 'اختار المحادثة في الواتساب اللي اتفتح'} — <b>اسحب الملف «${esc(name)}»</b> من التنزيلات جوه المحادثة وابعته.</span><button type="button">تمام</button>`; document.body.appendChild(o); o.querySelector('button').onclick = () => o.remove(); setTimeout(() => o.remove(), 15000); }
 
 /* ---------- «📄 مطالبة» — PDF رسمي (الافتراضي) · PDF مكتوب · رسالة ---------- */
 async function claimDlg(r, mode0) {
@@ -209,12 +215,12 @@ async function claimDlg(r, mode0) {
     if (JSON.stringify(x.items) !== JSON.stringify(r.items || null)) up.items = x.items.slice(0, 30); if (x.vm !== r.vm) up.vm = x.vm; if (x.net !== r.net) up.net = x.net; if (x.vat !== r.vat) up.vat = x.vat; if (x.cvat !== (r.cvat || '')) up.cvat = x.cvat; if (x.due !== (r.due || '')) up.due = x.due; if (x.cdate !== (r.cdate || '')) up.cdate = x.cdate;
     if (!r.claimNo) up.claimNo = await counter('c', (y, n) => `AC-${y}-${n}`); if (Object.keys(up).length) await save(r, up, up.amount != null ? `✎ المبلغ ${money(up.amount)}` : ''); return { ...r }; };
   const logSent = async how => { if (r.id === '_pv') return; try { await save(r, { sentAt: Date.now(), sentVia: how, seen: true }, `📤 اتبعتت المطالبة للعميل (${how})`); } catch (e) { } };
-  M.$('#cmGo').onclick = async () => { const b = M.$('#cmGo'); b.disabled = true; M.$('#cmE').textContent = '';
+  M.$('#cmGo').onclick = async () => { const b = M.$('#cmGo'); b.disabled = true; M.$('#cmE').textContent = ''; if (mode !== 'msg') waPre();
     try { const x = await prep(); if (!x) return; const ph = x.phone;
       if (mode === 'msg') { if (ph.length < 9) { M.$('#cmE').textContent = 'اكتب جوال العميل'; return; } if (!dirty) T.value = msgText(x); PS.waOpen(ph, T.value.trim()); await logSent('رسالة واتساب'); M.close(); refresh(); return; }
       b.textContent = '⏳ بيتجهّز الملف…'; const blob = await pdfOf(claimPage(x, mode)); const how = await sharePdf(blob, fnm('مطالبة', x), ph, `مرفق مطالبة مالية${x.claimNo ? ' رقم ' + x.claimNo : ''} — ${S.co}`);
       if (how) { await logSent(mode === 'off' ? 'PDF رسمي' : 'PDF مكتوب'); toast('📤 المطالبة جاهزة ✓'); } refresh(); }
-    catch (e) { M.$('#cmE').textContent = e.message || String(e); } finally { b.disabled = false; paint(); } };
+    catch (e) { M.$('#cmE').textContent = e.message || String(e); } finally { waX(); b.disabled = false; paint(); } };
   M.$('#cmDl').onclick = async () => { const b = M.$('#cmDl'); b.disabled = true; try { const x = await prep(); if (!x) return; PS.download(await pdfOf(claimPage(x, mode)), fnm('مطالبة', x)); if (!r.sentAt) await logSent('PDF تنزيل'); } catch (e) { M.$('#cmE').textContent = e.message || String(e); } b.disabled = false; };
   M.$('#cmCp').onclick = async () => { if (await PS.copyText(T.value)) toast('اتنسخت ✓'); };
   const ib = M.$('#cmIb'); if (ib) ib.onclick = async () => { if (await PS.copyText(ibanN(bank().iban))) toast('اتنسخ الآيبان ✓'); };

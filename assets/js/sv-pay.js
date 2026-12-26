@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=20.71';
-import * as ACC from './acc-send.js?v=20.71';
-import * as SM from './selmode.js?v=20.71';
-import * as GR from './greet.js?v=20.71';
-import { pasteZone } from './paste.js?v=20.71';
-import { xlsx } from './xlsx-lite.js?v=20.71';
-import { readBook } from './sup-xl.js?v=20.71';
+import * as PS from './pdfshare.js?v=20.72';
+import * as ACC from './acc-send.js?v=20.72';
+import * as SM from './selmode.js?v=20.72';
+import * as GR from './greet.js?v=20.72';
+import { pasteZone } from './paste.js?v=20.72';
+import { xlsx } from './xlsx-lite.js?v=20.72';
+import { readBook } from './sup-xl.js?v=20.72';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
