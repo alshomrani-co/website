@@ -1355,3 +1355,4 @@ button.qk{border:0;cursor:pointer}.qk.as{background:#1e3a8a;color:#fff;animation
 .bk-i.bk-hl{outline:3px solid #f59e0b;outline-offset:2px;transition:outline .3s}
 .geo-dd .lf{max-width:520px}
 .st-b.sb-x{background:#e0f2fe;color:#075985;--g:rgba(2,132,199,.35)} /* v20.66: حالة المشروع من الإكسل */
+.pr-qr{display:flex;gap:8px;align-items:flex-start}.pr-qr .pr-q{flex:1;min-width:0}.pr-qr .btn{white-space:nowrap;flex:none;padding:10px 14px}.pr-qr .btn.on{background:#16171A;color:#fff} /* v20.67: عرض كل حسابات العملاء */
