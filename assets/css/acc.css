@@ -248,3 +248,7 @@
 .nc-s .fld{margin-bottom:12px}.nc-s .fld:last-child{margin-bottom:0}.nc-g .fld,.nc-g2 .fld{margin-bottom:0}.nc-g,.nc-g2{margin-bottom:12px}.nc-g .fld label{white-space:nowrap}
 body:has(.nc-bar) .pip-b{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 @media (max-width:640px){body:has(.nc-bar) .pip-b{bottom:calc(150px + env(safe-area-inset-bottom))!important}}
+/* v20.72: تنبيه «اسحب الملف في الواتساب» على الكمبيوتر */
+.wa-hint{position:fixed;z-index:99999;bottom:24px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:#16171A;color:#fff;border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;box-shadow:0 20px 50px -14px rgba(0,0,0,.5);animation:waIn .25s ease}
+.wa-hint>b{font-size:15px;color:#4ade80}.wa-hint span{grid-column:1;font-size:13.5px;line-height:1.7;opacity:.92}.wa-hint span b{color:#fff}.wa-hint button{grid-column:2;grid-row:1/3;border:0;background:#25D366;color:#fff;border-radius:10px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer}
+@keyframes waIn{from{opacity:0;transform:translate(-50%,12px)}}
