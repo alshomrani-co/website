@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=20.69';
-import * as F from './fb.js?v=20.69';
-import * as VA from './viewas.js?v=20.69';
-import * as PS from './pdfshare.js?v=20.69';
-import * as A from './acc-send.js?v=20.69';
-import { pasteZone } from './paste.js?v=20.69';
-import './uizoom.js?v=20.69';
+import './click.js?v=20.70';
+import * as F from './fb.js?v=20.70';
+import * as VA from './viewas.js?v=20.70';
+import * as PS from './pdfshare.js?v=20.70';
+import * as A from './acc-send.js?v=20.70';
+import { pasteZone } from './paste.js?v=20.70';
+import './uizoom.js?v=20.70';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -66,7 +66,7 @@ function vHome() {
   const byD = base.filter(r => !BF || r.byName === BF), V = byD.filter(r => (!DF || r.dept === DF) && (!q || [r.client, r.title, r.claimNo, r.code, r.phone, r.byName, ...(r.pays || []).map(p => p.rno)].some(x => toEn(x).toLowerCase().includes(q))));
   const senders = {}; base.forEach(r => { if (r.byName) senders[r.byName] = (senders[r.byName] || 0) + 1; });
   frame(`<a class="glass-back" href="portal.html">→ البوابة</a>
-  <div class="ac-hd"><div><h1>🧾 قسم المحاسبة</h1><p>كل المطالبات المالية اللي بعتتها الأقسام في مكان واحد</p></div><div class="ac-hb"><a class="btn btn-mi" href="#miles">🏗 استلامات الإشراف${MI.filter(m => m.st === 'new').length ? `<i>${MI.filter(m => m.st === 'new').length}</i>` : ''}</a><button class="btn btn-red" id="acNew">➕ مطالبة جديدة</button><a class="btn btn-ghost" href="#set">⚙ الإعدادات</a></div></div>
+  <div class="ac-hd"><div><h1>🧾 المحاسبة</h1><p>المطالبات والتحصيل والسندات — اللي عملته بنفسك واللي جالك من الأقسام</p></div><div class="ac-hb"><a class="btn btn-mi" href="#miles">🏗 استلامات الإشراف${MI.filter(m => m.st === 'new').length ? `<i>${MI.filter(m => m.st === 'new').length}</i>` : ''}</a><button class="btn btn-red" id="acNew">➕ مطالبة جديدة</button><a class="btn btn-ghost" href="#set">⚙ الإعدادات</a></div></div>
   <div class="ac-k"><button data-tab="new" class="k-new"><small>🆕 طلبات مالية جديدة</small><b>${nw.length}</b><i>${money(nw.reduce((s, r) => s + leftOf(r), 0))} ر.س</i></button><button data-tab="open" class="k-op"><small>⏳ تحت التحصيل</small><b>${money(op.reduce((s, r) => s + leftOf(r), 0))}</b><i>ر.س · ${op.length} مطالبة</i></button>
     <button data-tab="paid" class="k-ok"><small>✅ المحصّل الشهر ده</small><b>${money(coll)}</b><i>ر.س · ${nRc} دفعة</i></button><button data-tab="late" class="k-lt"><small>⚠️ متأخر أكتر من ${+S.lateDays || 30} يوم</small><b>${money(lt.reduce((s, r) => s + leftOf(r), 0))}</b><i>ر.س · ${lt.length} مطالبة</i></button></div>
   ${(() => { const rm = L.filter(isRem); return rm.length && TAB !== 'rem' ? `<button class="ac-rem" data-tab="rem">🔔 <b>${rm.length}</b> ${rm.length === 1 ? 'مطالبة' : 'مطالبات'} فات عليها ${remD()} أيام أو أكتر ولسه ماتسددتش — <u>${money(rm.reduce((s, r) => s + leftOf(r), 0))} ر.س</u><i>اعرضها ←</i></button>` : ''; })()}
@@ -79,7 +79,7 @@ function vHome() {
   $$('[data-df]').forEach(b => b.onclick = () => { DF = b.dataset.df; vHome(); });
   $$('[data-bf]').forEach(b => b.onclick = () => { BF = BF === b.dataset.bf ? '' : b.dataset.bf; vHome(); });
   const qi = $('#acQ'); qi.oninput = () => { Q = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { vHome(); const n = $('#acQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
-  $('#acNew').onclick = () => A.sendDlg({ F, db, me, byName: myName(), toast }, { chooseDept: true, dept: 'acc' }, async id => { await load(); TAB = 'new'; vHome(); const r = L.find(x => x.id === id); if (r) claimDlg(r); }); // v20.65: بعد الإنشاء على طول مربع المطالبة (البنود والضريبة)
+  $('#acNew').onclick = () => { NC = null; location.hash = '#new'; }; // v20.70: شاشة «مطالبة جديدة» بتاعة المحاسب // v20.65: بعد الإنشاء على طول مربع المطالبة (البنود والضريبة)
   $('#acL').onclick = e => { const b = e.target.closest('[data-a]'); const c = e.target.closest('.ac-c'); if (!c) return; const r = L.find(x => x.id === c.dataset.id); if (!r) return;
     const a = b ? b.dataset.a : 'info'; if (a === 'claim') claimDlg(r); else if (a === 'pay') payDlg(r); else if (a === 'rc') rcDlg(r, (r.pays || []).filter(p => p.rno).slice(-1)[0]); else if (a === 'rem') claimDlg(r, 'msg'); else infoDlg(r); };
 }
@@ -311,6 +311,85 @@ function vMiles() {
   };
 }
 
+/* ---------- v20.70: 🧾 مطالبة جديدة — شاشة المحاسب (العميل · البنود · الضريبة · معاينة حيّة · إرسال) ---------- */
+let NC = null, CLX = null;
+async function loadCX() { if (CLX) return CLX; const M = new Map(); const add = (o, w) => { const k = normN(o.client); if (!k) return; const x = M.get(k) || { client: o.client, phone: '', cvat: '', code: '', clientNo: null, n: 0, w: 0 }; ['phone', 'cvat', 'code'].forEach(f => { if (!x[f] && o[f]) x[f] = String(o[f]); }); if (x.clientNo == null && o.clientNo != null) x.clientNo = o.clientNo; x.n += w ? 0 : 1; x.w = Math.max(x.w, +o.at || 0); M.set(k, x); };
+  L.forEach(r => add(r));
+  try { const s = await F.getDocs(F.collection(db, 'clients')); s.docs.forEach(d => { const c = d.data(); add({ client: c.name, phone: String(c.phone || c.mobile || (c.phones || '').split('/')[0] || '').replace(/\D/g, ''), code: (c.codes || [])[0] || '', clientNo: c.no ?? null }, 1); }); } catch (e) { } // لو معاه صلاحية العملاء
+  CLX = [...M.values()]; return CLX; }
+const normN = s => toEn(String(s || '')).replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+function vNew() {
+  const r = NC || (NC = { id: '_new', dept: 'acc', client: '', phone: '', cvat: '', code: '', clientNo: null, title: '', items: [{ t: '', q: 1, p: 0 }], vm: S.vat ? 'ex' : 'none', due: dKey(Date.now() + remD() * 864e5), note: '', at: Date.now() });
+  let mode = 'off';
+  frame(`<a class="glass-back" href="#">→ المطالبات</a>
+  <div class="nc-hd"><div><h1>🧾 مطالبة جديدة</h1><p>اكتب بيانات العميل والبنود — الضريبة والإجمالي بيتحسبوا لوحدهم، والمطالبة بتظهر جنبك زي ما هتوصل للعميل.</p></div><span class="nc-no">رقم المطالبة بيتحجز أول ما تحفظ</span></div>
+  <div class="nc">
+    <div class="nc-f">
+      <section class="nc-s"><h2><i>1</i> العميل</h2>
+        <div class="fld nc-cl"><label>اسم العميل / الشركة</label><input class="in" id="ncC" maxlength="120" autocomplete="off" placeholder="اكتب الاسم — هيطلعلك العملاء اللي اتعاملنا معاهم" value="${esc(r.client)}"><div class="nc-sg" id="ncSg" hidden></div></div>
+        <div class="nc-g"><div class="fld"><label>📱 الجوال</label><input class="in" id="ncP" dir="ltr" inputmode="tel" maxlength="15" placeholder="05xxxxxxxx" value="${esc(r.phone)}"></div>
+          <div class="fld"><label>رقم الملف <small>اختياري</small></label><input class="in" id="ncK" dir="ltr" maxlength="20" placeholder="2026/48" value="${esc(r.code)}"></div>
+          <div class="fld"><label>الرقم الضريبي للعميل <small>اختياري</small></label><input class="in" id="ncV" dir="ltr" inputmode="numeric" maxlength="20" placeholder="3xxxxxxxxxxxxx3" value="${esc(r.cvat)}"></div></div>
+        <div class="fld"><label>القسم</label><div class="nc-dp" id="ncD">${Object.entries(A.DEPT).map(([k, [i, l]]) => `<button type="button" data-d="${k}" class="${r.dept === k ? 'on' : ''}">${i} ${l}</button>`).join('')}</div></div></section>
+      <section class="nc-s"><h2><i>2</i> البنود والمبالغ</h2>
+        <div class="fld"><label>الموضوع</label><input class="in" id="ncT" maxlength="160" placeholder="مثال: أتعاب الإشراف الهندسي — المرحلة الأولى" value="${esc(r.title)}"></div>
+        <div class="it-h"><span>وصف الخدمة</span><span>الكمية</span><span>السعر</span><span>الإجمالي</span><span></span></div><div class="it-l" id="ncIt"></div><button type="button" class="it-add" id="ncAdd">➕ إضافة بند</button>
+        <div class="fld" style="margin-top:14px"><label>🧮 الأسعار اللي كتبتها</label><div class="ac-seg s3" id="ncVm"><button type="button" data-v="ex">➕ غير شامل الضريبة<small>بيزوّد ${VR()}% عليها</small></button><button type="button" data-v="in">✓ شامل الضريبة<small>بيطلّع الضريبة منها</small></button><button type="button" data-v="none">بدون ضريبة<small>المبلغ زي ما هو</small></button></div></div>
+        <div class="it-tot" id="ncTot"></div></section>
+      <section class="nc-s"><h2><i>3</i> الاستحقاق والملاحظات</h2>
+        <div class="nc-g2"><div class="fld"><label>تاريخ الاستحقاق</label><input class="in" type="date" id="ncDu" value="${esc(r.due)}"></div><div class="fld"><label>ملاحظة داخلية <small>مش بتظهر للعميل</small></label><input class="in" id="ncN" maxlength="300" placeholder="اختياري" value="${esc(r.note)}"></div></div></section>
+    </div>
+    <aside class="nc-p"><div class="nc-pt"><b>👁 المعاينة</b><div class="nc-pm" id="ncM">${[['off', '🏢 رسمي'], ['txt', '📝 مكتوب']].map(([k, l]) => `<button type="button" data-m="${k}" class="${mode === k ? 'on' : ''}">${l}</button>`).join('')}</div></div><div class="nc-pv" id="ncPv"></div></aside>
+  </div>
+  <div class="nc-bar"><div class="nc-sum" id="ncSum"></div><p class="err" id="ncE"></p><div class="nc-acts"><button class="btn btn-ghost" id="ncSv">💾 حفظ</button><button class="btn btn-ghost" id="ncDl">⬇ PDF</button><button class="btn btn-ghost" id="ncMsg">💬 رسالة</button><button class="btn btn-ok" id="ncGo">📤 حفظ وإرسال واتساب</button></div></div>`);
+  const IT = r.items;
+  const items = () => IT.filter(i => String(i.t).trim() || num(i.p)).map(i => ({ t: String(i.t).trim().slice(0, 160), q: num(i.q) || 1, p: num(i.p) }));
+  const cur = () => { const it = items(), C = calc(it.length ? it : [{ t: '', q: 1, p: 0 }], r.vm); return { ...r, items: it, amount: C.gross, net: C.net, vat: C.vat, title: r.title.trim() || (it[0] && it[0].t) || '', claimNo: r.claimNo || '' }; };
+  const rowH = (i, k) => `<div class="it-r" data-i="${k}"><input class="in it-t" maxlength="160" placeholder="مثال: أتعاب الإشراف الهندسي" value="${esc(i.t)}"><small class="it-lq">الكمية</small><small class="it-lp">السعر (ر.س)</small><input class="in it-q" dir="ltr" inputmode="decimal" value="${esc(i.q)}"><input class="in it-p" dir="ltr" inputmode="decimal" placeholder="0" value="${num(i.p) ? esc(i.p) : ''}"><b class="it-s"></b><button type="button" class="it-x" title="شيل البند" ${IT.length < 2 ? 'disabled' : ''}>✕</button></div>`;
+  let pvT; const pv = () => { clearTimeout(pvT); pvT = setTimeout(() => { const el = $('#ncPv'); if (!el) return; el.innerHTML = `<div class="ac-pvi">${claimPage(cur(), mode)}</div>`; }, 220); };
+  const sums = () => { const C = calc(IT.map(i => ({ ...i, q: num(i.q) || 1, p: num(i.p) })), r.vm);
+    $$('#ncIt .it-r').forEach((e, k) => { e.querySelector('.it-s').textContent = m2((num(IT[k].q) || 1) * num(IT[k].p)); });
+    $$('#ncVm button').forEach(b => b.classList.toggle('on', b.dataset.v === r.vm));
+    $('#ncTot').innerHTML = (r.vm !== 'none' ? `<div><small>قبل الضريبة</small><b>${m2(C.net)}</b></div><div><small>الضريبة ${VR()}%</small><b>${m2(C.vat)}</b></div>` : '') + `<div class="g"><small>الإجمالي${r.vm !== 'none' ? ' شامل الضريبة' : ''}</small><b>${m2(C.gross)} <i>ر.س</i></b></div>`;
+    $('#ncSum').innerHTML = `<small>الإجمالي المستحق</small><b>${m2(C.gross)} <i>ر.س</i></b>${C.gross ? `<span>${esc(tafqit(C.gross))}</span>` : ''}`; pv(); };
+  const drawIt = () => { $('#ncIt').innerHTML = IT.map(rowH).join(''); sums(); };
+  $('#ncIt').addEventListener('input', e => { const row = e.target.closest('.it-r'); if (!row) return; const x = IT[+row.dataset.i], c = e.target.classList; if (c.contains('it-t')) x.t = e.target.value; else if (c.contains('it-q')) x.q = e.target.value; else if (c.contains('it-p')) x.p = e.target.value; sums(); });
+  $('#ncIt').addEventListener('click', e => { const x = e.target.closest('.it-x'); if (!x || IT.length < 2) return; IT.splice(+x.closest('.it-r').dataset.i, 1); drawIt(); });
+  $('#ncAdd').onclick = () => { IT.push({ t: '', q: 1, p: 0 }); drawIt(); const l = $$('#ncIt .it-t'); l[l.length - 1].focus(); };
+  $('#ncVm').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { r.vm = b.dataset.v; sums(); } };
+  $('#ncD').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; r.dept = b.dataset.d; $$('#ncD button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#ncM').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; $$('#ncM button').forEach(x => x.classList.toggle('on', x === b)); pv(); };
+  const bind = (s, k, f = v => v) => { $(s).oninput = () => { r[k] = f($(s).value); pv(); }; };
+  bind('#ncP', 'phone', v => toEn(v).replace(/\D/g, '').slice(0, 15)); bind('#ncK', 'code', v => v.trim()); bind('#ncV', 'cvat', v => toEn(v).replace(/\D/g, '').slice(0, 20)); bind('#ncT', 'title'); bind('#ncDu', 'due'); bind('#ncN', 'note');
+  // اسم العميل + اقتراحات من العملاء اللي اتعاملنا معاهم (بياخد الجوال والملف والرقم الضريبي)
+  const sg = $('#ncSg'); let SG = [];
+  const pick = x => { r.client = x.client; r.phone = r.phone || x.phone; r.code = r.code || x.code; r.cvat = r.cvat || x.cvat; if (x.clientNo != null) r.clientNo = x.clientNo; $('#ncC').value = r.client; $('#ncP').value = r.phone; $('#ncK').value = r.code; $('#ncV').value = r.cvat; sg.hidden = true; pv(); $('#ncT').focus(); };
+  $('#ncC').oninput = async () => { r.client = $('#ncC').value; r.clientNo = null; pv(); const q = normN(r.client); if (q.length < 2) { sg.hidden = true; return; } const X = await loadCX();
+    SG = X.filter(x => normN(x.client).includes(q) || (x.phone && x.phone.includes(q)) || (x.code && x.code.includes(q))).sort((a, b) => b.n - a.n || b.w - a.w).slice(0, 7);
+    sg.innerHTML = SG.map((x, i) => `<button type="button" data-i="${i}"><b>${esc(x.client)}</b><small>${[x.phone && `<bdi dir="ltr">${esc(x.phone)}</bdi>`, x.code && 'ملف ' + esc(x.code), x.n ? x.n + ' مطالبة قبل كده' : ''].filter(Boolean).join(' · ')}</small></button>`).join(''); sg.hidden = !SG.length; };
+  sg.onmousedown = e => e.preventDefault(); sg.onclick = e => { const b = e.target.closest('[data-i]'); if (b) pick(SG[+b.dataset.i]); };
+  $('#ncC').onblur = () => setTimeout(() => { sg.hidden = true; }, 150);
+  // الحفظ: أول مرة بيتعمل المطالبة ويتحجز رقمها — بعد كده بيتحدّث
+  let saved = null;
+  const store = async () => { $('#ncE').textContent = ''; const x = cur();
+    if (!r.client.trim()) { $('#ncE').textContent = 'اكتب اسم العميل'; $('#ncC').focus(); return null; }
+    if (!(x.amount > 0)) { $('#ncE').textContent = 'اكتب سعر البند'; const p = $('#ncIt .it-p'); if (p) p.focus(); return null; }
+    const data = { dept: r.dept, client: r.client.trim().slice(0, 120), phone: r.phone, code: r.code.slice(0, 20), clientNo: r.clientNo ?? null, cvat: r.cvat, title: x.title.slice(0, 160), items: x.items.slice(0, 30), vm: r.vm, amount: x.amount, net: x.net, vat: x.vat, due: r.due || '', note: r.note.trim().slice(0, 300) };
+    if (saved) { await save(saved, { ...data }, '✎ اتعدّلت'); return saved; }
+    const id = 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), claimNo = await counter('c', (y, n) => `AC-${y}-${n}`);
+    const d = await A.upsert(F, db, id, { ...data, src: 'acc', claimNo, seen: true, by: me.uid, byName: myName() }, { notify: false });
+    saved = { ...d, id }; saved.log = [{ at: Date.now(), by: myName(), t: '🧾 اتعملت من المحاسبة' }]; try { await F.updateDoc(F.doc(db, 'finReqs', id), { log: saved.log }); } catch (e) { }
+    r.claimNo = claimNo; L.unshift(saved); CLX = null; $('.nc-no').textContent = 'رقم المطالبة ' + claimNo; $('.nc-no').classList.add('ok'); pv(); return saved; };
+  const sent = async how => { try { await save(saved, { sentAt: Date.now(), sentVia: how }, `📤 اتبعتت المطالبة للعميل (${how})`); } catch (e) { } };
+  const busy = async (id, fn) => { const b = $(id), t = b.textContent; b.disabled = true; try { await fn(b); } catch (e) { $('#ncE').textContent = F.authMsg ? F.authMsg(e) : String(e.message || e); } finally { if (document.body.contains(b)) { b.disabled = false; b.textContent = t; } } };
+  const done = () => { NC = null; TAB = 'open'; location.hash = '#'; };
+  $('#ncSv').onclick = () => busy('#ncSv', async () => { if (await store()) { toast('💾 اتحفظت المطالبة ' + r.claimNo + ' ✓'); done(); } });
+  $('#ncDl').onclick = () => busy('#ncDl', async b => { const x = await store(); if (!x) return; b.textContent = '⏳…'; PS.download(await pdfOf(claimPage(cur(), mode)), fnm('مطالبة', cur())); if (!saved.sentAt) await sent('PDF تنزيل'); });
+  $('#ncMsg').onclick = () => busy('#ncMsg', async () => { if (r.phone.length < 9) { $('#ncE').textContent = 'اكتب جوال العميل'; $('#ncP').focus(); return; } const x = await store(); if (!x) return; PS.waOpen(r.phone, msgText(cur())); await sent('رسالة واتساب'); done(); });
+  $('#ncGo').onclick = () => busy('#ncGo', async b => { const x = await store(); if (!x) return; b.textContent = '⏳ بيتجهّز الملف…'; const c = cur(); const how = await sharePdf(await pdfOf(claimPage(c, mode)), fnm('مطالبة', c), r.phone, `مرفق مطالبة مالية رقم ${c.claimNo} — ${S.co}`); if (how) { await sent(mode === 'off' ? 'PDF رسمي' : 'PDF مكتوب'); toast('📤 المطالبة جاهزة ✓'); done(); } });
+  drawIt(); if (!r.client) setTimeout(() => $('#ncC').focus(), 50);
+}
+
 /* ---------- الإعدادات ---------- */
 function vSet() {
   const img = (k, l) => `<div class="fld ac-img"><label>${l}</label><div>${S[k] ? `<img src="${esc(S[k])}" alt="">` : '<span class="hint">مفيش</span>'}<input type="file" accept="image/*" data-img="${k}" class="in">${S[k] && k !== 'logo' ? `<button class="btn btn-ghost sm" data-rm="${k}">✕ شيل</button>` : ''}</div></div>`;
@@ -335,9 +414,10 @@ function vSet() {
 
 /* ---------- التشغيل ---------- */
 let busy = false;
-async function refresh() { if (location.hash === '#set') return; if (location.hash === '#miles') return vMiles(); vHome(); }
+async function refresh() { if (location.hash === '#set' || location.hash === '#new') return; if (location.hash === '#miles') return vMiles(); vHome(); }
 async function route() { const h = location.hash || '#';
   if (h === '#set') return vSet();
+  if (h === '#new') { if (!L.length) { try { await load(); } catch (e) { } } return vNew(); }
   if (h === '#miles') { frame('<div style="min-height:50vh;display:grid;place-items:center"><div class="spinner"></div></div>'); await loadMI(); if (!L.length) { try { await load(); } catch (e) { } } return vMiles(); }
   if (!L.length && !busy) { busy = true; frame('<div style="min-height:50vh;display:grid;place-items:center"><div class="spinner"></div></div>'); try { await load(); } catch (e) { frame(`<p class="empty">${esc(F.authMsg(e))}</p>`); busy = false; return; } busy = false; }
   const m = h.match(/^#r\/(.+)$/); if (m) { const r = L.find(x => x.id === decodeURIComponent(m[1])); TAB = r ? (r.status === 'paid' ? 'paid' : r.status === 'cancel' ? 'cancel' : isNew(r) ? 'new' : 'open') : TAB; vHome(); if (r) infoDlg(r); history.replaceState(null, '', '#'); return; }
