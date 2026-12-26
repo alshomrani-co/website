@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=20.72';
-import * as F from './fb.js?v=20.72';
-import * as VA from './viewas.js?v=20.72';
-import * as PS from './pdfshare.js?v=20.72';
-import * as A from './acc-send.js?v=20.72';
-import { pasteZone } from './paste.js?v=20.72';
-import './uizoom.js?v=20.72';
+import './click.js?v=20.73';
+import * as F from './fb.js?v=20.73';
+import * as VA from './viewas.js?v=20.73';
+import * as PS from './pdfshare.js?v=20.73';
+import * as A from './acc-send.js?v=20.73';
+import { pasteZone } from './paste.js?v=20.73';
+import './uizoom.js?v=20.73';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -164,13 +164,32 @@ async function pdfOf(html) { await prepSig(); const box = document.createElement
 function fitPage(el) { const kids = [...el.children].filter(c => !c.classList.contains("pd2-ft")); let k = 1; const over = () => el.scrollHeight > el.clientHeight + 1 || kids.some(c => c.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1);
   while (over() && k > .62) { k = Math.round((k - .03) * 100) / 100; kids.forEach(c => c.style.zoom = k); } if (k < 1) el.dataset.fit = k; }
 const fnm = (pre, r) => `${pre} ${r.claimNo || ''} ${r.client || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ');
-// v20.72: على الكمبيوتر الواتساب مايقبلش ملف أوتوماتيك ⇒ الملف بينزل + محادثة العميل بتتفتح (في نافذة اتفتحت وقت الضغطة علشان المتصفح مايقفلهاش) + تنبيه «اسحب الملف»
-let WAW = null; const waPre = () => { WAW = null; if (PS.isTouch() && PS.canShareFiles()) return; try { WAW = window.open('', 'shamrani_wa'); if (WAW) WAW.document.write('<p style="font:16px sans-serif;text-align:center;margin-top:40vh">⏳ بيتجهّز ملف المطالبة…</p>'); } catch (e) { } };
-async function sharePdf(blob, name, phone, text) { if (PS.isTouch() && PS.canShareFiles()) { try { await PS.shareFile(blob, name, text); return 'مشاركة'; } catch (e) { if (e && e.name === 'AbortError') return ''; } }
-  PS.download(blob, name); const n = PS.waNo(phone), u = `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
-  if (WAW && !WAW.closed) WAW.location.href = u; else { const w = window.open(u, 'shamrani_wa'); if (!w) location.href = u; } WAW = null;
-  dragHint(name, !!n); return 'تنزيل'; }
-const waX = () => { try { if (WAW && !WAW.closed) WAW.close(); } catch (e) { } WAW = null; };
+// v20.73: الكمبيوتر — قايمة «ابعت على واتساب»: 💻 تطبيق واتساب (قايمة المشاركة بتاعة ويندوز/ماك — الملف بيتبعت على طول) · 🌐 واتساب ويب · 🖥 تطبيق واتساب (فتح المحادثة)
+// المتصفح مايقدرش يعرف واتساب مفتوح فين ⇒ إنت بتختار مرة، والاختيار بيتحفظ ويبقى أول زرار بعد كده
+let WAW = null; const waPre = () => { };
+const WAK = 'sh.waWay'; const waWay = (v) => { try { if (v) localStorage.setItem(WAK, v); return localStorage.getItem(WAK) || ''; } catch (e) { return ''; } };
+async function sharePdf(blob, name, phone, text) {
+  if (PS.isTouch() && PS.canShareFiles()) { try { await PS.shareFile(blob, name, text); return 'مشاركة'; } catch (e) { if (e && e.name === 'AbortError') return ''; } }
+  const n = PS.waNo(phone), canSh = PS.canShareFiles(), last = waWay();
+  const W = [canSh && ['share', '💻', 'تطبيق واتساب على الجهاز', 'بيفتح قايمة المشاركة — اختار «WhatsApp» والملف يتبعت على طول'],
+    ['web', '🌐', 'واتساب ويب (كروم / إيدج)', 'الملف بينزل والمحادثة بتتفتح في المتصفح — اسحب الملف جواها'],
+    ['app', '🖥', 'تطبيق واتساب — افتح المحادثة', 'الملف بينزل والتطبيق بيفتح على المحادثة — اسحب الملف جواها']].filter(Boolean);
+  W.sort((a, b) => (b[0] === last) - (a[0] === last));
+  return new Promise(res => {
+    const M = modal(`<h3>📤 ابعت المطالبة على واتساب</h3><p class="hint">${n ? `للعميل <bdi dir="ltr">${esc(phone)}</bdi>` : 'مفيش جوال للعميل — هتختار المحادثة بنفسك'} · الملف: <b>${esc(name)}</b></p>
+      <div class="wa-ways">${W.map(([k, i, l, d]) => `<button type="button" data-w="${k}" class="${k === last ? 'last' : ''}"><i>${i}</i><b>${l}</b><small>${d}</small>${k === last ? '<em>آخر مرة</em>' : ''}</button>`).join('')}</div>
+      <p class="err" id="wwE"></p><div class="xl-acts"><button class="btn btn-ghost" id="wwDl">⬇ تنزيل بس</button><button class="btn btn-ghost" data-close>إلغاء</button></div>`, 'wa-dlg');
+    let out = ''; const fin = () => { M.close(); res(out); };
+    M.$('#wwDl').onclick = () => { PS.download(blob, name); out = 'تنزيل'; fin(); };
+    M.ov.addEventListener('click', e => { if (e.target === M.ov || e.target.closest('[data-close]')) res(out); });
+    M.$('.wa-ways').onclick = async e => { const b = e.target.closest('[data-w]'); if (!b) return; const w = b.dataset.w; waWay(w);
+      if (w === 'share') { try { await navigator.share({ files: [new File([blob], name, { type: 'application/pdf' })], text }); out = 'مشاركة'; try { await PS.copyText(text); } catch (x) { } fin(); } catch (x) { if (x && x.name === 'AbortError') return; M.$('#wwE').textContent = 'قايمة المشاركة مااشتغلتش على الجهاز ده — اختار «واتساب ويب» أو «تطبيق واتساب»'; } return; }
+      PS.download(blob, name); const q = `text=${encodeURIComponent(text)}`;
+      if (w === 'web') { const u = `https://web.whatsapp.com/send?${n ? 'phone=' + n + '&' : ''}${q}`; const t = window.open(u, 'shamrani_wa'); if (!t) location.href = u; }
+      else location.href = `whatsapp://send?${n ? 'phone=' + n + '&' : ''}${q}`;
+      out = 'تنزيل'; fin(); dragHint(name, !!n); };
+  }); }
+const waX = () => { };
 function dragHint(name, hasNo) { const o = document.createElement('div'); o.className = 'wa-hint'; o.innerHTML = `<b>⬇ الملف نزل على الجهاز</b><span>${hasNo ? 'محادثة العميل اتفتحت في الواتساب' : 'اختار المحادثة في الواتساب اللي اتفتح'} — <b>اسحب الملف «${esc(name)}»</b> من التنزيلات جوه المحادثة وابعته.</span><button type="button">تمام</button>`; document.body.appendChild(o); o.querySelector('button').onclick = () => o.remove(); setTimeout(() => o.remove(), 15000); }
 
 /* ---------- «📄 مطالبة» — PDF رسمي (الافتراضي) · PDF مكتوب · رسالة ---------- */
