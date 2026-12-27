@@ -452,7 +452,8 @@ async function route() { const h = location.hash || '#';
   if (h === '#new') { if (!L.length) { try { await load(); } catch (e) { } } return vNew(); }
   if (h === '#miles') { frame('<div style="min-height:50vh;display:grid;place-items:center"><div class="spinner"></div></div>'); await loadMI(); if (!L.length) { try { await load(); } catch (e) { } } return vMiles(); }
   if (!L.length && !busy) { busy = true; frame('<div style="min-height:50vh;display:grid;place-items:center"><div class="spinner"></div></div>'); try { await load(); } catch (e) { frame(`<p class="empty">${esc(F.authMsg(e))}</p>`); busy = false; return; } busy = false; }
-  const m = h.match(/^#r\/(.+)$/); if (m) { const r = L.find(x => x.id === decodeURIComponent(m[1])); TAB = r ? (r.status === 'paid' ? 'paid' : r.status === 'cancel' ? 'cancel' : isNew(r) ? 'new' : 'open') : TAB; vHome(); if (r) infoDlg(r); history.replaceState(null, '', '#'); return; }
+  if (h === '#rem') { TAB = 'rem'; history.replaceState(null, '', '#'); return vHome(); } // v20.75: من إشعار «ماتسددتش»
+  const m = h.match(/^#r\/(.+)$/); if (m) { const r = L.find(x => x.id === decodeURIComponent(m[1])); TAB = r ? (r.status === 'paid' ? 'paid' : r.status === 'cancel' ? 'cancel' : isNew(r) ? 'new' : isRem(r) ? 'rem' : 'open') : TAB; vHome(); if (r) infoDlg(r); history.replaceState(null, '', '#'); return; }
   vHome(); }
 addEventListener('hashchange', route);
 addEventListener('focus', async () => { if ((location.hash || '#') === '#' && !document.querySelector('.ac-ov')) { try { await load(); vHome(); } catch (e) { } } });

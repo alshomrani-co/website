@@ -53,6 +53,7 @@ const OPEN = s => !isDone(s);
 const isMun = t => nst(t && t.status) === 'mun', munWait = t => isMun(t) && !t.munFw;
 export const stOf = t => TST[nst(t && t.status)];
 const ROOT = new URL('../../', import.meta.url).href, abs = u => u ? new URL(u, ROOT).href : '#';
+const nUrl = x => x.url || (x.kind === 'acc' ? 'accounting.html' : ''); // v20.75: إشعارات المحاسبة اللي من غير لينك ⇒ صفحة المحاسبة
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } };
 
 /* ---------- الموظفين (من حساباتهم) ---------- */
@@ -168,7 +169,7 @@ export function mountBell(slot, ctx) {
     if (!first && fresh.length && !snoozed()) { beep(); sysNotify(fresh, go); } first = false;
     paintBadge(); const box = document.querySelector('.nt-box'); if (box) paintBox(box); popCheck();
   };
-  const go = x => { POP.add([pid(x)]); const full = abs(x.url), [pg, h] = full.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = full; };
+  const go = x => { POP.add([pid(x)]); const full = abs(nUrl(x)), [pg, h] = full.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = full; };
   const hm = t => new Date(t).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' });
   // v19: الإشعار أوضح — أيقونة ولون حسب النوع · 3 سطور: إيه اللي حصل / العميل والمرحلة / إمتى
   const row = (x, D, pop) => { const opened = !!POP.get()[pid(x)], sn = !!D[pid(x)], on = !x.own && !sn && !opened, sz = snzAt(x) > Date.now(); const [em, ttl] = ntLead(x.title), k = ntKind(x); return `<div class="nt-it nt2 k-${k} ${on ? 'new' : ''} ${x.own ? 'own' : ''} ${opened || sn ? 'done' : ''}" data-id="${esc(x.id)}"><span class="nt-ic">${em || NT_IC[k]}</span><div class="nt-tx"><b>${x.own ? '<em class="nt-you">انت</em> ' : ''}${esc(ttl)}</b>${x.body ? `<span class="nt-l2">${esc(x.body)}</span>` : ''}<small>${ntWhen(x.t)}${sz ? ` · ⏰ هيرجع ${hm(snzAt(x))}` : ''}${opened ? ' · <i class="nt-ok">✓ اتفتح</i>' : sn ? ' · <i class="nt-ok">✓ اتشاف</i>' : ''}</small></div><div class="nt-ac"><button class="btn ${on ? 'btn-red' : 'btn-ghost'} sm" data-a="open">فتح</button>${on ? `<button class="btn btn-ghost sm" data-a="dis">👁 تم المشاهدة</button>${pop ? '<button class="btn btn-ghost sm" data-a="snz1" title="فكّرني بالإشعار ده بعدين">⏰</button>' : ''}` : ''}</div></div>`; };
@@ -251,7 +252,7 @@ async function showSys(title, body, url, tag) { const o = { body, icon: abs('ass
   try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg && reg.showNotification) { await reg.showNotification(title, o); return; } } catch (e) { }
   const n = new Notification(title, o); n.onclick = () => { try { window.focus(); } catch (e) { } n.close(); const [pg, h] = url.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = url; }; }
 function sysNotify(L, go) { if (!NOK() || Notification.permission !== 'granted') return; if (!document.hidden && document.hasFocus()) return;
-  const x = L[0], more = L.length > 1 ? ` (+${L.length - 1} تنبيه تاني)` : ''; showSys(String(x.title || 'تنبيه جديد').slice(0, 90), String(x.body || '').slice(0, 160) + more, abs(x.url || location.href), 'sh-' + String(x.id).slice(0, 40)).catch(() => { });
+  const x = L[0], more = L.length > 1 ? ` (+${L.length - 1} تنبيه تاني)` : ''; showSys(String(x.title || 'تنبيه جديد').slice(0, 90), String(x.body || '').slice(0, 160) + more, (nUrl(x) ? abs(nUrl(x)) : location.href), 'sh-' + String(x.id).slice(0, 40)).catch(() => { });
   try { if (navigator.setAppBadge) navigator.setAppBadge(L.length).catch(() => { }); } catch (e) { } }
 export function beep() { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A(); [[880, 0], [1175, .16]].forEach(([f, t0]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.2, c.currentTime + t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + .35); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + .4); }); setTimeout(() => c.close(), 1000); } catch (e) { } }
 try { const un = () => { try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const c = new A(); c.resume().then(() => c.close()); } } catch (e) { } removeEventListener('pointerdown', un, true); }; addEventListener('pointerdown', un, true); } catch (e) { }
