@@ -81,7 +81,7 @@ export async function remCheck(F, db, { byName = '', by = '', days } = {}) {
     const due = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => now - (+r.at || now) >= D * 864e5 && leftOf(r) > 0);
     if (!due.length) return 0;
     const old = Math.max(...due.map(r => Math.floor((now - (+r.at || now)) / 864e5))), tot = due.reduce((a, r) => a + leftOf(r), 0);
-    await note(F, db, 'd:' + ACC_DEPT, `🔔 ${due.length} ${due.length === 1 ? 'مطالبة' : 'مطالبات'} لسه ماتسددتش`, `فات عليها ${D} أيام أو أكتر (أقدمهم من ${old} يوم) · الباقي ${money(tot)} ر.س`, 'accounting.html', by);
+    await note(F, db, 'd:' + ACC_DEPT, `🔔 ${due.length} ${due.length === 1 ? 'مطالبة' : 'مطالبات'} لسه ماتسددتش`, `فات عليها ${D} أيام أو أكتر (أقدمهم من ${old} يوم) · الباقي ${money(tot)} ر.س`, due.length === 1 ? 'accounting.html#r/' + encodeURIComponent(due[0].id) : 'accounting.html#rem', by); // v20.75: «فتح» ⇒ عند العميل على طول
     const byU = {}; due.forEach(r => { if (r.by && r.by !== by) (byU[r.by] = byU[r.by] || []).push(r); });
-    for (const [u, L] of Object.entries(byU)) await note(F, db, 'u:' + u, `🔔 ${L.length} ${L.length === 1 ? 'مطالبة بعتها' : 'مطالبات بعتها'} لسه ماتسددتش`, L.slice(0, 3).map(r => r.client || '').filter(Boolean).join('، ') + (L.length > 3 ? ' …' : ''), '', by);
+    for (const [u, L] of Object.entries(byU)) await note(F, db, 'u:' + u, `🔔 ${L.length} ${L.length === 1 ? 'مطالبة بعتها' : 'مطالبات بعتها'} لسه ماتسددتش`, L.slice(0, 3).map(r => r.client || '').filter(Boolean).join('، ') + (L.length > 3 ? ' …' : ''), L.length === 1 ? 'accounting.html#r/' + encodeURIComponent(L[0].id) : 'accounting.html#rem', by);
     return due.length; } catch (e) { return 0; } }

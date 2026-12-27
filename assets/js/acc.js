@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=20.74';
-import * as F from './fb.js?v=20.74';
-import * as VA from './viewas.js?v=20.74';
-import * as PS from './pdfshare.js?v=20.74';
-import * as A from './acc-send.js?v=20.74';
-import { pasteZone } from './paste.js?v=20.74';
-import './uizoom.js?v=20.74';
+import './click.js?v=20.75';
+import * as F from './fb.js?v=20.75';
+import * as VA from './viewas.js?v=20.75';
+import * as PS from './pdfshare.js?v=20.75';
+import * as A from './acc-send.js?v=20.75';
+import { pasteZone } from './paste.js?v=20.75';
+import './uizoom.js?v=20.75';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -372,7 +372,8 @@ async function route() { const h = location.hash || '#';
   if (h === '#set') return vSet();
   if (h === '#miles') { frame('<div style="min-height:50vh;display:grid;place-items:center"><div class="spinner"></div></div>'); await loadMI(); if (!L.length) { try { await load(); } catch (e) { } } return vMiles(); }
   if (!L.length && !busy) { busy = true; frame('<div style="min-height:50vh;display:grid;place-items:center"><div class="spinner"></div></div>'); try { await load(); } catch (e) { frame(`<p class="empty">${esc(F.authMsg(e))}</p>`); busy = false; return; } busy = false; }
-  const m = h.match(/^#r\/(.+)$/); if (m) { const r = L.find(x => x.id === decodeURIComponent(m[1])); TAB = r ? (r.status === 'paid' ? 'paid' : r.status === 'cancel' ? 'cancel' : isNew(r) ? 'new' : 'open') : TAB; vHome(); if (r) infoDlg(r); history.replaceState(null, '', '#'); return; }
+  if (h === '#rem') { TAB = 'rem'; history.replaceState(null, '', '#'); return vHome(); } // v20.75: من إشعار «ماتسددتش»
+  const m = h.match(/^#r\/(.+)$/); if (m) { const r = L.find(x => x.id === decodeURIComponent(m[1])); TAB = r ? (r.status === 'paid' ? 'paid' : r.status === 'cancel' ? 'cancel' : isNew(r) ? 'new' : isRem(r) ? 'rem' : 'open') : TAB; vHome(); if (r) infoDlg(r); history.replaceState(null, '', '#'); return; }
   vHome(); }
 addEventListener('hashchange', route);
 addEventListener('focus', async () => { if ((location.hash || '#') === '#' && !document.querySelector('.ac-ov')) { try { await load(); vHome(); } catch (e) { } } });

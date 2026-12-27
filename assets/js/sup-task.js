@@ -1,7 +1,7 @@
-import * as SXL from './sup-xl.js?v=20.74';
-import * as ACC from './acc-send.js?v=20.74';
-import * as SMOD from './selmode.js?v=20.74';
-import * as GR from './greet.js?v=20.74';
+import * as SXL from './sup-xl.js?v=20.75';
+import * as ACC from './acc-send.js?v=20.75';
+import * as SMOD from './selmode.js?v=20.75';
+import * as GR from './greet.js?v=20.75';
 // v17: الموظفين (من حساباتهم) + تحويل رقم طلب لموظف + صفحة المهمة + الإشعارات (القسم الإنشائي)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -53,6 +53,7 @@ const OPEN = s => !isDone(s);
 const isMun = t => nst(t && t.status) === 'mun', munWait = t => isMun(t) && !t.munFw;
 export const stOf = t => TST[nst(t && t.status)];
 const ROOT = new URL('../../', import.meta.url).href, abs = u => u ? new URL(u, ROOT).href : '#';
+const nUrl = x => x.url || (x.kind === 'acc' ? 'accounting.html' : ''); // v20.75: إشعارات المحاسبة اللي من غير لينك ⇒ صفحة المحاسبة
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } };
 
 /* ---------- الموظفين (من حساباتهم) ---------- */
@@ -168,7 +169,7 @@ export function mountBell(slot, ctx) {
     if (!first && fresh.length && !snoozed()) { beep(); sysNotify(fresh, go); } first = false;
     paintBadge(); const box = document.querySelector('.nt-box'); if (box) paintBox(box); popCheck();
   };
-  const go = x => { POP.add([pid(x)]); const full = abs(x.url), [pg, h] = full.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = full; };
+  const go = x => { POP.add([pid(x)]); const full = abs(nUrl(x)), [pg, h] = full.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = full; };
   const hm = t => new Date(t).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' });
   // v19: الإشعار أوضح — أيقونة ولون حسب النوع · 3 سطور: إيه اللي حصل / العميل والمرحلة / إمتى
   const row = (x, D, pop) => { const opened = !!POP.get()[pid(x)], sn = !!D[pid(x)], on = !x.own && !sn && !opened, sz = snzAt(x) > Date.now(); const [em, ttl] = ntLead(x.title), k = ntKind(x); return `<div class="nt-it nt2 k-${k} ${on ? 'new' : ''} ${x.own ? 'own' : ''} ${opened || sn ? 'done' : ''}" data-id="${esc(x.id)}"><span class="nt-ic">${em || NT_IC[k]}</span><div class="nt-tx"><b>${x.own ? '<em class="nt-you">انت</em> ' : ''}${esc(ttl)}</b>${x.body ? `<span class="nt-l2">${esc(x.body)}</span>` : ''}<small>${ntWhen(x.t)}${sz ? ` · ⏰ هيرجع ${hm(snzAt(x))}` : ''}${opened ? ' · <i class="nt-ok">✓ اتفتح</i>' : sn ? ' · <i class="nt-ok">✓ اتشاف</i>' : ''}</small></div><div class="nt-ac"><button class="btn ${on ? 'btn-red' : 'btn-ghost'} sm" data-a="open">فتح</button>${on ? `<button class="btn btn-ghost sm" data-a="dis">👁 تم المشاهدة</button>${pop ? '<button class="btn btn-ghost sm" data-a="snz1" title="فكّرني بالإشعار ده بعدين">⏰</button>' : ''}` : ''}</div></div>`; };
@@ -251,7 +252,7 @@ async function showSys(title, body, url, tag) { const o = { body, icon: abs('ass
   try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg && reg.showNotification) { await reg.showNotification(title, o); return; } } catch (e) { }
   const n = new Notification(title, o); n.onclick = () => { try { window.focus(); } catch (e) { } n.close(); const [pg, h] = url.split('#'); if (pg === location.href.split('#')[0] && h != null) location.hash = h; else location.href = url; }; }
 function sysNotify(L, go) { if (!NOK() || Notification.permission !== 'granted') return; if (!document.hidden && document.hasFocus()) return;
-  const x = L[0], more = L.length > 1 ? ` (+${L.length - 1} تنبيه تاني)` : ''; showSys(String(x.title || 'تنبيه جديد').slice(0, 90), String(x.body || '').slice(0, 160) + more, abs(x.url || location.href), 'sh-' + String(x.id).slice(0, 40)).catch(() => { });
+  const x = L[0], more = L.length > 1 ? ` (+${L.length - 1} تنبيه تاني)` : ''; showSys(String(x.title || 'تنبيه جديد').slice(0, 90), String(x.body || '').slice(0, 160) + more, (nUrl(x) ? abs(nUrl(x)) : location.href), 'sh-' + String(x.id).slice(0, 40)).catch(() => { });
   try { if (navigator.setAppBadge) navigator.setAppBadge(L.length).catch(() => { }); } catch (e) { } }
 export function beep() { try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A(); [[880, 0], [1175, .16]].forEach(([f, t0]) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.2, c.currentTime + t0 + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + .35); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + .4); }); setTimeout(() => c.close(), 1000); } catch (e) { } }
 try { const un = () => { try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const c = new A(); c.resume().then(() => c.close()); } } catch (e) { } removeEventListener('pointerdown', un, true); }; addEventListener('pointerdown', un, true); } catch (e) { }
@@ -445,7 +446,7 @@ const canWork = ctx => ctx.canSup || ctx.isOwner || !!mgrDept(ctx) || (ctx.emp &
 
 // v17.6: الموظف بيكتب رقم الطلب ⇒ يتسجّل في ملف العميل (رقم + تاريخ بس)
 export async function setClientStage(ctx, t, n, date) {
-  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=20.74'); const pair = stageType(t.stage) === 2;
+  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=20.75'); const pair = stageType(t.stage) === 2;
   const v = pair && date ? `${n} — ${date}` : n, ref = F.doc(db, 'clients', String(t.clientNo));
   const args = [new F.FieldPath('stages', t.stage), v]; if (!pair) args.push(new F.FieldPath('stageDates', t.stage), date || ''); args.push('stagesBy', ctx.byName, 'stagesAt', F.serverTimestamp());
   await F.updateDoc(ref, ...args);
@@ -598,7 +599,7 @@ function letterEl(t, txt) { const d = new Date(), ds = d.toLocaleDateString('ar-
   return el; }
 export async function sendClient(t, ctx, done, opt = {}) {
   const { F, db, toast, me } = ctx; let ph = '', had = false, grp = ''; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; had = !!ph; grp = s.exists() ? s.data().waGroup || '' : ''; } catch (e) { }
-  const WT = await import('./watarget.js?v=20.74'); // v19.17: رقم العميل أو جروب
+  const WT = await import('./watarget.js?v=20.75'); // v19.17: رقم العميل أو جروب
   const ldS = !opt.text && nst(t.status) === 'docs' ? lastDocs(t) : null; if (ldS) opt = { text: entryMsg(t, ldS), li: (t.log || []).lastIndexOf(ldS) }; // v19.11: ناقص مستندات ⇒ القايمة نفسها
   const full = mgrOf(ctx, t); // الموظف: بيتسجّل في السجل بس (sentAt/رقم العميل للمدير)
   const orig = opt.text || clientMsg(t), st = stOf(t); let mode = 'msg';
@@ -616,7 +617,7 @@ export async function sendClient(t, ctx, done, opt = {}) {
   let pvT = 0; T.oninput = () => { if (mode === 'pdf') { clearTimeout(pvT); pvT = setTimeout(pv, 200); } };
   M.$('#scR').onclick = () => { T.value = orig; T.focus(); pv(); };
   const fname = () => `خطاب ${t.code || ''} ${t.stage || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
-  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=20.74'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
+  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=20.75'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
   const logSent = async (txt, how) => { const p = G() ? '' : toEn(M.$('#scP').value).replace(/\D/g, ''); if (G()) how += ' — جروب';
     if (full && p.length >= 9 && (!had || toEn(ph).replace(/\D/g, '') !== p)) { try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: had ? `${ph}, ${p}` : p }); } catch (e) { } }
     const log = [...(t.log || [])]; if (opt.li != null && log[opt.li]) log[opt.li] = { ...log[opt.li], sent: Date.now() };
@@ -624,11 +625,11 @@ export async function sendClient(t, ctx, done, opt = {}) {
     const up = { log: log.slice(-80), upd: F.serverTimestamp() }; if (full) Object.assign(up, { sentAt: F.serverTimestamp(), sentBy: ctx.byName, arcOut: false });
     try { await F.updateDoc(F.doc(db, 'tasks', t.id), up); toast('اتسجّل إنه اتبعت للعميل ✓'); if (full && nst(t.status) === 'occ' && t.confirmed) accAuto(ctx, t); } catch (e) { toast(full ? F.authMsg(e) : 'اتبعت ✓ (ماتسجّلش في السجل — الطلب متقفل)', !full ? 0 : 1); }
     done && done(); };
-  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=20.74'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
+  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=20.75'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
   M.$('#scGo').onclick = async () => {
     const p = toEn(M.$('#scP').value).replace(/\D/g, ''), txt = T.value.trim(); if (!G() && p.length < 9 && mode === 'msg') { M.$('#scE').textContent = 'اكتب رقم واتساب العميل أو اختار «👥 جروب»'; return M.$('#scP').focus(); } if (!txt) return T.focus();
     if (mode === 'msg') { const L = WT.url(G() ? '' : p, txt); const w = window.open(L, WA_WIN); M.close(); if (!w) location.href = L; return logSent(txt, 'رسالة واتساب'); }
-    const PS = await import('./pdfshare.js?v=20.74'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
+    const PS = await import('./pdfshare.js?v=20.75'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
     const short = `السلام عليكم ورحمة الله\nمرفق خطاب بخصوص ${reqName(t.stage)}${t.reqNo ? ' رقم ' + t.reqNo : ''} — مشروع ${t.code || ''}\n\n${OFFICE_NAME}`;
     const touch = PS.isTouch(), canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.pdf', { type: 'application/pdf' })] }));
     const w = !(touch && canFiles) && (G() || p.length >= 9) ? window.open('', WA_WIN) : null;
