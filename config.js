@@ -17,3 +17,8 @@ export const EMAIL_DOMAIN = "shamrani-basma.app";
 export const OWNER_UIDS = [
   // 'ضع_هنا_UID_حساب_alshomrani.founder@gmail.com'
 ];
+
+// v20.81: App Check — مفتاح الموقع (Site key) من reCAPTCHA v3، ده مش سر ومكانه هنا عادي
+// المفتاح السري (Secret key) مكانه Firebase → App Check بس، عمره ما يتحط هنا
+// لو فاضي ''، App Check مقفول والموقع شغال عادي
+export const APPCHECK_SITE_KEY = '';

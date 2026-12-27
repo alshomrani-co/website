@@ -1,10 +1,14 @@
-import { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } from './config.js?v=20.80';
+import { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } from './config.js?v=20.81';
+import * as RC from '../config.js?v=20.81';
+import * as AC from '../assets/js/appcheck.js?v=20.81';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, setPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot, collection, query, where, orderBy, limit, serverTimestamp, getDocs, writeBatch, deleteField, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 /* ========== Firebase ========== */
 const app = initializeApp(firebaseConfig);
+// v20.81: App Check (المفتاح في config.js الرئيسي) — قبل Auth و Firestore
+await AC.load(RC.APPCHECK_SITE_KEY); AC.attach(app);
 // الجلسة محفوظة على الجهاز (تذكرني) لحد ما المستخدم يسجّل خروج
 let auth;
 try { auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }); }
@@ -2690,7 +2694,7 @@ function bindAdd() {
   };
 }
 let secondary = null;
-function getSecondary() { if (!secondary) { const a = initializeApp(firebaseConfig, 'secondary'); secondary = { app: a, auth: getAuth(a) }; } return secondary; }
+function getSecondary() { if (!secondary) { const a = initializeApp(firebaseConfig, 'secondary'); AC.attach(a); secondary = { app: a, auth: getAuth(a) }; } return secondary; }
 function checkOwnerAlerts() {
   if (!canSee()) return;
   const key = todayKey(), P = todayPlan(null);
@@ -3464,7 +3468,7 @@ onAuthStateChanged(auth, u => {
 function startSession(u) {
   setTimeout(() => { paintBell(); paintPray(); nativeSchedule(); }, 0);
   // v17.2: تنبيهات الشركة (طلب محوّل · عميل جديد · طلب إشراف) — التنبيه بيطلع في نص الصفحة لو ما اتفتحش خلال دقيقتين
-  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=20.80'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
+  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=20.81'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
     if (!document.getElementById('shNtCss')) { const l = document.createElement('link'); l.id = 'shNtCss'; l.rel = 'stylesheet'; l.href = '../assets/css/notif-pop.css?v=17.4'; document.head.appendChild(l); }
     sl.innerHTML = ''; const go = () => { if (me !== u) return; if (!isOwner && !meEmp) return setTimeout(go, 2000); TK.mountBell(sl, { F: { getDocs, query, collection, where, orderBy, limit, getDoc, doc, updateDoc }, db, me: u, emp: meEmp, isOwner }); }; go(); } catch (e) { console.warn('notif', e); } }, 4000);
   if (isViewer) $('userChip').textContent = viewerName + ' · متابعة';
