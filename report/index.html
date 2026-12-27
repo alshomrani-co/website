@@ -126,6 +126,10 @@ input[type="file"].hidden-file{display:none;}
 .decision-grid.has-selection .decision-card:not(.selected-approved):not(.selected-conditional):not(.selected-rejected){opacity:.28;filter:grayscale(60%);transition:opacity .2s,filter .2s;}
 input[type="radio"].hidden-radio{display:none;}
 .sig-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+/* v20.78: آخر صفحة فيها مكان ⇒ المهندس المشرف فوق والمقاول تحت (sig-row: الخانات الثلاثة في سطر واحد لما المكان أقل) */
+.sig-grid.sig-stack{grid-template-columns:1fr!important;gap:12px!important;}
+.sig-grid.sig-row .sig-box-body{display:grid;grid-template-columns:repeat(3,1fr);column-gap:14px;align-items:end;}
+.sig-grid.sig-row .sig-pad-wrap{grid-column:1/-1;}
 .sig-box{border:1px solid var(--border);border-radius:6px;overflow:hidden;}
 .sig-box-header{background:#f6eded;padding:7px 14px;font-size:12px;font-weight:700;color:var(--primary);border-bottom:1px solid var(--border);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
 .sig-box-body{padding:12px 14px;}
@@ -1642,7 +1646,7 @@ function pdfImages() {
 }
 function doPrint() {
   applyPrintLayout();
-  pdfImages().then(function () { try {
+  pdfImages().then(function () { return window.__fitPrint ? window.__fitPrint().catch(function () { }) : 0; }).then(function () { try { // v20.78: ترتيب آخر صفحة زي الـ PDF
     if (typeof window.print !== 'function') { throw new Error('print-unsupported'); }
     window.print(); setTimeout(function () { pdfBusy(false); }, 1500);
   } catch (err) { pdfBusy(false);
@@ -1707,10 +1711,10 @@ if (!CLOUD_ID && document.querySelectorAll('#photos-grid .photo-slot').length ==
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=20.77';
-import * as CD from '../assets/js/sup-codes.js?v=20.77';
-import * as LP from '../assets/js/locpick.js?v=20.77';
-import * as GR from '../assets/js/greet.js?v=20.77';
+import * as F from '../assets/js/fb.js?v=20.78';
+import * as CD from '../assets/js/sup-codes.js?v=20.78';
+import * as LP from '../assets/js/locpick.js?v=20.78';
+import * as GR from '../assets/js/greet.js?v=20.78';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1748,13 +1752,83 @@ async function fillBack(cNo) { if (!cNo || !(canMod('report') || canMod('reports
   const V = { plot: sv(document.querySelector('[data-xf=plot]')), plan: sv(document.querySelector('[data-xf=plan]')), contractor: sv(inp('اسم المقاول')), insNo: sv(inp('رقم وثيقة التامين')), insRef: sv(inp('الرقم المرجعي لوثيقة التامين')), drawRef: sv(inp('رقم الرسم المرجعي')), ptype: sel('p-ptype'), city: sel('p-city') };
   const up = {}; Object.entries(V).forEach(([k, v]) => { if (v && !String(c[k] || '').trim()) up[k] = v.slice(0, 120); }); if (!Object.keys(up).length) return;
   await F.updateDoc(F.doc(db, 'clients', String(cNo)), up); Object.assign(c, up); }
+// v20.55: سفاري/الآيفون بيسقط رسمة الـ canvas ⇒ التوقيع بيتحط صورة ثابتة مكان اللوحة (وفي الطباعة كمان: مابيتمطّش لما المربع يتغيّر مقاسه)
+async function sigSnaps() { const SG = []; Object.values(window.sigPads || {}).forEach(P => { const u = P.snap && P.snap(); if (!u) return; const cv = P.canvas, im = document.createElement('img'); im.className = 'sig-pad sig-snap'; im.alt = ''; im.src = u; im.style.cssText = 'display:block;width:100%;object-fit:contain'; cv.parentNode.insertBefore(im, cv); const d0 = cv.style.display; cv.style.display = 'none'; SG.push(() => { im.remove(); cv.style.display = d0; }); });
+  await Promise.all([...document.querySelectorAll('img.sig-snap')].map(i => i.decode ? i.decode().catch(() => { }) : 0)); return () => { SG.splice(0).forEach(f => f()); }; }
+// v20.78: «🖨 طباعة» ⇒ نفس ترتيب الـ PDF (قياس الصفحات بتنسيق الطباعة قبل ما شاشة الطباعة تفتح) — بهامش أمان عشان المتصفح مايقطعش صفحة زيادة
+const PSP = import('../assets/js/pdfshare.js?v=20.78'); PSP.then(m => { window.__PS = m; }).catch(() => { });
+window.__fitPrint = async () => { const PS = window.__PS || await PSP.catch(() => null); if (!PS) return; window.__unfitPrint && window.__unfitPrint();
+  const U = [], unsig = await sigSnaps(); U.push(unsig);
+  const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
+  const st = document.createElement('style'); st.textContent = css.join('\n') + '\n.page-wrap{width:190mm!important;max-width:190mm!important;margin:0!important;padding:0!important}#district-field:not(.district-other-active) #district-custom{display:none!important}'; document.head.appendChild(st);
+  const MQ = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && (/screen/.test(r.media.mediaText) && /max-width|hover:\s*none|pointer:\s*coarse/.test(r.media.mediaText) || /hover:\s*none/.test(r.media.mediaText))) { MQ.push([r, r.media.mediaText]); try { r.media.mediaText = 'not all'; } catch (e) { } } }
+  const prevS = scrollY, rz = PS.noZoom(), el = document.querySelector('.page-wrap'); document.body.classList.add('pv-hide');
+  const CR = [...el.querySelectorAll('.checklist-continued-row')].filter(r => !r.classList.contains('pv-brk')); CR.forEach(r => r.classList.add('pv-brk')); // «تابع» بيبدأ صفحة جديدة في الطباعة
+  try { void el.offsetHeight; const W = el.offsetWidth, PH = Math.floor(W * 281 / 190); fitPages(el, PS, PH, U, { keep: '.sig-grid,.decision-grid,.end-block,.site-photo-wrapper', slack: 26 }); }
+  catch (e) { console.warn('fitPrint', e); U.splice(0).reverse().forEach(f => { try { f(); } catch (x) { } }); }
+  finally { CR.forEach(r => r.classList.remove('pv-brk')); document.body.classList.remove('pv-hide'); rz(); MQ.forEach(([r, t]) => { try { r.media.mediaText = t; } catch (e) { } }); st.remove(); scrollTo(0, prevS); }
+  window.__unfitPrint = () => { U.splice(0).reverse().forEach(f => { try { f(); } catch (x) { } }); window.__unfitPrint = null; }; };
+addEventListener('afterprint', () => { window.__unfitPrint && window.__unfitPrint(); });
+// v20.78: ترتيب الصفحات — مشترك بين «💾 حفظ PDF» و«🖨 طباعة» (الأيفون والأندرويد والكمبيوتر)
+// - آخر صفحة قليلة ⇒ اللي في آخر صفحتين يصغر شوية لحد ما يطلع في صفحة أقل
+// - آخر صفحة فيها فراغ ⇒ المهندس المشرف فوق والمقاول تحت (بعرض الصفحة) ومربعات التوقيع تكبر تملا الصفحة
+// - المكان مش مكفي ⇒ يفضلوا جنب بعض، ومربع التوقيع يطول شوية بس
+// - الشريط الأحمر دايماً في آخر الصفحة الأخيرة
+function fitPages(el, PS, PH, U, { gs = 0, keep = '', slack = 0 } = {}) { // slack: مسافة أمان في آخر صفحة (الطباعة)
+  const t0 = () => el.getBoundingClientRect().top, Yt = e => e.getBoundingClientRect().top - t0();
+  const KP = () => keep ? [...el.querySelectorAll(keep)].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(), t = t0(); return [Math.round(r.top - t), Math.round(r.bottom - t)]; }) : [];
+  const cutsOf = () => PS.pageCuts(el, PH, { keep: KP() }), last = c => c[c.length - 1] - c[c.length - 2], gapOf = c => PH - last(c);
+  const kids = [...((el.querySelector('.form-card') || el).children)].filter(e => e.offsetParent);
+  const imp = (e, k, v) => { const o = e.style.getPropertyValue(k), p = e.style.getPropertyPriority(k); e.style.setProperty(k, v, 'important'); U.push(() => o ? e.style.setProperty(k, o, p) : e.style.removeProperty(k)); };
+  const ZD = new Set(); U.push(() => ZD.forEach(e => { e.style.removeProperty('zoom'); e.style.removeProperty('min-height'); }));
+  const setZ = (L, z) => L.forEach(e => { ZD.add(e); z === 1 ? e.style.removeProperty('zoom') : e.style.setProperty('zoom', z); });
+  let cuts = cutsOf(); if (cuts.length <= 2) return cuts; // صفحة واحدة
+  { const n0 = cuts.length; if (last(cuts) < PH * .7) { const T = kids.filter(e => Yt(e) + e.offsetHeight > cuts[n0 - 3] + 2); let ok = false;
+      const PG = el.querySelector('#photos-grid'), SL = PG && !gs && T.some(e => e.contains(PG)) ? [...PG.querySelectorAll('.photo-slot:not(.empty-slot)')] : [];
+      const setP = k => { if (PG) PG.style.justifyContent = k === 1 ? '' : 'center'; SL.forEach(e => k === 1 ? e.style.removeProperty('flex') : e.style.setProperty('flex', `0 0 calc(${(e.classList.contains('photo-last-odd') ? 70 : 50) * k}% - 7px)`, 'important')); };
+      // النص يصغر لحد .85 بس عشان يفضل مقروء، والصور تصغر لحد 60%
+      for (const [z, k] of [[.95, 1], [.9, .95], [.9, .88], [.85, .82], [.85, .75], [.85, .68], [.85, .6]]) { setZ(T, z); setP(k); if (cutsOf().length < n0 && gapOf(cutsOf()) >= slack) { ok = true; break; } }
+      if (ok) U.push(() => setP(1)); else { setZ(T, 1); setP(1); } }
+    cuts = cutsOf(); }
+  const SGd = el.querySelector('.sig-grid'), inLast = e => !!(e && e.offsetParent && Yt(e) >= cuts[cuts.length - 2] - 2);
+  // التوقيعات فوق بعض لما المكان يكفي (ولو مش مكفي بالخانات تحت بعض ⇒ الخانات جنب بعض في سطر واحد)
+  if (SGd && inLast(SGd) && !SGd.querySelector('.sig-box.field-excluded')) { const n = cuts.length;
+    for (const cl of [['sig-stack'], ['sig-stack', 'sig-row']]) { SGd.classList.add(...cl); const c = cutsOf(); if (c.length === n && gapOf(c) >= 40 + slack) { U.push(() => SGd.classList.remove(...cl)); break; } SGd.classList.remove(...cl); }
+    cuts = cutsOf(); }
+  const stacked = !!(SGd && SGd.classList.contains('sig-stack'));
+  // لسه فيه فراغ كبير ⇒ اللي في آخر صفحة يكبر شوية (من غير التوقيعات لو اتحطت فوق بعض — هي بتطول لوحدها)
+  { const n1 = cuts.length; if (cuts[n1 - 1] - cuts[n1 - 2] < PH * .85 && !stacked) { const T = kids.filter(e => Yt(e) >= cuts[n1 - 2] - 2), z0 = T.map(e => +(e.style.zoom || 1)); let best = 0;
+      for (const k of [1.05, 1.1, 1.15, 1.2]) { T.forEach((e, i) => e.style.setProperty('zoom', z0[i] * k)); const c = cutsOf(); if (c.length > n1 || gapOf(c) < slack) break; best = k; }
+      T.forEach((e, i) => { ZD.add(e); const z = z0[i] * (best || 1); z === 1 ? e.style.removeProperty('zoom') : e.style.setProperty('zoom', z); }); }
+    cuts = cutsOf(); }
+  // مربعات التوقيع تطول وتملا الفراغ (فوق بعض لحد 170px زيادة لكل مربع، جنب بعض لحد 90px)
+  if (SGd && inLast(SGd)) { const n = cuts.length, g = gapOf(cuts) - 46 - slack, W = [...SGd.querySelectorAll('.sig-box:not(.field-excluded) .sig-pad-wrap')].filter(w => w.offsetParent);
+    if (g > 20 && W.length) { const rows = stacked ? W.length : 1, h0 = W.map(w => w.offsetHeight), P = W.map(w => w.querySelector('.sig-pad')), p0 = P.map(p => p ? p.offsetHeight : 0); let e = Math.min(g / rows, stacked ? 170 : 90);
+      const put = x => W.forEach((w, i) => { w.style.setProperty('min-height', (h0[i] + x) + 'px', 'important'); w.style.setProperty('display', 'flex', 'important'); w.style.setProperty('flex-direction', 'column'); w.style.setProperty('justify-content', 'center');
+        const p = P[i]; if (p && !w.classList.contains('sig-empty')) p.style.setProperty('height', Math.round(Math.min(p0[i] * 1.7, p0[i] + x * .45)) + 'px', 'important'); });
+      for (let t = 0; t < 8 && e > 8; t++) { put(e); const c = cutsOf(); if (c.length === n && gapOf(c) >= 46 + slack) break; e *= .75; }
+      const back = () => W.forEach((w, i) => { ['min-height', 'display', 'flex-direction', 'justify-content'].forEach(k => w.style.removeProperty(k)); if (P[i]) P[i].style.removeProperty('height'); });
+      if (e <= 8 || cutsOf().length !== n || gapOf(cutsOf()) < 40 + slack) back(); else U.push(back); }
+    cuts = cutsOf(); }
+  // لسه فيه فراغ ⇒ خانة الملاحظات تطول شوية بس (لحد 90px) — مش تملا الصفحة
+  { const n2 = cuts.length, gap = Math.min(90, gapOf(cuts) - 14 - slack); if (gap > 40) { const bx = [...el.querySelectorAll('.pdf-fz,textarea')].filter(d => d.offsetParent && !d.closest('.end-block,.checklist-table,.photo-slot') && Yt(d) >= cuts[n2 - 2] && d.offsetHeight > 45).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
+      if (bx) { const h0 = bx.offsetHeight, z = +(getComputedStyle(bx).zoom || 1) || 1; let g = gap / z; ZD.add(bx); for (let t = 0; t < 5 && g > 10; t++) { bx.style.minHeight = (h0 + g) + 'px'; if (cutsOf().length === n2) break; g *= .8; } if (cutsOf().length !== n2) bx.style.minHeight = h0 + 'px'; } }
+    cuts = cutsOf(); }
+  // الشريط الأحمر (الفوتر) دايماً في آخر الصفحة الأخيرة — وجزء من الفراغ فوق «التوقيعات» (مش لازقة في اللي قبلها)
+  { const FT = el.querySelector('.form-footer'), n = cuts.length; if (FT && FT.offsetParent && Yt(FT) >= cuts[n - 2] - 2) { const gap = gapOf(cuts) - 3 - slack;
+      if (gap > 4) { const SH = el.querySelector('.end-block > .section-header'); let sg = 0;
+        if (SH && gap > 60 && Yt(SH) > cuts[n - 2] + 40) { sg = Math.round(Math.min(gap * .4, 140)); imp(SH, 'margin-top', ((parseFloat(getComputedStyle(SH).marginTop) || 0) + sg) + 'px'); }
+        const m0 = parseFloat(getComputedStyle(FT).marginTop) || 0; let g = gap - sg; imp(FT, 'margin-top', (m0 + g) + 'px');
+        while (g > 4 && cutsOf().length !== n) { g -= 12; FT.style.setProperty('margin-top', (m0 + g) + 'px', 'important'); }
+        if (cutsOf().length !== n) { FT.style.setProperty('margin-top', m0 + 'px', 'important'); if (SH && sg) SH.style.setProperty('margin-top', ((parseFloat(getComputedStyle(SH).marginTop) || 0) - sg) + 'px', 'important'); } } }
+    cuts = cutsOf(); }
+  return cuts;
+}
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=20.77');
+  const PS = await import('../assets/js/pdfshare.js?v=20.78');
   // v20.55: سفاري/الآيفون بيسقط رسمة الـ canvas ⇒ التوقيع بيتحط صورة ثابتة مكان اللوحة وقت الرسم
-  const SG = []; Object.values(window.sigPads || {}).forEach(P => { const u = P.snap && P.snap(); if (!u) return; const cv = P.canvas, im = document.createElement('img'); im.className = 'sig-pad sig-snap'; im.alt = ''; im.src = u; im.style.cssText = 'display:block;width:100%;object-fit:contain'; cv.parentNode.insertBefore(im, cv); const d0 = cv.style.display; cv.style.display = 'none'; SG.push(() => { im.remove(); cv.style.display = d0; }); });
-  window.__unsig = () => { SG.splice(0).forEach(f => f()); };
-  await Promise.all([...document.querySelectorAll('img.sig-snap')].map(i => i.decode ? i.decode().catch(() => { }) : 0));
+  window.__unsig = await sigSnaps();
   document.body.classList.add('pv-hide'); // v20.60: أدوات «عرض الصفحات» مش بتطلع في الـ PDF
   window.applyPrintLayout(); document.querySelectorAll('.checklist-continued-row').forEach(r => r.remove()); try { await window.pdfImages(); } catch (e) { } // v19.32: «تابع» للطباعة بس — الـ PDF بيتقسم لوحده
   const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
@@ -1778,50 +1852,20 @@ async function reportPdf() {
       let best = null; for (let h = 160; h <= 440; h += 20) { lay(h); const c = PS.pageCuts(el, PH), n = c.length - 1; let waste = 0; for (let q = 0; q < n - 1; q++) waste += PH - (c[q + 1] - c[q]);
         const sc = n * 1e5 + waste + (1 - (c[n] - c[n - 1]) / PH) * PH * .6 - h * .8; if (!best || sc < best.sc) best = { sc, h }; }
       lay(best.h); window.__svG = GR; }
-    let cuts = PS.pageCuts(el, PH); const kids = [...((el.querySelector(".form-card") || el).children)].filter(e => e.offsetParent), t0 = () => el.getBoundingClientRect().top, Yt = e => e.getBoundingClientRect().top - t0();
-    const setZ = (L, z) => L.forEach(e => z === 1 ? e.style.removeProperty('zoom') : e.style.setProperty('zoom', z)), ZD = [];
-    if (cuts.length > 2) { const n0 = cuts.length, last = cuts[n0 - 1] - cuts[n0 - 2];
-      if (last < PH * .7) { const T = kids.filter(e => Yt(e) + e.offsetHeight > cuts[n0 - 3] + 2); let ok = false;
-        const PG = el.querySelector('#photos-grid'), SL = PG && !GS.length && T.some(e => e.contains(PG)) ? [...PG.querySelectorAll('.photo-slot:not(.empty-slot)')] : [];
-        const setP = k => { if (PG) PG.style.justifyContent = k === 1 ? '' : 'center'; SL.forEach(e => k === 1 ? e.style.removeProperty('flex') : e.style.setProperty('flex', `0 0 calc(${(e.classList.contains('photo-last-odd') ? 70 : 50) * k}% - 7px)`)); };
-        // النص يصغر لحد .85 بس عشان يفضل مقروء، والصور تصغر لحد 60%
-        for (const [z, k] of [[.95, 1], [.9, .95], [.9, .88], [.85, .82], [.85, .75], [.85, .68], [.85, .6]]) { setZ(T, z); setP(k); if (PS.pageCuts(el, PH).length < n0) { ok = true; break; } }
-        if (ok) { ZD.push(...T); window.__svP = setP; } else { setZ(T, 1); setP(1); } }
-      cuts = PS.pageCuts(el, PH); const n1 = cuts.length;
-      if (n1 > 2 && cuts[n1 - 1] - cuts[n1 - 2] < PH * .85) { const T = kids.filter(e => Yt(e) >= cuts[n1 - 2] - 2), z0 = T.map(e => +(e.style.zoom || 1)); let best = 0;
-        for (const k of [1.05, 1.1, 1.15, 1.2]) { T.forEach((e, i) => e.style.setProperty('zoom', z0[i] * k)); if (PS.pageCuts(el, PH).length > n1) break; best = k; }
-        T.forEach((e, i) => { const z = z0[i] * (best || 1); z === 1 ? e.style.removeProperty('zoom') : e.style.setProperty('zoom', z); }); ZD.push(...T); }
-      cuts = PS.pageCuts(el, PH);
-      // v20.56: فراغ في آخر صفحة والتوقيعات فيها ⇒ المهندس المشرف فوق والمقاول تحت (بدل ما الملاحظات تطول قوي)
-      { const n2 = cuts.length, gap = PH - (cuts[n2 - 1] - cuts[n2 - 2]) - 14, SGd = el.querySelector('.sig-grid');
-        if (n2 > 2 && gap > 150 && SGd && Yt(SGd) >= cuts[n2 - 2] - 2) { SGd.style.setProperty('grid-template-columns', '1fr', 'important');
-          if (PS.pageCuts(el, PH).length !== n2) SGd.style.removeProperty('grid-template-columns'); else window.__svS = () => SGd.style.removeProperty('grid-template-columns'); }
-        cuts = PS.pageCuts(el, PH); }
-      // لسه فيه فراغ ⇒ خانة الملاحظات تطول شوية بس (لحد 90px) — مش تملا الصفحة
-      { const n2 = cuts.length, gap = Math.min(90, PH - (cuts[n2 - 1] - cuts[n2 - 2]) - 14); if (n2 > 2 && gap > 40) { const bx = [...el.querySelectorAll('.pdf-fz')].filter(d => d.offsetParent && Yt(d) >= cuts[n2 - 2] && d.offsetHeight > 45).sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
-        if (bx) { const h0 = bx.offsetHeight, z = +(getComputedStyle(bx).zoom || 1) || 1; let g = gap / z; for (let t = 0; t < 5 && g > 10; t++) { bx.style.minHeight = (h0 + g) + 'px'; if (PS.pageCuts(el, PH).length === n2) break; g *= .8; } if (PS.pageCuts(el, PH).length !== n2) bx.style.minHeight = h0 + 'px'; ZD.push(bx); } }
-        cuts = PS.pageCuts(el, PH); } }
-    // v20.58: الشريط الأحمر (الفوتر) دايماً في آخر الصفحة الأخيرة
-    { const FT = el.querySelector('.form-footer'), n = cuts.length; if (FT && n >= 2 && FT.offsetParent && Yt(FT) >= cuts[n - 2] - 2) { const gap = PH - (cuts[n - 1] - cuts[n - 2]) - 3;
-      if (gap > 4) { // v20.59: جزء من الفراغ فوق «التوقيعات» (مش لازقة في اللي قبلها) والباقي فوق الشريط الأحمر
-        const SH = el.querySelector('.end-block > .section-header'); let sg = 0;
-        if (SH && gap > 60 && Yt(SH) > cuts[n - 2] + 40) { sg = Math.round(Math.min(gap * .4, 140)); const s0 = parseFloat(getComputedStyle(SH).marginTop) || 0; SH.style.setProperty('margin-top', (s0 + sg) + 'px', 'important'); window.__svH = () => SH.style.removeProperty('margin-top'); }
-        const m0 = parseFloat(getComputedStyle(FT).marginTop) || 0; FT.style.setProperty('margin-top', (m0 + gap - sg) + 'px', 'important');
-        { let g = gap - sg; while (g > 4 && PS.pageCuts(el, PH).length !== n) { g -= 12; FT.style.setProperty('margin-top', (m0 + g) + 'px', 'important'); } } if (PS.pageCuts(el, PH).length !== n) { FT.style.removeProperty('margin-top'); if (window.__svH) { window.__svH(); window.__svH = null; } } else window.__svF = () => FT.style.removeProperty('margin-top'); cuts = PS.pageCuts(el, PH); } } }
-    window.__svZ = ZD; const H2 = el.scrollHeight;
+    const U = []; window.__svU = U; let cuts = fitPages(el, PS, PH, U, { gs: GS.length, keep: '.sig-grid,.decision-grid' }); const H2 = el.scrollHeight;
     const ratio = Math.max(1, Math.min(2, Math.sqrt(14e6 / (W * H2))));
     const url = await PS.pageImage(el, { ratio, quality: .9 }); const im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
     const k = im.width / W, pages = [], cv = document.createElement('canvas'), g = cv.getContext('2d');
     for (let i = 0; i < cuts.length - 1; i++) { const a = Math.round(cuts[i] * k), h = Math.round((cuts[i + 1] - cuts[i]) * k); if (h < 8) continue; cv.width = im.width; cv.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, h); g.drawImage(im, 0, a, im.width, h, 0, 0, im.width, h); pages.push(cv.toDataURL('image/jpeg', .82)); }
     return await PS.pdfFromPages(pages);
-  } finally { document.body.classList.remove('pv-hide'); window.__unsig && window.__unsig(); if (window.__svS) { window.__svS(); window.__svS = null; } if (window.__svF) { window.__svF(); window.__svF = null; } if (window.__svH) { window.__svH(); window.__svH = null; } (window.__svZ || []).forEach(e => { e.style.removeProperty('zoom'); e.style.removeProperty('min-height'); }); if (window.__svP) { window.__svP(1); window.__svP = null; } (window.__svG || []).forEach(([e, k]) => e.style.removeProperty(k)); window.__svG = null; window.__svZ = null; unfz(); rz(); MQ.forEach(([r, t]) => { try { r.media.mediaText = t; } catch (e) { } }); PH.forEach(([e, v]) => e.setAttribute('placeholder', v)); st.remove(); window.dispatchEvent(new Event('afterprint')); scrollTo(0, prevS); }
+  } finally { document.body.classList.remove('pv-hide'); window.__unsig && window.__unsig(); (window.__svU || []).splice(0).reverse().forEach(f => { try { f(); } catch (e) { } }); window.__svU = null; (window.__svG || []).forEach(([e, k]) => e.style.removeProperty(k)); window.__svG = null; unfz(); rz(); MQ.forEach(([r, t]) => { try { r.media.mediaText = t; } catch (e) { } }); PH.forEach(([e, v]) => e.setAttribute('placeholder', v)); st.remove(); window.dispatchEvent(new Event('afterprint')); scrollTo(0, prevS); }
 }
 // v20.60: «📄 عرض الصفحات» — شكل الصفحات وتحريك البنود
-let PV = null; async function pvInit() { if (PV) return; try { const [PS, M] = await Promise.all([import('../assets/js/pdfshare.js?v=20.77'), import('../assets/js/pageview.js?v=20.77')]); PV = M.initPV({ PS, save: () => window.scheduleSave && window.scheduleSave() }); } catch (e) { console.warn('pv', e); } }
+let PV = null; async function pvInit() { if (PV) return; try { const [PS, M] = await Promise.all([import('../assets/js/pdfshare.js?v=20.78'), import('../assets/js/pageview.js?v=20.78')]); PV = M.initPV({ PS, save: () => window.scheduleSave && window.scheduleSave() }); } catch (e) { console.warn('pv', e); } }
 // v20.54: قايمة المهندسين من Firestore + «➕ إضافة مهندس» بيتحفظ على طول (ويظهر في غرفة التحكم)
 async function engInit() {
   const sel = $('#sig1-name-select'); if (!sel || sel.dataset.eng) return; sel.dataset.eng = 1;
-  const EN = await import('../assets/js/engineers.js?v=20.77'); let L = await EN.listEng(F, db);
+  const EN = await import('../assets/js/engineers.js?v=20.78'); let L = await EN.listEng(F, db);
   const tIn = () => sel.closest('.sig-box-body') && sel.closest('.sig-box-body').querySelector('input[type=text]:not([id])');
   const paint = () => { const cur = sel.value; [...sel.options].forEach(o => { if (o.value === '__add') o.remove(); });
     L.forEach(e => { if (![...sel.options].some(o => o.text === e.name)) sel.add(new Option(e.name, e.name)); });
@@ -1859,7 +1903,7 @@ async function shareUI() {
     <button type="button" class="sh-b sh-x" data-a="pr">🖨 طباعة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=20.77');
+  const PSp = import('../assets/js/pdfshare.js?v=20.78');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const wb = e.target.closest('[data-wt]'); if (wb) { grp = wb.dataset.wt === 'g'; ov.querySelectorAll('#shWt button').forEach(x => x.classList.toggle('on', x === wb)); ov.querySelector('#shPF').hidden = grp; ov.querySelector('#shGh').hidden = !grp; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove(); if (a === 'pr') { ov.remove(); return window.prepareAndPrint(); }
     try { const PS = await PSp; const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; const f = await get(b), name = repName();
@@ -2095,6 +2139,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=20.77"></script>
+<script src="../assets/js/autoupd.js?v=20.78"></script>
 </body>
 </html>
