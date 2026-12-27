@@ -1,30 +1,30 @@
-import './click.js?v=20.79';
+import './click.js?v=20.80';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=20.79';
-import * as VA from './viewas.js?v=20.79';
-import { xlsx } from './xlsx-lite.js?v=20.79';
+import * as F from './fb.js?v=20.80';
+import * as VA from './viewas.js?v=20.80';
+import { xlsx } from './xlsx-lite.js?v=20.80';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=20.79';
-import * as CD from './sup-codes.js?v=20.79';
-import * as SXL from './sup-xl.js?v=20.79';
-import * as SHT from './sup-sheet.js?v=20.79';
-import * as BK from './sup-book.js?v=20.79';
-import * as DPK from './datepick.js?v=20.79';
-import * as GT from './greet.js?v=20.79';
-import * as SXE from './sup-xled.js?v=20.79';
-import * as TK from './sup-task.js?v=20.79';
-import * as DP from './sup-dup.js?v=20.79';
-import * as BS from './sup-stage.js?v=20.79';
-import * as DECO from './deco.js?v=20.79';
-import * as GR from './sup-grid.js?v=20.79';
-import * as MP from './sup-map.js?v=20.79';
-import * as LP from './locpick.js?v=20.79';
-import * as PN from './pnotes.js?v=20.79';
-import * as RST from './sup-reset.js?v=20.79';
-import * as CK from './ckeys.js?v=20.79';
-import * as SM from './selmode.js?v=20.79';
-import * as DEL from './sup-del.js?v=20.79';
-import './uizoom.js?v=20.79';
+import * as SX from './sup-x.js?v=20.80';
+import * as CD from './sup-codes.js?v=20.80';
+import * as SXL from './sup-xl.js?v=20.80';
+import * as SHT from './sup-sheet.js?v=20.80';
+import * as BK from './sup-book.js?v=20.80';
+import * as DPK from './datepick.js?v=20.80';
+import * as GT from './greet.js?v=20.80';
+import * as SXE from './sup-xled.js?v=20.80';
+import * as TK from './sup-task.js?v=20.80';
+import * as DP from './sup-dup.js?v=20.80';
+import * as BS from './sup-stage.js?v=20.80';
+import * as DECO from './deco.js?v=20.80';
+import * as GR from './sup-grid.js?v=20.80';
+import * as MP from './sup-map.js?v=20.80';
+import * as LP from './locpick.js?v=20.80';
+import * as PN from './pnotes.js?v=20.80';
+import * as RST from './sup-reset.js?v=20.80';
+import * as CK from './ckeys.js?v=20.80';
+import * as SM from './selmode.js?v=20.80';
+import * as DEL from './sup-del.js?v=20.80';
+import './uizoom.js?v=20.80';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -119,7 +119,7 @@ setInterval(() => { if (document.querySelector('[data-nb]')) homeBadges(); }, 90
 async function vHome() {
   frame(`${back('portal.html', 'البوابة')}<div class="hello"><div><h1>الإشراف الميداني</h1><p>ابدأ تقرير جديد، أو ابحث عن العميل وشوف كل تقاريره.</p></div></div>
   <div class="big2"><a class="bigbtn red" href="#new"><span>➕</span><b>تقرير جديد</b><small>اختار العميل وابدأ على طول</small></a><a class="bigbtn" href="#search"><span>🔍</span><b>ابحث عن عميل</b><small>بالرقم أو الاسم أو الرخصة</small></a></div>
-  ${isMgr() ? '' : '<a class="btn btn-red my-big nb-h" href="#my" data-nb="my">📋 مهامي</a>'}<div class="row-acts"><a class="btn btn-red nb-h" href="#bookings" data-nb="bk">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost nb-h" href="#sheet" data-nb="add">➕ إضافة عملاء (إكسل)</a>${isMgr() ? '<a class="btn btn-red nb-h" href="#follow" data-nb="fl">📋 متابعة الطلبات</a><a class="btn btn-ghost nb-h" href="#my" data-nb="my">📋 مهامي</a><a class="btn btn-ghost nb-h" href="#bystage" data-nb="bs">📊 حسب المرحلة</a>' : ''}<button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button><a class="btn btn-blue" href="#map">🗺️ خريطة المواقع</a>${isOwner ? '<button class="btn btn-ghost" id="seed" hidden>⬆ تحميل عملاء الإكسل</button><button class="btn btn-ghost rs-open" id="rsOpen">🔄 ريستارت الإشراف</button>' : ''}</div>
+  ${isMgr() ? '' : '<a class="btn btn-red my-big nb-h" href="#my" data-nb="my">📋 مهامي</a>'}<div class="row-acts"><a class="btn btn-red nb-h" href="#bookings" data-nb="bk">📅 حجوزات الإشراف <span class="chip" id="bkN" hidden></span></a><a class="btn btn-ghost" href="#add">➕ عميل جديد</a><a class="btn btn-ghost nb-h" href="#sheet" data-nb="add">➕ إضافة عملاء (إكسل)</a>${isMgr() ? '<a class="btn btn-red nb-h" href="#follow" data-nb="fl">📋 متابعة الطلبات</a><a class="btn btn-ghost nb-h" href="#my" data-nb="my">📋 مهامي</a><a class="btn btn-ghost nb-h" href="#bystage" data-nb="bs">📊 حسب المرحلة</a>' : ''}<button class="btn btn-ghost" id="xl">⬇ تنزيل شيت الإكسل (2025 · 2026)</button><a class="btn btn-blue" href="#map">🗺️ خريطة المواقع</a>${isOwner ? '<button class="btn btn-ghost rs-open" id="rsOpen">🔄 ريستارت الإشراف</button>' : ''}</div>
   <section id="repSec"><h3 class="sec-t">التقارير</h3><div class="rp-f"><div class="rp-b" id="rpF">${[['today', 'النهارده'], ['yest', 'امبارح'], ['7', 'آخر ٧ أيام'], ['30', 'آخر ٣٠ يوم'], ['all', 'الكل'], ['rg', '📅 من … لـ …']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === 'today' ? 'on' : ''}">${l}${k === 'rg' ? '' : ` <i data-n="${k}">0</i>`}</button>`).join('')}</div>
     <div class="st-rg" id="rpRg" hidden><label>من <input type="date" id="rpA"></label><label>لـ <input type="date" id="rpB"></label><button class="btn btn-red sm" id="rpGo">عرض</button></div></div>
   <div class="list" id="rl">${LOADING('جارٍ تحميل البيانات…')}</div><button class="btn btn-ghost" id="rpMore" hidden style="margin:10px auto;display:block">عرض المزيد</button></section>`);
@@ -133,7 +133,7 @@ async function vHome() {
     if (cl.length && await ensureCodes(cl)) { setDup(clients = await fetchClients()); }
     if (isOwner && !cl.length) { let rs = false; try { const m = await F.getDoc(F.doc(db, 'meta', 'relink')); rs = m.exists() && (m.data().list || []).length > 0; } catch (e) { }
       if (rs) toast('اتعمل ريستارت — ارفع شيت الإكسل الجديد من «➕ إضافة عملاء (إكسل)» والتقارير هترجع لعملائها'); // v19.20
-      else { const b = $('#seed'); b.hidden = false; b.onclick = seedClients; toast('قاعدة العملاء فاضية — اضغط «تحميل عملاء الإكسل»'); } }
+      else toast('قاعدة العملاء فاضية — ارفع شيت الإكسل من «➕ إضافة عملاء (إكسل)»'); } // v20.80: ملف العملاء العام اتشال من الموقع (أمان)
   } catch (e) { toast(F.authMsg(e), 1); }
   // v17.2: فلتر التقارير بالتاريخ (النهارده · امبارح · ٧ · ٣٠ · الكل · من…لـ)
   let RL = []; try { const s = await F.getDocs(F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc'), F.limit(400))); RL = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ((b.at && b.at.seconds) || 0) - ((a.at && a.at.seconds) || 0)); }
@@ -379,20 +379,6 @@ function vAdd() {
       if (stg.length) { try { await TK.createTasks(tctx({ code }), { no, code, name }, stg, who, $('#aImp').checked, '🆕 مع إضافة العميل'); } catch (x) { toast(F.authMsg(x), 1); } } TK.actNote(tctx(), TK.SUP, `🆕 ${byNm()} ضاف عميل جديد ${code}`, name, `supervision.html#c/${no}`); toast('اتضاف العميل رقم ' + code + ' ✓'); location.hash = '#c/' + no;
     } catch (x) { $('#aErr').textContent = F.authMsg(x); $('#aGo').disabled = false; $('#aGo').textContent = 'حفظ العميل'; }
   };
-}
-
-/* ---------- تحميل عملاء الإكسل (مرة واحدة — المالك) ---------- */
-async function seedClients() {
-  const b = $('#seed'); b.disabled = true; b.textContent = 'جارٍ التحميل…';
-  try {
-    const j = await (await fetch('assets/data/clients-seed.json', { cache: 'no-store' })).json(); const L = j.clients;
-    for (let i = 0; i < L.length; i += 400) {
-      const wb = F.writeBatch(db); L.slice(i, i + 400).forEach(c => wb.set(F.doc(db, 'clients', String(c.no)), { ...c, reportsCount: 0, imported: j.generated }));
-      if (i + 400 >= L.length) wb.set(F.doc(db, 'meta', 'counters'), { clientNo: Math.max(...L.map(c => c.no)) }, { merge: true });
-      await wb.commit(); b.textContent = `جارٍ التحميل… ${Math.min(L.length, i + 400)}/${L.length}`;
-    }
-    dropCache(); toast(`اتحمّل ${L.length} عميل ✓`); vHome();
-  } catch (e) { toast(F.authMsg(e), 1); b.disabled = false; b.textContent = '⬆ تحميل عملاء الإكسل'; }
 }
 
 /* ---------- v16.7: شيت الإكسل بنفس شكل شيت الشركة (ورقة لكل سنة) ---------- */
