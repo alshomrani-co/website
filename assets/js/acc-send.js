@@ -70,14 +70,18 @@ export async function sendDlg(ctx, pre = {}, done) {
     catch (e) { b.disabled = false; $('#asE').textContent = F.authMsg ? F.authMsg(e) : String(e.message || e); } };
 }
 
-// v20.65: 🔔 تنبيه المطالبة اللي ماتسددتش ولا اتحذفت — كل «remDays» يوم (الافتراضي 3) لحد ما تتسدد أو تتلغي
-// بيشتغل عند أي حد معاه صلاحية المحاسبة (صفحة المحاسبة + البوابة) ⇒ إشعار لقسم المحاسبة واللي بعت المطالبة
+// v20.75: 🔔 تنبيه المطالبات اللي ماتسددتش — «ملخّص واحد في اليوم» بدل إشعار لكل مطالبة
+// مرة واحدة في اليوم لكل الشركة (accMeta/rem — حتى لو كذا جهاز فاتح) ⇒ إشعار واحد للمحاسبة + إشعار واحد لكل موظف بعدد مطالباته
 export async function remCheck(F, db, { byName = '', by = '', days } = {}) {
   try { let D = +days; if (!D) { try { const s = await F.getDoc(F.doc(db, 'accSettings', 'main')); D = s.exists() ? +s.data().remDays : 0; } catch (e) { } } D = D > 0 ? D : 3;
-    const snap = await F.getDocs(F.query(F.collection(db, 'finReqs'), F.where('status', '==', 'open'), F.limit(500))); const now = Date.now(); let n = 0;
-    for (const d of snap.docs) { const r = { id: d.id, ...d.data() }; if (n >= 25) break;
-      const from = +r.remAt || +r.at || now; if (now - from < D * 864e5) continue; const age = Math.floor((now - (+r.at || now)) / 864e5);
-      const t = `🔔 مطالبة ماتسددتش من ${age} يوم — ${r.client || ''}`, body = `${r.claimNo ? r.claimNo + ' · ' : ''}${r.title || ''}${num(r.amount) ? ' · الباقي ' + money(leftOf(r)) + ' ر.س' : ''}`;
-      try { await F.updateDoc(F.doc(db, 'finReqs', r.id), { remAt: now, remN: (+r.remN || 0) + 1, log: [...(r.log || []), { at: now, by: byName || 'النظام', t: `🔔 تنبيه: فات ${age} يوم ولسه ماتسددتش` }].slice(-60) }); } catch (e) { continue; }
-      n++; notifyAcc(F, db, r.id, r, t); if (r.by && r.by !== by) note(F, db, 'u:' + r.by, t, body, '', by); }
-    return n; } catch (e) { return 0; } }
+    const today = dKey(), ref = F.doc(db, 'accMeta', 'rem');
+    const go = await F.runTransaction(db, async tx => { const d = await tx.get(ref); if (d.exists() && d.data().day === today) return false; tx.set(ref, { day: today, at: Date.now(), by: byName || '' }); return true; }).catch(() => false);
+    if (!go) return 0;
+    const snap = await F.getDocs(F.query(F.collection(db, 'finReqs'), F.where('status', '==', 'open'), F.limit(500))); const now = Date.now();
+    const due = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => now - (+r.at || now) >= D * 864e5 && leftOf(r) > 0);
+    if (!due.length) return 0;
+    const old = Math.max(...due.map(r => Math.floor((now - (+r.at || now)) / 864e5))), tot = due.reduce((a, r) => a + leftOf(r), 0);
+    await note(F, db, 'd:' + ACC_DEPT, `🔔 ${due.length} ${due.length === 1 ? 'مطالبة' : 'مطالبات'} لسه ماتسددتش`, `فات عليها ${D} أيام أو أكتر (أقدمهم من ${old} يوم) · الباقي ${money(tot)} ر.س`, 'accounting.html', by);
+    const byU = {}; due.forEach(r => { if (r.by && r.by !== by) (byU[r.by] = byU[r.by] || []).push(r); });
+    for (const [u, L] of Object.entries(byU)) await note(F, db, 'u:' + u, `🔔 ${L.length} ${L.length === 1 ? 'مطالبة بعتها' : 'مطالبات بعتها'} لسه ماتسددتش`, L.slice(0, 3).map(r => r.client || '').filter(Boolean).join('، ') + (L.length > 3 ? ' …' : ''), '', by);
+    return due.length; } catch (e) { return 0; } }
