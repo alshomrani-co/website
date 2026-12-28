@@ -3,13 +3,13 @@
 // مطالبة رسالة (واتساب / SMS / نسخ) أو خطاب PDF رسمي (لوجو · QR · توقيعات · ختم) ممكن تجمع كذا مشروع لنفس العميل
 // سند قبض بالختم · كشف حساب · مصروفات بصور الإيصالات · ⚙ الهوية الرسمية (بيانات الشركة والبنك والموقّعين والنصوص) · كل نص يتعدّل قبل الطباعة
 // إكسل (تنزيل / تحميل بالباسورد) · الحذف بباسورد الموظف · مدير القسم يحدد مين يضيف معاه
-import * as PS from './pdfshare.js?v=20.82';
-import * as ACC from './acc-send.js?v=20.82';
-import * as SM from './selmode.js?v=20.82';
-import * as GR from './greet.js?v=20.82';
-import { pasteZone } from './paste.js?v=20.82';
-import { xlsx } from './xlsx-lite.js?v=20.82';
-import { readBook } from './sup-xl.js?v=20.82';
+import * as PS from './pdfshare.js?v=20.83';
+import * as ACC from './acc-send.js?v=20.83';
+import * as SM from './selmode.js?v=20.83';
+import * as GR from './greet.js?v=20.83';
+import { pasteZone } from './paste.js?v=20.83';
+import { xlsx } from './xlsx-lite.js?v=20.83';
+import { readBook } from './sup-xl.js?v=20.83';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -155,7 +155,7 @@ async function loadP() { if (C.P) return C.P; let d = {}; try { const s = await 
 const BANK0 = { name: 'مصرف الإنماء', ben: 'شركة سعد مفرح الشمراني للاستشارات الهندسية', acc: '68203950411000', iban: 'SA8905000068203950411000' }, BANK_AT = Date.UTC(2026, 11, 22, 14);
 const bankOf = P => { const b = P.bank || {}; return b.iban && (+P.at || 0) > BANK_AT ? { bank: b, qr: P.qr || (ibanN(b.iban) === BANK0.iban ? 'assets/img/bank-qr.png' : '') } : { bank: BANK0, qr: 'assets/img/bank-qr.png' }; };
 function ID() { const S = C.S || {}, H = S.hdr || {}, P = C.P || {}, o = P.co || {};
-  return { ar: o.ar || H.ar || 'شركة سعد مفرح الشمراني للاستشارات الهندسية', en: o.en || H.en || 'Saad Al-Shamrani Engineering Consultants', cr: o.cr || H.cr || OFFICE.cr, lic: o.lic || H.lic || '', tax: o.tax || H.tax || '301358763600003',
+  return { ar: o.ar || H.ar || 'شركة سعد مفرح الشمراني للاستشارات الهندسية', en: o.en || H.en || 'Saad Al-Shamrani Engineering Consultants', cr: o.cr || H.cr || OFFICE.cr, lic: o.lic || H.lic || '', tax: o.tax || H.tax || '314897754700003', // v20.83: الرقم الضريبي للشمراني
     addr: o.addr || H.addr || 'حي العارض - الرياض', phone: o.phone || OFFICE.mob, email: o.email || H.email || '', logo: P.logo || S.logo || 'assets/img/mark.png', stamp: S.stamp || '', qr: bankOf(P).qr, bank: bankOf(P).bank }; }
 function signers() { const S = C.S || {}, P = C.P || {}; const sv = (S.surveyors || [])[0] || {};
   const L = P.signers && P.signers.length ? P.signers : [{ id: 'eng', title: 'المهندس المسؤول', name: '' }, { id: 'mgr', title: 'المدير العام', stamp: true }, { id: 'sv', title: 'المساح العام', name: sv.name || '', sig: sv.sig || '' }];
@@ -490,7 +490,7 @@ function docSheet(kind, c, o, done) {
       ${[st.T.intro, st.T.outro, msgT('req')].some(x => String(x || '').includes('{الميعاد}')) ? `<label>ميعاد السداد</label><input id="sdDue" value="${esc(st.due)}">` : ''}
       ${B.bank && B.bank.iban ? `<div class="pp-bank"><b>🏦 بيانات السداد</b><div>${esc(B.bank.name || '')}${B.bank.ben ? ' · ' + esc(B.bank.ben) : ''}<br><span dir="ltr" class="mono">${esc(ibanF(B.bank.iban))}</span></div><div class="sp-row"><button type="button" class="btn btn-ghost sm" data-a="iban">نسخ الآيبان</button>${B.qr ? '<button type="button" class="btn btn-ghost sm" data-a="qr">▦ إرسال الباركود</button>' : ''}</div></div>` : (isMgr() ? '<p class="hint">💡 ضيف بيانات البنك والآيبان من «⚙ الهوية الرسمية» عشان تطلع في المطالبة.</p>' : '')}
       <label>🧾 ضريبة القيمة المضافة</label><div class="pp-vat">${Object.entries(VAT_L).map(([k, l]) => `<button type="button" data-vat="${k}" class="${st.vat === k ? 'on' : ''}">${st.vat === k ? '◉' : '○'} ${l}</button>`).join('')}</div>
-      ${st.vat !== 'none' ? `<label>الرقم الضريبي للعميل <small class="hint">(اختياري — لو شركة)</small></label><input id="sdCv" dir="ltr" inputmode="numeric" value="${esc(st.cvat)}" placeholder="3xxxxxxxxxxxxx3">` : ''}
+      <label>الرقم الضريبي للعميل <small class="hint">(اختياري — لو شركة، بيظهر في المطالبة)</small></label><input id="sdCv" dir="ltr" inputmode="numeric" value="${esc(st.cvat)}" placeholder="3xxxxxxxxxxxxx3">
       <div class="pp-tot">${totHtml()}</div></div>`; };
   const totHtml = () => { const V = VC(); return V.mode === 'none' ? `المطلوب: <b>${money(V.total)} ر.س</b> <small class="hint">— ${tafqit(V.total)}</small>`
     : `<div class="pp-vt"><span>قبل الضريبة <b>${money2(V.base)}</b></span><span>الضريبة 15% <b>${money2(V.vat)}</b></span><span class="t">الإجمالي <b>${money2(V.total)}</b> ر.س</span></div><small class="hint">${tafqit(V.total)}</small>`; };
@@ -578,14 +578,14 @@ const ST_AR = { paid: 'مدفوعة', late: 'متأخرة', due: 'مستحقة',
 function sigBlock(D) { const B = ID(), m = signers().find(x => x.id === 'mgr') || {}, e = (D.sgE || {}).mgr || {};
   return `<div class="pd2-sg"><div class="gm"><small>${esc(e.title || m.title || 'المدير العام')}</small><span class="ss">${B.stamp ? `<img class="stp" src="${B.stamp}" alt="">` : ''}${m.sig ? `<img class="sig" src="${m.sig}" alt="">` : '<i class="ln"></i>'}</span><b>${esc(e.name || m.name || '')}</b></div>
   </div>`; } // v19.75: الختم فوق الإمضاء (متداخلين) عشان محدش يقصّهم
-function letterhead(B) { return `<div class="pd2-hd"><span class="lgw"><img class="lg" src="${esc(B.logo)}" alt=""></span><div class="co"><b>${esc(B.ar)}</b><small dir="ltr">${esc(B.en)}</small></div>
-  <div class="ids">${B.phone ? `<span>📞 جوال: <b dir="ltr">${esc(B.phone)}</b></span>` : ''}${B.addr ? `<span>📍 ${esc(B.addr)}</span>` : ''}${B.cr ? `<span>س.ت: <b dir="ltr">${esc(B.cr)}</b>${B.lic ? ` · ترخيص: <b dir="ltr">${esc(B.lic)}</b>` : ''}</span>` : ''}${B.tax ? `<span>الرقم الضريبي: <b dir="ltr">${esc(B.tax)}</b></span>` : ''}</div></div>`; }
-const footer = (B, i, n) => `<div class="pd2-ft"><span>${esc(B.ar)}</span><span>${esc([B.phone && 'جوال ' + B.phone, B.email].filter(Boolean).join(' · '))}</span><span>صفحة ${i} من ${n}</span></div>`;
+function letterhead(B, tx) { return `<div class="pd2-hd"><span class="lgw"><img class="lg" src="${esc(B.logo)}" alt=""></span><div class="co"><b>${esc(B.ar)}</b><small dir="ltr">${esc(B.en)}</small></div>
+  <div class="ids">${B.phone && !tx ? `<span>📞 جوال: <b dir="ltr">${esc(B.phone)}</b></span>` : ''}${B.addr ? `<span>📍 ${esc(B.addr)}</span>` : ''}${B.cr ? `<span>س.ت: <b dir="ltr">${esc(B.cr)}</b>${B.lic ? ` · ترخيص: <b dir="ltr">${esc(B.lic)}</b>` : ''}</span>` : ''}${B.tax ? `<span>الرقم الضريبي: <b dir="ltr">${esc(B.tax)}</b></span>` : ''}</div></div>`; }
+const footer = (B, i, n, tx) => `<div class="pd2-ft"><span>${esc(B.ar)}</span><span>${esc([tx ? B.tax && 'الرقم الضريبي ' + B.tax : B.phone && 'جوال ' + B.phone, B.email].filter(Boolean).join(' · '))}</span><span>صفحة ${i} من ${n}</span></div>`;
 export function docPages(D) {
   const B = ID(), c = D.c, T = D.T, kind = D.kind, date = kind === 'rc' ? (D.p.paidAt || D.p.at) : Date.now();
   const V = { 'العميل': c.name || '', 'المشروع': D.projs.map(x => projLabel(x.c)).join('، و'), 'المبلغ': money(D.amt), 'بالحروف': tafqit(D.amt), 'الميعاد': D.due };
   const para = s => s ? `<p>${esc(fill(s, V)).replace(/\n/g, '<br>')}</p>` : '';
-  const toLine = (D.vat && D.vat.mode !== 'none' ? `<div class="pd2-pt"><div><small>من</small><b>${esc(B.ar)}</b><span>الرقم الضريبي: <b dir="ltr">${esc(B.tax || '—')}</b></span></div><div><small>إلى</small><b>${esc(c.name || '')}</b><span>الرقم الضريبي: <b dir="ltr">${esc(D.cvat || '—')}</b></span></div></div>` : '')
+  const toLine = (kind === 'req' || (D.vat && D.vat.mode !== 'none') ? `<div class="pd2-pt"><div><small>من</small><b>${esc(B.ar)}</b><span>الرقم الضريبي: <b dir="ltr">${esc(B.tax || '—')}</b></span></div><div><small>إلى</small><b>${esc(c.name || '')}</b>${D.cvat || (D.vat && D.vat.mode !== 'none') ? `<span>الرقم الضريبي: <b dir="ltr">${esc(D.cvat || '—')}</b></span>` : ''}</div></div>` : '')
     + (T.to ? `<p class="to">${esc(fill(T.to, V)).replace(/\s{2,}/g, '&nbsp;&nbsp;&nbsp;')}</p>` : '');
   // صفوف الجدول
   let head = [], rows = [];
@@ -622,7 +622,7 @@ export function docPages(D) {
       ['الإجمالي المتفق عليه', money(num(c.total)) + ' ر.س'], ['إجمالي المدفوع', money(paidOf(c)) + ' ر.س', 'g'], ['الباقي', money(restOf(c)) + ' ر.س', 'r']]), amtBox('g'), para(T.outro)); }
   const pages = chunks.map((R, i) => { const first = i === 0, last = i === chunks.length - 1;
     const inner = kind === 'rc' ? body.join('') : `${first ? toLine + para(T.hi) + para(T.intro) : '<p class="hint">تابع الجدول…</p>'}${table(R)}${last ? (kind === 'st' ? sumTb([['الإجمالي المتفق عليه', money(num(c.total)) + ' ر.س'], ['إجمالي المدفوع', money(paidOf(c)) + ' ر.س', 'g'], ['الباقي', money(restOf(c)) + ' ر.س', 'r']]) + (isSched(c) ? `<table class="pd2-tb sm"><tr><th>الدفعة</th><th>الاستحقاق</th><th>المبلغ</th><th>المدفوع</th><th>الحالة</th></tr>${instState(c).map(x => `<tr><td>${esc(x.t)}</td><td>${kAr(x.due)}</td><td>${money(x.amt)}</td><td>${money(x.paid)}</td><td>${ST_AR[x.st]}</td></tr>`).join('')}</table>` : '') : (VT ? `<p class="pd2-tf">المبلغ المطلوب سداده شامل الضريبة: <b>${money2(VT.total)} ر.س</b> — ${tafqit(VT.total)}</p>` : amtBox('')) + payBox) + para(T.outro) : ''}`;
-    return `<div class="pd2"><img class="wm" src="${esc(B.logo)}" alt="">${letterhead(B)}${first ? ttl + ref : ''}<div class="pd2-bd">${inner}</div>${last ? sigBlock(D) : ''}${footer(B, i + 1, chunks.length)}</div>`; });
+    return `<div class="pd2"><img class="wm" src="${esc(B.logo)}" alt="">${letterhead(B, kind === 'req')}${first ? ttl + ref : ''}<div class="pd2-bd">${inner}</div>${last ? sigBlock(D) : ''}${footer(B, i + 1, chunks.length, kind === 'req')}</div>`; });
   return kind === 'rc' ? [pages[0]] : pages;
 }
 // العلامة المائية: نسخة باهتة من اللوجو مرسومة جاهزة (رسم الصور في الـ PDF مابيحترمش الشفافية)

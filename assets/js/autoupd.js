@@ -28,6 +28,24 @@
   window.addEventListener('focus', check); window.addEventListener('online', check); window.addEventListener('pageshow', e => { if (e.persisted) check(); });
   setInterval(check, 60e3); setTimeout(check, 3000);
 })();
+// v20.83: الأندرويد (التطبيق المتثبّت): لو الصفحة بتترسم تحت شريط الساعة والبطارية والجهاز مابيقولش مقاسه ⇒ بنسيب مكانه فوق
+(function () {
+  if (window.__shSat || !/android/i.test(navigator.userAgent)) return; window.__shSat = 1;
+  const de = document.documentElement, mm = q => { try { return matchMedia(q).matches; } catch (e) { return false; } };
+  const app = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || mm('(display-mode: minimal-ui)');
+  const envTop = () => { const b = document.body; if (!b) return 0; const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;width:1px;visibility:hidden;pointer-events:none;height:0;padding-top:env(safe-area-inset-top,0px)'; b.appendChild(d); const h = d.offsetHeight; d.remove(); return h; };
+  const fit = () => { if (!document.body) return; let px = 0;
+    const sc = screen.width && innerWidth ? innerWidth / screen.width : 1, z = parseFloat(de.style.zoom) || 1;
+    if (envTop() < 1) { const cv = de.style.getPropertyValue('--safe-area-inset-top');
+      if (cv) px = (parseFloat(cv) || 0) * sc; // تطبيق Capacitor الجديد بيبعت المقاس بنفسه
+      else if (app() && screen.height) { const def = screen.height - innerHeight / sc; if (def < 12) px = 32 * sc; } }
+    px = Math.round(px / z);
+    if (px > 0) { de.style.setProperty('--sat-fb', px + 'px'); de.classList.add('sat-fb'); } else { de.classList.remove('sat-fb'); de.style.removeProperty('--sat-fb'); } };
+  const run = () => { try { fit(); } catch (e) { } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  addEventListener('load', run); addEventListener('resize', run); addEventListener('orientationchange', () => setTimeout(run, 300));
+  [400, 1200, 3000].forEach(t => setTimeout(run, t));
+})();
 // v20.82: لما الأبلكيشن يتفتح من إشعار: يروح للصفحة المطلوبة في نفس النافذة
 (function () {
   if (window.__shNav || !('serviceWorker' in navigator)) return; window.__shNav = 1;

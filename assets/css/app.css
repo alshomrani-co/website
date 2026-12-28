@@ -849,6 +849,9 @@ textarea.sc-msg{font-family:inherit;line-height:1.75;font-size:14px;min-height:2
 body{padding-top:var(--sat)}
 body::after{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);background:#F4F2EE;z-index:2147483000;pointer-events:none}
 .top{top:var(--sat)}
+/* v20.83: أندرويد — مكان شريط الساعة لما الجهاز مابيقولش مقاسه (autoupd.js) */
+html.sat-fb{--sat:var(--sat-fb,0px)!important}
+html.sat-fb body::after{background:#16171A}
 .nt-dock,#supToasts,.toast,.notif-on,.pv-open,.sup-fab,#xsFab{translate:0 calc(-1 * var(--sab))}
 @media (max-width:700px){.top{backdrop-filter:none;background:var(--paper)}}
 /* v17.9: 📣 رسائل العملاء الجدد (لوحة التحكم) */

@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=20.82';
-import * as F from './fb.js?v=20.82';
-import * as VA from './viewas.js?v=20.82';
-import * as PS from './pdfshare.js?v=20.82';
-import * as A from './acc-send.js?v=20.82';
-import { pasteZone } from './paste.js?v=20.82';
-import './uizoom.js?v=20.82';
+import './click.js?v=20.83';
+import * as F from './fb.js?v=20.83';
+import * as VA from './viewas.js?v=20.83';
+import * as PS from './pdfshare.js?v=20.83';
+import * as A from './acc-send.js?v=20.83';
+import { pasteZone } from './paste.js?v=20.83';
+import './uizoom.js?v=20.83';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,7 +21,8 @@ const ageD = r => Math.floor((Date.now() - (+r.sentAt || +r.at || 0)) / 864e5);
 let me = null, emp = null, isOwner = false, S = null, L = [], TAB = 'new', DF = '', BF = '', Q = '', MI = [], MT = 'new';
 const can = m => isOwner || (emp && emp.active !== false && Array.isArray(emp.mods) && emp.mods.includes(m));
 const myName = () => isOwner ? ((emp && emp.name) || 'المالك') : ((emp && emp.name) || '');
-const DEF_S = { co: 'شركة سعد مفرح مبارك الشمراني للاستشارات الهندسية', coEn: 'Saad Al-Shamrani Engineering Consultants', cr: '', vatNo: '', vat: false, vatRate: 15, addr: 'حي العارض — الرياض — المملكة العربية السعودية', phone: '0570086833', email: '',
+const TAX0 = '314897754700003'; // v20.83: الرقم الضريبي لشركة الشمراني — ديفولت موجود على طول
+const DEF_S = { co: 'شركة سعد مفرح مبارك الشمراني للاستشارات الهندسية', coEn: 'Saad Al-Shamrani Engineering Consultants', cr: '', vatNo: TAX0, vat: false, vatRate: 15, addr: 'حي العارض — الرياض — المملكة العربية السعودية', phone: '0570086833', email: '',
   banks: [{ name: '', ben: '', iban: '' }], qr: '', logo: 'assets/img/mark.png', stamp: '', sig: '', acct: '', acctT: 'المحاسب', mgr: 'م/ سعد مفرح الشمراني', mgrSig: '', lateDays: 30, remDays: 3 };
 const ALINMA = { name: 'مصرف الإنماء (alinma bank)', ben: 'مكتب سعد مفرح الشمراني للاستشارات الهندسية', acc: '68203950411000', iban: 'SA8905000068203950411000' }; // v20.68
 const ibK = x => String(x || '').replace(/\s/g, '').toUpperCase();
@@ -33,6 +34,10 @@ const prepSig = async () => { await imT('stamp'); await imT('mgrSig'); }, imS = 
 async function loadS() {
   let d = {}; try { const s = await F.getDoc(F.doc(db, 'accSettings', 'main')); if (s.exists()) d = s.data(); } catch (e) { }
   S = Object.assign(structuredClone(DEF_S), d);
+  if (!S.vatNo) S.vatNo = TAX0;
+  // v20.83: الختم وتوقيع المدير لو مش مرفوعين في المحاسبة ⇒ من إعدادات المساحة (كانوا بيتجابوا أول مرة بس ⇒ المطالبة كانت بتطلع من غيرهم)
+  if (d.at && (!S.stamp || !S.mgrSig)) { try { const m = await F.getDoc(F.doc(db, 'svSettings', 'main')); if (m.exists()) { const x = m.data(); S.stamp = S.stamp || x.stamp || ''; S.mgrSig = S.mgrSig || x.mgrSig || '';
+    if (S.stamp || S.mgrSig) F.setDoc(F.doc(db, 'accSettings', 'main'), { stamp: S.stamp, mgrSig: S.mgrSig }, { merge: true }).catch(() => { }); } } catch (e) { } } // بتتحفظ في المحاسبة علشان المحاسب يشوفها كمان
   if (!d.at) { // أول مرة: بناخد البنك والختم والتوقيع من إعدادات المساحة لو متاحة
     try { const p = await F.getDoc(F.doc(db, 'svSettings', 'pay')); if (p.exists()) { const x = p.data(); if (x.bank && x.bank.iban) S.banks = [{ name: x.bank.name || '', ben: x.bank.ben || '', iban: x.bank.iban || '' }]; if (x.qr) S.qr = x.qr; if (x.co) { S.cr = x.co.cr || S.cr; S.vatNo = x.co.vat || S.vatNo; } } } catch (e) { }
     try { const m = await F.getDoc(F.doc(db, 'svSettings', 'main')); if (m.exists()) { const x = m.data(); S.stamp = S.stamp || x.stamp || ''; S.mgrSig = S.mgrSig || x.mgrSig || ''; S.mgr = x.mgr || S.mgr; } } catch (e) { }
@@ -125,7 +130,7 @@ function msgText(r) { const amt = leftOf(r) || num(r.amount), b = bank();
 // v19.94: نفس شكل مطالبة المساحة (الأحمر) — رأس ملوّن ببيانات الشركة · عنوان أحمر · جدول · صندوق المبلغ · التوقيعات · فوتر غامق
 const lh = () => `<div class="pd2-hd"><span class="lgw"><img class="lg" src="${esc(S.logo || 'assets/img/mark.png')}" alt=""></span><div class="co"><b>${esc(S.co)}</b><small dir="ltr">${esc(S.coEn)}</small></div>
   <div class="ids">${S.phone ? `<span>📞 جوال: <b dir="ltr">${esc(S.phone)}</b></span>` : ''}${S.addr ? `<span>📍 ${esc(S.addr)}</span>` : ''}${S.cr ? `<span>س.ت: <b dir="ltr">${esc(S.cr)}</b></span>` : ''}${S.vatNo ? `<span>الرقم الضريبي: <b dir="ltr">${esc(S.vatNo)}</b></span>` : ''}</div></div>`;
-const foot = () => `<div class="pd2-ft"><span>${esc(S.co || '')}</span><span>${esc([S.phone && 'جوال ' + S.phone, S.email].filter(Boolean).join(' · '))}</span><span>${esc(S.addr || '')}</span></div>`;
+const foot = tx => `<div class="pd2-ft"><span>${esc(S.co || '')}</span><span>${esc([tx ? 'الرقم الضريبي ' + (S.vatNo || TAX0) : S.phone && 'جوال ' + S.phone, S.email].filter(Boolean).join(' · '))}</span><span>${esc(S.addr || '')}</span></div>`;
 const sigs = () => `<div class="pd2-sg"><div class="gm"><small>المدير العام</small><span class="ss">${S.mgrSig ? `<img class="sig" src="${esc(imS('mgrSig'))}" alt="">` : '<i class="ln"></i>'}${S.stamp ? `<img class="stp" src="${esc(imS('stamp'))}" alt="">` : ''}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>`; // v19.94: المدير العام بس — الختم فوق الإمضاء (متداخلين)
 const cdT = r => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(r && r.cdate || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], 9) : Date.now(); }; // v20.71: تاريخ المطالبة
 function claimPage(r, kind) { const now = cdT(r);
@@ -138,8 +143,8 @@ function claimPage(r, kind) { const now = cdT(r);
     <div class="c3-co"><img src="${esc(S.logo || 'assets/img/mark.png')}" alt=""><b>${esc(S.co)}</b><small dir="ltr">${esc(S.coEn)}</small></div>
     <div class="c3-tt"><h1>مطالبة مالية</h1><small dir="ltr">PAYMENT REQUEST</small></div>
     <div class="c3-ref"><span>رقم المطالبة: <b dir="ltr">${esc(r.claimNo || '—')}</b></span><span>التاريخ: <b>${dAr(now)}م</b></span><span class="hj">الموافق ${hijri(now)}</span>${dueD ? `<span>تاريخ الاستحقاق: <b>${dueD}م</b></span>` : ''}</div></div>
-    <div class="c3-pp"><div class="c3-cd s"><h4>🏢 الشركة المُطالِبة (المُرسِل)</h4>${kv('اسم الشركة', S.co)}${kv('السجل التجاري', S.cr, 1)}${kv('الرقم الضريبي', S.vatNo, 1)}${kv('الجوال', S.phone, 1)}</div>
-      <div class="c3-cd c"><h4>👤 بيانات العميل (المُرسَل إليه)</h4>${kv('اسم العميل', r.client)}${kv('رقم الملف', r.code, 1)}${kv('الرقم الضريبي', r.cvat, 1)}${kv('الجوال', r.phone, 1)}</div></div>
+    <div class="c3-pp"><div class="c3-cd s"><h4>🏢 الشركة المُطالِبة (المُرسِل)</h4>${kv('اسم الشركة', S.co)}${kv('السجل التجاري', S.cr, 1)}${kv('الرقم الضريبي', S.vatNo || TAX0, 1)}</div>
+      <div class="c3-cd c"><h4>👤 بيانات العميل (المُرسَل إليه)</h4>${kv('اسم العميل', r.client)}${kv('رقم الملف', r.code, 1)}${kv('الرقم الضريبي', r.cvat, 1)}</div></div>
     <p class="c3-sub"><b>الموضوع:</b> مطالبة مالية عن ${esc(ttl)}${r.code ? ` (ملف رقم <bdi>${esc(r.code)}</bdi>)` : ''}</p>
     <p class="c3-gr">السلام عليكم ورحمة الله وبركاته، وبعد:<br>نود إفادتكم ببيان المستحقات المالية المترتبة مقابل الخدمات الموضحة أدناه، ونرجو التكرم بسدادها.</p>
     <table class="c3-tb"><thead><tr><th>#</th><th>البيان / وصف الخدمة</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي (ر.س)</th></tr></thead>
@@ -150,7 +155,7 @@ function claimPage(r, kind) { const now = cdT(r);
         <tr class="wd"><td colspan="5"><b>المبلغ كتابةً:</b> ${tafqit(due)}</td></tr></tfoot></table>
     ${b.iban || S.qr ? `<div class="c3-bk"><div><h5>🏦 بيانات السداد</h5>${b.name ? `<span><em>اسم البنك:</em> ${esc(b.name)}</span>` : ''}${b.ben ? `<span><em>اسم الحساب:</em> ${esc(b.ben)}</span>` : ''}${b.acc ? `<span><em>رقم الحساب:</em> <b dir="ltr">${esc(b.acc)}</b></span>` : ''}${b.iban ? `<span class="ib"><em>الآيبان (IBAN):</em> <b dir="ltr">${esc(ibanF(b.iban))}</b></span>` : ''}<p class="c3-rc">نرجو إرسال إيصال السداد بعد التحويل</p></div>${S.qr ? `<figure class="c3-qr"><img src="${esc(S.qr)}" alt=""><figcaption>امسح للآيبان</figcaption></figure>` : ''}</div>` : ''}
     <div class="c3-end"><p>وتفضلوا بقبول خالص التحية والتقدير،،</p><div class="c3-sg"><small>ختم الشركة وتوقيع الإدارة</small><span class="ss">${S.mgrSig ? `<img class="sig" src="${esc(imS('mgrSig'))}" alt="">` : '<i class="ln"></i>'}${S.stamp ? `<img class="stp" src="${esc(imS('stamp'))}" alt="">` : ''}</span><b>${esc(S.mgr || 'م/ سعد مفرح الشمراني')}</b></div></div>
-    ${foot()}</div>`; }
+    ${foot(1)}</div>`; }
 function rcPage(r, p) { const now = payAt(p) || Date.now();
   return `<div class="pd2">${lh()}<div class="pd2-tt"><h1>سند قبض</h1><small dir="ltr">RECEIPT VOUCHER</small></div>
     <div class="pd2-ref"><span>رقم السند: <b dir="ltr">${esc(p.rno || '—')}</b></span><span>التاريخ: <b>${dAr(now)}م</b> الموافق <b>${hijri(now)}</b></span></div><div class="pd2-bd">
@@ -308,7 +313,9 @@ function infoDlg(r) { markSeen(r);
 }
 
 /* ---------- v20.65: 🏗 استلامات الإشراف (الأرضي · الأول · الملحق · أي سقف…) — تذكير للمحاسب ---------- */
-async function loadMI() { try { const s = await F.getDocs(F.query(F.collection(db, 'accMiles'), F.orderBy('at', 'desc'), F.limit(300))); MI = s.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { MI = []; } }
+async function loadMI() { try { const s = await F.getDocs(F.query(F.collection(db, 'accMiles'), F.orderBy('at', 'desc'), F.limit(300))); MI = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => ROOF.test(m.stage || '')); } catch (e) { MI = []; } }
+// v20.83: المطالبات من استلامات السقف بس (مش الأعمدة ولا غيرها)
+const ROOF = /سقف|أسقف|اسقف/;
 const MST = [['new', '🆕 محتاجة قرار'], ['claim', '💰 اتعملها مطالبة'], ['done', '✓ اتشافت'], ['all', '🗂 الكل']];
 const DEC = { approved: '✅ معتمد', conditional: '⚠️ معتمد بشروط', rejected: '❌ مرفوض' };
 function miCard(m) {
@@ -428,7 +435,7 @@ function vSet() {
   const B = [...(S.banks || []), { name: '', ben: '', iban: '' }].slice(0, 3);
   frame(`<a class="glass-back" href="#">→ المحاسبة</a><h1 class="ac-h1">⚙ إعدادات المحاسبة</h1><p class="desc">البيانات دي بتظهر في المطالبات وسندات القبض</p>
   <div class="card ac-set"><h3>🏢 الشركة</h3><div class="ac-g2"><div class="fld"><label>اسم الشركة</label><input class="in" data-k="co" value="${esc(S.co)}"></div><div class="fld"><label>بالإنجليزي</label><input class="in" dir="ltr" data-k="coEn" value="${esc(S.coEn)}"></div>
-    <div class="fld"><label>السجل التجاري</label><input class="in" dir="ltr" data-k="cr" value="${esc(S.cr)}"></div><div class="fld"><label>الرقم الضريبي</label><input class="in" dir="ltr" data-k="vatNo" value="${esc(S.vatNo)}"></div>
+    <div class="fld"><label>السجل التجاري</label><input class="in" dir="ltr" data-k="cr" value="${esc(S.cr)}"></div><div class="fld"><label>الرقم الضريبي</label><input class="in" dir="ltr" data-k="vatNo" value="${esc(S.vatNo || TAX0)}"></div>
     <div class="fld"><label>العنوان</label><input class="in" data-k="addr" value="${esc(S.addr)}"></div><div class="fld"><label>الجوال</label><input class="in" dir="ltr" data-k="phone" value="${esc(S.phone)}"></div></div>
     <label class="ac-tg"><input type="checkbox" id="stVat" ${S.vat ? 'checked' : ''}> 🧮 المبالغ شاملة ضريبة القيمة المضافة</label><div class="fld" style="max-width:160px"><label>نسبة الضريبة %</label><input class="in" dir="ltr" data-k="vatRate" value="${esc(S.vatRate)}"></div></div>
   <div class="card ac-set"><h3>🏦 الحسابات البنكية</h3>${B.map((b, i) => `<div class="ac-g3"><div class="fld"><label>البنك</label><input class="in" data-b="${i}" data-f="name" value="${esc(b.name)}"></div><div class="fld"><label>اسم المستفيد</label><input class="in" data-b="${i}" data-f="ben" value="${esc(b.ben)}"></div><div class="fld"><label>الآيبان</label><input class="in" dir="ltr" data-b="${i}" data-f="iban" value="${esc(b.iban)}" placeholder="SA.."></div></div>`).join('')}${img('qr', '🔳 باركود التحويل (QR)')}</div>
