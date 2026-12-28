@@ -116,6 +116,7 @@ input[type="file"].hidden-file{display:none;}
 .photo-caption{padding:8px 10px;background:#fff;border-top:1px solid var(--border);}
 .photo-caption textarea{width:100%;border:1px solid var(--border);border-radius:3px;padding:5px 8px;font-size:12px;font-family:inherit;resize:none;min-height:40px;direction:rtl;outline:none;background:var(--light-bg);}
 .ph-lbl{display:block;text-align:center;color:#d7262b;font-weight:900;font-size:15px;line-height:1.4;padding:7px 8px;background:#fff1f1;border-top:2px solid #f5b5b5;user-select:none;-webkit-user-select:none;pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.photo-slot.fixed-ph .photo-caption{display:none!important}
 .photo-slot.empty-slot .ph-lbl{border-top:0;border-bottom:2px solid #f5b5b5}
 .btn-add-photo{background:var(--primary);color:#fff;border:none;padding:8px 16px;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-family:inherit;}
 .btn-remove-photo{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;}
@@ -1288,6 +1289,8 @@ var PH_LBL = ['صورة المرحلة', 'صورة المخطط 1', 'صورة ا
 function labelSlots() {
   var L = document.querySelectorAll('#photos-grid .photo-slot');
   for (var i = 0; i < L.length; i++) { var sl = L[i], t = PH_LBL[i] || '', e = sl.querySelector(':scope>.ph-lbl');
+    sl.classList.toggle('fixed-ph', !!t); // v20.83: الـ ٣ الثابتين من غير ملاحظات — الصور الإضافية بس اللي فيها ملاحظة
+    if (t) { var ta = sl.querySelector('.photo-caption textarea'); if (ta && ta.value) ta.value = ''; }
     if (!t) { if (e) e.remove(); continue; }
     if (!e) { e = document.createElement('div'); e.className = 'ph-lbl'; }
     e.textContent = t; var pv = sl.querySelector(':scope>.photo-preview');
