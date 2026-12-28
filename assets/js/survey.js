@@ -1,18 +1,18 @@
 // قسم المساحة: تقرير مساحي جديد (من الصك + الخريطة) ← مراجعة إجبارية ← PDF، وكل التقارير، وغرفة التحكم
-import './click.js?v=20.83';
-import * as F from './fb.js?v=20.83';
-import * as GR from './greet.js?v=20.83';
-import * as VA from './viewas.js?v=20.83';
-import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=20.83';
-import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=20.83';
-import { importGIS } from './gisimport.js?v=20.83';
-import * as DECO from './deco.js?v=20.83';
+import './click.js?v=20.84';
+import * as F from './fb.js?v=20.84';
+import * as GR from './greet.js?v=20.84';
+import * as VA from './viewas.js?v=20.84';
+import { toUTM, fromUTM, areaUTM, sides, hijri, greg, mapImage } from './geo.js?v=20.84';
+import { readDoc, aiReady, ownerKind, ownerLabel } from './docread.js?v=20.84';
+import { importGIS } from './gisimport.js?v=20.84';
+import * as DECO from './deco.js?v=20.84';
 try { DECO.applyLite(); } catch (e) { }
 const AMANAH = 'https://maps.alriyadh.gov.sa/geoportal/geomap';
-import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=20.83';
-import './uizoom.js?v=20.83';
-import * as PS from './pdfshare.js?v=20.83';
-import * as PAY from './sv-pay.js?v=20.83';
+import { initAI, aiBox, wireAiBox, pdfBar, autoPrint } from './deptcommon.js?v=20.84';
+import './uizoom.js?v=20.84';
+import * as PS from './pdfshare.js?v=20.84';
+import * as PAY from './sv-pay.js?v=20.84';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -35,7 +35,10 @@ const DEF_S = {
   dmap: { 'المناخ': 'قطاع جنوب مدينة الرياض' }, note: '',
   opts: { elev: true, nature: true, sat: true, sketch: true, tol: 0.5 }
 };
-async function loadS() { try { const s = await F.getDoc(F.doc(db, 'svSettings', 'main')); S = Object.assign(structuredClone(DEF_S), s.exists() ? s.data() : {}); S.hdr = Object.assign({}, DEF_S.hdr, S.hdr || {}); S.opts = Object.assign({}, DEF_S.opts, S.opts || {}); const B = DECO.cached().brand || {}; if (B.name) S.hdr.ar = B.name; if (B.en) S.hdr.en = B.en; if (B.logo) S.logo = B.logo; } catch (e) { S = structuredClone(DEF_S); toast('تعذّر تحميل إعدادات غرفة التحكم: ' + F.authMsg(e), 1); } return S; }
+async function loadS() { try { const s = await F.getDoc(F.doc(db, 'svSettings', 'main')); S = Object.assign(structuredClone(DEF_S), s.exists() ? s.data() : {}); shareSig(S); S.hdr = Object.assign({}, DEF_S.hdr, S.hdr || {}); S.opts = Object.assign({}, DEF_S.opts, S.opts || {}); const B = DECO.cached().brand || {}; if (B.name) S.hdr.ar = B.name; if (B.en) S.hdr.en = B.en; if (B.logo) S.logo = B.logo; } catch (e) { S = structuredClone(DEF_S); toast('تعذّر تحميل إعدادات غرفة التحكم: ' + F.authMsg(e), 1); } return S; }
+// v20.83: الختم وتوقيع المدير بيتنسخوا لإعدادات المحاسبة لو مش موجودين هناك — علشان المحاسب يطلّعهم في المطالبة (المحاسب مايقدرش يقرا إعدادات المساحة)
+async function shareSig(X) { try { if (!X || (!X.stamp && !X.mgrSig)) return; const a = await F.getDoc(F.doc(db, 'accSettings', 'main')), x = a.exists() ? a.data() : {}, up = {};
+  if (X.stamp && !x.stamp) up.stamp = X.stamp; if (X.mgrSig && !x.mgrSig) up.mgrSig = X.mgrSig; if (Object.keys(up).length) await F.setDoc(F.doc(db, 'accSettings', 'main'), up, { merge: true }); } catch (e) { } }
 const noStr = n => `${S.prefix} : ${String(n || '').padStart(S.pad || 7, '0')}`;
 
 // v19.2: أول اسم + صورة صاحب الحساب (لو ليه صورة) بدل الحرف
@@ -460,6 +463,6 @@ F.onAuthStateChanged(auth, async u => {
   me = u; isOwner = await F.ownerOf(u.uid); const VAx = await VA.resolve(u, isOwner); if (VAx) { me = VAx.me; emp = VAx.emp; isOwner = false; VA.banner(); } initAI();
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('survey')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم المساحة محتاج صلاحية «قسم المساحة» من المالك.</p></div>`); return; }
-  route();
-  import('./sv-note.js?v=20.83').then(N => N.mountNote({ F, db, me, myName: () => isOwner ? 'المالك' : (emp && emp.name) || '', toast })).catch(e => console.error(e)); // v19.88: نوتة المساحة
+  route(); if (isOwner || can('acct')) F.getDoc(F.doc(db, 'svSettings', 'main')).then(d => d.exists() && shareSig(d.data())).catch(() => { }); // v20.84: الختم والتوقيع للمحاسبة
+  import('./sv-note.js?v=20.84').then(N => N.mountNote({ F, db, me, myName: () => isOwner ? 'المالك' : (emp && emp.name) || '', toast })).catch(e => console.error(e)); // v19.88: نوتة المساحة
 });

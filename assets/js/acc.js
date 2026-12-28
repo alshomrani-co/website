@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=20.83';
-import * as F from './fb.js?v=20.83';
-import * as VA from './viewas.js?v=20.83';
-import * as PS from './pdfshare.js?v=20.83';
-import * as A from './acc-send.js?v=20.83';
-import { pasteZone } from './paste.js?v=20.83';
-import './uizoom.js?v=20.83';
+import './click.js?v=20.84';
+import * as F from './fb.js?v=20.84';
+import * as VA from './viewas.js?v=20.84';
+import * as PS from './pdfshare.js?v=20.84';
+import * as A from './acc-send.js?v=20.84';
+import { pasteZone } from './paste.js?v=20.84';
+import './uizoom.js?v=20.84';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -163,7 +163,9 @@ function rcPage(r, p) { const now = payAt(p) || Date.now();
     <tr><th>طريقة الدفع</th><td>${esc(p.via || '—')}${p.bank ? ' · ' + esc(p.bank) : ''}${p.ref ? ` · مرجع <bdi>${esc(p.ref)}</bdi>` : ''}</td></tr><tr><th>إجمالي المطالبة</th><td>${money(r.amount)} ر.س</td></tr><tr class="g"><th>إجمالي المدفوع</th><td>${money(r.paid)} ر.س</td></tr><tr class="r"><th>الباقي</th><td>${money(leftOf(r))} ر.س</td></tr></table>
     <div class="pd2-amt g"><div><b>المبلغ المستلم</b><small>${tafqit(p.amt)}</small></div><strong>${money(p.amt)} <small>ر.س</small></strong></div><p class="end">شاكرين لكم حسن تعاونكم،،</p></div>${sigs()}${foot()}</div>`; }
 async function pdfOf(html) { await prepSig(); const box = document.createElement('div'); box.className = 'dc-box'; box.innerHTML = html; document.body.appendChild(box);
-  try { await Promise.all($$('img', box).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))); try { await document.fonts.ready; } catch (e) { } await new Promise(r => setTimeout(r, 120));
+  try { await Promise.all($$('img', box).map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+    // v20.83: لو صورة الختم/الإمضاء (بعد شيل الخلفية) ماتحمّلتش ⇒ الأصلية
+    for (const [cls, k] of [['stp', 'stamp'], ['sig', 'mgrSig']]) for (const i of $$('img.' + cls, box)) if (!i.naturalWidth && S[k] && i.src !== S[k]) await new Promise(r => { i.onload = i.onerror = r; i.src = S[k]; }); try { await document.fonts.ready; } catch (e) { } await new Promise(r => setTimeout(r, 120));
     const urls = []; for (const el of $$('.dc, .pd2', box)) { fitPage(el); urls.push(await PS.pageImage(el, { ratio: 2 })); } return await PS.pdfFromPages(urls); } finally { box.remove(); } }
 // v20.68: لو المطالبة أطول من صفحة A4 (بنود كتير) المحتوى بيصغر شوية لحد ما ييجي في الصفحة — من غير ما حاجة تتقص
 function fitPage(el) { const kids = [...el.children].filter(c => !c.classList.contains("pd2-ft")); let k = 1; const over = () => el.scrollHeight > el.clientHeight + 1 || kids.some(c => c.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1);
@@ -209,6 +211,7 @@ async function claimDlg(r, mode0) {
     <div class="ac-g3"><div class="fld"><label>📱 جوال العميل</label><input class="in" id="cmP" dir="ltr" inputmode="tel" maxlength="15" value="${esc(r.phone || '')}" placeholder="05xxxxxxxx"></div><div class="fld"><label>الرقم الضريبي للعميل</label><input class="in" id="cmCV" dir="ltr" inputmode="numeric" maxlength="20" value="${esc(r.cvat || '')}" placeholder="اختياري"></div><div class="fld"><label>تاريخ الاستحقاق</label><input class="in" type="date" id="cmDu" value="${esc(r.due || dKey(Date.now() + remD() * 864e5))}"></div></div>
     <div class="ac-g2"><div class="fld"><label>📅 تاريخ المطالبة <small>الأساسي النهارده</small></label><input class="in" type="date" id="cmCd" value="${esc(r.cdate || dKey())}"></div><div></div></div>
     <div class="fld" id="cmMF"><label>✏️ نص الرسالة — عدّل زي ما تحب</label><textarea class="in" id="cmM" rows="9"></textarea></div>
+    ${!S.stamp || !S.mgrSig ? `<p class="err" style="background:#fff4e5;color:#92400e;border-radius:10px;padding:8px 10px">⚠️ ${!S.stamp && !S.mgrSig ? 'الختم وتوقيع المدير' : !S.stamp ? 'الختم' : 'توقيع المدير'} مش مرفوعين في إعدادات المحاسبة — مش هيظهروا في المطالبة. ارفعهم من «⚙ الإعدادات» في المحاسبة.</p>` : ''}
     <div class="ac-pv" id="cmPv"></div><p class="err" id="cmE"></p>
     <div class="xl-acts"><button class="btn btn-ok" id="cmGo">📤 إرسال واتساب</button><button class="btn btn-ghost" id="cmDl">⬇ تنزيل</button><button class="btn btn-ghost" id="cmCp">📋 نسخ</button>${bank().iban ? '<button class="btn btn-ghost" id="cmIb">🏦 نسخ الآيبان</button>' : ''}<button class="btn btn-ghost" data-close>إغلاق</button></div>`, 'ac-wide');
   let dirty = false; const T = M.$('#cmM'); let IT = itemsOf(r), vm = vmOf(r);
