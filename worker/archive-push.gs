@@ -144,14 +144,7 @@ function notifsTick(last, now, st) {
   // 📅 طلب إشراف جديد من عميل ← قسم الإشراف + المالك
   runQuery({ structuredQuery: { from: [{ collectionId: 'bookings' }], where: { fieldFilter: { field: { fieldPath: 'at' }, op: 'GREATER_THAN', value: { timestampValue: new Date(last).toISOString() } } }, limit: 30 } })
     .forEach(b => { const x = plain(b.fields || {}); if (x.src === 'staff') return; tokensOfUids(uniq(uidsOfDept('الإشراف').concat(ownerUids()))).forEach(t => send(t, '📅 طلب إشراف جديد — ' + (x.code || 'عميل جديد') + ' ' + (x.name || ''), (x.stage || '') + ' · ' + (x.date || '') + (x.slot === 'pm' ? ' مسائي' : ' صباحي'), SITE + 'supervision.html#bookings', 'bk-' + b.name.split('/').pop())); });
-  // ⏰ تذكير يومي (الساعة 9 الصبح بتوقيت الرياض): طلب ماتحدّثش من ٣ أيام أو جه ميعاد المتابعة
-  const ksa = new Date(now + 3 * 36e5), day = ksa.toISOString().slice(0, 10);
-  if (st.remDay === day || ksa.getUTCHours() < 9) return; st.remDay = day;
-  const struct = uidsOfDept('الإنشائي');
-  runQuery({ structuredQuery: { from: [{ collectionId: 'tasks' }], limit: 400 } }).forEach(d => { const x = plain(d.fields || {}); if (['done', 'rej'].indexOf(x.status || 'work') >= 0) return;
-    const upd = x.upd ? Date.parse(x.upd) : (x.at ? Date.parse(x.at) : now), due = x.next && x.next <= day, old = now - upd > 3 * 864e5; if (!due && !old) return;
-    const uids = uniq([x.to].concat(struct).concat(ownerUids())), id = d.name.split('/').pop();
-    tokensOfUids(uids).forEach(t => send(t, '⏰ ' + (due ? 'ميعاد متابعة' : 'طلب محتاج متابعة') + ' — ' + (x.stage || ''), (x.code || '') + ' ' + (x.clientName || '') + ' · مع ' + (x.toName || ''), SITE + 'supervision.html#t/' + id, 'rm-' + id)); });
+  // v20.82: التذكير اليومي (الساعة 9) اتشال بطلب المالك — الإشعارات بتوصل بس لما حد يعمل إجراء
 }
 function send(to, title, body, url, tag) {
   const r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', { method: 'post', contentType: 'application/json', headers: H(), muteHttpExceptions: true,
