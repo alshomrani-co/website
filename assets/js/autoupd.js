@@ -28,3 +28,35 @@
   window.addEventListener('focus', check); window.addEventListener('online', check); window.addEventListener('pageshow', e => { if (e.persisted) check(); });
   setInterval(check, 60e3); setTimeout(check, 3000);
 })();
+// v20.82: لما الأبلكيشن يتفتح من إشعار: يروح للصفحة المطلوبة في نفس النافذة
+(function () {
+  if (window.__shNav || !('serviceWorker' in navigator)) return; window.__shNav = 1;
+  const stuck = () => { const r = document.getElementById('root'); return !!(r && r.children.length === 1 && r.firstElementChild.children.length === 1 && r.querySelector(':scope>div>.spinner')); };
+  navigator.serviceWorker.addEventListener('message', e => { const d = e.data || {}; if (d.t !== 'sh-nav' || !d.url) return;
+    try { const u = new URL(d.url, location.href); if (u.origin !== location.origin) return;
+      if (u.pathname === location.pathname && u.search === '' && u.hash) { if (location.hash !== u.hash) location.hash = u.hash; else if (stuck()) location.reload(); }
+      else location.href = u.href; } catch (x) { } });
+  try { navigator.serviceWorker.startMessages && navigator.serviceWorker.startMessages(); } catch (e) { }
+})();
+// v20.82: لو الصفحة فضلت على دايرة التحميل الأولى ٨ ثواني (الآيفون ساعات بيعلّق ذاكرة الجهاز لما يصحى من إشعار):
+// بنمسح ذاكرة البيانات المؤقتة (مش تسجيل الدخول) ونعيد التحميل مرة واحدة، ولو لسه بيظهر زرار «إعادة التحميل»
+(function () {
+  if (window.__shWd) return; window.__shWd = 1;
+  const stuck = () => { const r = document.getElementById('root'); return !!(r && r.children.length === 1 && r.firstElementChild.children.length === 1 && r.querySelector(':scope>div>.spinner')); };
+  if (!stuck()) return;
+  const K = 'sh.wd', LIM = 8000; let vis = 0, last = Date.now(), bar = null, done = false;
+  const heal = async () => { try { const L = indexedDB.databases ? await Promise.race([indexedDB.databases(), new Promise(r => setTimeout(() => r([]), 1200))]) : [];
+    (L || []).filter(d => /firestore/i.test(d.name || '')).forEach(d => { try { indexedDB.deleteDatabase(d.name); } catch (e) { } }); } catch (e) { } };
+  const reload = () => { try { sessionStorage.setItem(K, String(Date.now())); } catch (e) { } location.reload(); };
+  const showBar = () => { if (bar || !document.body) return; bar = document.createElement('div'); bar.className = 'wd-bar'; bar.setAttribute('dir', 'rtl');
+    bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:99999;background:#16171A;color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:inherit;font-size:14px;box-shadow:0 14px 30px -10px rgba(0,0,0,.5);width:max-content;max-width:calc(100vw - 24px)';
+    bar.innerHTML = '<span style="white-space:nowrap">الصفحة اتأخرت في الفتح</span><button type="button" style="background:#e11d2a;color:#fff;border:0;border-radius:99px;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap">🔄 إعادة التحميل</button>';
+    bar.querySelector('button').onclick = () => { try { sessionStorage.removeItem(K); } catch (e) { } heal().finally(() => location.reload()); };
+    document.body.appendChild(bar); };
+  const tick = () => { if (done) return; const now = Date.now(), dt = Math.min(now - last, 1500); last = now;
+    if (!stuck()) { done = true; if (bar) bar.remove(); return; }
+    if (!document.hidden) vis += dt; if (vis < LIM) return;
+    let prev = 0; try { prev = +sessionStorage.getItem(K) || 0; } catch (e) { }
+    if (Date.now() - prev > 120e3) { done = true; heal().finally(reload); } else showBar(); };
+  const iv = setInterval(() => { tick(); if (done) clearInterval(iv); }, 500);
+})();
