@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=20.84';
-import * as F from './fb.js?v=20.84';
-import * as VA from './viewas.js?v=20.84';
-import * as PS from './pdfshare.js?v=20.84';
-import * as LP from './locpick.js?v=20.84';
-import * as GR from './greet.js?v=20.84';
-import * as SM from './selmode.js?v=20.84';
-import * as D from './fi-data.js?v=20.84';
-import * as CO from './fi-co.js?v=20.84';
-import { ownerGuard } from './sup-task.js?v=20.84';
-import './uizoom.js?v=20.84';
+import './click.js?v=20.85';
+import * as F from './fb.js?v=20.85';
+import * as VA from './viewas.js?v=20.85';
+import * as PS from './pdfshare.js?v=20.85';
+import * as LP from './locpick.js?v=20.85';
+import * as GR from './greet.js?v=20.85';
+import * as SM from './selmode.js?v=20.85';
+import * as D from './fi-data.js?v=20.85';
+import * as CO from './fi-co.js?v=20.85';
+import { ownerGuard } from './sup-task.js?v=20.85';
+import './uizoom.js?v=20.85';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -327,14 +327,26 @@ function paintSecHid() { const pg = $('#pg'); if (!pg) return;
 const NP_ON = localStorage.getItem('fi.np') !== '0'; // v19.95: «كل ملاحظة في صفحة لوحدها» شغالة
 // v19.94: رجّع الملاحظات لشكلها العادي بعد الـ PDF
 const NPK = ['flex', 'flex-wrap', 'align-content', 'grid-column', 'grid-template-columns', 'gap', 'justify-content', 'height', 'width', 'aspect-ratio', 'object-fit', 'margin', 'display', 'margin-top'];
-function unNP() { $$('.fi-np').forEach(n => { n.classList.remove('fi-np'); [n, ...n.querySelectorAll('.fi-ph, .fi-ph figure, .fi-ph img')].forEach(e => NPK.forEach(k => e.style.removeProperty(k))); }); $$('.fi-npm').forEach(e => e.classList.remove('fi-npm')); }
+function unNP() { $$('.fi-npl').forEach(e => { e.classList.remove('fi-npl'); e.style.removeProperty('margin-top'); }); $$('[data-nps]').forEach(e => delete e.dataset.nps); $$('.fi-np').forEach(n => { n.classList.remove('fi-np'); [n, ...n.querySelectorAll('.fi-ph, .fi-ph figure, .fi-ph img')].forEach(e => NPK.forEach(k => e.style.removeProperty(k))); }); $$('.fi-npm').forEach(e => e.classList.remove('fi-npm')); }
 function phZ(g, z) { const im = [...g.querySelectorAll('img')];
   if (z == null) { g.style.removeProperty('grid-template-columns'); g.style.removeProperty('justify-content'); delete g.dataset.z; im.forEach(i => i.style.removeProperty('aspect-ratio')); return; }
   const n = +g.dataset.n || 1, base = n === 1 ? 1 : n === 2 || n === 4 ? 2 : 3; g.dataset.z = z;
   if (n === 1) { g.style.setProperty('grid-template-columns', `minmax(0,${[30, 40, 50, 60, 70][z + 2]}%)`, 'important'); g.style.setProperty('justify-content', 'center', 'important'); }
   else { const c = Math.max(1, Math.min(4, base - (z < 0 ? z : Math.max(0, z - 1)))); g.style.setProperty('grid-template-columns', `repeat(${c},1fr)`, 'important'); g.style.removeProperty('justify-content'); }
   const ar = z < 0 ? '4/3' : z === 1 ? (n >= 3 && n !== 4 ? '4/4.6' : '4/4.2') : z > 1 ? '4/3.6' : (n >= 3 && n !== 4 ? '1/1' : '4/3.3'); im.forEach(i => i.style.setProperty('aspect-ratio', ar, 'important')); }
-function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.classList.toggle('fi-pdf', on);
+// v20.85: بنود الفحص في الـ PDF — كل بند ليه صور بيبقى صفحة لوحده (اسمه وتقييمه وملاحظته فوق والصور تحته على طول)، والبنود اللي من غير صور بتفضل جدول صغير
+function chkPdf(on) { const o = $('#chkP'); if (o) o.remove(); const b = $('#chk'), tb = b && b.querySelector('.fi-tbl'); if (tb) tb.classList.remove('fi-tbx'); if (!on || !tb || !NP_ON) return;
+  const ph = k => MEDIA.filter(m => m.item === k), VL = { g: 'سليم', y: 'ملاحظة', r: 'خطر' };
+  const row = (k, it) => `<tr><td>${esc(itemName(k))}</td>${['g', 'y', 'r'].map(v => `<td class="c"><span class="fi-o ${it.v === v ? v : ''}"></span></td>`).join('')}</tr>${it.note ? `<tr class="nt ${it.v || ''}"><td colspan="4"><div class="fi-ipn">${esc(it.note)}</div></td></tr>` : ''}`;
+  const head = '<thead><tr><th>البند / Item</th><th>سليم</th><th>ملاحظة</th><th>خطر</th></tr></thead>';
+  let h = ''; R.types.forEach(t => { const T = D.TMAP[t]; if (!T) return; const K = typeItems(t).filter(k => !isHid(k)), s = D.scoreOf(R.items, K); let rows = '', body = '';
+    const flush = () => { if (rows) body += `<table class="fi-tbl fi-ipt">${head}<tbody>${rows}</tbody></table>`; rows = ''; };
+    K.forEach(k => { const it = R.items[k] || {}, P = ph(k); if (!P.length) { if (it.v || it.note) rows += row(k, it); return; } flush();
+      body += `<div class="fi-ip" data-it="${k}"><div class="fi-iph"><span class="fi-ipk">${T.ic} ${esc(T.t)}</span><b>${esc(itemName(k))}</b>${it.v ? `<span class="fi-ipv ${it.v}">${VL[it.v]}</span>` : ''}</div>${it.note ? `<div class="fi-ipn ${it.v || ''}">${esc(it.note)}</div>` : ''}<div class="fi-ph">${P.map(m => `<figure><img src="${m.src}" alt=""></figure>`).join('')}</div></div>`; });
+    flush(); if (body) h += `<div class="fi-ipc">${T.ic} ${esc(T.t)}${s != null ? `<b class="sc ${s >= 85 ? 'g' : s >= 50 ? 'y' : 'r'}">درجة ${s}</b>` : ''}</div>` + body; });
+  if (!h.includes('class="fi-ip"')) return;
+  const w = document.createElement('div'); w.id = 'chkP'; w.className = 'fi-ipw'; w.innerHTML = h; b.appendChild(w); tb.classList.add('fi-tbx'); }
+function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.classList.toggle('fi-pdf', on); chkPdf(on);
   // v19.79: الصور في الـ PDF على قد عددها — صورة واحدة في النص · 2 و4 جنب بعض · 3 وأكتر تلاتة في الصف (الصفحات بتتملي من غير فراغات كبيرة)
   $$('.fi-ph:not(.fi-fph)', pg).forEach(g => { if (!on) { delete g.dataset.n; phZ(g, null); return; } g.dataset.n = [...g.children].filter(f => f.tagName === 'FIGURE' && f.querySelector('img')).length; phZ(g, 0); });
   $$('.pdf-e', pg).forEach(e => e.classList.remove('pdf-e')); $$('.fi-sec i[data-n0]', pg).forEach(i => { i.textContent = i.dataset.n0; i.removeAttribute('data-n0'); }); { const t = $('#rsH b'); if (t && t.dataset.t0) { t.textContent = t.dataset.t0; delete t.dataset.t0; } } if (!on) return;
@@ -375,13 +387,16 @@ async function buildPdf() {
         { const bk = S[S.length - 2].nextElementSibling, L = bk ? [...bk.children].filter(e => e.offsetParent) : []; const lt = L.length ? Y(L[L.length - 1])[0] : Y(S[S.length - 1])[0]; if (H2 - lt < PH * .8) keep.push([lt, H2 - 2]); } } }
       $$('.fi-ar', el).filter(x => x.offsetParent).forEach(x => { const n = [...x.querySelectorAll('.fi-nl')].find(m => m.offsetParent); if (n) keep.push([Y(x)[0], hEnd(n)]); });
       const pc = PS.pageCuts(el, PH, { keep: keep.filter(([a, b]) => b - a < PH * .8) }); return { cuts: npCuts(pc, H2), H2 }; };
+    // v20.85: الصفحات اللي لوحدها (بنود الفحص بصورها + الملاحظات) ممكن تيجي على كذا مجموعة — بين كل مجموعة والتانية قطع عادي
     const npCuts = (C, H2) => { const NP = $$('.fi-np', el).filter(n => n.offsetParent); if (!NP.length) return C;
+      const cand = $$('.fi-sec, .fi-blk > *, .fi-tbl tr, .fi-fv tr, .fi-ipc, .fi-ipw > *', el).filter(e => e.offsetParent).map(e => Y(e)[0] - 4).sort((a, b) => a - b);
+      const fill = (out, y, end) => { while (end - y > PH) { const lim = y + PH; let c = 0; for (const v of cand) if (v <= lim && v > y + PH * .35) c = v; if (!c) c = lim; out.push(c); y = c; } };
       const f0 = Y(NP[0]), out = C.filter(c => c < f0[0] - 4); if (f0[1] - out[out.length - 1] > PH + 2) out.push(f0[0] - 4);
-      NP.slice(1).forEach(n => out.push(Y(n)[0] - 4)); let y = Y(NP[NP.length - 1])[1] + 4; if (H2 - y < 10) { out.push(H2); return out; } out.push(y);
-      // اللي بعد الملاحظات: قطع عادي عند أقرب عنصر
-      const cand = $$('.fi-sec, .fi-blk > *, .fi-tbl tr, .fi-fv tr', el).filter(e => e.offsetParent).map(e => Y(e)[0] - 4).filter(v => v > y).sort((a, b) => a - b);
-      while (H2 - y > PH) { const lim = y + PH; let c = 0; for (const v of cand) if (v <= lim && v > y + PH * .35) c = v; if (!c) c = lim; out.push(c); y = c; }
-      out.push(H2); return out; };
+      let y = 0; NP.forEach((n, j) => { if (!j) return; const a = Y(n)[0] - 4;
+        if (!n.dataset.nps) { out.push(a); return; }
+        y = Y(NP[j - 1])[1] + 4; out.push(y); fill(out, y, a); const f = Y(n); if (f[1] - out[out.length - 1] > PH + 2) out.push(a); });
+      y = Y(NP[NP.length - 1])[1] + 4; if (H2 - y < 10) { out.push(H2); return out; } out.push(y);
+      fill(out, y, H2); out.push(H2); return out; };
     // v19.79: الصفحة متفضلش فاضية — لو فيه فراغ: الملاحظة اللي اتنقلت للصفحة اللي بعدها صورها تصغر شوية علشان تطلع، وإلا صور الصفحة نفسها تكبر لحد ما تتملي
     const UN = () => $$('.fi-nl, .fi-ar, .fi-ph > figure, .fi-blk > *, .fi-sec', el).concat([...el.children]).filter(e => e.offsetParent);
     const firstAfter = c => UN().find(e => Y(e)[0] >= c - 2) || null; // أول حاجة بتبدأ الصفحة اللي بعدها
@@ -395,13 +410,17 @@ async function buildPdf() {
         if (!ok) ['height', 'width', 'max-height', 'margin'].forEach(k => fi.style.removeProperty(k)); } }
     // v19.94: كل ملاحظة في صفحة لوحدها ومالياها — اسم المكان فوق، الصور أكبر ما يمكن (أحسن ترتيب على حسب عددها)، وتحتها النص والحالة والتكلفة
     // v19.96: كل ملاحظة في صفحة لوحدها — القطع بيتحدد بإيدينا عند أول كل ملاحظة (مش بالتخمين)، والملاحظة طولها صفحة بالظبط ومستحيل تعدّي
-    if (NP_ON) { const NL = $$('.fi-nl', el).filter(n => n.offsetParent); el.classList.toggle('fi-npm', NL.length > 0);
+    if (NP_ON) { const NL = $$('.fi-ip, .fi-nl', el).filter(n => n.offsetParent); el.classList.toggle('fi-npm', NL.length > 0);
+      // v20.85: أول صفحة في كل مجموعة (أول بند بصور / أول ملاحظة) — ممكن تشارك الصفحة مع اللي قبلها، والعنوان اللي فوقها على طول بينزل معاها لو اتنقلت
+      NL.forEach((n, k) => { if (k && Y(n)[0] - Y(NL[k - 1])[1] > 24) n.dataset.nps = '1'; });
+      const prevVis = e => { for (;;) { let p = e.previousElementSibling; while (p && !p.offsetParent) p = p.previousElementSibling; if (p) return p; e = e.parentElement; if (!e || e === el) return null; } };
+      const leadOf = n => { let L = n; for (let g = 0; g < 4; g++) { const p = prevVis(L); if (p && (p.classList.contains('fi-ipc') || p.classList.contains('fi-sec'))) L = p; else break; } return L; };
       const pageOf = (C, t) => { let i = 0; while (i < C.length - 1 && C[i + 1] <= t) i++; return i; };
-      const layout = (n, Hn) => { const g = n.querySelector('.fi-ph'), F_ = g ? [...g.children].filter(f => f.tagName === 'FIGURE' && f.querySelector('img')) : [];
+      const layout = (n, Hn) => { const g = n.querySelector(':scope > .fi-ph'), F_ = g ? [...g.children].filter(f => f.tagName === 'FIGURE' && f.querySelector('img')) : [];
         n.style.setProperty('height', 'auto', 'important'); if (g) g.style.setProperty('display', 'none', 'important');
         const h0 = n.offsetHeight; if (!g || !F_.length) { n.style.setProperty('height', Hn + 'px', 'important'); return; }
         g.style.setProperty('display', 'flex', 'important'); g.style.setProperty('flex-wrap', 'wrap', 'important'); g.style.setProperty('justify-content', 'center', 'important'); g.style.setProperty('align-content', 'center', 'important');
-        const gap = 10, W0 = n.clientWidth - 30, cap = 22, av = Math.max(140, Hn - h0 - 16), m = F_.length;
+        const gap = 10, W0 = n.clientWidth - 30, cap = n.classList.contains('fi-ip') ? 0 : 22, av = Math.max(140, Hn - h0 - 16), m = F_.length;
         const ar = F_.map(f => { const im = f.querySelector('img'); return im.naturalWidth ? im.naturalHeight / im.naturalWidth : .75; });
         let best = null; for (let c = 1; c <= Math.min(m, 4); c++) { const lone = m > 1 && m % c === 1 ? m - 1 : -1, rows = lone >= 0 ? Math.ceil((m - 1) / c) + 1 : Math.ceil(m / c);
           const cw = (W0 - (c - 1) * gap) / c, ch = (av - (rows - 1) * gap) / rows - cap; if (ch < 50) continue;
@@ -416,8 +435,9 @@ async function buildPdf() {
         let k = 1; put(k); n.style.setProperty('height', Hn + 'px', 'important');
         const over = () => { n.style.setProperty('height', 'auto', 'important'); g.style.setProperty('flex', 'none', 'important'); const o = n.offsetHeight > Hn; g.style.setProperty('flex', '1', 'important'); n.style.setProperty('height', Hn + 'px', 'important'); return o; };
         for (let t = 0; t < 12 && over(); t++) { k *= .92; put(k); } }; // لو أي حاجة هتعدّي الصفحة ⇒ الصور تصغر لحد ما الكل يكفي
-      NL.forEach((n, k) => { n.classList.add('fi-np'); let C = cutsNow().cuts, t = Y(n)[0], i = pageOf(C, t), st = k === 0 ? C[i] : t - 4;
-        if (k === 0 && st + PH - t < PH * .62) { n.style.setProperty('margin-top', (st + PH - t + 4) + 'px', 'important'); t = Y(n)[0]; st = t - 4; }
+      NL.forEach((n, k) => { n.classList.add('fi-np'); const first = k === 0 || n.dataset.nps; let C = cutsNow().cuts, t = Y(n)[0], i = pageOf(C, first ? t - 6 : t), st = first ? C[i] : t - 4; // أول المجموعة: الصفحة اللي قبلها على طول (مش القطع اللي عند أولها)
+        if (first && st + PH - t < PH * .62) { const L = leadOf(n), lt = Y(L)[0]; if (L !== n && st + PH - lt < PH * .62 && lt > st + 4) { L.classList.add('fi-npl'); L.style.setProperty('margin-top', (st + PH - lt + 4) + 'px', 'important'); C = cutsNow().cuts; t = Y(n)[0]; i = pageOf(C, Y(L)[0] - 2); st = C[i]; }
+          else { n.style.setProperty('margin-top', (st + PH - t + 4) + 'px', 'important'); t = Y(n)[0]; st = t - 4; } }
         layout(n, st + PH - 10 - t); }); }
     const G = $$('.fi-ph', el).filter(g => g.offsetParent && g.dataset.n && !g.closest('.fi-np')), used = (C, i) => C[i + 1] - C[i];
     for (let i = 0, guard = 0; guard < 60; guard++) { let C = cutsNow().cuts; if (i >= C.length - 2) break; const a = C[i], b = C[i + 1];
@@ -474,12 +494,14 @@ async function buildPdf() {
     LASTP = pages.slice(); return await PS.pdfFromPages(pages);
   } finally { unfz(); PHs.forEach(([e, v]) => e.setAttribute('placeholder', v)); $$('.fi-fph img').forEach(i => ['height', 'width', 'max-height', 'margin'].forEach(k => i.style.removeProperty(k))); unNP(); $$('.fi-tl').forEach(e => { e.style.removeProperty('zoom'); e.style.removeProperty('width'); e.classList.remove('fi-tl'); }); prepPdf(false); rz(); }
 }
-const pdfName = () => `${FV() ? 'تقرير فني تشطيب' : 'تقرير فحص'} ${R.no || ''} ${String(R.prop.contractor || '').trim() || R.client.name || ''}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
+// v20.85: اسم الملف = نوع التقرير + رقمه + اسم العميل (لأي شركة) — والحروف بتتظبط (NFC) ومن غير علامات اتجاه مخفية
+const pdfName = () => `${FV() ? 'تقرير فني تشطيب' : 'تقرير فحص'} ${R.no || ''} ${String(R.client.name || '').trim() || String(R.prop.contractor || '').trim()}`.normalize('NFC').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u0640]/g, '').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
+const asciiPre = () => { const w = R.co ? String(R.co.en || '').match(/[A-Za-z0-9]+/g) : null; return R.co ? (w ? w.slice(0, 2).join('-') : 'Report') : 'Shamrani'; };
 const fvMsg = () => { if (!FV()) return ''; const C = D.fvCalc(R.fv, visAreas()), M = D.money; return [C.contract != null && `قيمة التشطيب الكامل: *${M(C.contract)} ر.س*`, C.exec != null && `قيمة الأعمال المنفّذة: *${M(C.exec)} ر.س*`, C.def != null && `قيمة الأعمال المعيبة: *${M(C.def)} ر.س*`, C.un != null && `قيمة الأعمال اللي لم تُنفذ: *${M(C.un)} ر.س*`].filter(Boolean).map(x => '\n' + x).join(''); };
 const waMsg = () => `السلام عليكم ورحمة الله${R.client.name ? '\n' + GR.greet(R.client.name) : ''}\n\nمرفق لكم ${ttl()}:\nرقم التقرير: *${R.no}*${R.prop.type ? `\nالعقار: *${R.prop.type}${R.prop.district ? ' — ' + R.prop.district : ''}*` : ''}${R.score != null && !isHidS('Inspection Checklist') ? `\nالتقييم العام: *${R.score}/100 — ${D.grade(R.score)}*` : ''}${R.visit.date ? `\nتاريخ الزيارة: *${R.visit.date}*` : ''}${fvMsg()}\n\nلأي استفسار يسعدنا تواصلكم.\n\n*${R.co ? R.co.ar || R.co.en : 'شركة سعد الشمراني للاستشارات الهندسية'}*`;
 async function ensureSaved(b) { if (readOnly) return true; if (!hasData()) { toast('اكتب بيانات التقرير الأول', 1); return false; } if (!R.types.length && !FV()) { toast('علّم فحص واحد على الأقل', 1); return false; } const t = b && b.textContent; if (b) { b.disabled = true; b.textContent = '☁️ بيتحفظ في الأرشيف…'; } try { await save({ manual: true }); return true; } catch (e) { return false; } finally { if (b) { b.disabled = false; b.textContent = t; } } }
 function shareUI() {
-  const ov = document.createElement('div'); ov.className = 'sh-ov'; const touchD = PS.isTouch() || PS.canShareFiles();
+  const ov = document.createElement('div'); ov.className = 'sh-ov'; const touchD = PS.isTouch(); // v20.85: الكمبيوتر بينزّل الملف باسمه العربي ويفتح واتساب (شاشة المشاركة في ويندوز كانت بتلخبط الاسم العربي في واتساب)
   ov.innerHTML = `<div class="sh-box"><button type="button" class="sh-cx" data-a="x" aria-label="إغلاق" title="إغلاق">✕</button><h3>⬇ حفظ / 📤 إرسال التقرير</h3><p class="sh-h">PDF بنفس شكل الطباعة — مقسوم صفحات A4. <b>أي اختيار بيحفظ التقرير في الأرشيف الأول.</b></p>
     <label>📱 رقم واتساب العميل</label><input id="shP" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx" value="${esc(R.client.phone || '')}">
     <label>🗨 الرسالة — عدّل فيها زي ما تحب</label><textarea id="shM"></textarea>
@@ -501,7 +523,7 @@ function shareUI() {
       if (p && p.length < 9) { ov.querySelector('#shP').focus(); return alert('رقم الواتساب ناقص'); }
       if (p && p !== F.toEn(R.client.phone || '').replace(/\D/g, '')) { R.client.phone = p; save({ quiet: true }).catch(() => { }); }
       if (touchD && fresh && PS.isIOS()) { rdy = true; return; }
-      if (touchD) { const r = await PS.shareFile(blob, name, txt); if (r === 'cancel') return; if (r === 'downloaded' && p) PS.waOpen(p, txt); }
+      if (touchD) { const r = await PS.shareFile(blob, name, txt, { pre: asciiPre() }); if (r === 'cancel') return; if (r === 'downloaded' && p) PS.waOpen(p, txt); }
       else { PS.download(blob, name); window.open(p ? `https://wa.me/${PS.waNo(p)}?text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, 'shamrani_wa'); }
       try { await F.updateDoc(F.doc(db, 'freports', RID), { sentAt: F.serverTimestamp(), sentBy: myName() }); } catch (x) { }
     } catch (x) { console.error(x); alert('تعذّر عمل الـ PDF: ' + (x && x.message || x) + '\nجرّب زرار الطباعة.'); } finally { b.disabled = false; b.textContent = rdy ? PS.READY : t; b.classList.toggle('rdy', rdy); } });
@@ -513,7 +535,7 @@ async function doPrint(saved, pages) { if (!saved && !await ensureSaved()) retur
   document.getElementById('fiPrint')?.remove(); const box = document.createElement('div'); box.id = 'fiPrint'; box.innerHTML = P.map(u => `<div class="fp-pg"><img src="${u}" alt=""></div>`).join('');
   document.body.appendChild(box); document.body.classList.add('fi-printimg');
   // v19.89: اسم الملف من بره = اسم الشركة + التقرير + العميل (مش «قسم الفحص»)
-  const T0 = document.title; document.title = ('شركة سعد الشمراني — ' + pdfName().replace(/\.pdf$/, '')).replace(/[\\/:*?"<>|]+/g, '-');
+  const T0 = document.title; document.title = pdfName().replace(/\.pdf$/, ''); // v20.85: نفس اسم الـ PDF (اسم العميل) — ومن غير اسم الشمراني في تقارير الشركات التانية
   const off = () => { document.body.classList.remove('fi-printimg'); box.remove(); document.title = T0; removeEventListener('afterprint', off); }; addEventListener('afterprint', off);
   await Promise.all([...box.querySelectorAll('img')].map(i => i.decode ? i.decode().catch(() => { }) : null)); setTimeout(() => window.print(), 80); }
 addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, quiet: true }).catch(() => { }); } if (dirty && !RID && hasData()) { e.preventDefault(); e.returnValue = ''; } });
@@ -522,7 +544,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=20.84').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=20.85').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
@@ -533,5 +555,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('inspect')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم الفحص محتاج صلاحية «قسم الفحص» من المالك.</p></div>`); return; }
   route();
-  import('./sv-note.js?v=20.84').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
+  import('./sv-note.js?v=20.85').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
 });

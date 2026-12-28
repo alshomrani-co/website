@@ -136,10 +136,10 @@ const NM = { 'محمد': 'Mohammed', 'احمد': 'Ahmed', 'أحمد': 'Ahmed', '
 const TR = { 'ا': 'a', 'أ': 'a', 'إ': 'e', 'آ': 'a', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'o', 'ي': 'i', 'ى': 'a', 'ة': 'a', 'ئ': 'e', 'ؤ': 'o', 'ء': '' };
 export const latin = w => { if (NM[w]) return NM[w]; let o = [...w].map((c, i) => i === 0 && c === 'و' ? 'w' : i === 0 && c === 'ي' ? 'y' : (TR[c] ?? c)).join('').replace(/[^A-Za-z0-9]/g, ''); if (/^al/.test(o) && NM[w.slice(2)]) o = 'Al' + NM[w.slice(2)].toLowerCase(); return o ? o[0].toUpperCase() + o.slice(1) : ''; };
 // v20.60: واتساب على الآيفون رفض الاسم العربي تاني («Couldn't send message») ⇒ رجعنا للاسم اللاتيني (رقم التقرير + اسم العميل بحروف إنجليزي)
-const asciiName = n => { const s = String(n || '').replace(/\.pdf$/i, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^تقرير\s*/, ''); const p = s.split(/[\s\-_]+/).map(w => /[\u0600-\u06FF]/.test(w) ? latin(w) : (w.match(/[A-Za-z0-9]+/g) || []).join('-')).filter(Boolean); return ('Shamrani' + (p.length ? '-' + p.join('-') : '-report')).slice(0, 90) + '.pdf'; };
-export async function shareFile(blob, name, text) {
+const asciiName = (n, pre = 'Shamrani') => { const s = String(n || '').replace(/\.pdf$/i, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^تقرير\s*/, ''); const p = s.split(/[\s\-_]+/).map(w => /[\u0600-\u06FF]/.test(w) ? latin(w) : (w.match(/[A-Za-z0-9]+/g) || []).join('-')).filter(Boolean); return (pre + (p.length ? '-' + p.join('-') : '-report')).slice(0, 90) + '.pdf'; };
+export async function shareFile(blob, name, text, o = {}) { // v20.85: o.pre = أول الاسم اللاتيني على الآيفون (تقرير باسم شركة تانية مايبدأش بـ Shamrani)
   if (CAP()) { const P = NP(); if (!P) { appOld(); return 'old'; } await copyText(text); return nativeShare(P, blob, name, text); }
-  const ios = isIOS(), f = ios ? new File([await blob.arrayBuffer()], asciiName(name), { type: 'application/pdf', lastModified: Date.now() }) : new File([blob], name, { type: blob.type || 'application/pdf' });
+  const ios = isIOS(), f = ios ? new File([await blob.arrayBuffer()], asciiName(name, o.pre || 'Shamrani'), { type: 'application/pdf', lastModified: Date.now() }) : new File([blob], name, { type: blob.type || 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     const cp = await copyText(text); // لازم قبل المشاركة (لسه جوه ضغطة الزرار)
     if (cp) note('📋 الرسالة اتنسخت — بعد ما تختار العميل وتبعت الملف، الصقها في المحادثة');
