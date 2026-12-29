@@ -1,30 +1,30 @@
-import './click.js?v=20.87';
+import './click.js?v=20.88';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=20.87';
-import * as VA from './viewas.js?v=20.87';
-import { xlsx } from './xlsx-lite.js?v=20.87';
+import * as F from './fb.js?v=20.88';
+import * as VA from './viewas.js?v=20.88';
+import { xlsx } from './xlsx-lite.js?v=20.88';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=20.87';
-import * as CD from './sup-codes.js?v=20.87';
-import * as SXL from './sup-xl.js?v=20.87';
-import * as SHT from './sup-sheet.js?v=20.87';
-import * as BK from './sup-book.js?v=20.87';
-import * as DPK from './datepick.js?v=20.87';
-import * as GT from './greet.js?v=20.87';
-import * as SXE from './sup-xled.js?v=20.87';
-import * as TK from './sup-task.js?v=20.87';
-import * as DP from './sup-dup.js?v=20.87';
-import * as BS from './sup-stage.js?v=20.87';
-import * as DECO from './deco.js?v=20.87';
-import * as GR from './sup-grid.js?v=20.87';
-import * as MP from './sup-map.js?v=20.87';
-import * as LP from './locpick.js?v=20.87';
-import * as PN from './pnotes.js?v=20.87';
-import * as RST from './sup-reset.js?v=20.87';
-import * as CK from './ckeys.js?v=20.87';
-import * as SM from './selmode.js?v=20.87';
-import * as DEL from './sup-del.js?v=20.87';
-import './uizoom.js?v=20.87';
+import * as SX from './sup-x.js?v=20.88';
+import * as CD from './sup-codes.js?v=20.88';
+import * as SXL from './sup-xl.js?v=20.88';
+import * as SHT from './sup-sheet.js?v=20.88';
+import * as BK from './sup-book.js?v=20.88';
+import * as DPK from './datepick.js?v=20.88';
+import * as GT from './greet.js?v=20.88';
+import * as SXE from './sup-xled.js?v=20.88';
+import * as TK from './sup-task.js?v=20.88';
+import * as DP from './sup-dup.js?v=20.88';
+import * as BS from './sup-stage.js?v=20.88';
+import * as DECO from './deco.js?v=20.88';
+import * as GR from './sup-grid.js?v=20.88';
+import * as MP from './sup-map.js?v=20.88';
+import * as LP from './locpick.js?v=20.88';
+import * as PN from './pnotes.js?v=20.88';
+import * as RST from './sup-reset.js?v=20.88';
+import * as CK from './ckeys.js?v=20.88';
+import * as SM from './selmode.js?v=20.88';
+import * as DEL from './sup-del.js?v=20.88';
+import './uizoom.js?v=20.88';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -390,7 +390,7 @@ async function exportExcel() {
 }
 async function importExcel(file, after) {
   const L = await loadClients(true); let plan = null;
-  SXL.importSheet(file, L, { F, db, toast, me, byName: byNm(), onPlan: p => plan = p, afterImport: (C, onP) => TK.syncXlTasks(tctx(), C, SXL.STAGE_COLS.map(x => x[1]), onP), done: () => { dropCache(); if (plan) TK.actNote(tctx(), TK.SUP, `📊 ${byNm()} حفظ شيت الإكسل`, `${plan.add.length} عميل جديد · ${plan.upd.filter(u => !u.quiet).length} اتحدّث`, 'supervision.html#sheet'); if (plan && plan.add.length) TK.notify(F, db, { to: 'd:' + TK.STRUCT, kind: 'client', title: `🆕 ${plan.add.length} عميل جديد من شيت الإكسل`, body: plan.add.slice(0, 6).map(a => a.p.name).join('، '), url: 'supervision.html#search', by: me.uid }); after ? after() : vHome(); } });
+  SXL.importSheet(file, L, { F, db, toast, me, byName: byNm(), onPlan: p => plan = p, afterImport: (C, onP) => TK.syncXlTasks(tctx({ colorOf: SXL.clientColor }), C, SXL.STAGE_COLS.map(x => x[1]), onP), done: () => { dropCache(); if (plan) TK.actNote(tctx(), TK.SUP, `📊 ${byNm()} حفظ شيت الإكسل`, `${plan.add.length} عميل جديد · ${plan.upd.filter(u => !u.quiet).length} اتحدّث`, 'supervision.html#sheet'); if (plan && plan.add.length) TK.notify(F, db, { to: 'd:' + TK.STRUCT, kind: 'client', title: `🆕 ${plan.add.length} عميل جديد من شيت الإكسل`, body: plan.add.slice(0, 6).map(a => a.p.name).join('، '), url: 'supervision.html#search', by: me.uid }); after ? after() : vHome(); } });
 }
 
 /* ---------- router ---------- */

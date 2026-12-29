@@ -1,7 +1,7 @@
-import * as SXL from './sup-xl.js?v=20.87';
-import * as ACC from './acc-send.js?v=20.87';
-import * as SMOD from './selmode.js?v=20.87';
-import * as GR from './greet.js?v=20.87';
+import * as SXL from './sup-xl.js?v=20.88';
+import * as ACC from './acc-send.js?v=20.88';
+import * as SMOD from './selmode.js?v=20.88';
+import * as GR from './greet.js?v=20.88';
 // v17: الموظفين (من حساباتهم) + تحويل رقم طلب لموظف + صفحة المهمة + الإشعارات (القسم الإنشائي)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -38,7 +38,7 @@ export async function flowStatuses(F, db, clients) { const T = {}, M = {};
   try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(5000))); s.docs.forEach(d => { const t = d.data(); if (t.clientNo == null) return; (T[String(t.clientNo)] = T[String(t.clientNo)] || []).push(t); }); } catch (e) { console.warn('flSt', e); return M; }
   (clients || []).forEach(c => { const L = T[String(c.no)] || [], k = String(c.no);
     if (!L.length) { if (c.xlSt) M[k] = c.xlSt; else if (!Object.keys(c.stages || {}).some(x => (c.stages || {})[x])) M[k] = 'جديد'; return; } // v20.66: مفيش طلبات ⇒ حالة الإكسل زي ما هي
-    M[k] = flowOf(L); });
+    M[k] = flowOf(L); const xt = L.find(t => t.xlAuto && !isArc(t)); if (xt && M[k] === 'جديد' && c.xlSt) M[k] = c.xlSt; }); // v20.88: مهمة الإكسل (ناقص مستندات …) ⇒ الشيت يفضل بنفس الحالة
   return M; }
 const occT = t => !t.archived && !t.arcOut && nst(t.status) === 'occ' && !!t.confirmed;
 const flowOf = L => { const has = f => L.some(f), occ = occT;
@@ -49,24 +49,30 @@ const flowOf = L => { const has = f => L.some(f), occ = occT;
     : has(t => !isArc(t) && nst(t.status) === 'bone') ? 'استكمال مراحل العظم'
     : L.every(t => isArc(t) || (occ(t) && (t.payDone || t.doneHidden)) || isDone(t.status)) ? 'منتهية' : 'جديد'; };
 // v20.87: «حالة المشروع» في الإكسل ⇒ مهمة لمدير قسم الإتمام بس، بتظهر في فلتر المرحلة بتاعتها (🧱 العظم · 🎨 التشطيب · 🏛 البلدية · 🏠 الإشغال)
-const xn = s => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
-export const XL_MAP = [[/عظم/, 'bone', 'استكمال مراحل العظم', 'استكمال مراحل العظم'], [/تشطيب/, 'fin', 'استكمال مراحل التشطيب', 'استكمال مراحل التشطيب'], [/بلدي/, 'mun', 'انتظار البلدية', 'انتظار رد البلدية'], [/اشغال/, 'occ', 'إتمام إصدار شهادة إشغال', 'إصدار شهادة الإشغال']];
-export const xlKind = st => { const v = xn(st); if (!v || /مطالب|منتهي|^جديد/.test(v)) return null; const m = XL_MAP.find(x => x[0].test(v)); return m ? { k: m[1], flow: m[2], stage: m[3] } : null; };
+const xn = s => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+// v20.88: كل حالات الفلاتر (مش العظم والتشطيب بس) — الكلمة بتتقري بأي كتابة (همزة · ة/ه · ى/ي · مسافات · رموز)
+export const XL_MAP = [[/بلدي|امانه/, 'mun', 'انتظار البلدية', 'انتظار رد البلدية'], [/عظم|هيكل|خرسان/, 'bone', 'استكمال مراحل العظم', 'استكمال مراحل العظم'], [/تشطيب/, 'fin', 'استكمال مراحل التشطيب', 'استكمال مراحل التشطيب'],
+  [/اشغال/, 'occ', 'إتمام إصدار شهادة إشغال', 'إصدار شهادة الإشغال'], [/مستند/, 'docs', '', 'ناقص مستندات'], [/مرفق/, 'att', '', 'استكمال المرفقات'], [/زياره/, 'visit', '', 'انتظار زيارة الموقع'], [/مراقب|تحديد موقع/, 'loc', '', 'تحديد موقع من المراقب'],
+  [/دراسه|مراجعه/, 'study', '', 'تحت الدراسة'], [/استمرار|جاري|شغال/, 'cont', '', 'استمرار في العمل'], [/لم يبدا|ما بدا|موقوف|متوقف/, 'nstart', '', 'لم يبدأ']];
+export const XL_END = /مطالب|منتهي|انته|^جديد$|^جديده$|^تم /;
+export const xlKind = st => { const v = xn(st); if (!v || XL_END.test(v)) return null; const m = XL_MAP.find(x => x[0].test(v)); return m ? { k: m[1], flow: m[2], stage: m[3] } : null; };
 export const xlTaskId = no => 'xl_' + no;
 // آخر مرحلة فيها رقم طلب في الشيت (للعرض في المهمة بس)
 const lastStage = (c, order) => { const S = c.stages || {}; let o = ''; (order || []).forEach(k => { const hit = Object.keys(S).find(x => (x === k || x.startsWith(k + ' (رخصة')) && S[x]); if (hit) o = `${k}: ${String(S[hit]).split(' — ')[0]}`; }); return o; };
-export async function syncXlTasks(ctx, clients, order, onP) { const { F, db, me } = ctx; const from = meP(ctx), out = { add: 0, upd: 0, off: 0 };
+export async function syncXlTasks(ctx, clients, order, onP) { const { F, db, me } = ctx; const from = meP(ctx), out = { add: 0, upd: 0, off: 0, by: {}, skip: {}, n: 0 };
   const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(5000))); const T = {}, X = {};
   s.docs.forEach(d => { const t = { id: d.id, ...d.data() }; if (t.clientNo == null) return; if (t.xlAuto) X[String(t.clientNo)] = t; else (T[String(t.clientNo)] = T[String(t.clientNo)] || []).push(t); });
   const ops = [], now = Date.now(), ent = (st, note) => ({ at: now, by: me.uid, byName: ctx.byName, status: st, note });
-  (clients || []).forEach(c => { if (c.no == null || c.archived) return; const k = String(c.no), x = X[k], want = xlKind(c.xlSt), real = T[k] || [];
-    const covered = want && real.length && flowOf(real) === want.flow; // المرحلة متسجّلة أصلاً بطلب حقيقي ⇒ مفيش تكرار
-    if (!want || covered) { if (x && !x.archived) { ops.push([x.id, { archived: true, archivedBy: ctx.byName, xlSt: c.xlSt || '', log: [...(x.log || []), ent(nst(x.status), covered ? '📊 اتشالت — المرحلة متسجّلة بطلب' : `📊 حالة المشروع في الإكسل بقت «${c.xlSt || 'جديد'}»`)].slice(-80), upd: F.serverTimestamp() }]); out.off++; } return; }
+  (clients || []).forEach(c => { if (c.no == null || c.archived) return; const k = String(c.no), x = X[k], real = T[k] || [], txt = String(c.xlSt || '').trim(); let want = xlKind(txt), src = txt;
+    if (!want && !(txt && XL_END.test(xn(txt))) && ctx.colorOf && ctx.colorOf(c) === 'y') { want = xlKind('انتظار البلدية'); src = 'محتاج مراجعة البلدية (لون الصف)'; } // v20.88: الصف الأصفر في الشيت = محتاج مراجعة البلدية
+    if (want) out.by[want.stage] = (out.by[want.stage] || 0) + 1; else if (txt && !XL_END.test(xn(txt))) out.skip[txt] = (out.skip[txt] || 0) + 1;
+    const covered = want && real.some(t => !isArc(t) && (want.k === 'occ' ? occT(t) : nst(t.status) === want.k)); // المرحلة متسجّلة أصلاً بطلب حقيقي ⇒ مفيش تكرار
+    if (!want || covered) { if (x && !x.archived) { ops.push([x.id, { archived: true, archivedBy: ctx.byName, xlSt: src, log: [...(x.log || []), ent(nst(x.status), covered ? '📊 اتشالت — المرحلة متسجّلة بطلب' : `📊 حالة المشروع في الإكسل بقت «${txt || 'جديد'}»`)].slice(-80), upd: F.serverTimestamp() }]); out.off++; } return; }
     const note = lastStage(c, order), code = (c.codes || [])[0] || '';
-    if (x && x.xlSt === c.xlSt) return; // نفس الحالة ⇒ متلمسش اللي المدير عمله
-    const base = { clientNo: c.no, code, clientName: c.name || '', stage: want.stage, status: want.k, xlAuto: true, xlSt: c.xlSt, note: note ? 'آخر مرحلة في الشيت — ' + note : '', archived: false, confirmed: want.k === 'occ', upd: F.serverTimestamp() };
-    if (x) { ops.push([x.id, { ...base, munFw: false, log: [...(x.log || []), ent(want.k, `📊 من شيت الإكسل: «${c.xlSt}»`)].slice(-80) }]); out.upd++; }
-    else { ops.push([xlTaskId(c.no), { ...base, reqNo: '', date: '', to: '', toName: 'مديري القسم', toPhone: '', toDept: STRUCT, toMgr: true, from: me.uid, fromName: from.name, fromPhone: from.phone || '', next: '', imp: false, log: [ent(want.k, `📊 من شيت الإكسل — حالة المشروع «${c.xlSt}» — لمديري قسم الإتمام`)], at: F.serverTimestamp() }, 1]); out.add++; } });
+    out.n++; if (x && x.xlSt === src) return; // نفس الحالة ⇒ متلمسش اللي المدير عمله
+    const base = { clientNo: c.no, code, clientName: c.name || '', stage: want.stage, status: want.k, xlAuto: true, xlSt: src, note: note ? 'آخر مرحلة في الشيت — ' + note : '', archived: false, confirmed: want.k === 'occ', upd: F.serverTimestamp() };
+    if (x) { ops.push([x.id, { ...base, munFw: false, log: [...(x.log || []), ent(want.k, `📊 من شيت الإكسل: «${src}»`)].slice(-80) }]); out.upd++; }
+    else { ops.push([xlTaskId(c.no), { ...base, reqNo: '', date: '', to: '', toName: 'مديري القسم', toPhone: '', toDept: STRUCT, toMgr: true, from: me.uid, fromName: from.name, fromPhone: from.phone || '', next: '', imp: false, log: [ent(want.k, `📊 من شيت الإكسل — «${src}» — لمديري قسم الإتمام`)], at: F.serverTimestamp() }, 1]); out.add++; } });
   for (let i = 0; i < ops.length; i += 400) { const wb = F.writeBatch(db); ops.slice(i, i + 400).forEach(([id, d, isNew]) => isNew ? wb.set(F.doc(db, 'tasks', id), d) : wb.update(F.doc(db, 'tasks', id), d)); await wb.commit(); onP && onP(Math.min(ops.length, i + 400), ops.length); }
   if (out.add + out.upd) { try { const P = await loadPeople(F, db); P.filter(p => p.mgr === STRUCT).forEach(m => notify(F, db, { to: 'u:' + m.id, kind: 'task', title: `📊 ${out.add + out.upd} مهمة من شيت الإكسل`, body: XL_MAP.map(m2 => m2[3]).join(' · '), url: 'supervision.html#struct', by: me.uid })); } catch (e) { } }
   return out; }
@@ -470,7 +476,7 @@ const canWork = ctx => ctx.canSup || ctx.isOwner || !!mgrDept(ctx) || (ctx.emp &
 // v17.6: الموظف بيكتب رقم الطلب ⇒ يتسجّل في ملف العميل (رقم + تاريخ بس)
 export async function setClientStage(ctx, t, n, date) {
   if (t && t.xlAuto) return; // v20.87: مهمة «حالة المشروع» من الإكسل مش مرحلة في الشيت
-  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=20.87'); const pair = stageType(t.stage) === 2;
+  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=20.88'); const pair = stageType(t.stage) === 2;
   const v = pair && date ? `${n} — ${date}` : n, ref = F.doc(db, 'clients', String(t.clientNo));
   const args = [new F.FieldPath('stages', t.stage), v]; if (!pair) args.push(new F.FieldPath('stageDates', t.stage), date || ''); args.push('stagesBy', ctx.byName, 'stagesAt', F.serverTimestamp());
   await F.updateDoc(ref, ...args);
@@ -623,7 +629,7 @@ function letterEl(t, txt) { const d = new Date(), ds = d.toLocaleDateString('ar-
   return el; }
 export async function sendClient(t, ctx, done, opt = {}) {
   const { F, db, toast, me } = ctx; let ph = '', had = false, grp = ''; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; had = !!ph; grp = s.exists() ? s.data().waGroup || '' : ''; } catch (e) { }
-  const WT = await import('./watarget.js?v=20.87'); // v19.17: رقم العميل أو جروب
+  const WT = await import('./watarget.js?v=20.88'); // v19.17: رقم العميل أو جروب
   const ldS = !opt.text && nst(t.status) === 'docs' ? lastDocs(t) : null; if (ldS) opt = { text: entryMsg(t, ldS), li: (t.log || []).lastIndexOf(ldS) }; // v19.11: ناقص مستندات ⇒ القايمة نفسها
   const full = mgrOf(ctx, t); // الموظف: بيتسجّل في السجل بس (sentAt/رقم العميل للمدير)
   const orig = opt.text || clientMsg(t), st = stOf(t); let mode = 'msg';
@@ -641,7 +647,7 @@ export async function sendClient(t, ctx, done, opt = {}) {
   let pvT = 0; T.oninput = () => { if (mode === 'pdf') { clearTimeout(pvT); pvT = setTimeout(pv, 200); } };
   M.$('#scR').onclick = () => { T.value = orig; T.focus(); pv(); };
   const fname = () => `خطاب ${t.code || ''} ${t.stage || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
-  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=20.87'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
+  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=20.88'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
   const logSent = async (txt, how) => { const p = G() ? '' : toEn(M.$('#scP').value).replace(/\D/g, ''); if (G()) how += ' — جروب';
     if (full && p.length >= 9 && (!had || toEn(ph).replace(/\D/g, '') !== p)) { try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: had ? `${ph}, ${p}` : p }); } catch (e) { } }
     const log = [...(t.log || [])]; if (opt.li != null && log[opt.li]) log[opt.li] = { ...log[opt.li], sent: Date.now() };
@@ -649,11 +655,11 @@ export async function sendClient(t, ctx, done, opt = {}) {
     const up = { log: log.slice(-80), upd: F.serverTimestamp() }; if (full) Object.assign(up, { sentAt: F.serverTimestamp(), sentBy: ctx.byName, arcOut: false });
     try { await F.updateDoc(F.doc(db, 'tasks', t.id), up); toast('اتسجّل إنه اتبعت للعميل ✓'); if (full && nst(t.status) === 'occ' && t.confirmed) accAuto(ctx, t); } catch (e) { toast(full ? F.authMsg(e) : 'اتبعت ✓ (ماتسجّلش في السجل — الطلب متقفل)', !full ? 0 : 1); }
     done && done(); };
-  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=20.87'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
+  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=20.88'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
   M.$('#scGo').onclick = async () => {
     const p = toEn(M.$('#scP').value).replace(/\D/g, ''), txt = T.value.trim(); if (!G() && p.length < 9 && mode === 'msg') { M.$('#scE').textContent = 'اكتب رقم واتساب العميل أو اختار «👥 جروب»'; return M.$('#scP').focus(); } if (!txt) return T.focus();
     if (mode === 'msg') { const L = WT.url(G() ? '' : p, txt); const w = window.open(L, WA_WIN); M.close(); if (!w) location.href = L; return logSent(txt, 'رسالة واتساب'); }
-    const PS = await import('./pdfshare.js?v=20.87'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
+    const PS = await import('./pdfshare.js?v=20.88'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
     const short = `السلام عليكم ورحمة الله\nمرفق خطاب بخصوص ${reqName(t.stage)}${t.reqNo ? ' رقم ' + t.reqNo : ''} — مشروع ${t.code || ''}\n\n${OFFICE_NAME}`;
     const touch = PS.isTouch(), canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.pdf', { type: 'application/pdf' })] }));
     const w = !(touch && canFiles) && (G() || p.length >= 9) ? window.open('', WA_WIN) : null;

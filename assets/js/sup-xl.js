@@ -1,8 +1,8 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
-import * as CD from './sup-codes.js?v=20.87';
-import * as TP from './sup-tpl.js?v=20.87';
-import * as RS from './sup-reset.js?v=20.87';
+import * as CD from './sup-codes.js?v=20.88';
+import * as TP from './sup-tpl.js?v=20.88';
+import * as RS from './sup-reset.js?v=20.88';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
@@ -135,7 +135,8 @@ const sameName = (a, b) => { a = normName(a); b = normName(b); if (!a || !b) ret
 export function parseYearSheet(sh) {
   const m = /(20\d\d)/.exec(sh.name || ''); if (!m) return null; const Y = +m[1];
   const R = sh.rows, keys = Object.keys(R).map(Number).sort((a, b) => a - b);
-  const out = []; let cur = null; const SCOL = [35, 36, 37, 38, 39, 40].find(col => [1, 2, 3, 4].some(h => /حالة\s*المشروع/.test(String((R[h] || {})[col] ?? '')))), stHdr = SCOL === 35; // v20.51: عمود AI بقى «حالة المشروع» ⇒ مش ملاحظات · v20.66: الحالة نفسها بتتقري
+  const out = []; let cur = null; const hn = v => String(v ?? '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(), HR = [1, 2, 3, 4, 5, 6], HC = Array.from({ length: 16 }, (_, i) => 30 + i);
+  const SCOL = HC.find(col => HR.some(h => /حاله ?(ال)?مشروع/.test(hn((R[h] || {})[col])))) || [38, 39, 40, 41, 42].find(col => HR.some(h => /^(ال)?حاله$/.test(hn((R[h] || {})[col])))), stHdr = SCOL === 35; // v20.88: العنوان بأي كتابة (حالة/حاله · المشروع) أو «الحالة» لوحدها // v20.51: عمود AI بقى «حالة المشروع» ⇒ مش ملاحظات · v20.66: الحالة نفسها بتتقري
   for (const r of keys) {
     if (r < 5) continue; const row = R[r]; const get = c => cellStr(row[c], c);
     const A = get(1), B = get(2), E = get(5);
@@ -251,7 +252,7 @@ export async function importSheet(file, clients, ctx) {
       let tk = null; if (ctx.afterImport) { P.textContent = '📋 تجهيز مهام المدير من «حالة المشروع»…'; try { tk = await ctx.afterImport([...clients, ...plan.add.map(a => ({ ...a.nc, no: a.no, codes: [a.code] }))], (a, b) => P.textContent = `📋 مهام المدير… ${a}/${b}`); } catch (e) { console.warn('xlTasks', e); tk = { err: 1 }; } }
       const tkN = tk && !tk.err ? tk.add + tk.upd : 0;
       toast(`اتستورد ✓ — ${plan.add.length} جديد · ${vis.length} اتحدّث${rln ? ` · ${rln} تقرير رجع` : ''}${tkN ? ` · ${tkN} مهمة للمدير` : ''}`);
-      B.innerHTML = `<div class="xl-done"><b>✓ الاستيراد خلص</b><div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 اتضاف</span></div><div><b>${vis.length}</b><span>✏️ اتحدّث</span></div><div><b>${plan.upd.length + plan.add.length}</b><span>🔗 اتربط بصفوف الشيت</span></div>${rln ? `<div class="xl-rl"><b>${rln}</b><span>📋 تقرير رجع لعميله</span></div>` : ''}${tkN ? `<div class="xl-rl"><b>${tkN}</b><span>📋 مهمة لمدير الإتمام</span></div>` : ''}</div>${tkN ? `<p class="hint">المهام نزلت في <b>قسم الإتمام</b> (🧱 العظم · 🎨 التشطيب · 🏛 البلدية · 🏠 الإشغال) — للمدير بس.${tk.off ? ` و${tk.off} مهمة قديمة اتشالت لأن حالتها اتغيّرت.` : ''}</p>` : tk && tk.err ? '<p class="hint" style="color:#E1262B">⚠️ العملاء اتحفظوا، بس مهام المدير ما اتعملتش — جرّب ترفع الملف تاني.</p>' : ''}<p class="hint">اتحفظت نسخة من الشيت «${esc(file.name)}» — زرار «تنزيل» هيطلّع الشيت ده نفسه بنفس الألوان والتنسيق ومحدّث بآخر بيانات.</p><div class="xl-acts"><button class="btn btn-red" id="xlOk">تمام</button></div></div>`;
+      B.innerHTML = `<div class="xl-done"><b>✓ الاستيراد خلص</b><div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 اتضاف</span></div><div><b>${vis.length}</b><span>✏️ اتحدّث</span></div><div><b>${plan.upd.length + plan.add.length}</b><span>🔗 اتربط بصفوف الشيت</span></div>${rln ? `<div class="xl-rl"><b>${rln}</b><span>📋 تقرير رجع لعميله</span></div>` : ''}${tkN ? `<div class="xl-rl"><b>${tkN}</b><span>📋 مهمة لمدير الإتمام</span></div>` : ''}</div>${tk && !tk.err ? `<details open class="xl-rld"><summary>📊 حالات المشاريع اللي اتقرت من الشيت (${Object.values(tk.by || {}).reduce((a, b) => a + b, 0)} مشروع)</summary><ul>${Object.entries(tk.by || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li>${esc(k)}: <b>${n}</b></li>`).join('') || '<li>مفيش ولا حالة اتعرفت</li>'}</ul>${tkN ? `<p class="hint">نزلت <b>${tkN}</b> مهمة جديدة/متحدّثة في <b>قسم الإتمام</b> في فلتر كل حالة — للمدير بس. الباقي كان متسجّل قبل كده أو عنده طلب بنفس الحالة.${tk.off ? ` و${tk.off} مهمة قديمة اتشالت لأن حالتها اتغيّرت.` : ''}</p>` : '<p class="hint">كل الحالات دي متسجّلة قبل كده — مفيش جديد.</p>'}</details>${Object.keys(tk.skip || {}).length ? `<details open class="xl-warn"><summary>⚠️ حالات مكتوبة في الشيت ومالهاش فلتر — ما نزلتش مهام (${Object.values(tk.skip).reduce((a, b) => a + b, 0)})</summary><ul>${Object.entries(tk.skip).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, n]) => `<li>«${esc(k)}»: ${n}</li>`).join('')}</ul></details>` : ''}` : tk && tk.err ? '<p class="hint" style="color:#E1262B">⚠️ العملاء اتحفظوا، بس مهام المدير ما اتعملتش — جرّب ترفع الملف تاني.</p>' : ''}<p class="hint">اتحفظت نسخة من الشيت «${esc(file.name)}» — زرار «تنزيل» هيطلّع الشيت ده نفسه بنفس الألوان والتنسيق ومحدّث بآخر بيانات.</p><div class="xl-acts"><button class="btn btn-red" id="xlOk">تمام</button></div></div>`;
       B.querySelector('#xlOk').onclick = () => { close(); ctx.done && ctx.done(); };
     } catch (e) { console.error(e); P.innerHTML = '<b style="color:#E1262B">حصلت مشكلة ومحدش اتحفظ للآخر: ' + esc(F.authMsg ? F.authMsg(e) : e.message) + '</b>'; go.disabled = false; B.querySelector('#xlC').disabled = false; }
   };
