@@ -1,10 +1,10 @@
 // v17: «➕ إضافة عملاء (إكسل)» — شيت الشركة نفسه جوه الإشراف: نفس الألوان والدمج والعناوين والأوراق
 // تكتب في الخانات، تلوّن بكليك يمين (أو ضغطة طويلة على الموبايل)، وتحفظ ⇒ العملاء الجداد بيتضافوا والتعديلات بتتسجل
-import * as TP from './sup-tpl.js?v=20.86';
-import * as SXL from './sup-xl.js?v=20.86';
-import { openBook, renderSheet } from './xl-view.js?v=20.86';
-import * as CD from './sup-codes.js?v=20.86';
-import { ownerGuard, actNote, SUP } from './sup-task.js?v=20.86';
+import * as TP from './sup-tpl.js?v=20.87';
+import * as SXL from './sup-xl.js?v=20.87';
+import { openBook, renderSheet } from './xl-view.js?v=20.87';
+import * as CD from './sup-codes.js?v=20.87';
+import { ownerGuard, actNote, SUP } from './sup-task.js?v=20.87';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -27,7 +27,7 @@ export async function vSheetX(host, ctx) {
     return;
   }
   let clients = []; try { clients = await loadClients(true); } catch (e) { }
-  try { const TK = await import('./sup-task.js?v=20.86'); const FS = await TK.flowStatuses(F, db, clients); clients = clients.map(c => ({ ...c, flSt: FS[String(c.no)] || '' })); } catch (e) { console.warn('flow', e); } // v20.51: الحالة بتتحدّث في الشيت كل ما يتفتح
+  try { const TK = await import('./sup-task.js?v=20.87'); const FS = await TK.flowStatuses(F, db, clients); clients = clients.map(c => ({ ...c, flSt: FS[String(c.no)] || '' })); } catch (e) { console.warn('flow', e); } // v20.51: الحالة بتتحدّث في الشيت كل ما يتفتح
   let buf; try { const r = await TP.exportFromTemplate({ buf: T.buf, clients, X: X() }); buf = await r.blob.arrayBuffer(); } catch (e) { console.error(e); buf = T.buf; }
   const B = await openBook(buf);
   let st = document.getElementById('xsCss'); if (!st) { st = document.createElement('style'); st.id = 'xsCss'; document.head.appendChild(st); } st.textContent = B.css.replaceAll('.xv .s', '.xs-w .xv-t td.s');
@@ -37,7 +37,7 @@ export async function vSheetX(host, ctx) {
   const when = T.meta.at ? new Date(T.meta.at).toLocaleString('ar-SA', { dateStyle: 'medium', timeStyle: 'short' }) : '';
   host.innerHTML = `<div class="xs-bar"><h2>📊 شيت متابعة مراحل المشاريع</h2><span class="xs-at">${when ? `آخر حفظ: ${esc(when)}${T.meta.by ? ' — ' + esc(T.meta.by) : ''}` : ''}</span><span class="xs-sp"></span>
       <input class="xs-q" id="xsQ" placeholder="🔍 بحث في الشيت (اسم، رقم، رخصة…)" autocomplete="off">
-      <span class="xs-zm" title="🔍 تكبير وتصغير الشيت (Ctrl + العجلة · صباعين على الموبايل)"><span class="xs-zi">🔍</span><button type="button" data-z="-1">−</button><input type="range" id="xsZr" min="30" max="200" step="5" aria-label="الزوم"><button type="button" data-z="1">+</button><b id="xsZ">100%</b><select id="xsZp" aria-label="زوم سريع"><option value="">⋯</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option><option value="fit">↔ ملاءمة</option></select><button type="button" class="xs-fit" id="xsFit" title="الشيت كله على قد عرض الشاشة">↔ ملاءمة</button></span><button class="btn btn-ghost sm" id="xsNew">＋ عميل جديد</button><button class="btn btn-ghost sm" id="xsUndo" disabled>↶ تراجع</button><button class="btn btn-ghost sm" id="xsDl">⬇ تنزيل إكسل</button><button class="btn btn-ghost sm" id="xsPdf">📄 استخراج PDF</button>${canUpload ? '<label class="btn btn-ghost sm">⬆ رفع ملف إكسل كامل<input type="file" accept=".xlsx" hidden id="xsUp"></label>' : ''}${ctx.isOwner ? '<button class="btn btn-ghost sm" id="xsDel" title="للمالك بس — بالباسورد">🗑 حذف الشيت</button>' : ''}<button class="btn btn-red" id="xsSave">💾 حفظ <span id="xsN"></span></button></div>
+      <span class="xs-zm" title="🔍 تكبير وتصغير الشيت (Ctrl + العجلة · صباعين على الموبايل)"><span class="xs-zi">🔍</span><button type="button" data-z="-1">−</button><input type="range" id="xsZr" min="30" max="200" step="5" aria-label="الزوم"><button type="button" data-z="1">+</button><b id="xsZ">100%</b><select id="xsZp" aria-label="زوم سريع"><option value="">⋯</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option><option value="fit">↔ ملاءمة</option></select><button type="button" class="xs-fit" id="xsFit" title="الشيت كله على قد عرض الشاشة">↔ ملاءمة</button></span><button class="btn btn-ghost sm" id="xsNew">＋ عميل جديد</button><button class="btn btn-ghost sm" id="xsUndo" disabled>↶ تراجع</button><button class="btn btn-ghost sm" id="xsDl">⬇ تنزيل إكسل</button><label class="btn btn-ghost sm" id="xsUpL" title="ارفع ملف إكسل جديد — العملاء ومراحلهم وحالة كل مشروع بتتحدّث">⬆ رفع إكسل<input type="file" accept=".xlsx" hidden id="xsUp"></label>${ctx.isOwner ? '<button class="btn btn-ghost sm" id="xsDel" title="للمالك بس — بالباسورد">🗑 حذف الشيت</button>' : ''}<button class="btn btn-red" id="xsSave">💾 حفظ <span id="xsN"></span></button></div>
     <div class="xs-fx"><b id="xsRef">—</b><span>fx</span><input id="xsFx" autocomplete="off" placeholder="اختار خانة واكتب…"></div>
     <div class="xs-w" id="xsW"></div>
     <div class="xs-tabs" id="xsTabs">${tabs.map(s => `<button data-i="${s.i}" class="${s.i === si ? 'on' : ''}">${esc(s.name)}</button>`).join('')}</div>
@@ -174,11 +174,10 @@ export async function vSheetX(host, ctx) {
   }
   const fname = () => (T.meta.name || 'شيت-المتابعة.xlsx').replace(/(-محدث-[\d-]+)?\.xlsx$/i, '');
   host.querySelector('#xsDl').onclick = async () => { const blob = EDIT.size + CLR.size ? await build() : new Blob([buf]); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${fname()}-محدث-${new Date().toISOString().slice(0, 10)}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
-  host.querySelector('#xsPdf').onclick = () => { stopEdit(true); select(null); const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px'; document.body.appendChild(fr);
-    const d = fr.contentDocument; d.open(); d.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>${esc(B.sheets[si].name)}</title><style>@page{size:A3 landscape;margin:7mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Calibri,Arial,"IBM Plex Sans Arabic",sans-serif}
-      .xs-w .xv-t{border-collapse:collapse;table-layout:fixed;zoom:.62}.xs-w .xv-t td{border:1px solid #d4d4d4;padding:1px 4px;overflow:hidden;font-size:13.75px}.xv-hd,.xv-rn,col:first-child{display:none}.xs-w .xv-t td,.xs-w .xv-th{position:static!important}.xs-w .xv-th{box-shadow:none}${st.textContent}</style></head><body><div class="xs-w">${W.innerHTML.replace(/<th class="xv-rn[^>]*>[^<]*<\/th>/g, '').replace(/<tr class="xv-hd">.*?<\/tr>/, '').replace('<col style="width:40px">', '')}</div></body></html>`); d.close();
-    setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 4000); }, 350); };
-  const up = host.querySelector('#xsUp'); if (up) up.onchange = () => { const f = up.files[0]; up.value = ''; if (f) onUpload(f); };
+  // v20.87: «⬆ رفع إكسل» مكان «استخراج PDF» — ظاهر للكل، والرفع نفسه لصاحب صلاحية الإشراف بس
+  const up = host.querySelector('#xsUp'), upL = host.querySelector('#xsUpL');
+  if (upL && !canUpload) upL.onclick = e => { e.preventDefault(); toast('رفع الإكسل محتاج صلاحية «الإشراف» من المالك', 1); };
+  if (up) up.onchange = () => { const f = up.files[0]; up.value = ''; if (!f) return; if ((EDIT.size || CLR.size) && !confirm('فيه تعديلات في الشيت لسه ما اتحفظتش — لو رفعت ملف جديد هتضيع. تكمّل؟')) return; onUpload(f); };
   host.querySelector('#xsSave').onclick = async () => { if (!EDIT.size && !CLR.size) return toast('مفيش تعديلات لسه'); const b = host.querySelector('#xsSave'); b.disabled = true;
     try { const blob = await build(); const file = new File([blob], fname() + '.xlsx', { type: blob.type }); importFile(file, () => vSheetX(host, ctx)); } catch (e) { console.error(e); toast('تعذّر الحفظ: ' + (e.message || e), 1); } b.disabled = false; };
   // تحذير لو في تعديلات مش محفوظة

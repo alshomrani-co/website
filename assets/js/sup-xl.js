@@ -1,8 +1,8 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
-import * as CD from './sup-codes.js?v=20.86';
-import * as TP from './sup-tpl.js?v=20.86';
-import * as RS from './sup-reset.js?v=20.86';
+import * as CD from './sup-codes.js?v=20.87';
+import * as TP from './sup-tpl.js?v=20.87';
+import * as RS from './sup-reset.js?v=20.87';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
@@ -247,8 +247,11 @@ export async function importSheet(file, clients, ctx) {
       plan.upd.forEach(u => { const ch = { ...u.ch }; delete ch.years; if (ch.codes) ch.year = +ch.codes[ch.codes.length - 1].split('/')[0]; ch.importedAt = new Date().toISOString().slice(0, 10); ops.push(['update', String(u.c.no), ch]); });
       for (let i = 0; i < ops.length; i += 400) { const wb = F.writeBatch(db); ops.slice(i, i + 400).forEach(([t, id, d]) => t === 'set' ? wb.set(F.doc(db, 'clients', id), d) : wb.update(F.doc(db, 'clients', id), d)); await wb.commit(); P.textContent = `${Math.min(ops.length, i + 400)} / ${ops.length}`; }
       let rln = 0; if (REL && REL.match.length) rln = await RS.applyRelink(F, db, REL, (a, b) => P.textContent = `📋 رجوع التقارير لعملائها… ${a}/${b}`);
-      toast(`اتستورد ✓ — ${plan.add.length} جديد · ${vis.length} اتحدّث${rln ? ` · ${rln} تقرير رجع` : ''}`);
-      B.innerHTML = `<div class="xl-done"><b>✓ الاستيراد خلص</b><div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 اتضاف</span></div><div><b>${vis.length}</b><span>✏️ اتحدّث</span></div><div><b>${plan.upd.length + plan.add.length}</b><span>🔗 اتربط بصفوف الشيت</span></div>${rln ? `<div class="xl-rl"><b>${rln}</b><span>📋 تقرير رجع لعميله</span></div>` : ''}</div><p class="hint">اتحفظت نسخة من الشيت «${esc(file.name)}» — زرار «تنزيل» هيطلّع الشيت ده نفسه بنفس الألوان والتنسيق ومحدّث بآخر بيانات.</p><div class="xl-acts"><button class="btn btn-red" id="xlOk">تمام</button></div></div>`;
+      // v20.87: حالة كل مشروع (العظم · التشطيب · البلدية · الإشغال) ⇒ مهمة لمدير قسم الإتمام في فلترها
+      let tk = null; if (ctx.afterImport) { P.textContent = '📋 تجهيز مهام المدير من «حالة المشروع»…'; try { tk = await ctx.afterImport([...clients, ...plan.add.map(a => ({ ...a.nc, no: a.no, codes: [a.code] }))], (a, b) => P.textContent = `📋 مهام المدير… ${a}/${b}`); } catch (e) { console.warn('xlTasks', e); tk = { err: 1 }; } }
+      const tkN = tk && !tk.err ? tk.add + tk.upd : 0;
+      toast(`اتستورد ✓ — ${plan.add.length} جديد · ${vis.length} اتحدّث${rln ? ` · ${rln} تقرير رجع` : ''}${tkN ? ` · ${tkN} مهمة للمدير` : ''}`);
+      B.innerHTML = `<div class="xl-done"><b>✓ الاستيراد خلص</b><div class="xl-sum"><div><b>${plan.add.length}</b><span>🆕 اتضاف</span></div><div><b>${vis.length}</b><span>✏️ اتحدّث</span></div><div><b>${plan.upd.length + plan.add.length}</b><span>🔗 اتربط بصفوف الشيت</span></div>${rln ? `<div class="xl-rl"><b>${rln}</b><span>📋 تقرير رجع لعميله</span></div>` : ''}${tkN ? `<div class="xl-rl"><b>${tkN}</b><span>📋 مهمة لمدير الإتمام</span></div>` : ''}</div>${tkN ? `<p class="hint">المهام نزلت في <b>قسم الإتمام</b> (🧱 العظم · 🎨 التشطيب · 🏛 البلدية · 🏠 الإشغال) — للمدير بس.${tk.off ? ` و${tk.off} مهمة قديمة اتشالت لأن حالتها اتغيّرت.` : ''}</p>` : tk && tk.err ? '<p class="hint" style="color:#E1262B">⚠️ العملاء اتحفظوا، بس مهام المدير ما اتعملتش — جرّب ترفع الملف تاني.</p>' : ''}<p class="hint">اتحفظت نسخة من الشيت «${esc(file.name)}» — زرار «تنزيل» هيطلّع الشيت ده نفسه بنفس الألوان والتنسيق ومحدّث بآخر بيانات.</p><div class="xl-acts"><button class="btn btn-red" id="xlOk">تمام</button></div></div>`;
       B.querySelector('#xlOk').onclick = () => { close(); ctx.done && ctx.done(); };
     } catch (e) { console.error(e); P.innerHTML = '<b style="color:#E1262B">حصلت مشكلة ومحدش اتحفظ للآخر: ' + esc(F.authMsg ? F.authMsg(e) : e.message) + '</b>'; go.disabled = false; B.querySelector('#xlC').disabled = false; }
   };
