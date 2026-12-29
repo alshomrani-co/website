@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=20.85';
-import * as F from './fb.js?v=20.85';
-import * as VA from './viewas.js?v=20.85';
-import * as PS from './pdfshare.js?v=20.85';
-import * as LP from './locpick.js?v=20.85';
-import * as GR from './greet.js?v=20.85';
-import * as SM from './selmode.js?v=20.85';
-import * as D from './fi-data.js?v=20.85';
-import * as CO from './fi-co.js?v=20.85';
-import { ownerGuard } from './sup-task.js?v=20.85';
-import './uizoom.js?v=20.85';
+import './click.js?v=20.86';
+import * as F from './fb.js?v=20.86';
+import * as VA from './viewas.js?v=20.86';
+import * as PS from './pdfshare.js?v=20.86';
+import * as LP from './locpick.js?v=20.86';
+import * as GR from './greet.js?v=20.86';
+import * as SM from './selmode.js?v=20.86';
+import * as D from './fi-data.js?v=20.86';
+import * as CO from './fi-co.js?v=20.86';
+import { ownerGuard } from './sup-task.js?v=20.86';
+import './uizoom.js?v=20.86';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -386,11 +386,11 @@ async function buildPdf() {
         // v19.87: التوقيعات بتنزل مع آخر حتة من القسم اللي قبلها بس (مش القسم كله) — مفيش قسم بيتنقل كله ويسيب فراغ
         { const bk = S[S.length - 2].nextElementSibling, L = bk ? [...bk.children].filter(e => e.offsetParent) : []; const lt = L.length ? Y(L[L.length - 1])[0] : Y(S[S.length - 1])[0]; if (H2 - lt < PH * .8) keep.push([lt, H2 - 2]); } } }
       $$('.fi-ar', el).filter(x => x.offsetParent).forEach(x => { const n = [...x.querySelectorAll('.fi-nl')].find(m => m.offsetParent); if (n) keep.push([Y(x)[0], hEnd(n)]); });
-      const pc = PS.pageCuts(el, PH, { keep: keep.filter(([a, b]) => b - a < PH * .8) }); return { cuts: npCuts(pc, H2), H2 }; };
+      const kp = keep.filter(([a, b]) => b - a < PH * .8), pc = PS.pageCuts(el, PH, { keep: kp }); return { cuts: npCuts(pc, H2, kp), H2 }; };
     // v20.85: الصفحات اللي لوحدها (بنود الفحص بصورها + الملاحظات) ممكن تيجي على كذا مجموعة — بين كل مجموعة والتانية قطع عادي
-    const npCuts = (C, H2) => { const NP = $$('.fi-np', el).filter(n => n.offsetParent); if (!NP.length) return C;
-      const cand = $$('.fi-sec, .fi-blk > *, .fi-tbl tr, .fi-fv tr, .fi-ipc, .fi-ipw > *', el).filter(e => e.offsetParent).map(e => Y(e)[0] - 4).sort((a, b) => a - b);
-      const fill = (out, y, end) => { while (end - y > PH) { const lim = y + PH; let c = 0; for (const v of cand) if (v <= lim && v > y + PH * .35) c = v; if (!c) c = lim; out.push(c); y = c; } };
+    const npCuts = (C, H2, kp = []) => { const NP = $$('.fi-np', el).filter(n => n.offsetParent); if (!NP.length) return C;
+      // v20.86: اللي بين/بعد الصفحات اللي لوحدها بيتقطع بنفس القطع الذكي (مابيقصش صورة ولا صف صور في النص)
+      const fill = (out, y, end) => { if (end - y <= PH) return; PS.pageCuts(el, PH, { keep: kp, from: y, to: end }).slice(1, -1).forEach(c => out.push(c)); };
       const f0 = Y(NP[0]), out = C.filter(c => c < f0[0] - 4); if (f0[1] - out[out.length - 1] > PH + 2) out.push(f0[0] - 4);
       let y = 0; NP.forEach((n, j) => { if (!j) return; const a = Y(n)[0] - 4;
         if (!n.dataset.nps) { out.push(a); return; }
@@ -544,7 +544,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=20.85').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=20.86').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
@@ -555,5 +555,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('inspect')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم الفحص محتاج صلاحية «قسم الفحص» من المالك.</p></div>`); return; }
   route();
-  import('./sv-note.js?v=20.85').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
+  import('./sv-note.js?v=20.86').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
 });
