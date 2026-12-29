@@ -1,8 +1,8 @@
 // v16.7: شيت الإكسل بتاع الإشراف — نفس شكل شيت الشركة (ورقة لكل سنة: 2025 · 2026)
 // استيراد: بيقرا الملف (.xlsx) ويضيف/يحدّث العملاء. تصدير: بيطلّع الشيت بنفس الأعمدة والعناوين والألوان.
-import * as CD from './sup-codes.js?v=20.88';
-import * as TP from './sup-tpl.js?v=20.88';
-import * as RS from './sup-reset.js?v=20.88';
+import * as CD from './sup-codes.js?v=20.89';
+import * as TP from './sup-tpl.js?v=20.89';
+import * as RS from './sup-reset.js?v=20.89';
 
 /* ================= الأعمدة (زي الشيت بالظبط A..AK) ================= */
 const FL = ['الأرضي', 'الأول', 'الملحق'];
@@ -136,7 +136,7 @@ export function parseYearSheet(sh) {
   const m = /(20\d\d)/.exec(sh.name || ''); if (!m) return null; const Y = +m[1];
   const R = sh.rows, keys = Object.keys(R).map(Number).sort((a, b) => a - b);
   const out = []; let cur = null; const hn = v => String(v ?? '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(), HR = [1, 2, 3, 4, 5, 6], HC = Array.from({ length: 16 }, (_, i) => 30 + i);
-  const SCOL = HC.find(col => HR.some(h => /حاله ?(ال)?مشروع/.test(hn((R[h] || {})[col])))) || [38, 39, 40, 41, 42].find(col => HR.some(h => /^(ال)?حاله$/.test(hn((R[h] || {})[col])))), stHdr = SCOL === 35; // v20.88: العنوان بأي كتابة (حالة/حاله · المشروع) أو «الحالة» لوحدها // v20.51: عمود AI بقى «حالة المشروع» ⇒ مش ملاحظات · v20.66: الحالة نفسها بتتقري
+  const SCOL = HC.find(col => HR.some(h => /حاله ?(ال)?مشروع/.test(hn((R[h] || {})[col])))) || [38, 39, 40, 41, 42].find(col => HR.some(h => /^(ال)?حاله$/.test(hn((R[h] || {})[col])))), stHdr = SCOL === 35, NTC = [35, 36, 37, 38, 39, 40].find(col => HR.some(h => /^ملاحظات?$/.test(hn((R[h] || {})[col])))); // v20.89: عمود «ملاحظات» من عنوانه (شيت فيه «حالة الطلب» في 35) · v20.88: العنوان بأي كتابة (حالة/حاله · المشروع) أو «الحالة» لوحدها // v20.51: عمود AI بقى «حالة المشروع» ⇒ مش ملاحظات · v20.66: الحالة نفسها بتتقري
   for (const r of keys) {
     if (r < 5) continue; const row = R[r]; const get = c => cellStr(row[c], c);
     const A = get(1), B = get(2), E = get(5);
@@ -147,7 +147,7 @@ export function parseYearSheet(sh) {
     } else if (!cur) continue;
     if (!cur.name && B) cur.name = B; if (!cur.type && get(3)) cur.type = get(3); if (!cur.district && get(4)) cur.district = get(4);
     if (!cur.service && get(7)) { cur.service = get(7); cur.serviceYear = get(8); }
-    ['notes', 'occupancy', 'phones'].forEach((k, i) => { if (k === 'notes' && stHdr) return; let v = get(35 + i); if (k === 'phones') v = v.split(/[\/\s،,-]+/).filter(Boolean).map(x => /^5\d{8}$/.test(x) ? '0' + x : x).join(' / '); if (v && !cur[k].includes(v)) cur[k] = cur[k] ? cur[k] + ' / ' + v : v; });
+    ['notes', 'occupancy', 'phones'].forEach((k, i) => { if (k === 'notes' && (NTC ? false : stHdr)) return; let v = get(k === 'notes' && NTC ? NTC : 35 + i); if (k === 'phones') v = v.split(/[\/\s،,-]+/).filter(Boolean).map(x => /^5\d{8}$/.test(x) ? '0' + x : x).join(' / '); if (v && !cur[k].includes(v)) cur[k] = cur[k] ? cur[k] + ' / ' + v : v; });
     const st = {}, sc = {}; const stOf = c => sh.sty && sh.rgbOf ? TP.statusOfRgb(sh.rgbOf((sh.sty[r] || {})[c])) : '';
     STAGE_COLS.forEach(([c, k, t]) => { const a = get(c), b = t === 2 ? get(c + 1) : ''; const v = t === 2 ? [a, b].filter(Boolean).join(SEP) : a; if (v) st[k] = v; const s2 = stOf(c) || (t === 2 ? stOf(c + 1) : ''); if (s2) sc[k] = s2; });
     if (SCOL) { const sv = sq(get(SCOL)); if (sv && !cur.xlSt) cur.xlSt = sv; } // v20.66: «حالة المشروع» من الإكسل
