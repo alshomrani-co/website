@@ -32,3 +32,22 @@ export async function save(write, data) {
     return await write(d2);
   }
 }
+// v20.91: زرار بينوّر «▶ شرح طريقة الحجز» ⇒ فيديو صغير (35 ثانية · أقل من ربع ميجا) في نافذة صغيرة
+const HCSS = `.hw-b{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 14px;font:inherit;font-weight:800;font-size:15px;padding:12px 14px;border-radius:14px;border:2px solid #E1262B;background:#fff6f6;color:#B91C1C;cursor:pointer;animation:hwG 1.8s ease-in-out infinite}
+.hw-b i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#E1262B;color:#fff;font-size:13px}
+@keyframes hwG{0%,100%{box-shadow:0 0 0 0 rgba(225,38,43,.55)}60%{box-shadow:0 0 0 10px rgba(225,38,43,0)}}@media (prefers-reduced-motion:reduce){.hw-b{animation:none}}
+.hw-ov{position:fixed;inset:0;z-index:100001;background:rgba(15,16,20,.72);display:grid;place-items:center;padding:14px;direction:rtl}
+.hw-box{position:relative;background:#16171A;border-radius:20px;padding:10px;width:min(330px,100%);box-shadow:0 30px 70px -20px rgba(0,0,0,.7)}
+.hw-box video{display:block;width:100%;aspect-ratio:9/16;max-height:calc(100vh - 110px);border-radius:14px;background:#F4F2EE;object-fit:contain}
+.hw-x{position:absolute;top:-12px;left:-12px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:#16171A;font:800 18px/1 sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.hw-t{color:#fff;font-weight:800;font-size:14px;text-align:center;margin:8px 0 2px}`;
+const hcss = () => { if (document.getElementById('hwCss')) return; const s = document.createElement('style'); s.id = 'hwCss'; s.textContent = HCSS; document.head.appendChild(s); };
+export const howBtn = en => { hcss(); return `<button type="button" class="hw-b" data-how><i>▶</i>${en ? 'How to book (short video)' : 'شرح طريقة الحجز'}</button>`; };
+export function howOpen(en) {
+  hcss(); const ov = document.createElement('div'); ov.className = 'hw-ov';
+  ov.innerHTML = `<div class="hw-box" role="dialog" aria-modal="true"><button type="button" class="hw-x" aria-label="${en ? 'Close' : 'قفل'}">✕</button><video src="assets/video/book-howto.mp4?v=1" poster="assets/video/book-howto.jpg?v=1" controls playsinline muted autoplay preload="auto"></video><p class="hw-t">${en ? 'Booking a supervision visit in 6 steps' : 'حجز زيارة الإشراف في 6 خطوات'}</p></div>`;
+  document.body.appendChild(ov); const v = ov.querySelector('video'); const done = () => { try { v.pause(); } catch (e) { } ov.remove(); };
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.hw-x')) done(); }); try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => { }); } catch (e) { }
+}
+// زرار الشرح جوه أي صفحة حجز (مرة واحدة لكل صفحة)
+export const howBind = (root, en) => { if (!root || root._hw) return; root._hw = 1; root.addEventListener('click', e => { if (e.target.closest('[data-how]')) { e.preventDefault(); howOpen(en); } }); };

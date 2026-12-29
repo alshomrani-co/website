@@ -1,9 +1,9 @@
 // v16.9: صفحة حجز زيارة الإشراف للعميل — بتفتح من الرابط الخاص بيه بس (book.html?t=...)
-import * as F from './fb.js?v=20.90';
-import * as DP from './datepick.js?v=20.90';
-import * as LP from './locpick.js?v=20.90';
-import * as HS from './bk-slots.js?v=20.90';
-import { stagesFor, SLOTS, setStages, STG_DOC } from './sup-book.js?v=20.90';
+import * as F from './fb.js?v=20.91';
+import * as DP from './datepick.js?v=20.91';
+import * as LP from './locpick.js?v=20.91';
+import * as HS from './bk-slots.js?v=20.91';
+import { stagesFor, SLOTS, setStages, STG_DOC } from './sup-book.js?v=20.91';
 // v19.17: بنود الإشراف المتعدّلة من المكتب (لو مش موجودة ⇒ القايمة الأصلية)
 const loadStg = async () => { try { const s = await F.getDoc(F.doc(F.db, 'bookLinks', STG_DOC)); if (s.exists()) setStages(s.data()); } catch (e) { } };
 const $ = s => document.querySelector(s);
@@ -11,7 +11,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
 const dayL = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
 const t = (new URLSearchParams(location.search).get('t') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
-const box = $('#box');
+const box = $('#box'); HS.howBind(box);
 const siteUrl = () => { try { localStorage.setItem('sh.bookAd', '1'); } catch (e) { } return './?from=book#/'; };
 // v19.11: شاشة صغيرة فيها الموقع بيتحرك + «اضغط للانتقال للموقع»
 const OFFICE_WA = '966570086833';
@@ -28,7 +28,7 @@ async function newClient() {
   await loadStg(); let L; try { const s = await F.getDoc(F.doc(F.db, 'newLinks', n)); if (s.exists() && !s.data().active && s.data().bookT) { location.replace('book.html?t=' + encodeURIComponent(s.data().bookT)); return; } // v19.11: العميل اتسجّل ⇒ الرابط بيفضل شغال ويفتح حجز مشروعه
     if (!s.exists() || !s.data().active) return bad('الرابط ده اتسجّل بيه قبل كده — ابعت للمكتب واتساب يبعتلك رابط الحجز الخاص بمشروعك.'); L = s.data(); }
   catch (e) { return bad('تعذّر فتح الرابط دلوقتي — جرّب تاني بعد شوية.'); }
-  paint(`<h1>📝 تسجيل عميل وحجز زيارة إشراف</h1><p class="sub">املا بياناتك واختار ميعاد الزيارة، والمهندس هيأكد معاك.</p>
+  paint(`<h1>📝 تسجيل عميل وحجز زيارة إشراف</h1><p class="sub">املا بياناتك واختار ميعاد الزيارة، والمهندس هيأكد معاك.</p>${HS.howBtn()}
     ${L.engPhone ? `<div class="pj"><span class="no">👷</span><div><b>للتواصل مع المهندس ${esc(L.engName || '')}</b><span dir="ltr">${esc(L.engPhone)}</span></div></div>` : ''}
     <form id="f"><label for="nm">الاسم / اسم المشروع *</label><input id="nm" maxlength="120" required autocomplete="name">
     <label for="ph">رقم الواتساب *</label><input id="ph" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" maxlength="15" required value="${esc(L.to || '')}">
@@ -77,7 +77,7 @@ async function newClient() {
     ${Array.isArray(L.miss) && L.miss.length ? `<div class="hold-miss"><b>📄 المستندات المطلوبة:</b><ul>${L.miss.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
     <a class="btn2 b-ok" target="_blank" rel="noopener" href="https://wa.me/${OFFICE_WA}?text=${encodeURIComponent(`السلام عليكم، بخصوص الملفات الناقصة لمشروع ${L.code || ''} — ${L.name || ''}`)}">📞 تواصل مع المكتب</a>${siteCard()}`);
   await stg;
-  paint(`<h1>📅 حجز زيارة إشراف</h1><p class="sub">اختار المرحلة واليوم المناسب، والمهندس هيأكد معاك الميعاد.</p>
+  paint(`<h1>📅 حجز زيارة إشراف</h1><p class="sub">اختار المرحلة واليوم المناسب، والمهندس هيأكد معاك الميعاد.</p>${HS.howBtn()}
     <div class="pj"><span class="no">${esc(L.code || '')}</span><div><b>${esc(L.name || '')}</b><span>${esc(L.desc || '')}</span></div></div>
     <form id="f"><label for="st">المرحلة المطلوب زيارتها</label><select id="st">${stagesFor(L.sup).map(s => `<option>${esc(s)}</option>`).join('')}</select>
     <label for="dt">اليوم</label><input type="date" id="dt" min="${today()}" value="${today()}" required>
