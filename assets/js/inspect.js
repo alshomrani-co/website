@@ -1,15 +1,15 @@
 // v19.22: قسم الفحص — تقرير فحص بنفس فكرة تقرير الإشراف: حفظ في الأرشيف (وتلقائي) · موقع العقار · PDF واتساب / تنزيل / طباعة
-import './click.js?v=20.91';
-import * as F from './fb.js?v=20.91';
-import * as VA from './viewas.js?v=20.91';
-import * as PS from './pdfshare.js?v=20.91';
-import * as LP from './locpick.js?v=20.91';
-import * as GR from './greet.js?v=20.91';
-import * as SM from './selmode.js?v=20.91';
-import * as D from './fi-data.js?v=20.91';
-import * as CO from './fi-co.js?v=20.91';
-import { ownerGuard } from './sup-task.js?v=20.91';
-import './uizoom.js?v=20.91';
+import './click.js?v=20.92';
+import * as F from './fb.js?v=20.92';
+import * as VA from './viewas.js?v=20.92';
+import * as PS from './pdfshare.js?v=20.92';
+import * as LP from './locpick.js?v=20.92';
+import * as GR from './greet.js?v=20.92';
+import * as SM from './selmode.js?v=20.92';
+import * as D from './fi-data.js?v=20.92';
+import * as CO from './fi-co.js?v=20.92';
+import { ownerGuard } from './sup-task.js?v=20.92';
+import './uizoom.js?v=20.92';
 const { auth, db } = F;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -373,7 +373,7 @@ function prepPdf(on) { const pg = $('#pg'); if (!pg) return; document.body.class
 let LASTP = null; // v19.86: صور صفحات آخر PDF — الطباعة بتطبعها هي (نفس شكل الـ PDF بالظبط)
 async function buildPdf() {
   const rz = PS.noZoom(); prepPdf(true); const el = $('#pg'); const PHs = $$('[placeholder]', el).map(e => [e, e.getAttribute('placeholder')]); PHs.forEach(([e]) => e.removeAttribute('placeholder'));
-  let unfz = () => { }; try { await new Promise(r => setTimeout(r, 200)); unfz = PS.freezeForms(el); await new Promise(r => setTimeout(r, 60)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 297 / 210);
+  let unfz = () => { }; try { await new Promise(r => setTimeout(r, 200)); unfz = PS.freezeForms(el); $$('textarea', el).forEach(t => { const d = t.previousElementSibling; if (d && d.classList.contains('pdf-fz')) { d.style.minHeight = '0'; d.style.height = 'auto'; } }); /* v20.92: مربع الكلام في الـ PDF على قد الكلام اللي فيه (الآيفون كان بيقيسه أطول ⇒ مربع فاضي بيتقسم بين صفحتين) */ await new Promise(r => setTimeout(r, 60)); const top0 = el.getBoundingClientRect().top, W = el.offsetWidth, H = el.scrollHeight, PH = Math.floor(W * 297 / 210);
     // v19.79: الملاحظة متتقسمش من عنوانها: (عنوان المكان +) رقم الملاحظة + نصها + أول صف صور = حتة واحدة
     const Y = e => { const q = e.getBoundingClientRect(), t = el.getBoundingClientRect().top; return [Math.round(q.top - t), Math.round(q.bottom - t)]; };
     const hEnd = n => Math.max(...[...n.children].filter(c => !c.classList.contains('fi-ph') && c.offsetParent).map(c => Y(c)[1]), Y(n)[0]); // آخر نص الملاحظة (قبل الصور)
@@ -544,7 +544,7 @@ addEventListener('beforeunload', e => { if (dirty && RID) { save({ auto: true, q
 function route() {
   if (!me) return; const h = location.hash.slice(1);
   if (h === 'new') return vForm(null);
-  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=20.91').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
+  if (h === 'map') { frame('<p class="empty">جارٍ التحميل…</p>'); const host = $('main.shell'); return import('./fi-map.js?v=20.92').then(M => M.vMap(host, { F, db, toast, isOwner, SM, ownerGuard })).catch(e => { host.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }); }
   if (h.startsWith('r/')) { if (RID === h.slice(2) && $('#pg')) return; return vForm(h.slice(2)); }
   vHome();
 }
@@ -555,5 +555,5 @@ F.onAuthStateChanged(auth, async u => {
   if (!isOwner && !VAx) { try { const s = await F.getDoc(F.doc(db, 'employees', u.uid)); emp = s.exists() ? s.data() : null; } catch (e) { emp = null; } }
   if (!can('inspect')) { frame(`${back('portal.html', 'البوابة')}<div class="card" style="text-align:center;padding:40px"><h2>مفيش صلاحية</h2><p style="color:var(--mut);margin-top:8px">قسم الفحص محتاج صلاحية «قسم الفحص» من المالك.</p></div>`); return; }
   route();
-  import('./sv-note.js?v=20.91').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
+  import('./sv-note.js?v=20.92').then(N => N.mountNote({ F, db, me, myName, toast, cfg: N.CFG_FI })).catch(e => console.error(e)); // v19.93: نوتة الفحص
 });
