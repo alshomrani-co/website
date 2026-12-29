@@ -454,7 +454,7 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/bookLinks/$(request.resource.data.token)).data.get('hold', false) != true
             && request.resource.data.stage is string && request.resource.data.stage.size() <= 80
             && request.resource.data.date is string && request.resource.data.date.size() == 10
-            && request.resource.data.slot in ['am', 'pm', 'h9', 'h10', 'h11', 'h12', 'h13', 'h14']
+            && request.resource.data.slot in ['am', 'pm', 'b9', 'b11', 'b13', 'b15', 'h9', 'h10', 'h11', 'h12', 'h13', 'h14']
             && request.resource.data.notes is string && request.resource.data.notes.size() <= 300
             && request.resource.data.phone is string && request.resource.data.phone.size() <= 15
             && request.resource.data.name is string && request.resource.data.name.size() <= 160
@@ -469,7 +469,7 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/clients/$(string(request.resource.data.clientNo))).data.get('bookHold', false) != true
             && request.resource.data.stage is string && request.resource.data.stage.size() <= 80
             && request.resource.data.date is string && request.resource.data.date.size() == 10
-            && request.resource.data.slot in ['am', 'pm', 'h9', 'h10', 'h11', 'h12', 'h13', 'h14']
+            && request.resource.data.slot in ['am', 'pm', 'b9', 'b11', 'b13', 'b15', 'h9', 'h10', 'h11', 'h12', 'h13', 'h14']
             && request.resource.data.notes is string && request.resource.data.notes.size() <= 300
             && request.resource.data.phone is string && request.resource.data.phone.size() <= 15
             && request.resource.data.name is string && request.resource.data.name.size() <= 160
@@ -491,7 +491,7 @@ service cloud.firestore {
             && request.resource.data.licDate is string && request.resource.data.licDate.size() <= 10
             && request.resource.data.stage is string && request.resource.data.stage.size() <= 80
             && request.resource.data.date is string && request.resource.data.date.size() == 10
-            && request.resource.data.slot in ['am', 'pm', 'h9', 'h10', 'h11', 'h12', 'h13', 'h14']
+            && request.resource.data.slot in ['am', 'pm', 'b9', 'b11', 'b13', 'b15', 'h9', 'h10', 'h11', 'h12', 'h13', 'h14']
             && request.resource.data.notes is string && request.resource.data.notes.size() <= 300
             && request.resource.data.engName is string && request.resource.data.engName.size() <= 60
             && request.resource.data.engPhone is string && request.resource.data.engPhone.size() <= 15
