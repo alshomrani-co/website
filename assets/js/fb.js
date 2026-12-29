@@ -1,5 +1,5 @@
 // اتصال Firebase المشترك بين الموقع وبوابة الموظفين ولوحة التحكم
-import * as CFG from '../../config.js?v=20.89';
+import * as CFG from '../../config.js?v=20.90';
 const { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } = CFG;
 export const OWNER_UIDS = [OWNER_UID, ...((CFG.OWNER_UIDS || []).filter(Boolean))];
 export const isOwnerUid = uid => !!uid && OWNER_UIDS.includes(uid);
@@ -7,7 +7,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, indexedDBLocalPersistence, browserSessionPersistence, updatePassword, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, sendPasswordResetEmail, updateProfile, EmailAuthProvider, linkWithCredential, fetchSignInMethodsForEmail, reauthenticateWithCredential, reauthenticateWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { persistentLocalCache, persistentMultipleTabManager, initializeFirestore, doc, getDoc, setDoc as _setDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, addDoc as _addDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, Timestamp, increment, runTransaction as _runTransaction, writeBatch as _writeBatch, deleteField, terminate, clearIndexedDbPersistence, FieldPath } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import * as AC from './appcheck.js?v=20.89';
+import * as AC from './appcheck.js?v=20.90';
 export const app = initializeApp(firebaseConfig);
 // v20.81: App Check (لو مفتاحه متحط في config.js) — قبل Auth و Firestore
 await AC.load(CFG.APPCHECK_SITE_KEY); AC.attach(app);

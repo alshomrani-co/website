@@ -1362,3 +1362,16 @@ button.qk{border:0;cursor:pointer}.qk.as{background:#1e3a8a;color:#fff;animation
 
 /* v20.77: كارت العميل كله بيفتح الحساب */
 .pr-li{cursor:pointer;transition:border-color .15s,background .15s}.pr-li:hover{border-color:var(--red,#c8102e);background:#fff7f7}.pr-li:focus-visible{outline:2px solid var(--red,#c8102e);outline-offset:2px}
+/* v20.89: حجوزات الإشراف — القايمة يمين والخريطة شمال مفتوحين مع بعض · تحديد وحذف · حالة العميل */
+.bk-split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:10px}
+.bk-side{min-width:0}.bk-mapc{position:sticky;top:84px;min-width:0}.bk-mapc .bk-map{height:calc(100vh - 140px);min-height:420px;max-height:820px}
+@media (max-width:899px){.bk-split{grid-template-columns:1fr}.bk-mapc{position:relative;top:0;order:-1}.bk-mapc .bk-map{height:320px;min-height:0}}
+.bk-sel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--line,#E7E2DA);border-radius:14px;padding:8px 12px;margin-bottom:8px;position:sticky;top:80px;z-index:5}
+.bk-sel b{flex:1;font-size:13px;color:var(--red,#E1262B)}.bk-all{display:flex;align-items:center;gap:7px;font-weight:800;font-size:13.5px;cursor:pointer}
+.bk-all input,.bk-ck input{width:20px;height:20px;accent-color:#E1262B;cursor:pointer;margin:0}
+.bk-ck{display:flex;align-items:center;justify-content:center;padding:6px 2px 0;cursor:pointer}.bk-i.bk-on{background:#fdecef!important;border-color:#f3b4b4!important}
+.bk-cs{display:inline-flex!important;align-items:center;gap:5px;margin:5px 0 2px;background:#eef6ff;border:1px solid #c7dcf7;color:#1e3a8a;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;width:fit-content}.bk-cs b{font-weight:900}.bk-cs.ld{background:#f3f3f3;border-color:#e5e5e5;color:#888}
+.bk-pop .bk-cs{display:flex!important;margin:6px 0}
+.fl-m .cno{order:-2}.fl-m .fl-cn{order:-1;font-size:16.5px!important;font-weight:800;color:var(--ink,#16171A)!important;line-height:1.45}
+.bk-i .main b,.bk-i .main > span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}.bk-cs{max-width:100%;white-space:normal!important}
+@media (max-width:600px){.bk-i{display:grid!important;grid-template-columns:auto 1fr;gap:8px 10px}.bk-i .bk-ck{grid-row:1;padding-top:4px}.bk-i .bk-d{grid-row:1;min-width:0;display:flex;gap:8px;align-items:baseline;justify-content:flex-start;text-align:start;padding:6px 10px}.bk-i:not(:has(.bk-ck)) .bk-d{grid-column:1/-1}.bk-i .main,.bk-i .bk-a{grid-column:1/-1}.bk-i .main b{font-size:16px}}

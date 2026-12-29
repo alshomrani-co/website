@@ -1,30 +1,30 @@
-import './click.js?v=20.89';
+import './click.js?v=20.90';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=20.89';
-import * as VA from './viewas.js?v=20.89';
-import { xlsx } from './xlsx-lite.js?v=20.89';
+import * as F from './fb.js?v=20.90';
+import * as VA from './viewas.js?v=20.90';
+import { xlsx } from './xlsx-lite.js?v=20.90';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=20.89';
-import * as CD from './sup-codes.js?v=20.89';
-import * as SXL from './sup-xl.js?v=20.89';
-import * as SHT from './sup-sheet.js?v=20.89';
-import * as BK from './sup-book.js?v=20.89';
-import * as DPK from './datepick.js?v=20.89';
-import * as GT from './greet.js?v=20.89';
-import * as SXE from './sup-xled.js?v=20.89';
-import * as TK from './sup-task.js?v=20.89';
-import * as DP from './sup-dup.js?v=20.89';
-import * as BS from './sup-stage.js?v=20.89';
-import * as DECO from './deco.js?v=20.89';
-import * as GR from './sup-grid.js?v=20.89';
-import * as MP from './sup-map.js?v=20.89';
-import * as LP from './locpick.js?v=20.89';
-import * as PN from './pnotes.js?v=20.89';
-import * as RST from './sup-reset.js?v=20.89';
-import * as CK from './ckeys.js?v=20.89';
-import * as SM from './selmode.js?v=20.89';
-import * as DEL from './sup-del.js?v=20.89';
-import './uizoom.js?v=20.89';
+import * as SX from './sup-x.js?v=20.90';
+import * as CD from './sup-codes.js?v=20.90';
+import * as SXL from './sup-xl.js?v=20.90';
+import * as SHT from './sup-sheet.js?v=20.90';
+import * as BK from './sup-book.js?v=20.90';
+import * as DPK from './datepick.js?v=20.90';
+import * as GT from './greet.js?v=20.90';
+import * as SXE from './sup-xled.js?v=20.90';
+import * as TK from './sup-task.js?v=20.90';
+import * as DP from './sup-dup.js?v=20.90';
+import * as BS from './sup-stage.js?v=20.90';
+import * as DECO from './deco.js?v=20.90';
+import * as GR from './sup-grid.js?v=20.90';
+import * as MP from './sup-map.js?v=20.90';
+import * as LP from './locpick.js?v=20.90';
+import * as PN from './pnotes.js?v=20.90';
+import * as RST from './sup-reset.js?v=20.90';
+import * as CK from './ckeys.js?v=20.90';
+import * as SM from './selmode.js?v=20.90';
+import * as DEL from './sup-del.js?v=20.90';
+import './uizoom.js?v=20.90';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -323,21 +323,23 @@ function editClient(c) {
   const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card" style="max-width:720px"><h3>✏️ تعديل بيانات العميل — ${esc(CD.label(c))}</h3><div style="display:grid;gap:12px">
     <div class="fld"><label>اسم العميل / المشروع</label><input class="in" id="ecN" maxlength="120" value="${esc(c.name || '')}"></div>
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input class="in" id="ecP" dir="ltr" value="${esc(c.phones || '')}"></div><div class="fld"><label>الحي</label><input class="in" id="ecD" value="${esc(c.district || '')}"></div></div>
+    <div class="fld geo-dd"><label>📍 لوكيشن الموقع <small class="hint">(الصق لينك جوجل ماب، أو اختار من الخريطة — بيظهر في خريطة الحجوزات)</small></label><div id="ecG"></div></div>
     <div class="fld"><label>وصف المشروع</label><input class="in" id="ecT" maxlength="160" value="${esc(c.type || '')}"></div>${idFld(c)}${xfHtml(c)}
     <div class="fld"><label>📄 الرخص <small class="hint">(كل رخصة ليها مراحلها وأرقام طلباتها لوحدها)</small></label><div id="ecL" class="lic-b"></div></div></div>
     <p class="err" id="ecE"></p><div class="xl-acts"><button class="btn btn-red" id="ecGo">💾 حفظ</button><button class="btn btn-ghost" data-close>إلغاء</button></div></div>`;
   document.body.appendChild(ov); ov.onclick = e => { if (e.target === ov || e.target.closest('[data-close]')) ov.remove(); };
   const old = (c.licenses || []).map(l => l.no), S0 = c.stages || {}; const hasSt = no => Object.keys(S0).some(k => S0[k] && licOf(k) === no);
   const LB = $('#ecL', ov); LB._canRm = i => { const no = old[i]; if (i === 0 && Object.keys(S0).some(k => S0[k] && !licOf(k))) { toast('الرخصة الأولى عليها مراحل — مينفعش تتشال', 1); return false; } if (no && hasSt(no)) { toast(`رخصة ${no} عليها أرقام طلبات — امسحها من المراحل الأول`, 1); return false; } return true; };
-  const getL = licBox(LB, c.licenses); xfInit(ov);
+  const getL = licBox(LB, c.licenses); xfInit(ov); const eG = LP.locField($('#ecG', ov), { value: c.geo, note: 'حدد مكان المشروع — حجوزات العميل هتظهر عليه في خريطة الحجوزات' }); // v20.89
   $('#ecGo', ov).onclick = async () => { const name = $('#ecN', ov).value.trim(); if (name.length < 2) return $('#ecE', ov).textContent = 'اكتب اسم العميل'; const lics = getL(); const b = $('#ecGo', ov); b.disabled = true;
     // رخصة اتغيّر رقمها (غير الأولى) ⇒ مراحلها تنتقل معاها
     const ren = {}; lics.forEach((l, i) => { const o = (c.licenses || [])[i]; if (i > 0 && o && o.no && o.no !== l.no && (c.licenses || []).length === lics.length) ren[o.no] = l.no; });
     const mv = M => { const R = {}; Object.entries(M || {}).forEach(([k, v]) => { const ln = licOf(k); R[ln && ren[ln] ? `${stName(k)} (رخصة ${ren[ln]})` : k] = v; }); return R; };
     const up = { name, phones: F.toEn($('#ecP', ov).value).trim(), district: $('#ecD', ov).value.trim(), type: $('#ecT', ov).value.trim(), ...xfGet(ov), licenses: lics };
     if (Object.keys(ren).length) Object.assign(up, { stages: mv(c.stages), stageDates: mv(c.stageDates), stageColors: mv(c.stageColors) });
+    const g1 = eG.get(), gCh = JSON.stringify(LP.geoClean(c.geo)) !== JSON.stringify(g1); if (gCh) Object.assign(up, { geo: g1, geoFrom: g1 ? 'office' : '', geoAt: Date.now() });
     up.search = [c.no, ...CD.codesOf(c), norm(name), ...lics.map(l => l.no), ...plSplit(up.plot)].filter(Boolean).join(' ');
-    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), up); dropCache(); ov.remove(); toast('اتحفظت البيانات ✓'); vClient(c.no); } catch (x) { $('#ecE', ov).textContent = F.authMsg(x); b.disabled = false; } };
+    try { await F.updateDoc(F.doc(db, 'clients', String(c.no)), up); if (gCh) BK.syncGeo(tctx(), c.no, g1); dropCache(); ov.remove(); toast('اتحفظت البيانات ✓'); vClient(c.no); } catch (x) { $('#ecE', ov).textContent = F.authMsg(x); b.disabled = false; } };
 }
 /* ---------- عميل جديد (رقم مسلسل) ---------- */
 function vAdd() {
@@ -345,7 +347,7 @@ function vAdd() {
   <form class="card form" id="af" style="display:grid;gap:14px;max-width:720px">
     <div class="fld"><label>اسم العميل / المشروع *</label><input id="aName" maxlength="120" required></div>
     <div class="row2"><div class="fld"><label>رقم الجوال</label><input id="aPhone" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"></div><div class="fld"><label>الحي</label><input id="aDist"></div></div>${idFld({})}
-    <div class="fld geo-dd"><label>📍 موقع المشروع <small class="hint">(اختياري — بيظهر في خريطة الحجوزات، وأي حجز للعميل بياخده أوتوماتيك)</small></label><div id="aGeo"></div></div>
+    <div class="fld geo-dd"><label>📍 لوكيشن الموقع <small class="hint">(الصق لينك جوجل ماب، أو اختار من الخريطة — بيظهر في خريطة الحجوزات، وأي حجز للعميل بياخده أوتوماتيك)</small></label><div id="aGeo"></div></div>
     <div class="fld"><label>وصف المشروع</label><input id="aType" list="aTypeL" maxlength="160" placeholder="مثلاً: فيلا سكنية دورين وملحق" autocomplete="off"><datalist id="aTypeL"><option value="فيلا سكنية"><option value="دوبلكس"><option value="فلل متلاصقة"><option value="عمارة سكنية"><option value="مجمع تجاري سكني"><option value="مبنى تجاري"><option value="استراحة"></datalist></div>
     <div class="fld"><label>📄 الرخص <small class="hint">(كل رخصة ليها مراحلها وأرقام طلباتها لوحدها)</small></label><div id="aLics" class="lic-b"></div></div>
     <details class="xf-d" open><summary>🏗 بيانات المشروع للتقرير <small class="hint">(بتتملي في التقرير لوحدها)</small></summary>${xfHtml({})}</details>

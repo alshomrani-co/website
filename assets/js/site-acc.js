@@ -1,9 +1,10 @@
 // حساب العميل (جوجل أو إيميل) + «تابع مشروعك»: التقارير والمخططات والتعليقات — بيشوف آخر سنة بس
+import * as HS from './bk-slots.js?v=20.90'; // v20.89: مواعيد الحجز بالساعة
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl = s => esc(s).replace(/\n/g, '<br>');
-let FB = null; const fb = () => FB || (FB = import('./fb.js?v=20.89'));
+let FB = null; const fb = () => FB || (FB = import('./fb.js?v=20.90'));
 const EN = () => document.documentElement.lang === 'en';
 const T = (ar, en) => EN() ? en : ar;
 const st = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -83,7 +84,7 @@ function paintAcc() {
 }
 // ③ ربط الحساب بالمشروع — العميل بيكتب رقم المشروع والرخصة ⇒ بيظهر عند الموظف «✓ مطابقين» أو «⚠️ مش مطابق» والموظف بيأكد
 // v19.50: ربط أوتوماتيك برقم الهوية المسجّل بالرخصة أو برقم الرخصة — وتحتها طلب الربط/الكود زي الأول
-let CK = null; const ck = () => CK || (CK = import('./ckeys.js?v=20.89'));
+let CK = null; const ck = () => CK || (CK = import('./ckeys.js?v=20.90'));
 function autoForm(host, uid, onLinked) {
   const box = document.createElement('div'); box.className = 'al-w'; host.prepend(box); let kind = '';
   const paint = () => {
@@ -164,7 +165,7 @@ async function submit(e) {
   } catch (x) { if ($('#aErr')) $('#aErr').textContent = x.msg || errMsg(F, x); }
   if (b.isConnected) b.disabled = false;
 }
-async function selfReset(F, user0) { const el = $('#acc'); if (!el) return; const PR = await import('./pwreset.js?v=20.89');
+async function selfReset(F, user0) { const el = $('#acc'); if (!el) return; const PR = await import('./pwreset.js?v=20.90');
   PR.selfForm(el, { F, db: F.db, T, toast, user0, onDone: r => { mode = 'in'; paintAcc(); if (r) { const m = $('#aMail'), p = $('#aPw'); if (m) m.value = r.user; if (p) { p.value = r.pw; p.focus(); } } } }); }
 async function forgot() {
   const F = await fb(); const mail = $('#aMail').value.trim(); const er = $('#aErr');
@@ -279,40 +280,41 @@ const relDay = r => { const m = repMs(r); if (!m) return ''; const n = Math.roun
   return n <= 0 ? T('النهارده', 'Today') : n === 1 ? T('امبارح', 'Yesterday') : n < 7 ? T(`من ${n} أيام`, `${n} days ago`) : n < 30 ? T(`من ${Math.round(n / 7) < 2 ? 'أسبوع' : Math.round(n / 7) + ' أسابيع'}`, `${Math.round(n / 7)} wk ago`) : n < 365 ? T(`من ${Math.round(n / 30) < 2 ? 'شهر' : Math.round(n / 30) + ' شهور'}`, `${Math.round(n / 30)} mo ago`) : T(`من ${Math.round(n / 365) < 2 ? 'سنة' : Math.round(n / 365) + ' سنين'}`, `${Math.round(n / 365)} yr ago`); };
 
 /* v19.50: «📅 طلب حجز إشراف» من جوه حساب العميل — نفس بنود الحجز اللي في الرابط (ونوع الإشراف مش بيظهر) */
-let BK = null; const bkMod = () => BK || (BK = import('./sup-book.js?v=20.89').then(async M => { try { const F = await fb(); const s = await F.getDoc(F.doc(F.db, 'bookLinks', M.STG_DOC)); if (s.exists()) M.setStages(s.data()); } catch (e) { } return M; }));
+let BK = null; const bkMod = () => BK || (BK = import('./sup-book.js?v=20.90').then(async M => { try { const F = await fb(); const s = await F.getDoc(F.doc(F.db, 'bookLinks', M.STG_DOC)); if (s.exists()) M.setStages(s.data()); } catch (e) { } return M; }));
 const BST = { new: ['🆕 ' + T('مستني تأكيد', 'Pending'), 'warn'], ok: ['✓ ' + T('اتأكد الميعاد', 'Confirmed'), 'ok'], done: ['✔ ' + T('تمت الزيارة', 'Done'), 'ok'], cancel: ['✕ ' + T('اتلغى', 'Cancelled'), 'red'] };
 const ymd = (o = 0) => new Date(Date.now() + 3 * 36e5 + o * 864e5).toISOString().slice(0, 10);
 const dayLbl = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(EN() ? 'en-GB' : 'ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return d; } };
 // v19.78: «🗓 حجوزاتي» — كل حجوزات الإشراف اللي العميل عملها (القادمة الأول، وبعدين اللي فاتت)
 function myBooksPane() { const B = MY.books || [], td = ymd(), up = B.filter(b => (b.date || '') >= td && b.status !== 'cancel' && b.status !== 'done').sort((a, b) => (a.date || '').localeCompare(b.date || '')), old = B.filter(b => !up.includes(b));
-  const row = b => { const s = BST[b.status || 'new'] || BST.new; return `<div class="cp-it"><span class="cp-ic">📅</span><div class="cp-m"><b>${esc(b.stage || '')}</b><small>${esc(dayLbl(b.date))} · ${b.slot === 'pm' ? T('مسائي', 'PM') : T('صباحي', 'AM')}${b.note ? ' · ' + esc(b.note) : ''}</small></div><span class="cp-ch ${s[1]}">${s[0]}</span></div>`; };
+  const row = b => { const s = BST[b.status || 'new'] || BST.new; return `<div class="cp-it"><span class="cp-ic">📅</span><div class="cp-m"><b>${esc(b.stage || '')}</b><small>${esc(dayLbl(b.date))} · ${HS && HS.isH(b.slot) ? esc(HS.label(b.slot, T('', '1') === '1')) : b.slot === 'pm' ? T('مسائي', 'PM') : T('صباحي', 'AM')}${b.note ? ' · ' + esc(b.note) : ''}</small></div><span class="cp-ch ${s[1]}">${s[0]}</span></div>`; };
   if (!B.length) return `<div class="cp-card cp-empty"><h3>🗓 ${T('مفيش حجوزات لسه', 'No bookings yet')}</h3><p>${T('أي زيارة إشراف تحجزها هتظهر هنا بحالتها.', 'Visits you book will appear here with their status.')}</p><button type="button" class="btn btn-red" data-kp="bk">📅 ${T('احجز إشراف', 'Book a visit')}</button></div>`;
   return `${up.length ? `<div class="cp-lbl">⏭ ${T('الحجوزات الجاية', 'Upcoming')} <i>${up.length}</i></div><div class="cp-card">${up.map(row).join('')}</div>` : ''}${old.length ? `<div class="cp-lbl">🕘 ${T('حجوزات سابقة', 'Past')} <i>${old.length}</i></div><div class="cp-card">${old.slice(0, 40).map(row).join('')}</div>` : ''}`; }
 function bookPane(c) {
   c = c || {}; const B = MY.books || [];
-  const hist = B.length ? `<div class="cp-lbl">🗓 ${T('حجوزاتك', 'Your bookings')} <i>${B.length}</i></div><div class="cp-card">${B.slice(0, 20).map(b => { const s = BST[b.status || 'new'] || BST.new; return `<div class="cp-it"><span class="cp-ic">📅</span><div class="cp-m"><b>${esc(b.stage || '')}</b><small>${esc(dayLbl(b.date))} · ${b.slot === 'pm' ? T('مسائي', 'PM') : T('صباحي', 'AM')}</small></div><span class="cp-ch ${s[1]}">${s[0]}</span></div>`; }).join('')}</div>` : '';
+  const hist = B.length ? `<div class="cp-lbl">🗓 ${T('حجوزاتك', 'Your bookings')} <i>${B.length}</i></div><div class="cp-card">${B.slice(0, 20).map(b => { const s = BST[b.status || 'new'] || BST.new; return `<div class="cp-it"><span class="cp-ic">📅</span><div class="cp-m"><b>${esc(b.stage || '')}</b><small>${esc(dayLbl(b.date))} · ${HS && HS.isH(b.slot) ? esc(HS.label(b.slot, T('', '1') === '1')) : b.slot === 'pm' ? T('مسائي', 'PM') : T('صباحي', 'AM')}</small></div><span class="cp-ch ${s[1]}">${s[0]}</span></div>`; }).join('')}</div>` : '';
   if (c.bookHold) return `<div class="cp-card cp-bk cp-hold"><h3>⛔ ${T('الحجز غير متاح حاليًا', 'Booking is on hold')}</h3><p>${T('لا يمكن الحجز نظرًا لوجود ملفات ناقصة للمشروع، يجب توفيرها استكمالًا للحجز.', 'Missing project documents must be provided first.')}</p>${(c.missDocs || []).length ? `<ul>${c.missDocs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>${hist}`;
   return `<form class="cp-card cp-bk form" id="cpBk"><h3>📅 ${T('طلب حجز زيارة إشراف', 'Book a supervision visit')}</h3><p>${T('اختار المرحلة واليوم، والمهندس هيأكد معاك الميعاد.', 'Pick the stage and day; your engineer will confirm.')}</p>
     <div class="fld"><label>${T('المرحلة المطلوب زيارتها', 'Stage')}</label><select id="bkS"><option>${T('جارٍ التحميل…', 'Loading…')}</option></select></div>
     <div class="fld"><label>${T('اليوم', 'Day')}</label><input type="date" id="bkD" min="${ymd()}" value="${ymd(1)}" required></div>
-    <div class="fld"><label>${T('الوقت المناسب', 'Time')}</label><div class="cp-seg" id="bkT"><button type="button" data-v="am" class="on">☀️ ${T('صباحي', 'Morning')}</button><button type="button" data-v="pm">🌇 ${T('مسائي', 'Afternoon')}</button></div></div>
+    <div class="fld"><label>🕘 ${T('الساعة المناسبة *', 'Time *')}</label><div id="bkTw"><p class="hint">${T('جارٍ التحميل…', 'Loading…')}</p></div></div>
     <div class="fld"><label>${T('رقم الجوال للتواصل', 'Contact mobile')}</label><input id="bkP" inputmode="tel" dir="ltr" maxlength="15" placeholder="05xxxxxxxx" value="${esc(ctx.cu.phone || String(c.phones || '').split(/[\/\s،,]+/)[0] || '')}"></div>
-    <div class="fld"><label>📍 ${T('موقع المشروع', 'Project location')}</label><div id="bkL"></div></div>
+    <div class="fld"><label>📍 ${T('موقع المشروع على الخريطة * (إجباري)', 'Project location on the map * (required)')}</label><div id="bkL"></div></div>
     <div class="fld"><label>${T('ملاحظة (اختياري)', 'Note (optional)')}</label><textarea id="bkN" rows="2" maxlength="300" placeholder="${T('مثلاً: الصب يوم الخميس الصبح', 'e.g. pouring on Thursday morning')}"></textarea></div>
     <button class="btn btn-red" id="bkGo">${T('احجز الزيارة ✓', 'Book the visit ✓')}</button><p class="err" id="bkE"></p></form>${hist}`;
 }
 async function wireBook(el, c) {
-  const f = $('#cpBk', el); if (!f) return; c = c || {}; let slot = 'am', G = { get: () => null }, warned = false;
-  import('./locpick.js?v=20.89').then(LP => { const h = $('#bkL', f); if (h) G = LP.locField(h, { value: c.geo, note: T('حدد مكان المشروع عشان المهندس يوصلك على طول', 'Pin your project so the engineer finds it') }); }).catch(() => { });
-  $$('#bkT button', f).forEach(b => b.onclick = () => { slot = b.dataset.v; $$('#bkT button', f).forEach(x => x.classList.toggle('on', x === b)); });
+  const f = $('#cpBk', el); if (!f) return; c = c || {}; let G = { get: () => null }, HG = { get: () => '', none: () => false };
+  Promise.resolve(HS).then(M => { const w = $('#bkTw', f); if (!w) return; w.innerHTML = M.html('bkT', T('', '1') === '1'); HG = M.bind($('#bkT', f), $('#bkD', f)); }).catch(() => { });
+  import('./locpick.js?v=20.90').then(LP => { const h = $('#bkL', f); if (h) G = LP.locField(h, { value: c.geo, note: T('حدد مكان المشروع عشان المهندس يوصلك على طول', 'Pin your project so the engineer finds it') }); }).catch(() => { });
   bkMod().then(M => { const sel = $('#bkS', f); if (sel) sel.innerHTML = M.stagesFor(c.supType).map(x => `<option>${esc(x)}</option>`).join(''); }).catch(() => { const sel = $('#bkS', f); if (sel) sel.innerHTML = `<option>${T('زيارة إشراف', 'Supervision visit')}</option>`; });
   f.onsubmit = async e => { e.preventDefault(); const { F, u, no } = ctx, er = $('#bkE', f), b = $('#bkGo', f); const d = $('#bkD', f).value, ph = F.toEn($('#bkP', f).value).replace(/\D/g, '');
     if (!d || d < ymd()) return er.textContent = T('اختار يوم من النهارده أو بعده', 'Pick today or later'); if (ph && ph.length < 9) return er.textContent = T('رقم الجوال ناقص', 'Mobile number is incomplete');
-    if (!G.get() && !warned && $('#bkL', f)) { warned = true; er.textContent = T('📍 ماحددتش موقع المشروع — حدده، أو دوس الزرار تاني تكمّل من غيره', '📍 No location yet — set it, or tap again to continue'); return; }
+    const slot = HG.get(); if (!slot) return er.textContent = HG.none() ? T('مواعيد اليوم ده خلصت — اختار يوم تاني', 'No times left that day — pick another day') : T('🕘 اختار الساعة المناسبة', '🕘 Pick a time');
+    if (!G.get()) { er.textContent = T('📍 لازم تحدد موقع المشروع على الخريطة', '📍 Please pin your project on the map'); const h = $('#bkL', f); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     b.disabled = true; er.textContent = '';
     try { const data = { clientNo: no, code: String((c.codes || [])[0] || no).slice(0, 20), name: String(c.name || ctx.cu.name || '').slice(0, 160), stage: $('#bkS', f).value.slice(0, 80), date: d, slot, notes: $('#bkN', f).value.trim().slice(0, 300), phone: ph.slice(0, 15), status: 'new', src: 'cust', uid: u.uid, at: F.serverTimestamp() };
       if (G.get()) data.geo = G.get();
-      const r = await F.addDoc(F.collection(F.db, 'bookings'), data); MY.books = [{ id: r.id, ...data, at: Date.now() }, ...(MY.books || [])];
+      const r = await (HS ? HS.save(x => F.addDoc(F.collection(F.db, 'bookings'), x), data) : F.addDoc(F.collection(F.db, 'bookings'), data)); MY.books = [{ id: r.id, ...data, at: Date.now() }, ...(MY.books || [])];
       toast(T('اتبعت طلب الحجز ✓ المهندس هيأكد معاك', 'Booking sent ✓')); paintMy(); }
     catch (x) { b.disabled = false; er.textContent = F.authMsg ? F.authMsg(x) : String(x); } };
 }

@@ -1,8 +1,9 @@
 // v16.9: صفحة حجز زيارة الإشراف للعميل — بتفتح من الرابط الخاص بيه بس (book.html?t=...)
-import * as F from './fb.js?v=20.89';
-import * as DP from './datepick.js?v=20.89';
-import * as LP from './locpick.js?v=20.89';
-import { stagesFor, SLOTS, setStages, STG_DOC } from './sup-book.js?v=20.89';
+import * as F from './fb.js?v=20.90';
+import * as DP from './datepick.js?v=20.90';
+import * as LP from './locpick.js?v=20.90';
+import * as HS from './bk-slots.js?v=20.90';
+import { stagesFor, SLOTS, setStages, STG_DOC } from './sup-book.js?v=20.90';
 // v19.17: بنود الإشراف المتعدّلة من المكتب (لو مش موجودة ⇒ القايمة الأصلية)
 const loadStg = async () => { try { const s = await F.getDoc(F.doc(F.db, 'bookLinks', STG_DOC)); if (s.exists()) setStages(s.data()); } catch (e) { } };
 const $ = s => document.querySelector(s);
@@ -27,7 +28,6 @@ async function newClient() {
   await loadStg(); let L; try { const s = await F.getDoc(F.doc(F.db, 'newLinks', n)); if (s.exists() && !s.data().active && s.data().bookT) { location.replace('book.html?t=' + encodeURIComponent(s.data().bookT)); return; } // v19.11: العميل اتسجّل ⇒ الرابط بيفضل شغال ويفتح حجز مشروعه
     if (!s.exists() || !s.data().active) return bad('الرابط ده اتسجّل بيه قبل كده — ابعت للمكتب واتساب يبعتلك رابط الحجز الخاص بمشروعك.'); L = s.data(); }
   catch (e) { return bad('تعذّر فتح الرابط دلوقتي — جرّب تاني بعد شوية.'); }
-  let slot = 'am';
   paint(`<h1>📝 تسجيل عميل وحجز زيارة إشراف</h1><p class="sub">املا بياناتك واختار ميعاد الزيارة، والمهندس هيأكد معاك.</p>
     ${L.engPhone ? `<div class="pj"><span class="no">👷</span><div><b>للتواصل مع المهندس ${esc(L.engName || '')}</b><span dir="ltr">${esc(L.engPhone)}</span></div></div>` : ''}
     <form id="f"><label for="nm">الاسم / اسم المشروع *</label><input id="nm" maxlength="120" required autocomplete="name">
@@ -39,23 +39,24 @@ async function newClient() {
     <hr style="border:0;border-top:1px dashed var(--line);margin:18px 0 4px">
     <label for="st">المرحلة المطلوب زيارتها</label><select id="st">${stagesFor(L.sup).map(s => `<option>${esc(s)}</option>`).join('')}</select>
     <label for="dt">اليوم</label><input type="date" id="dt" min="${today()}" value="${today()}" required>
-    <label>الوقت المناسب</label><div class="seg" id="sl">${Object.entries(SLOTS).map(([k, l], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
-    <label>📍 موقع المشروع</label><div id="lc"></div>
+    <label>🕘 الساعة المناسبة *</label>${HS.html('sl')}
+    <label>📍 موقع المشروع على الخريطة * <small style="font-weight:600;color:var(--mut)">(إجباري)</small></label><div id="lc"></div>
     <label for="nt">ملاحظة (اختياري)</label><textarea id="nt" maxlength="300"></textarea>
     <button class="go" id="go">تسجيل وحجز</button><p class="err" id="er"></p></form>${siteCard()}`);
-  const G = LP.locField($('#lc')); let warned = false;
+  const G = LP.locField($('#lc'));
   DP.enhance(box); // v19.17: تقويم هجري/ميلادي لتاريخ الرخصة
-  $('#sl').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; slot = b.dataset.v; $('#sl').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  const HG = HS.bind($('#sl'), $('#dt'));
   $('#f').onsubmit = async e => {
     e.preventDefault(); const nm = $('#nm').value.trim(), ph = F.toEn($('#ph').value).replace(/\D/g, ''), d = $('#dt').value;
     if (nm.length < 2) return $('#er').textContent = 'اكتب الاسم'; if (ph.length < 9) return $('#er').textContent = 'اكتب رقم الواتساب صح';
     if (!d || d < today()) return $('#er').textContent = 'اختار يوم من النهارده أو بعده';
-    if (!G.get() && !warned) { warned = true; $('#er').textContent = '📍 ماحددتش موقع المشروع — حدده عشان المهندس يوصلك، أو دوس الزرار تاني تكمّل من غيره'; $('#lc').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const slot = HG.get(); if (!slot) { $('#er').textContent = HG.none() ? 'مواعيد النهارده خلصت — اختار يوم تاني' : '🕘 اختار الساعة المناسبة'; return; }
+    if (!G.get()) { $('#er').textContent = '📍 لازم تحدد موقع المشروع على الخريطة — دوس «اختار من الخريطة» أو «الصق لينك»'; $('#lc').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     $('#go').disabled = true; $('#er').textContent = '';
     try {
       const data = { token: n, src: 'new', status: 'new', name: nm.slice(0, 120), phone: ph.slice(0, 15), ctype: $('#ty').value, district: $('#ds').value.trim().slice(0, 60), licNo: F.toEn($('#ln').value).replace(/\s/g, '').slice(0, 20), licDate: F.toEn($('#ld').value).trim().slice(0, 10), stage: $('#st').value, date: d, slot, notes: $('#nt').value.trim().slice(0, 300), engName: String(L.engName || '').slice(0, 60), engPhone: String(L.engPhone || '').slice(0, 15), at: F.serverTimestamp() };
       if (G.get()) data.geo = G.get();
-      await F.setDoc(F.doc(F.db, 'bookings', n), data);
+      await HS.save(x => F.setDoc(F.doc(F.db, 'bookings', n), x), data);
       paint(`<div class="ok"><div class="ic">✓</div><h1>اتسجّلت واتحجز طلبك</h1><p class="sub">المهندس${L.engName ? ' ' + esc(L.engName) : ''} هيتواصل معاك ويأكد الميعاد.</p>
         <div class="sum">👤 ${esc(nm)}<br>🏗 ${esc(data.stage)}<br>📅 ${esc(dayL(d))}<br>🕘 ${esc(SLOTS[slot])}</div>
         ${L.engPhone ? `<a class="btn2 b-ghost" href="https://wa.me/966${esc(F.toEn(L.engPhone).replace(/\D/g, '').replace(/^966/, '').replace(/^0/, ''))}">💬 واتساب المهندس</a>` : ''}</div>${siteCard()}`);
@@ -75,27 +76,28 @@ async function newClient() {
     <p class="hold-msg">لا يمكن الحجز نظرًا لوجود ملفات ناقصة للمشروع، يجب توفيرها استكمالًا للحجز.</p>
     ${Array.isArray(L.miss) && L.miss.length ? `<div class="hold-miss"><b>📄 المستندات المطلوبة:</b><ul>${L.miss.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
     <a class="btn2 b-ok" target="_blank" rel="noopener" href="https://wa.me/${OFFICE_WA}?text=${encodeURIComponent(`السلام عليكم، بخصوص الملفات الناقصة لمشروع ${L.code || ''} — ${L.name || ''}`)}">📞 تواصل مع المكتب</a>${siteCard()}`);
-  await stg; let slot = 'am';
+  await stg;
   paint(`<h1>📅 حجز زيارة إشراف</h1><p class="sub">اختار المرحلة واليوم المناسب، والمهندس هيأكد معاك الميعاد.</p>
     <div class="pj"><span class="no">${esc(L.code || '')}</span><div><b>${esc(L.name || '')}</b><span>${esc(L.desc || '')}</span></div></div>
     <form id="f"><label for="st">المرحلة المطلوب زيارتها</label><select id="st">${stagesFor(L.sup).map(s => `<option>${esc(s)}</option>`).join('')}</select>
     <label for="dt">اليوم</label><input type="date" id="dt" min="${today()}" value="${today()}" required>
-    <label>الوقت المناسب</label><div class="seg" id="sl">${Object.entries(SLOTS).map(([k, l], i) => `<button type="button" data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
+    <label>🕘 الساعة المناسبة *</label>${HS.html('sl')}
     <label for="ph">رقم الجوال للتواصل</label><input id="ph" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" maxlength="15">
-    <label>📍 موقع المشروع</label><div id="lc"></div>
+    <label>📍 موقع المشروع على الخريطة * <small style="font-weight:600;color:var(--mut)">(إجباري)</small></label><div id="lc"></div>
     <label for="nt">ملاحظة (اختياري)</label><textarea id="nt" maxlength="300" placeholder="مثلاً: الصب يوم الخميس الصبح"></textarea>
     <button class="go" id="go">احجز الزيارة</button><p class="err" id="er"></p></form>${siteCard()}`);
-  const G = LP.locField($('#lc'), { value: L.geo }); let warned = false;
-  $('#sl').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; slot = b.dataset.v; $('#sl').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  const G = LP.locField($('#lc'), { value: L.geo });
+  const HG = HS.bind($('#sl'), $('#dt'));
   $('#f').onsubmit = async e => {
     e.preventDefault(); const d = $('#dt').value, ph = F.toEn($('#ph').value).replace(/\D/g, '');
     if (!d || d < today()) return $('#er').textContent = 'اختار يوم من النهارده أو بعده';
     if (ph && ph.length < 9) return $('#er').textContent = 'رقم الجوال ناقص';
-    if (!G.get() && !warned) { warned = true; $('#er').textContent = '📍 ماحددتش موقع المشروع — حدده عشان المهندس يوصلك، أو دوس الزرار تاني تكمّل من غيره'; $('#lc').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const slot = HG.get(); if (!slot) { $('#er').textContent = HG.none() ? 'مواعيد النهارده خلصت — اختار يوم تاني' : '🕘 اختار الساعة المناسبة'; return; }
+    if (!G.get()) { $('#er').textContent = '📍 لازم تحدد موقع المشروع على الخريطة — دوس «اختار من الخريطة» أو «الصق لينك»'; $('#lc').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     $('#go').disabled = true; $('#er').textContent = '';
     try {
       const data = { token: t, clientNo: L.clientNo, code: L.code || '', name: L.name || '', stage: $('#st').value, date: d, slot, notes: $('#nt').value.trim().slice(0, 300), phone: ph, status: 'new', src: 'link', at: F.serverTimestamp() }; if (G.get()) data.geo = G.get();
-      await F.addDoc(F.collection(F.db, 'bookings'), data);
+      await HS.save(x => F.addDoc(F.collection(F.db, 'bookings'), x), data);
       paint(`<div class="ok"><div class="ic">✓</div><h1>اتحجز طلبك</h1><p class="sub">المهندس هيتواصل معاك ويأكد الميعاد.</p>
         <div class="sum">🏗 ${esc(data.stage)}<br>📅 ${esc(dayL(d))}<br>🕘 ${esc(SLOTS[slot])}</div>
         <a class="btn2 b-ghost" href="${location.href}">احجز زيارة تانية</a></div>${siteCard()}`);

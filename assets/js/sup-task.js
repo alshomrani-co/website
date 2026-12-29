@@ -1,7 +1,7 @@
-import * as SXL from './sup-xl.js?v=20.89';
-import * as ACC from './acc-send.js?v=20.89';
-import * as SMOD from './selmode.js?v=20.89';
-import * as GR from './greet.js?v=20.89';
+import * as SXL from './sup-xl.js?v=20.90';
+import * as ACC from './acc-send.js?v=20.90';
+import * as SMOD from './selmode.js?v=20.90';
+import * as GR from './greet.js?v=20.90';
 // v17: الموظفين (من حساباتهم) + تحويل رقم طلب لموظف + صفحة المهمة + الإشعارات (القسم الإنشائي)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -27,6 +27,7 @@ export const isArc = t => !!(t && (t.archived || nst(t.status) === 'arc'));
 const LEG = { work: 'cont', fix: 'study', hold: 'nstart', done: 'up' }; // الحالات القديمة ⇒ أقرب حالة جديدة
 export const nst = s => LEG[s] || (TST[s] ? s : 'new');
 // v19.77: «حالة الطلب» في شيت الإكسل = حالة آخر طلب اتحدّث للعميل — بتتحدّث لوحدها مع كل تحديث
+const slotL = k => ({ h9: '9 – 10 ص', h10: '10 – 11 ص', h11: '11 ص – 12 م', h12: '12 – 1 م', h13: '1 – 2 م', h14: '2 – 4 م' })[k] || (k === 'pm' ? 'مسائي' : 'صباحي'); // v20.89: مواعيد الحجز بالساعة
 const tms = v => !v ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : 0;
 export async function reqStatuses(F, db) { const M = {};
   try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(5000)));
@@ -174,7 +175,7 @@ export function mountBell(slot, ctx) {
       s.docs.forEach(d => { const x = d.data(); L.push({ id: d.id, ...x, own: !!(x.by && x.by === me.uid), t: ms(x.at) || Date.now() }); }); } catch (e) { console.warn('notifs', e); }
     // 📅 طلبات إشراف جديدة من العملاء ← قسم الإشراف (والمالك)
     if (isOwner || dept === SUP) { try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new')));
-      s.docs.forEach(d => { const b = d.data(); if (b.src === 'staff') return; L.push({ id: 'b' + d.id, kind: 'booking', title: `📅 طلب إشراف جديد — ${b.code || 'عميل جديد'} ${b.name || ''}`, body: `${b.stage || ''} · ${b.date || ''} ${b.slot === 'pm' ? 'مسائي' : 'صباحي'}${b.src === 'new' ? ' · 👤 عميل جديد' : ''}`, url: 'supervision.html#bookings', t: ms(b.at) || Date.now() }); }); } catch (e) { } }
+      s.docs.forEach(d => { const b = d.data(); if (b.src === 'staff') return; L.push({ id: 'b' + d.id, kind: 'booking', title: `📅 طلب إشراف جديد — ${b.code || 'عميل جديد'} ${b.name || ''}`, body: `${b.stage || ''} · ${b.date || ''} ${slotL(b.slot)}${b.src === 'new' ? ' · 👤 عميل جديد' : ''}`, url: 'supervision.html#bookings', t: ms(b.at) || Date.now() }); }); } catch (e) { } }
     // v17.8: الدعم والمحادثات (للي معاه صلاحية الدعم) — طلبات خدمة جديدة ورسايل العملاء
     if (ctx.support) { try { const s = await F.getDocs(F.query(F.collection(db, 'tickets'), F.where('status', '==', 'new'), F.limit(30)));
         s.docs.forEach(d => { const t = d.data(); if (t.seen) return; L.push({ id: 'k' + d.id, kind: 'ticket', title: `📩 طلب خدمة جديد${t.dept ? ' — ' + t.dept : ''}`, body: [t.name, t.phone].filter(Boolean).join(' · '), url: 'portal.html#support', t: ms(t.at) || Date.now() }); }); } catch (e) { }
@@ -476,7 +477,7 @@ const canWork = ctx => ctx.canSup || ctx.isOwner || !!mgrDept(ctx) || (ctx.emp &
 // v17.6: الموظف بيكتب رقم الطلب ⇒ يتسجّل في ملف العميل (رقم + تاريخ بس)
 export async function setClientStage(ctx, t, n, date) {
   if (t && t.xlAuto) return; // v20.87: مهمة «حالة المشروع» من الإكسل مش مرحلة في الشيت
-  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=20.89'); const pair = stageType(t.stage) === 2;
+  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=20.90'); const pair = stageType(t.stage) === 2;
   const v = pair && date ? `${n} — ${date}` : n, ref = F.doc(db, 'clients', String(t.clientNo));
   const args = [new F.FieldPath('stages', t.stage), v]; if (!pair) args.push(new F.FieldPath('stageDates', t.stage), date || ''); args.push('stagesBy', ctx.byName, 'stagesAt', F.serverTimestamp());
   await F.updateDoc(ref, ...args);
@@ -513,7 +514,7 @@ export async function vTask(host, id, ctx) {
   const { F, db, toast, me } = ctx;
   let t; try { const s = await F.getDoc(F.doc(db, 'tasks', id)); if (!s.exists()) { host.innerHTML = '<p class="empty">الطلب ده مش موجود أو اتمسح.</p>'; return; } t = { id, ...s.data() }; } catch (e) { host.innerHTML = `<p class="empty">${esc(F.authMsg(e))}</p>`; return; }
   const myDept = (ctx.emp && ctx.emp.dept) || '', mine = t.to === me.uid, boss = isBoss(ctx), mgr = mgrOf(ctx, t);
-  const canEdit = mine || mgr || (!t.to && (DEPTS_NOTE.includes(myDept) || t.toDept === myDept)); let st = nst(t.status); const canSend = canEdit || boss;
+  const canEdit = mine || mgr || !!ctx.canSup || DEPTS_NOTE.includes(myDept) || (!t.to && t.toDept === myDept); /* v20.89: أي حساب ليه صلاحية الإشراف أو من قسم الإنشائي/الإشراف بيشوف قوايم الحالات */ let st = nst(t.status); const canSend = canEdit || boss;
   const needRq = isEmpRole(ctx) && !mgr, showSeen = mgr && !mine && newUpd(t); if (mine && +t.seenAt) ls('sh.sack.' + id, String(Date.now()));
   host.innerHTML = `<div class="hello"><div><h1>📌 ${esc(t.stage)}${impB(t)}</h1><p>طلب رقم <b dir="ltr">${esc(t.reqNo || '—')}</b>${t.date ? ` · رفع ${esc(t.date)}` : ''} · ${esc(t.code || '')} ${esc(t.clientName || '')}</p></div><div class="row-acts">${boss ? `<a class="btn btn-ghost" href="#c/${t.clientNo}">📂 ملف العميل</a><button class="btn btn-ghost" id="tkFw">↪️ ${t.to ? 'تحويل تاني' : 'تحويل لموظف'}</button>` : ''}${mgr && munWait(t) ? '<button class="btn btn-blue" id="tkMun">🏛 حوّل لمهندس يجيب رد البلدية</button>' : ''}${showSeen ? '<button class="btn btn-blue" id="tkSeen">👁 شُفت التحديث</button>' : ''}${mgr ? `<button class="btn btn-ghost" id="tkImp">${t.imp ? '☆ شيل «مهم»' : '⭐ مهم'}</button>` : ''}${needConfirm(t) && mgr ? '<button class="btn btn-ok" id="tkOk">✅ تأكيد</button><button class="btn btn-ghost" id="tkBack">🔁 رجّعه للموظف</button>' : ''}${mgr && ((isDone(t.status) && (t.confirmed || st === 'iss')) || (boss && !needConfirm(t))) ? `<button class="btn ${isDone(t.status) ? 'btn-ok' : 'btn-ghost'}" id="tkCl">📤 ${isDone(t.status) ? (t.sentAt ? 'ابعت للعميل تاني' : 'ابعت للعميل') : 'بلّغ العميل بالحالة'}</button>${canSend ? `<button class="btn btn-ghost sm" id="tkAcc">💰 ${t.accAt ? 'المطالبة عند المحاسب' : 'مطالبة مالية للمحاسبة'}</button>` : ''}` : ''}</div></div>
     ${t.archived ? '<p class="err">⚠️ رقم الطلب ده اتحذف من صفحة العميل.</p>' : ''}
@@ -629,7 +630,7 @@ function letterEl(t, txt) { const d = new Date(), ds = d.toLocaleDateString('ar-
   return el; }
 export async function sendClient(t, ctx, done, opt = {}) {
   const { F, db, toast, me } = ctx; let ph = '', had = false, grp = ''; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; had = !!ph; grp = s.exists() ? s.data().waGroup || '' : ''; } catch (e) { }
-  const WT = await import('./watarget.js?v=20.89'); // v19.17: رقم العميل أو جروب
+  const WT = await import('./watarget.js?v=20.90'); // v19.17: رقم العميل أو جروب
   const ldS = !opt.text && nst(t.status) === 'docs' ? lastDocs(t) : null; if (ldS) opt = { text: entryMsg(t, ldS), li: (t.log || []).lastIndexOf(ldS) }; // v19.11: ناقص مستندات ⇒ القايمة نفسها
   const full = mgrOf(ctx, t); // الموظف: بيتسجّل في السجل بس (sentAt/رقم العميل للمدير)
   const orig = opt.text || clientMsg(t), st = stOf(t); let mode = 'msg';
@@ -647,7 +648,7 @@ export async function sendClient(t, ctx, done, opt = {}) {
   let pvT = 0; T.oninput = () => { if (mode === 'pdf') { clearTimeout(pvT); pvT = setTimeout(pv, 200); } };
   M.$('#scR').onclick = () => { T.value = orig; T.focus(); pv(); };
   const fname = () => `خطاب ${t.code || ''} ${t.stage || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
-  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=20.89'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
+  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=20.90'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
   const logSent = async (txt, how) => { const p = G() ? '' : toEn(M.$('#scP').value).replace(/\D/g, ''); if (G()) how += ' — جروب';
     if (full && p.length >= 9 && (!had || toEn(ph).replace(/\D/g, '') !== p)) { try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: had ? `${ph}, ${p}` : p }); } catch (e) { } }
     const log = [...(t.log || [])]; if (opt.li != null && log[opt.li]) log[opt.li] = { ...log[opt.li], sent: Date.now() };
@@ -655,11 +656,11 @@ export async function sendClient(t, ctx, done, opt = {}) {
     const up = { log: log.slice(-80), upd: F.serverTimestamp() }; if (full) Object.assign(up, { sentAt: F.serverTimestamp(), sentBy: ctx.byName, arcOut: false });
     try { await F.updateDoc(F.doc(db, 'tasks', t.id), up); toast('اتسجّل إنه اتبعت للعميل ✓'); if (full && nst(t.status) === 'occ' && t.confirmed) accAuto(ctx, t); } catch (e) { toast(full ? F.authMsg(e) : 'اتبعت ✓ (ماتسجّلش في السجل — الطلب متقفل)', !full ? 0 : 1); }
     done && done(); };
-  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=20.89'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
+  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=20.90'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
   M.$('#scGo').onclick = async () => {
     const p = toEn(M.$('#scP').value).replace(/\D/g, ''), txt = T.value.trim(); if (!G() && p.length < 9 && mode === 'msg') { M.$('#scE').textContent = 'اكتب رقم واتساب العميل أو اختار «👥 جروب»'; return M.$('#scP').focus(); } if (!txt) return T.focus();
     if (mode === 'msg') { const L = WT.url(G() ? '' : p, txt); const w = window.open(L, WA_WIN); M.close(); if (!w) location.href = L; return logSent(txt, 'رسالة واتساب'); }
-    const PS = await import('./pdfshare.js?v=20.89'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
+    const PS = await import('./pdfshare.js?v=20.90'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
     const short = `السلام عليكم ورحمة الله\nمرفق خطاب بخصوص ${reqName(t.stage)}${t.reqNo ? ' رقم ' + t.reqNo : ''} — مشروع ${t.code || ''}\n\n${OFFICE_NAME}`;
     const touch = PS.isTouch(), canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.pdf', { type: 'application/pdf' })] }));
     const w = !(touch && canFiles) && (G() || p.length >= 9) ? window.open('', WA_WIN) : null;
@@ -690,7 +691,7 @@ const SEL = new Set();
 const NOTI = [['أعمال تجهيز الموقع', /تجهيز/], ['بدء المشروع', /بدء المشروع/], ['قبل صب الأساسات', /[أا]ساسات/], ['قبل صب الميدات', /الميدات/], ['قبل صب سقف كل دور', /صب سقف/],
   ['نهاية أعمال العظم وبداية أعمال التمديدات الإلكتروميكانيك', /العظم/], ['نهاية أعمال الواجهات وبداية أعمال العزل', /الواجهات|العزل/], ['نهاية أعمال التمديد للأعمال الإلكتروميكانيك', /نهاية (ال)?تمديد/],
   ['أعمال البلاط وتركيب النوافذ والأبواب', /البلاط|النوافذ/], ['التسليم النهائي', /التسليم/], ['إصدار شهادة الإشغال', /[إا]شغال|شهاد/]];
-const card = (t, extra = '', cls = '', my = false, ck = false) => { const s = STL(t), l = lastLog(t); return `<div class="fl-c ty-${typeOf(t.stage)} ${late(t) ? 'late' : ''} ${t.imp ? 'imp' : ''} ${cls}" data-id="${esc(t.id)}">${ck ? `<label class="fl-ck" title="اختيار"><input type="checkbox" data-ck="${esc(t.id)}" ${SEL.has(t.id) ? 'checked' : ''}></label>` : ''}<a class="fl-m" href="#t/${esc(t.id)}"><span class="cno yc">${esc(t.code || '')}</span><b>${esc(t.stage)} <span dir="ltr">${esc(t.reqNo || '')}</span> ${tyChip(t)}</b>${t.svcNo ? `<span class="fl-sv">🔢 خدمة <b dir="ltr">${esc(t.svcNo)}</b></span>` : ''}${t.xlAuto ? `<span class="fl-sv">📊 من شيت الإكسل${t.note ? ' · ' + esc(t.note.replace(/^آخر مرحلة في الشيت — /, '')) : ''}</span>` : t.reqNo ? '' : '<span class="nr-w">⚠️ رقم الطلب لسه متسجلش</span>'}<span>${esc(t.clientName || '')}${impB(t)}${isNewC(t) ? ' <span class="fl-bd new-b">🆕 جديد</span>' : ''}</span>
+const card = (t, extra = '', cls = '', my = false, ck = false) => { const s = STL(t), l = lastLog(t); return `<div class="fl-c ty-${typeOf(t.stage)} ${late(t) ? 'late' : ''} ${t.imp ? 'imp' : ''} ${cls}" data-id="${esc(t.id)}">${ck ? `<label class="fl-ck" title="اختيار"><input type="checkbox" data-ck="${esc(t.id)}" ${SEL.has(t.id) ? 'checked' : ''}></label>` : ''}<a class="fl-m" href="#t/${esc(t.id)}"><span class="cno yc">${esc(t.code || '')}</span><b>${esc(t.stage)} <span dir="ltr">${esc(t.reqNo || '')}</span> ${tyChip(t)}</b>${t.svcNo ? `<span class="fl-sv">🔢 خدمة <b dir="ltr">${esc(t.svcNo)}</b></span>` : ''}${t.xlAuto ? `<span class="fl-sv">📊 من شيت الإكسل${t.note ? ' · ' + esc(t.note.replace(/^آخر مرحلة في الشيت — /, '')) : ''}</span>` : t.reqNo ? '' : '<span class="nr-w">⚠️ رقم الطلب لسه متسجلش</span>'}<span class="fl-cn">${esc(t.clientName || '')}${impB(t)}${isNewC(t) ? ' <span class="fl-bd new-b">🆕 جديد</span>' : ''}</span>
   <span class="fl-s"><b class="st-b sb-${stG(t)}">${s[0]} ${esc(s[1])}</b>${t.toName ? ' · مع ' + esc(t.toName) : ''} · ${ago(t)}${late(t) ? ' · <em>⏰ متأخر</em>' : ''}</span>${my ? '' : wasSeen(t) ? `<span class="fl-bd seen-b">👁 اتشاف${t.seenBy ? ' — ' + esc(t.seenBy) : ''} · ${hmT(t.seenAt)}</span>` : ''}${l.note ? `<span class="fl-l">«${esc(String(l.note).slice(0, 90))}» — ${esc(l.byName || '')}</span>` : ''}${my ? seenBar(t) : ''}</a>${extra}</div>`; };
 const byImp = (a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0);
 // v19.3: لون الحالة — أحمر مرفوض · أخضر منجز · أصفر مستني حاجة · برتقالي شغّال · أزرق جديد
@@ -942,6 +943,6 @@ export async function recordSheets(ctx) {
   const DEC = { approved: 'معتمد', conditional: 'معتمد بشروط', rejected: 'مرفوض' };
   if (R) { R.sort((a, b) => ms(b.at) - ms(a.at)); out.push({ name: 'تقارير الإشراف', rows: [H(['رقم التقرير', 'الملف', 'العميل / المشروع', 'نوع الزيارة', 'التاريخ', 'المهندس', 'القرار']), ...R.map(r => [r.irNo || '', r.code || String(r.clientNo ?? ''), r.clientName || r.project || '', r.type || '', r.date || dGB(r.at), r.byName || '', DEC[r.decision] || ''])], cols: [14, 9, 30, 22, 12, 18, 14], freeze: 'A2' }); }
   if (FR) { FR.sort((a, b) => ms(b.at) - ms(a.at)); out.push({ name: 'تقارير الفحص', rows: [H(['رقم التقرير', 'العميل', 'المقاول', 'الحي', 'نوع العقار', 'تاريخ الزيارة', 'المهندس', 'النتيجة', 'الحالة']), ...FR.map(r => [r.no || '', (r.client || {}).name || '', (r.prop || {}).contractor || '', (r.prop || {}).district || '', (r.prop || {}).type || '', dStr((r.visit || {}).date), r.byName || '', r.score != null ? r.score + '%' : '', r.draft ? 'مسودة' : 'نهائي'])], cols: [14, 24, 22, 14, 14, 12, 18, 10, 10], freeze: 'A2' }); }
-  if (B) { const BS = { new: 'جديد', ok: 'متأكد', done: 'تم', cancel: 'ملغي' }; B.sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))); out.push({ name: 'حجوزات الإشراف', rows: [H(['الملف', 'الاسم', 'المرحلة', 'التاريخ', 'الفترة', 'الحالة', 'من', 'الجوال', 'ملاحظات']), ...B.map(b => [b.code || String(b.clientNo ?? ''), b.name || '', b.stage || '', dStr(b.date), b.slot === 'pm' ? 'مسائي' : 'صباحي', BS[b.status || 'new'] || '', b.src === 'staff' ? 'الموظف' : 'العميل', b.phone || '', b.notes || ''])], cols: [9, 24, 26, 12, 9, 10, 9, 14, 30], freeze: 'A2' }); }
+  if (B) { const BS = { new: 'جديد', ok: 'متأكد', done: 'تم', cancel: 'ملغي' }; B.sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))); out.push({ name: 'حجوزات الإشراف', rows: [H(['الملف', 'الاسم', 'المرحلة', 'التاريخ', 'الفترة', 'الحالة', 'من', 'الجوال', 'ملاحظات']), ...B.map(b => [b.code || String(b.clientNo ?? ''), b.name || '', b.stage || '', dStr(b.date), slotL(b.slot), BS[b.status || 'new'] || '', b.src === 'staff' ? 'الموظف' : 'العميل', b.phone || '', b.notes || ''])], cols: [9, 24, 26, 12, 9, 10, 9, 14, 30], freeze: 'A2' }); }
   return out;
 }
