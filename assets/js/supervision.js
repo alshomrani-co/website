@@ -1,30 +1,30 @@
-import './click.js?v=20.93';
+import './click.js?v=20.94';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=20.93';
-import * as VA from './viewas.js?v=20.93';
-import { xlsx } from './xlsx-lite.js?v=20.93';
+import * as F from './fb.js?v=20.94';
+import * as VA from './viewas.js?v=20.94';
+import { xlsx } from './xlsx-lite.js?v=20.94';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=20.93';
-import * as CD from './sup-codes.js?v=20.93';
-import * as SXL from './sup-xl.js?v=20.93';
-import * as SHT from './sup-sheet.js?v=20.93';
-import * as BK from './sup-book.js?v=20.93';
-import * as DPK from './datepick.js?v=20.93';
-import * as GT from './greet.js?v=20.93';
-import * as SXE from './sup-xled.js?v=20.93';
-import * as TK from './sup-task.js?v=20.93';
-import * as DP from './sup-dup.js?v=20.93';
-import * as BS from './sup-stage.js?v=20.93';
-import * as DECO from './deco.js?v=20.93';
-import * as GR from './sup-grid.js?v=20.93';
-import * as MP from './sup-map.js?v=20.93';
-import * as LP from './locpick.js?v=20.93';
-import * as PN from './pnotes.js?v=20.93';
-import * as RST from './sup-reset.js?v=20.93';
-import * as CK from './ckeys.js?v=20.93';
-import * as SM from './selmode.js?v=20.93';
-import * as DEL from './sup-del.js?v=20.93';
-import './uizoom.js?v=20.93';
+import * as SX from './sup-x.js?v=20.94';
+import * as CD from './sup-codes.js?v=20.94';
+import * as SXL from './sup-xl.js?v=20.94';
+import * as SHT from './sup-sheet.js?v=20.94';
+import * as BK from './sup-book.js?v=20.94';
+import * as DPK from './datepick.js?v=20.94';
+import * as GT from './greet.js?v=20.94';
+import * as SXE from './sup-xled.js?v=20.94';
+import * as TK from './sup-task.js?v=20.94';
+import * as DP from './sup-dup.js?v=20.94';
+import * as BS from './sup-stage.js?v=20.94';
+import * as DECO from './deco.js?v=20.94';
+import * as GR from './sup-grid.js?v=20.94';
+import * as MP from './sup-map.js?v=20.94';
+import * as LP from './locpick.js?v=20.94';
+import * as PN from './pnotes.js?v=20.94';
+import * as RST from './sup-reset.js?v=20.94';
+import * as CK from './ckeys.js?v=20.94';
+import * as SM from './selmode.js?v=20.94';
+import * as DEL from './sup-del.js?v=20.94';
+import './uizoom.js?v=20.94';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -62,7 +62,7 @@ function frame(html) { root.innerHTML = top() + `<main class="shell sup">${html}
 // العملاء بيتحفظوا على الجهاز: الصفحة بتفتح فوراً بالنسخة المحفوظة، وفي الخلفية بتتحدّث
 const CKEY = 'sh.clients2';
 async function fetchClients() {
-  const s = await F.getDocs(F.collection(db, 'clients'));
+  const s = await TK.LQ(F, 'clients:all', F.collection(db, 'clients')); // v20.94: مستمع حي بدل إعادة تحميل كل العملاء
   const list = s.docs.map(d => d.data()).sort((a, b) => a.no - b.no);
   try { localStorage.setItem(CKEY, JSON.stringify({ t: Date.now(), list })); } catch (e) { }
   if (isOwner || canSup()) CK.syncKeys(F, db, list).then(n => { if (n) console.info('ckeys', n); }); // v19.50: مفاتيح الربط الأوتوماتيك للعملاء
@@ -107,9 +107,9 @@ const seenAt = k => { try { const v = +localStorage.getItem(seenK(k)); if (v) re
 const markSeen = k => { try { sessionStorage.setItem('sh.prevSeen.' + k, String(seenAt(k))); localStorage.setItem(seenK(k), String(Date.now())); } catch (e) { } };
 async function homeBadges() {
   const put = (k, n) => { const b = document.querySelector(`[data-nb="${k}"]`); if (!b) return; let i = b.querySelector('.nbadge'); b.classList.toggle('nb-on', n > 0); if (!n) { if (i) i.remove(); return; } if (!i) { i = document.createElement('span'); i.className = 'nbadge'; b.appendChild(i); } i.textContent = n > 99 ? '99+' : n; };
-  try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new'))); put('bk', s.docs.filter(d => tms(d.data().at) > seenAt('bk')).length); } catch (e) { }
+  try { const s = await TK.LQ(F, 'bk:new', F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new'))); put('bk', s.docs.filter(d => tms(d.data().at) > seenAt('bk')).length); } catch (e) { }
   try { const L = await loadClients(); put('add', L.filter(c => tms(c.createdAt) > seenAt('add') && c.createdByName && !String(c.createdByName).startsWith(byNm())).length); } catch (e) { }
-  try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(800))); const T = s.docs.map(d => d.data()).filter(t => !t.archived && t.updBy && t.updBy !== byNm());
+  try { const s = await TK.LQ(F, 'tasks:800', F.query(F.collection(db, 'tasks'), F.limit(800))); const T = s.docs.map(d => d.data()).filter(t => !t.archived && t.updBy && t.updBy !== byNm());
     put('fl', T.filter(t => tms(t.upd) > seenAt('fl')).length);
     const sm = seenAt('my'); put('my', s.docs.map(d => d.data()).filter(t => !t.archived && t.to === me.uid && t.toDept !== 'الإنشائي' && ((!TK.isDone(t.status) && tms(t.upd || t.at) > sm && t.updBy !== byNm()) || +t.seenAt > sm)).length); put('bs', T.filter(t => tms(t.upd) > seenAt('bs')).length); } catch (e) { }
 }

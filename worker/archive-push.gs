@@ -32,13 +32,15 @@ function tick() {
     try { pushTick(); } catch (e) { Logger.log('push: ' + e); }
     try { pwTick(); } catch (e) { Logger.log('pw: ' + e); }
     const A = get('settingsPriv/archive') || {};
-    patch('settingsPriv/archive', { script: { seen: Date.now(), email: Session.getActiveUser().getEmail() } });
-    try { const u = ScriptApp.getService().getUrl(); if (u && /\/exec$/.test(u)) { const P = get('pub/hook') || {}; if (P.pw !== u) patch('pub/hook', { pw: u, at: Date.now() }); } } catch (e) { }
+    // v20.94: «آخر ظهور» كل ١٠ دقايق ورابط التشغيل كل ساعة — بدل كل دقيقة (توفير من حد Firebase اليومي)
+    const SP = PropertiesService.getScriptProperties();
+    if (Date.now() - (+SP.getProperty('seenAt') || 0) > 10 * 60e3) { patch('settingsPriv/archive', { script: { seen: Date.now(), email: Session.getActiveUser().getEmail() } }); SP.setProperty('seenAt', String(Date.now())); }
+    try { const u = ScriptApp.getService().getUrl(); if (u && /\/exec$/.test(u) && Date.now() - (+SP.getProperty('hookAt') || 0) > 36e5) { const P = get('pub/hook') || {}; if (P.pw !== u) patch('pub/hook', { pw: u, at: Date.now() }); SP.setProperty('hookAt', String(Date.now())); } } catch (e) { }
     if (A.restore && !A.restore.done) return restoreRun(A);
     if (A.req && !A.req.done) return archiveRun(A, A.req, t0);
     if (A.sched && A.sched !== 'off') { const next = +A.nextRun || 0; if (Date.now() >= next) { const keep = +A.keep || 6, b = new Date(); b.setMonth(b.getMonth() - keep);
       patch('settingsPriv/archive', { req: { at: Date.now(), by: 'auto', before: Utilities.formatDate(b, 'Asia/Riyadh', 'yyyy-MM-dd'), depts: A.depts || Object.keys(DEPTS), dry: !A.trialDone, done: false, auto: true }, nextRun: addMonths(Date.now(), +A.sched) }); } }
-    if (!A.stats || Date.now() - (+A.stats.at || 0) > 864e5) stats();
+    if (!A.stats || Date.now() - (+A.stats.at || 0) > 7 * 864e5) stats(); // v20.94: مرة في الأسبوع (كانت كل يوم وبتقرا آلاف المستندات)
     try { privacyClean(); } catch (e) { Logger.log('privacy: ' + e); }
   } finally { lock.releaseLock(); }
 }
@@ -47,7 +49,8 @@ const addMonths = (ms, n) => { const d = new Date(ms); d.setMonth(d.getMonth() +
 /* ---------- v16.1: مسح بيانات الأجهزة بعد ٩٠ يوم (نظام حماية البيانات الشخصية PDPL) ---------- */
 const KEEP_DAYS = 90;
 function privacyClean() {
-  const st = get('settingsPriv/privacy') || {}; if (Date.now() - (+st.at || 0) < 6 * 3600e3) return; // كل ٦ ساعات
+  const SP = PropertiesService.getScriptProperties(); if (Date.now() - (+SP.getProperty('privAt') || 0) < 6 * 3600e3) return; SP.setProperty('privAt', String(Date.now())); // كل ٦ ساعات (v20.94: من غير قراءة كل دقيقة)
+  const st = get('settingsPriv/privacy') || {}; if (Date.now() - (+st.at || 0) < 6 * 3600e3) return;
   const before = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString(); let n = 0;
   const old = (col, f) => runQuery({ structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: f }, op: 'LESS_THAN', value: { timestampValue: before } } }, limit: 100 } });
   old('visitors', 'last').forEach(d => { runQuery({ structuredQuery: { from: [{ collectionId: 'hits' }], limit: 500 } }, d.name).forEach(h => del(h.name)); del(d.name); n++; });
@@ -106,7 +109,10 @@ function restoreRun(A) {
   patch('settingsPriv/archive', { restore: Object.assign({}, A.restore, { done: true, n }) });
 }
 function stats() {
-  let fsB = 0; ['reports', 'rmedia', 'surveys', 'archProjects', 'archMedia', 'chatmedia', 'chats', 'days', 'tickets'].forEach(c => { try { runQuery({ structuredQuery: { from: [{ collectionId: c }], limit: 1500 } }).forEach(d => { fsB += JSON.stringify(d.fields || {}).length; }); } catch (e) { } });
+  // v20.94: تقدير الحجم من عيّنة ١٠٠ مستند × العدد (بدل قراية لحد ١٥٠٠ مستند من كل مجموعة)
+  let fsB = 0; ['reports', 'rmedia', 'surveys', 'archProjects', 'archMedia', 'chatmedia', 'chats', 'days', 'tickets'].forEach(c => { try { const S = runQuery({ structuredQuery: { from: [{ collectionId: c }], limit: 100 } }); if (!S.length) return; let b = 0; S.forEach(d => { b += JSON.stringify(d.fields || {}).length; }); let n = S.length;
+    try { const r = call('post', FS + ':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: c }] }, aggregations: [{ alias: 'n', count: {} }] } }); const x = r && r[0] && r[0].result && r[0].result.aggregateFields && r[0].result.aggregateFields.n; if (x) n = +x.integerValue || n; } catch (e) { }
+    fsB += b / S.length * n; } catch (e) { } });
   patch('settingsPriv/archive', { stats: { at: Date.now(), driveUsed: DriveApp.getStorageUsed(), driveQuota: DriveApp.getStorageLimit(), fsMB: Math.round(fsB / 1e5) / 10 } });
 }
 const dateOf = (v, ty) => ty === 'day' ? new Date(+v * 864e5) : new Date(typeof v === 'number' ? v : Date.parse(v) || Date.now());
@@ -119,8 +125,12 @@ function simpleHTML(dept, col, id, d, kids) {
 
 /* ---------- الإشعارات ---------- */
 function pushTick() {
-  const st = get('settingsPriv/pushState') || {}, last = +st.last || (Date.now() - 120e3), now = Date.now();
-  const staff = runQuery({ structuredQuery: { from: [{ collectionId: 'pushTokens' }], where: { fieldFilter: { field: { fieldPath: 'role' }, op: 'EQUAL', value: { stringValue: 'staff' } } }, limit: 200 } }).map(d => ({ name: d.name, t: (d.fields.token || {}).stringValue })).filter(x => x.t);
+  // v20.94: آخر دورة بتتحفظ في السكربت نفسه (مش في Firebase كل دقيقة) · وأجهزة الموظفين بتتقري بس لو فيه رسالة أو طلب جديد
+  const SP = PropertiesService.getScriptProperties(); let last = +SP.getProperty('pushLast') || 0; const now = Date.now();
+  if (!last) { const st0 = get('settingsPriv/pushState') || {}; last = +st0.last || (now - 120e3); }
+  const st = { remDay: '' }; let STAFF = null;
+  const staffL = () => STAFF || (STAFF = runQuery({ structuredQuery: { from: [{ collectionId: 'pushTokens' }], where: { fieldFilter: { field: { fieldPath: 'role' }, op: 'EQUAL', value: { stringValue: 'staff' } } }, limit: 200 } }).map(d => ({ name: d.name, t: (d.fields.token || {}).stringValue })).filter(x => x.t));
+  const staff = { forEach: f => staffL().forEach(f) };
   // محادثات اتحدثت
   const chats = runQuery({ structuredQuery: { from: [{ collectionId: 'chats' }], where: { fieldFilter: { field: { fieldPath: 'upd' }, op: 'GREATER_THAN', value: { timestampValue: new Date(last).toISOString() } } }, limit: 50 } });
   chats.forEach(c => { const x = plain(c.fields || {}), msgs = (x.msgs || []).filter(m => +m.at > last && !m.sys); if (!msgs.length) return; const m = msgs[msgs.length - 1], body = m.text || (m.file ? (/audio/.test(m.file.type || '') ? '🎙 فويس نوت' : '📎 مرفق') : '');
@@ -131,7 +141,8 @@ function pushTick() {
     .forEach(t => { const x = plain(t.fields || {}); staff.forEach(s => send(s, 'طلب خدمة جديد ' + (x.code || ''), (x.name || '') + ' — ' + (x.dept || ''), SITE + 'portal.html#support', 'tk-' + x.code)); });
   // v17: إشعارات الإشراف (عميل جديد للقسم الإنشائي · طلب محوّل لموظف)
   try { notifsTick(last, now, st); } catch (e) { Logger.log('notifs: ' + e); }
-  patch('settingsPriv/pushState', { last: now, remDay: st.remDay || '' });
+  SP.setProperty('pushLast', String(now));
+  if (Date.now() - (+SP.getProperty('pushSaved') || 0) > 36e5) { patch('settingsPriv/pushState', { last: now }); SP.setProperty('pushSaved', String(Date.now())); }
 }
 function tokensOfUids(uids) { if (!uids.length) return []; const all = runQuery({ structuredQuery: { from: [{ collectionId: 'pushTokens' }], limit: 400 } }).map(d => ({ name: d.name, t: (d.fields.token || {}).stringValue, uid: (d.fields.uid || {}).stringValue })); return all.filter(x => x.t && uids.indexOf(x.uid) >= 0); }
 function uidsOfDept(dept) { return runQuery({ structuredQuery: { from: [{ collectionId: 'employees' }], where: { fieldFilter: { field: { fieldPath: 'dept' }, op: 'EQUAL', value: { stringValue: dept } } }, limit: 200 } }).map(d => d.name.split('/').pop()); }

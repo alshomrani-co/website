@@ -1,5 +1,5 @@
 // اتصال Firebase المشترك بين الموقع وبوابة الموظفين ولوحة التحكم
-import * as CFG from '../../config.js?v=20.93';
+import * as CFG from '../../config.js?v=20.94';
 const { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } = CFG;
 export const OWNER_UIDS = [OWNER_UID, ...((CFG.OWNER_UIDS || []).filter(Boolean))];
 export const isOwnerUid = uid => !!uid && OWNER_UIDS.includes(uid);
@@ -7,7 +7,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, indexedDBLocalPersistence, browserSessionPersistence, updatePassword, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, sendPasswordResetEmail, updateProfile, EmailAuthProvider, linkWithCredential, fetchSignInMethodsForEmail, reauthenticateWithCredential, reauthenticateWithPopup } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { persistentLocalCache, persistentMultipleTabManager, initializeFirestore, doc, getDoc, setDoc as _setDoc, updateDoc as _updateDoc, deleteDoc as _deleteDoc, addDoc as _addDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot, serverTimestamp, arrayUnion, Timestamp, increment, runTransaction as _runTransaction, writeBatch as _writeBatch, deleteField, terminate, clearIndexedDbPersistence, FieldPath } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import * as AC from './appcheck.js?v=20.93';
+import * as AC from './appcheck.js?v=20.94';
 export const app = initializeApp(firebaseConfig);
 // v20.81: App Check (لو مفتاحه متحط في config.js) — قبل Auth و Firestore
 await AC.load(CFG.APPCHECK_SITE_KEY); AC.attach(app);
@@ -55,6 +55,18 @@ export const writeBatch = (...a) => { const b = _writeBatch(...a); if (viewAs())
     try { unsub = onSnapshot(doc(db, 'pulse', 'all'), s => { const d = s.exists() ? s.data() : null; if (base == null) { base = d ? d.at || 0 : 0; return; } if (!d) return;
       if ((d.at || 0) <= base) return; base = d.at; if (d.by === u.uid || d.at < T0) return; pend = true; setTimeout(tryNow, 2500); }, () => { }); } catch (e) { } }); })();
 
+// v20.94: «قراءة حيّة» — بدل ما الشاشات تعيد تحميل نفس البيانات من السيرفر كل 15 ثانية (ده اللي كان بيخلّص الحد اليومي المجاني لـ Firebase ويطلّع resource-exhausted)
+// مستمع واحد لكل استعلام في الصفحة: أول مرة بيقرا المستندات، وبعد كده بيجيله اللي اتغيّر بس — والنداءات التانية بترجع من غير أي قراءة
+const LQ = new Map();
+export function liveQ(key, q) {
+  let e = LQ.get(key); if (e) return e.ready;
+  e = { snap: null, unsub: null }; LQ.set(key, e);
+  const view = { get docs() { return e.snap ? e.snap.docs : []; }, get size() { return e.snap ? e.snap.size : 0; }, get empty() { return !e.snap || e.snap.empty; } };
+  e.ready = new Promise((res, rej) => { let done = false, tm = 0; const ok = () => { if (done) return; done = true; clearTimeout(tm); res(view); };
+    const fail = er => { LQ.delete(key); try { e.unsub && e.unsub(); } catch (x) { } if (!done) { done = true; clearTimeout(tm); rej(er); } };
+    try { e.unsub = onSnapshot(q, { includeMetadataChanges: true }, s => { e.snap = s; if (!s.metadata.fromCache) ok(); else if (!tm) tm = setTimeout(ok, 4000); }, fail); } catch (er) { fail(er); } });
+  return e.ready;
+}
 let secondary = null;
 export function secondaryAuth() { if (!secondary) { const a = initializeApp(firebaseConfig, 'secondary'); AC.attach(a); secondary = getAuth(a); } return secondary; }
 
@@ -94,6 +106,7 @@ export function authMsg(e) {
   if (c.includes('operation-not-allowed')) return 'طريقة التسجيل دي مش متفعّلة في Firebase ← Authentication ← Sign-in method';
   if (c.includes('permission-denied')) return 'مفيش صلاحية — اتأكد إن قواعد الحماية اتحدّثت في Firebase';
   if (c.includes('invalid-argument')) return 'البيانات فيها حاجة مش مقبولة (' + ((e && e.message) || c).slice(0, 120) + ')';
+  if (c.includes('resource-exhausted')) return 'الحد اليومي المجاني لقاعدة البيانات (Firebase) خلص النهارده — بيرجع لوحده حوالي الساعة 11 الصبح بتوقيت السعودية';
   if (c.includes('unavailable')) return 'الاتصال بقاعدة البيانات ضعيف — حاول تاني';
   return (e && e.msg) || ('حدث خطأ: ' + (c || (e && e.message) || 'غير معروف')).slice(0, 160);
 }

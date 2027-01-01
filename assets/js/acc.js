@@ -1,11 +1,11 @@
 // v19.51: قسم المحاسبة — المطالبات المالية من كل الأقسام · مطالبة (PDF رسمي / PDF مكتوب / رسالة) · دفع وسند قبض · المدفوعة
-import './click.js?v=20.93';
-import * as F from './fb.js?v=20.93';
-import * as VA from './viewas.js?v=20.93';
-import * as PS from './pdfshare.js?v=20.93';
-import * as A from './acc-send.js?v=20.93';
-import { pasteZone } from './paste.js?v=20.93';
-import './uizoom.js?v=20.93';
+import './click.js?v=20.94';
+import * as F from './fb.js?v=20.94';
+import * as VA from './viewas.js?v=20.94';
+import * as PS from './pdfshare.js?v=20.94';
+import * as A from './acc-send.js?v=20.94';
+import { pasteZone } from './paste.js?v=20.94';
+import './uizoom.js?v=20.94';
 const { auth, db } = F, { DEPT, num, money, leftOf } = A;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,7 +67,8 @@ const tabF = k => (TABS.find(x => x[0] === k) || TABS[0])[2];
 const mStart = () => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const payAt = p => { const t = p.d ? new Date(p.d + 'T12:00:00').getTime() : 0; return t || +p.at || 0; };
 
-async function load() { const s = await F.getDocs(F.query(F.collection(db, 'finReqs'), F.orderBy('at', 'desc'), F.limit(2000))); L = s.docs.map(d => ({ id: d.id, ...d.data() })); }
+async function load() { const q = F.query(F.collection(db, 'finReqs'), F.orderBy('at', 'desc'), F.limit(2000)); const s = await (F.liveQ ? F.liveQ('fin:2000', q) : F.getDocs(q)); // v20.94: مستمع حي — المطالبات مابتتحمّلش من أولها تاني مع كل حفظ
+ L = s.docs.map(d => ({ id: d.id, ...d.data() })); }
 
 function vHome() {
   const M0 = mStart(), coll = L.reduce((s, r) => s + (r.pays || []).filter(p => payAt(p) >= M0).reduce((a, p) => a + num(p.amt), 0), 0), nRc = L.reduce((s, r) => s + (r.pays || []).filter(p => payAt(p) >= M0 && num(p.amt) > 0).length, 0);
@@ -426,7 +427,9 @@ function vNew() {
   const busy = async (id, fn) => { const b = $(id), t = b.textContent; b.disabled = true; try { await fn(b); } catch (e) { $('#ncE').textContent = F.authMsg ? F.authMsg(e) : String(e.message || e); } finally { if (document.body.contains(b)) { b.disabled = false; b.textContent = t; } } };
   const done = () => { NC = null; TAB = 'open'; location.hash = '#'; };
   $('#ncSv').onclick = () => busy('#ncSv', async () => { if (await store()) { toast('💾 اتحفظت المطالبة ' + r.claimNo + ' ✓'); done(); } });
-  $('#ncDl').onclick = () => busy('#ncDl', async b => { const x = await store(); if (!x) return; b.textContent = '⏳…'; PS.download(await pdfOf(claimPage(cur(), mode)), fnm('مطالبة', cur())); if (!saved.sentAt) await sent('PDF تنزيل'); });
+  const quota = e => /resource-exhausted/.test(String((e && e.code) || (e && e.message) || e)); // v20.94
+  $('#ncDl').onclick = () => busy('#ncDl', async b => { let x; try { x = await store(); } catch (e) { if (!quota(e)) throw e; // v20.94: لو الحد اليومي لقاعدة البيانات خلص — الـ PDF بينزل برضه (من غير رقم) والحفظ يتعمل بعدين
+      b.textContent = '⏳…'; PS.download(await pdfOf(claimPage(cur(), mode)), fnm('مطالبة', cur())); throw { msg: '⚠ نزّلت الـ PDF من غير رقم مطالبة، والمطالبة ماتحفظتش — الحد اليومي المجاني لقاعدة البيانات خلص، وبيرجع حوالي 11 الصبح بتوقيت السعودية. احفظها تاني بعدها علشان تاخد رقم.' }; } if (!x) return; b.textContent = '⏳…'; PS.download(await pdfOf(claimPage(cur(), mode)), fnm('مطالبة', cur())); if (!saved.sentAt) await sent('PDF تنزيل'); });
   $('#ncMsg').onclick = () => busy('#ncMsg', async () => { if (r.phone.length < 9) { $('#ncE').textContent = 'اكتب جوال العميل'; $('#ncP').focus(); return; } const x = await store(); if (!x) return; PS.waOpen(r.phone, msgText(cur())); await sent('رسالة واتساب'); done(); });
   $('#ncGo').onclick = () => { waPre(); busy('#ncGo', async b => { const x = await store(); if (!x) return waX(); b.textContent = '⏳ بيتجهّز الملف…'; const c = cur(); const how = await sharePdf(await pdfOf(claimPage(c, mode)), fnm('مطالبة', c), r.phone, `مرفق مطالبة مالية رقم ${c.claimNo} — ${S.co}`); if (how) { await sent(mode === 'off' ? 'PDF رسمي' : 'PDF مكتوب'); toast('📤 المطالبة جاهزة ✓'); done(); } }).finally(waX); };
   drawIt(); if (!r.client) setTimeout(() => $('#ncC').focus(), 50);

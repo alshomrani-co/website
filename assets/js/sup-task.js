@@ -1,7 +1,7 @@
-import * as SXL from './sup-xl.js?v=20.93';
-import * as ACC from './acc-send.js?v=20.93';
-import * as SMOD from './selmode.js?v=20.93';
-import * as GR from './greet.js?v=20.93';
+import * as SXL from './sup-xl.js?v=20.94';
+import * as ACC from './acc-send.js?v=20.94';
+import * as SMOD from './selmode.js?v=20.94';
+import * as GR from './greet.js?v=20.94';
 // v17: الموظفين (من حساباتهم) + تحويل رقم طلب لموظف + صفحة المهمة + الإشعارات (القسم الإنشائي)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toEn = s => String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -17,6 +17,8 @@ export const STRUCT = 'الإنشائي';
 // v19.7: اسم القسم على الشاشة «الإتمام» — القيمة المحفوظة فاضلة «الإنشائي»
 export const DNAME = d => d === STRUCT ? 'الإتمام' : d;
 export const SUP = 'الإشراف';
+// v20.94: الجرس ومتابعة الطلبات بقوا بيقروا من مستمع حي (مش إعادة تحميل كل 15 ثانية) — علشان حد Firebase اليومي مايخلصش
+export const LQ = (F, k, q) => F.liveQ ? F.liveQ(k, q) : F.getDocs(q);
 export const REMIND_DAYS = 3;
 // v18: الحالات الـ 12 — الأربعة الأخيرة «منجزة» (بتتحوّل لمدير القسم للتأكيد)
 export const TST = { new: ['🆕', 'جديد'], nstart: ['⏸', 'لم يبدأ'], cont: ['🔄', 'استمرار في العمل'], study: ['🔍', 'تحت الدراسة'], docs: ['📄', 'ناقص مستندات'], att: ['📎', 'استكمال المرفقات'], visit: ['🚧', 'انتظار زيارة الموقع'], loc: ['📍', 'تحديد موقع من المراقب'], bone: ['🧱', 'استكمال مراحل العظم'], fin: ['🎨', 'استكمال مراحل التشطيب'],
@@ -171,24 +173,24 @@ export function mountBell(slot, ctx) {
     const L = [];
     // كل قسم بيوصله إشعارات قسمه بس — والمالك بيشوف كله · واللي عمل الإجراء مايوصلوش
     try { const tos = ['u:' + me.uid]; if (dept) tos.push('d:' + dept); if (emp && emp.mgr) tos.push('m:' + emp.mgr); // v19: إشعارات مديري الأقسام
-      const s = await F.getDocs(isOwner ? F.query(F.collection(db, 'notifs'), F.orderBy('at', 'desc'), F.limit(80)) : F.query(F.collection(db, 'notifs'), F.where('to', 'in', [...new Set(tos)])));
+      const s = await LQ(F, 'nt:' + (isOwner ? 'own80' : [...new Set(tos)].join(',')), isOwner ? F.query(F.collection(db, 'notifs'), F.orderBy('at', 'desc'), F.limit(80)) : F.query(F.collection(db, 'notifs'), F.where('to', 'in', [...new Set(tos)])));
       s.docs.forEach(d => { const x = d.data(); L.push({ id: d.id, ...x, own: !!(x.by && x.by === me.uid), t: ms(x.at) || Date.now() }); }); } catch (e) { console.warn('notifs', e); }
     // 📅 طلبات إشراف جديدة من العملاء ← قسم الإشراف (والمالك)
-    if (isOwner || dept === SUP) { try { const s = await F.getDocs(F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new')));
+    if (isOwner || dept === SUP) { try { const s = await LQ(F, 'bk:new', F.query(F.collection(db, 'bookings'), F.where('status', '==', 'new')));
       s.docs.forEach(d => { const b = d.data(); if (b.src === 'staff') return; L.push({ id: 'b' + d.id, kind: 'booking', title: `📅 طلب إشراف جديد — ${b.code || 'عميل جديد'} ${b.name || ''}`, body: `${b.stage || ''} · ${b.date || ''} ${slotL(b.slot)}${b.src === 'new' ? ' · 👤 عميل جديد' : ''}`, url: 'supervision.html#bookings', t: ms(b.at) || Date.now() }); }); } catch (e) { } }
     // v17.8: الدعم والمحادثات (للي معاه صلاحية الدعم) — طلبات خدمة جديدة ورسايل العملاء
-    if (ctx.support) { try { const s = await F.getDocs(F.query(F.collection(db, 'tickets'), F.where('status', '==', 'new'), F.limit(30)));
+    if (ctx.support) { try { const s = await LQ(F, 'tk:new30', F.query(F.collection(db, 'tickets'), F.where('status', '==', 'new'), F.limit(30)));
         s.docs.forEach(d => { const t = d.data(); if (t.seen) return; L.push({ id: 'k' + d.id, kind: 'ticket', title: `📩 طلب خدمة جديد${t.dept ? ' — ' + t.dept : ''}`, body: [t.name, t.phone].filter(Boolean).join(' · '), url: 'portal.html#support', t: ms(t.at) || Date.now() }); }); } catch (e) { }
-      try { const s = await F.getDocs(F.query(F.collection(db, 'chats'), F.orderBy('upd', 'desc'), F.limit(40)));
+      try { const s = await LQ(F, 'ch:40', F.query(F.collection(db, 'chats'), F.orderBy('upd', 'desc'), F.limit(40)));
         s.docs.forEach(d => { const c = d.data(); if (!(c.unread > 0)) return; const m = (c.msgs || []).filter(x => x.from === 'c').slice(-1)[0] || {}; const at = +m.at || ms(c.upd) || Date.now();
           L.push({ id: 'h' + d.id + '@' + at, kind: 'chat', title: c.late ? `⏰ ${c.name || 'عميل'} بيسأل عن تأخير${c.engName ? ' — مع ' + c.engName : ''}` : `💬 رسالة من ${c.name || 'عميل'}`, body: (c.task && c.task.stage ? `${c.task.stage}${c.task.reqNo ? ' · طلب ' + c.task.reqNo : ''} · ` : '') + (m.text || (m.file ? '📎 مرفق' : '')), url: 'portal.html#chats/' + d.id, t: at }); }); } catch (e) { } }
     // v19.44: محادثات العملاء اللي اتحوّلتلي («معاملتي متأخرة») — إشعار بصوت
-    if (!ctx.support && !isOwner) { try { const s = await F.getDocs(F.query(F.collection(db, 'chats'), F.where('eng', '==', me.uid), F.limit(40)));
+    if (!ctx.support && !isOwner) { try { const s = await LQ(F, 'ch:eng:' + me.uid, F.query(F.collection(db, 'chats'), F.where('eng', '==', me.uid), F.limit(40)));
         s.docs.forEach(d => { const c = d.data(); if (!(c.unread > 0)) return; const m = (c.msgs || []).filter(x => x.from === 'c').slice(-1)[0] || {}; const at = +m.at || ms(c.upd) || Date.now();
           L.push({ id: 'h' + d.id + '@' + at, kind: 'chat', title: c.late ? `⏰ ${c.name || 'عميل'} بيسأل عن تأخير` : `💬 رسالة من ${c.name || 'عميل'}`, body: `${c.cno != null ? 'ملف ' + c.cno + ' · ' : ''}${c.task && c.task.stage ? c.task.stage + (c.task.reqNo ? ' · طلب ' + c.task.reqNo : '') + ' · ' : ''}${m.text || (m.file ? '📎 مرفق' : '')}`, url: 'portal.html#chats/' + d.id, t: at }); }); } catch (e) { } }
     // ⏰ تذكير: طلب ماتحدّثش من ٣ أيام أو جه ميعاد المتابعة
     try { const q = struct ? F.query(F.collection(db, 'tasks'), F.limit(300)) : F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(100));
-      const s = await F.getDocs(q); const now = Date.now(), td = today();
+      const s = await LQ(F, struct ? 'tasks:300' : 'tasks:to100:' + me.uid, q); const now = Date.now(), td = today();
       s.docs.forEach(d => { const t = { id: d.id, ...d.data() }; if (!OPEN(t.status) || t.archived) return; if (!struct && t.to !== me.uid) return; const last = ms(t.upd) || ms(t.at); const due = t.next && t.next <= td, old = now - last > REMIND_DAYS * 864e5;
         if (due || old) L.push({ id: 'r' + t.id, kind: 'remind', title: `⏰ ${due ? 'ميعاد متابعة' : `ماتحدّثش من ${Math.floor((now - last) / 864e5)} يوم`} — ${t.stage || ''}`, body: `${t.code || ''} ${t.clientName || ''} · طلب ${t.reqNo || ''} · مع ${t.toName || ''}`, url: `supervision.html#t/${t.id}`, t: due ? Date.parse(t.next) || last : last + REMIND_DAYS * 864e5 }); }); } catch (e) { }
     // v19.37: قسم الفحص يشوف تنبيهات الفحص بس · والإشراف مايشوفش تنبيهات الفحص
@@ -477,7 +479,7 @@ const canWork = ctx => ctx.canSup || ctx.isOwner || !!mgrDept(ctx) || (ctx.emp &
 // v17.6: الموظف بيكتب رقم الطلب ⇒ يتسجّل في ملف العميل (رقم + تاريخ بس)
 export async function setClientStage(ctx, t, n, date) {
   if (t && t.xlAuto) return; // v20.87: مهمة «حالة المشروع» من الإكسل مش مرحلة في الشيت
-  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=20.93'); const pair = stageType(t.stage) === 2;
+  const { F, db } = ctx; const { stageType } = await import('./sup-xl.js?v=20.94'); const pair = stageType(t.stage) === 2;
   const v = pair && date ? `${n} — ${date}` : n, ref = F.doc(db, 'clients', String(t.clientNo));
   const args = [new F.FieldPath('stages', t.stage), v]; if (!pair) args.push(new F.FieldPath('stageDates', t.stage), date || ''); args.push('stagesBy', ctx.byName, 'stagesAt', F.serverTimestamp());
   await F.updateDoc(ref, ...args);
@@ -630,7 +632,7 @@ function letterEl(t, txt) { const d = new Date(), ds = d.toLocaleDateString('ar-
   return el; }
 export async function sendClient(t, ctx, done, opt = {}) {
   const { F, db, toast, me } = ctx; let ph = '', had = false, grp = ''; try { const s = await F.getDoc(F.doc(db, 'clients', String(t.clientNo))); ph = s.exists() ? String(s.data().phones || '').split(/[,،\s]+/).find(x => toEn(x).replace(/\D/g, '').length >= 9) || '' : ''; had = !!ph; grp = s.exists() ? s.data().waGroup || '' : ''; } catch (e) { }
-  const WT = await import('./watarget.js?v=20.93'); // v19.17: رقم العميل أو جروب
+  const WT = await import('./watarget.js?v=20.94'); // v19.17: رقم العميل أو جروب
   const ldS = !opt.text && nst(t.status) === 'docs' ? lastDocs(t) : null; if (ldS) opt = { text: entryMsg(t, ldS), li: (t.log || []).lastIndexOf(ldS) }; // v19.11: ناقص مستندات ⇒ القايمة نفسها
   const full = mgrOf(ctx, t); // الموظف: بيتسجّل في السجل بس (sentAt/رقم العميل للمدير)
   const orig = opt.text || clientMsg(t), st = stOf(t); let mode = 'msg';
@@ -648,7 +650,7 @@ export async function sendClient(t, ctx, done, opt = {}) {
   let pvT = 0; T.oninput = () => { if (mode === 'pdf') { clearTimeout(pvT); pvT = setTimeout(pv, 200); } };
   M.$('#scR').onclick = () => { T.value = orig; T.focus(); pv(); };
   const fname = () => `خطاب ${t.code || ''} ${t.stage || ''}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
-  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=20.93'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
+  const mkPdf = async () => { const PS = await import('./pdfshare.js?v=20.94'); const el = letterEl(t, T.value), wr = document.createElement('div'); wr.className = 'lt-off'; wr.appendChild(el); document.body.appendChild(wr); try { await new Promise(r => setTimeout(r, 150)); return await PS.makePdf(el, false); } finally { wr.remove(); } };
   const logSent = async (txt, how) => { const p = G() ? '' : toEn(M.$('#scP').value).replace(/\D/g, ''); if (G()) how += ' — جروب';
     if (full && p.length >= 9 && (!had || toEn(ph).replace(/\D/g, '') !== p)) { try { await F.updateDoc(F.doc(db, 'clients', String(t.clientNo)), { phones: had ? `${ph}, ${p}` : p }); } catch (e) { } }
     const log = [...(t.log || [])]; if (opt.li != null && log[opt.li]) log[opt.li] = { ...log[opt.li], sent: Date.now() };
@@ -656,11 +658,11 @@ export async function sendClient(t, ctx, done, opt = {}) {
     const up = { log: log.slice(-80), upd: F.serverTimestamp() }; if (full) Object.assign(up, { sentAt: F.serverTimestamp(), sentBy: ctx.byName, arcOut: false });
     try { await F.updateDoc(F.doc(db, 'tasks', t.id), up); toast('اتسجّل إنه اتبعت للعميل ✓'); if (full && nst(t.status) === 'occ' && t.confirmed) accAuto(ctx, t); } catch (e) { toast(full ? F.authMsg(e) : 'اتبعت ✓ (ماتسجّلش في السجل — الطلب متقفل)', !full ? 0 : 1); }
     done && done(); };
-  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=20.93'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
+  M.$('#scDl').onclick = async () => { const b = M.$('#scDl'); b.disabled = true; try { const PS = await import('./pdfshare.js?v=20.94'); PS.download(await mkPdf(), fname()); } catch (e) { toast(e.message || 'تعذّر عمل الـ PDF', 1); } b.disabled = false; };
   M.$('#scGo').onclick = async () => {
     const p = toEn(M.$('#scP').value).replace(/\D/g, ''), txt = T.value.trim(); if (!G() && p.length < 9 && mode === 'msg') { M.$('#scE').textContent = 'اكتب رقم واتساب العميل أو اختار «👥 جروب»'; return M.$('#scP').focus(); } if (!txt) return T.focus();
     if (mode === 'msg') { const L = WT.url(G() ? '' : p, txt); const w = window.open(L, WA_WIN); M.close(); if (!w) location.href = L; return logSent(txt, 'رسالة واتساب'); }
-    const PS = await import('./pdfshare.js?v=20.93'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
+    const PS = await import('./pdfshare.js?v=20.94'); const b = M.$('#scGo'); b.disabled = true; b.textContent = '⏳ بيتجهّز الملف…';
     const short = `السلام عليكم ورحمة الله\nمرفق خطاب بخصوص ${reqName(t.stage)}${t.reqNo ? ' رقم ' + t.reqNo : ''} — مشروع ${t.code || ''}\n\n${OFFICE_NAME}`;
     const touch = PS.isTouch(), canFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.pdf', { type: 'application/pdf' })] }));
     const w = !(touch && canFiles) && (G() || p.length >= 9) ? window.open('', WA_WIN) : null;
@@ -673,7 +675,7 @@ export async function sendClient(t, ctx, done, opt = {}) {
 /* ---------- 📋 متابعة الطلبات: اللي عملته · ردود الموظفين · مكتملة ابعتها للعميل ---------- */
 async function loadTasks(ctx, keepArc) { const { F, db, me } = ctx; const all = canWork(ctx), mq = F.query(F.collection(db, 'tasks'), F.where('to', '==', me.uid), F.limit(300));
   // v18.3: طلباتي اللي باسمي بتيجي في طلب لوحدها — علشان ماتقعش من الحد لو الطلبات كتير
-  const [a, b] = await Promise.all([all ? F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(2000))) : null, F.getDocs(mq).catch(e => { if (!all) throw e; return null; })]);
+  const [a, b] = await Promise.all([all ? LQ(F, 'tasks:2000', F.query(F.collection(db, 'tasks'), F.limit(2000))) : null, LQ(F, 'tasks:to300:' + me.uid, mq).catch(e => { if (!all) throw e; return null; })]);
   const M = new Map(); [a, b].forEach(s => s && s.docs.forEach(d => M.set(d.id, { id: d.id, ...d.data() })));
   return [...M.values()].filter(t => keepArc || !t.archived).sort((a, b) => (ms(b.upd) || ms(b.at)) - (ms(a.upd) || ms(a.at))); }
 let FL_PREV = 0, FL_ME = '';
@@ -698,7 +700,7 @@ const byImp = (a, b) => (b.imp ? 1 : 0) - (a.imp ? 1 : 0);
 const stG = t => { const k = nst(t.status); return k === 'arc' ? 'a' : k === 'rej' ? 'r' : DONE_ST.includes(k) ? 'g' : ['docs', 'att', 'visit', 'loc', 'mun'].includes(k) ? 'y' : ['cont', 'study', 'bone', 'fin'].includes(k) ? 'o' : 'b'; };
 const noteDone = (uid, id) => { try { return !!JSON.parse(ls('sh.noteDone.' + uid) || '{}')[id]; } catch (e) { return false; } };
 const setNoteDone = (uid, id) => { let P = {}; try { P = JSON.parse(ls('sh.noteDone.' + uid) || '{}'); } catch (e) { } P[id] = Date.now(); ls('sh.noteDone.' + uid, JSON.stringify(P)); };
-async function loadNotes(ctx) { const { F, db, me } = ctx; try { const s = await F.getDocs(F.query(F.collection(db, 'notifs'), F.where('to', '==', 'u:' + me.uid)));
+async function loadNotes(ctx) { const { F, db, me } = ctx; try { const s = await LQ(F, 'nt:u:' + me.uid, F.query(F.collection(db, 'notifs'), F.where('to', '==', 'u:' + me.uid)));
   return s.docs.map(d => ({ id: 'n' + d.id, ...d.data() })).filter(x => x.kind === 'note').map(x => ({ id: x.id, _note: true, toDept: 'x', title: x.title, text: x.body, url: x.url, at: x.at, upd: x.at })); } catch (e) { return []; } }
 const noteCard = t => `<div class="fl-c nt-card" data-id="${esc(t.id)}"><a class="fl-m" href="${esc(t.url || '#')}"><b>📝 ${esc(String(t.title || '').replace(/^📝\s*/, ''))}</b><span class="fl-s">${esc(ago(t))}</span><span class="nt-q">«${esc(t.text || '')}»</span></a><div class="fl-a"><a class="btn btn-ghost sm" href="${esc(t.url || '#')}">فتح التقرير</a><button class="btn btn-ok sm" data-a="nok">✅ تمام</button></div></div>`;
 // ===== v19.12: اختيار البنود + «لمين» + إنشاء الطلبات (إضافة عميل · كل المشاريع) =====
@@ -896,7 +898,7 @@ export async function vFollow(host, ctx, tab, dept) {
   document.addEventListener('visibilitychange', live);
 }
 // v18: عدد الجديد على كارت «قسم الإنشائي» في البوابة
-export async function deptCount(ctx, dept = STRUCT, since = 0) { const { F, db, me } = ctx; try { const s = await F.getDocs(F.query(F.collection(db, 'tasks'), F.limit(800))); const boss = !!ctx.isOwner || mgrDept(ctx) === dept;
+export async function deptCount(ctx, dept = STRUCT, since = 0) { const { F, db, me } = ctx; try { const s = await LQ(F, 'tasks:800', F.query(F.collection(db, 'tasks'), F.limit(800))); const boss = !!ctx.isOwner || mgrDept(ctx) === dept;
   const inD = t => deptAll(t) || (dept === STRUCT ? [STRUCT, 'الكل'].includes(t.toDept || '') : (t.to === me.uid ? t.toDept !== STRUCT : [dept, 'الكل'].includes(t.toDept || '')));
   return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => !t.archived && inD(t)).filter(t => { const tm = ms(t.upd) || ms(t.at);
     if (!boss && t.to === me.uid && +t.seenAt > since && empLast(t) && !newUpd(t)) return true; // المدير شاف تحديثي
