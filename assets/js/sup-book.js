@@ -1,10 +1,10 @@
 // v16.9: حجز الإشراف — رابط خاص لكل عميل + قايمة الحجوزات في الإشراف + حجز من المكتب
-import * as CD from './sup-codes.js?v=20.94';
-import * as TK from './sup-task.js?v=20.94';
-import * as GR from './greet.js?v=20.94';
-import * as WT from './watarget.js?v=20.94';
-import * as LP from './locpick.js?v=20.94';
-import * as HS from './bk-slots.js?v=20.94';
+import * as CD from './sup-codes.js?v=20.95';
+import * as TK from './sup-task.js?v=20.95';
+import * as GR from './greet.js?v=20.95';
+import * as WT from './watarget.js?v=20.95';
+import * as LP from './locpick.js?v=20.95';
+import * as HS from './bk-slots.js?v=20.95';
 
 export const STAGES = ['طلب إشراف / زيارة أولى', 'أعمال تجهيز الموقع', 'بدء المشروع', 'قبل صب الأساسات', 'قبل صب الميدات', 'قبل صب سقف الدور الأرضي', 'قبل صب سقف الدور الأول', 'قبل صب سقف الملحق', 'نهاية أعمال العظم', 'نهاية الواجهات والعزل', 'نهاية التمديدات الإلكتروميكانيكية', 'البلاط والنوافذ والأبواب', 'التسليم النهائي', 'شهادة الإشغال', 'أخرى'];
 // v19.11: بنود الإشراف — «شامل» كل البنود · «عادي» البنود المختارة بس (نوع الإشراف مش بيظهر للعميل)
@@ -143,7 +143,9 @@ async function fwBooking(b, c, ctx, done) {
 /* ---------- v17: «➕ حجز لعميل» — ٣ تابات: رابط لعميل مسجّل · أحجز أنا · عميل جديد ---------- */
 export const newUrl = t => new URL('book.html?n=' + t, location.href).href;
 const OFFICE = 'شركة سعد الشمراني للاستشارات الهندسية';
-const engLine = p => p && p.phone ? `\n\nللتواصل مع ${TK.eng(p.name)}: ${p.phone}` : '';
+// v20.95: سطر التواصل في رسايل الحجز ثابت: م/ خضر (مهما كان المهندس المختار)
+export const CONTACT_LINE = 'للتواصل مع م/ خضر: 0599026384';
+const engLine = () => `\n\n${CONTACT_LINE}`;
 export async function bookModal(c, ctx) {
   const { F, db, toast, me, byName } = ctx; let C = ctx.C;
   const M = modal(`<h3>📅 حجز إشراف${c ? ' — ' + esc(c.name) : ''}</h3><div class="bk-tabs" id="bkT"><button data-t="link" class="on">🔗 رابط لعميل مسجّل</button><button data-t="me">📅 أحجز أنا</button><button data-t="new">🆕 عميل جديد</button></div><div id="bkB"></div>`);

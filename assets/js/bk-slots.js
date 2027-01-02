@@ -16,16 +16,67 @@ const CSS = `.hs-g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.hs-
 .hs-g button:disabled{opacity:.38;cursor:not-allowed;text-decoration:line-through}@media (min-width:520px){.hs-g{grid-template-columns:repeat(4,1fr)}}`;
 const css = () => { if (document.getElementById('hsCss')) return; const s = document.createElement('style'); s.id = 'hsCss'; s.textContent = CSS; document.head.appendChild(s); };
 export const html = (id, en) => { css(); return `<div class="hs-g" id="${id}" role="radiogroup">${GRID.map(k => `<button type="button" data-v="${k}" role="radio" aria-checked="false">${label(k, en)}<i>${END[k] - +k.slice(1) === 2 ? (en ? '2 hours' : 'ساعتين') : (en ? '1 hour' : 'ساعة')}</i></button>`).join('')}</div>`; };
+// v20.95: الجمعة إجازة · الخميس الحجز لحد 2 الضهر بس (9–11 و11–1) · تقويم صغير تحت خانة اليوم (للعميل)
+const wd = d => d ? new Date(d + 'T12:00:00Z').getUTCDay() : -1; // 4 = الخميس · 5 = الجمعة
+export const isOff = d => wd(d) === 5;
+export const thuClosed = (k, d) => wd(d) === 4 && (END[k] || 0) > 14;
+const addD = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const DN = { ar: ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
+const dLbl = (d, en) => `${DN[en ? 'en' : 'ar'][wd(d)]} ${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+const RCSS = `.hs-off{background:#fdecec;border:1.5px solid #f3b4b4;color:#9b1c1c;border-radius:14px;padding:13px;font-weight:800;text-align:center;line-height:1.8}.hs-off small{display:block;font-weight:600;color:#7f1d1d}.hs-off button{font:inherit;font-weight:800;color:#b91c1c;background:#fff;border:1.5px solid #f3b4b4;border-radius:999px;padding:5px 14px;margin-top:6px;cursor:pointer}
+.hs-note{background:#fff8e6;border:1.5px solid #f0d08a;color:#7a4d00;border-radius:12px;padding:9px 12px;font-weight:700;font-size:13px;line-height:1.7;margin-top:8px}
+.hs-g button.cl{opacity:1;text-decoration:none;background:#f3f1ed;color:#a1a3aa;border-style:dashed}.hs-g button.cl i{color:#b91c1c}
+.hs-cal{background:#fff;border:1px solid #E7E2DA;border-radius:16px;padding:10px;margin-top:8px;direction:rtl;color:#16171A}
+.hs-cal .hd{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:6px}.hs-cal .hd button{font:inherit;border:0;background:#f3f1ed;border-radius:10px;width:34px;height:30px;cursor:pointer;color:#16171A}
+.hs-cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:13px}.hs-cal .g b{font-size:11px;color:#8a8c94;padding:2px 0}
+.hs-cal .g button{font:inherit;font-weight:700;border:0;background:none;border-radius:10px;padding:7px 0;cursor:pointer;color:#16171A}.hs-cal .g button:disabled{color:#c7c8cc;cursor:default}
+.hs-cal .g button.fr{background:#fdecec;color:#b91c1c;font-size:10.5px;line-height:1.25;padding:3px 0}.hs-cal .g button.on{background:#16171A;color:#fff}`;
+const rcss = () => { if (document.getElementById('hsRCss')) return; const s = document.createElement('style'); s.id = 'hsRCss'; s.textContent = RCSS; document.head.appendChild(s); };
+const MN = { ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
 // بيرجّع get() — الساعة المختارة أو '' · dateEl بيقفل الساعات اللي عدّت النهارده
-export function bind(host, dateEl) {
+// o.rules: قواعد العميل (الجمعة إجازة + الخميس لحد 2 + التقويم) · o.en: إنجليزي
+export function bind(host, dateEl, o = {}) {
+  const R = !!o.rules, en = !!o.en; if (R) rcss();
   let v = ''; const B = () => [...host.querySelectorAll('[data-v]')];
+  const off = document.createElement('div'); off.className = 'hs-off'; off.hidden = true; host.after(off);
+  const note = document.createElement('div'); note.className = 'hs-note'; note.hidden = true; off.after(note);
+  let moved = '';
+  const shut = (k, d) => passed(k, d) || (R && (isOff(d) || thuClosed(k, d)));
+  const openDay = d => !(R && isOff(d)) && B().some(b => !shut(b.dataset.v, d));
+  const nextOpen = d => { for (let i = 1; i < 14; i++) { const x = addD(d, i); if (openDay(x)) return x; } return ''; };
   const paint = () => B().forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-checked', b.dataset.v === v); });
-  const fix = () => { const d = dateEl ? dateEl.value : ''; B().forEach(b => { b.disabled = passed(b.dataset.v, d); }); if (v && passed(v, d)) v = ''; if (!v) { const f = B().find(b => !b.disabled); v = f ? f.dataset.v : ''; } paint(); };
+  const lab = b => { const i = b.querySelector('i'); if (!i) return; if (!b.dataset.i0) b.dataset.i0 = i.textContent; i.textContent = b.classList.contains('cl') ? (en ? '🔒 closed Thu after 2 PM' : '🔒 مقفول الخميس بعد 2') : b.dataset.i0; };
+  const fix = () => { const d = dateEl ? dateEl.value : ''; const fr = R && isOff(d);
+    B().forEach(b => { b.disabled = shut(b.dataset.v, d); b.classList.toggle('cl', R && !passed(b.dataset.v, d) && thuClosed(b.dataset.v, d)); lab(b); });
+    host.hidden = fr; off.hidden = !fr;
+    if (fr) { const nx = nextOpen(d); off.innerHTML = `🚫 ${en ? 'Friday is a day off' : 'يوم الجمعة إجازة'}<small>${en ? 'Pick another day' : 'اختار يوم تاني'}${nx ? (en ? ' — next open day: ' : ' — أقرب يوم متاح: ') + dLbl(nx, en) : ''}</small>${nx ? `<button type="button" data-go="${nx}">${en ? 'Book ' : 'احجز '}${dLbl(nx, en)}</button>` : ''}`; }
+    const thu = R && wd(d) === 4 && !fr;
+    note.hidden = !(moved || thu); note.textContent = moved ? moved : (en ? '⏰ On Thursday, bookings are until 2 PM only — after that the next day is Saturday' : '⏰ يوم الخميس الحجز لحد الساعة 2 الضهر بس — بعد كده أقرب يوم السبت');
+    if (v && shut(v, d)) v = ''; if (!v && !fr) { const f = B().find(b => !b.disabled); v = f ? f.dataset.v : ''; } if (fr) v = ''; paint(); if (cal) cal.paint(); };
+  off.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && dateEl) { dateEl.value = g.dataset.go; moved = ''; fix(); } });
   host.onclick = e => { const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; v = b.dataset.v; paint(); };
-  if (dateEl) dateEl.addEventListener('change', fix); fix();
-  // مواعيد النهارده خلصت ⇒ اليوم بيتنقل لبكره لوحده
-  if (dateEl && !B().some(b => !b.disabled)) { const n = nowKsa(); if (!dateEl.value || dateEl.value <= n.day) { dateEl.value = new Date(Date.parse(n.day + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10); fix(); } }
-  return { get: () => v, none: () => !B().some(b => !b.disabled) };
+  let cal = null;
+  if (R && dateEl) cal = calendar(dateEl, en, d => { dateEl.value = d; moved = ''; fix(); });
+  if (dateEl) dateEl.addEventListener('change', () => { moved = ''; fix(); });
+  fix();
+  // مواعيد اليوم ده خلصت (أو جمعة) ⇒ اليوم بيتنقل لأقرب يوم متاح لوحده
+  if (dateEl && !openDay(dateEl.value || nowKsa().day)) { const n = nowKsa(), d0 = dateEl.value && dateEl.value > n.day ? dateEl.value : n.day;
+    if (!dateEl.value || dateEl.value <= addD(n.day, 1)) { const nx = R ? nextOpen(d0) : addD(n.day, 1); if (nx) { if (R && d0 === n.day) moved = wd(n.day) === 4 ? (en ? '⏰ Thursday slots are over and Friday is off — moved to the next day: ' : '⏰ مواعيد الخميس خلصت والجمعة إجازة — اتنقل الحجز لأقرب يوم: ') + dLbl(nx, en) : (en ? '⏰ No slots left today — moved to: ' : '⏰ مواعيد النهارده خلصت — اتنقل الحجز لأقرب يوم: ') + dLbl(nx, en); dateEl.value = nx; fix(); } } }
+  return { get: () => v, none: () => !B().some(b => !b.disabled) || (R && isOff(dateEl && dateEl.value)), why: () => R && dateEl && isOff(dateEl.value) ? (en ? 'Friday is a day off — pick another day' : 'يوم الجمعة إجازة — اختار يوم تاني') : '' };
+}
+// تقويم صغير: الجمعة مكتوب عليها «إجازة» ومابتتحجزش · الأيام اللي فاتت مقفولة
+function calendar(dateEl, en, pick) {
+  const w = document.createElement('div'); w.className = 'hs-cal'; dateEl.after(w);
+  const t0 = nowKsa().day; let ym = (dateEl.value || t0).slice(0, 7);
+  const paint = () => { const [y, m] = ym.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), sel = dateEl.value;
+    let h = DN[en ? 'en' : 'ar'].map(x => `<b>${en ? x : x.replace('ال', '')}</b>`).join('') + '<span></span>'.repeat(first.getUTCDay());
+    for (let d = 1; d <= days; d++) { const k = `${ym}-${String(d).padStart(2, '0')}`, fr = isOff(k), past = k < t0;
+      h += `<button type="button" data-d="${k}" class="${fr ? 'fr' : ''}${k === sel ? ' on' : ''}" ${fr || past ? 'disabled' : ''}>${d}${fr ? `<br>${en ? 'Off' : 'إجازة'}` : ''}</button>`; }
+    const canPrev = ym > t0.slice(0, 7);
+    w.innerHTML = `<div class="hd"><button type="button" data-m="-1" ${canPrev ? '' : 'disabled'} aria-label="${en ? 'Previous month' : 'الشهر اللي فات'}">›</button><span>${MN[en ? 'en' : 'ar'][m - 1]} ${y}</span><button type="button" data-m="1" aria-label="${en ? 'Next month' : 'الشهر الجاي'}">‹</button></div><div class="g">${h}</div>`; };
+  w.addEventListener('click', e => { const mb = e.target.closest('[data-m]'); if (mb && !mb.disabled) { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + +mb.dataset.m, 1)); ym = d.toISOString().slice(0, 7); paint(); return; }
+    const b = e.target.closest('[data-d]'); if (b && !b.disabled) pick(b.dataset.d); });
+  paint(); return { paint: () => { if (dateEl.value && dateEl.value.slice(0, 7) !== ym) ym = dateEl.value.slice(0, 7); paint(); } };
 }
 // لو قواعد Firebase لسه بتقبل «صباحي/مسائي» بس ⇒ الحجز بيتسجل بالفترة والساعة بتتكتب في الملاحظة (مفيش حجز بيضيع)
 export async function save(write, data) {

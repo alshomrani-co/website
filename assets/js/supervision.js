@@ -1,30 +1,30 @@
-import './click.js?v=20.94';
+import './click.js?v=20.95';
 // الإشراف: البحث عن العملاء (من الإكسل)، صفحة العميل، تقارير مرقّمة، عميل جديد، تصدير Excel
-import * as F from './fb.js?v=20.94';
-import * as VA from './viewas.js?v=20.94';
-import { xlsx } from './xlsx-lite.js?v=20.94';
+import * as F from './fb.js?v=20.95';
+import * as VA from './viewas.js?v=20.95';
+import { xlsx } from './xlsx-lite.js?v=20.95';
 const { auth, db } = F;
-import * as SX from './sup-x.js?v=20.94';
-import * as CD from './sup-codes.js?v=20.94';
-import * as SXL from './sup-xl.js?v=20.94';
-import * as SHT from './sup-sheet.js?v=20.94';
-import * as BK from './sup-book.js?v=20.94';
-import * as DPK from './datepick.js?v=20.94';
-import * as GT from './greet.js?v=20.94';
-import * as SXE from './sup-xled.js?v=20.94';
-import * as TK from './sup-task.js?v=20.94';
-import * as DP from './sup-dup.js?v=20.94';
-import * as BS from './sup-stage.js?v=20.94';
-import * as DECO from './deco.js?v=20.94';
-import * as GR from './sup-grid.js?v=20.94';
-import * as MP from './sup-map.js?v=20.94';
-import * as LP from './locpick.js?v=20.94';
-import * as PN from './pnotes.js?v=20.94';
-import * as RST from './sup-reset.js?v=20.94';
-import * as CK from './ckeys.js?v=20.94';
-import * as SM from './selmode.js?v=20.94';
-import * as DEL from './sup-del.js?v=20.94';
-import './uizoom.js?v=20.94';
+import * as SX from './sup-x.js?v=20.95';
+import * as CD from './sup-codes.js?v=20.95';
+import * as SXL from './sup-xl.js?v=20.95';
+import * as SHT from './sup-sheet.js?v=20.95';
+import * as BK from './sup-book.js?v=20.95';
+import * as DPK from './datepick.js?v=20.95';
+import * as GT from './greet.js?v=20.95';
+import * as SXE from './sup-xled.js?v=20.95';
+import * as TK from './sup-task.js?v=20.95';
+import * as DP from './sup-dup.js?v=20.95';
+import * as BS from './sup-stage.js?v=20.95';
+import * as DECO from './deco.js?v=20.95';
+import * as GR from './sup-grid.js?v=20.95';
+import * as MP from './sup-map.js?v=20.95';
+import * as LP from './locpick.js?v=20.95';
+import * as PN from './pnotes.js?v=20.95';
+import * as RST from './sup-reset.js?v=20.95';
+import * as CK from './ckeys.js?v=20.95';
+import * as SM from './selmode.js?v=20.95';
+import * as DEL from './sup-del.js?v=20.95';
+import './uizoom.js?v=20.95';
 try { DECO.applyLite(); } catch (e) { }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -281,11 +281,8 @@ async function vClient(no) {
   holdView();
   if (hB) hB.onchange = async () => { if (hB.checked) { hB.checked = false; holdEdit(); hD.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; } // التفعيل بيتم لما تدوس «حفظ»
     hB.disabled = true; try { await holdSave(false, []); TK.actNote(tctx(), TK.SUP, `✅ ${byNm()} فتح الحجز — ${CD.label(c)}`, c.name || '', `supervision.html#c/${c.no}`); toast('✅ الحجز اتفتح — العميل يقدر يحجز عادي'); holdView(); } catch (x) { hB.checked = true; toast(F.authMsg(x), 1); } hB.disabled = false; };
-  const ec = $('#edCode'); if (ec) ec.onclick = async () => {
-    const v = prompt('الرقم الجديد (السنة/الرقم) — مثلاً 2026/55', CD.primary(c) || `${CD.nowYear()}/`); if (v == null) return; const q = CD.parseNo(v);
-    if (!q || !q.y || q.n == null) return toast('اكتبه كده: 2026/55', 1); const k = `${q.y}/${q.n}`;
-    try { const L = await loadClients(true); const o = L.find(x => x.no !== c.no && CD.codesOf(x).includes(k)); if (o && !confirm(`الرقم ${k} مستخدم لـ «${o.name}». تكمّل برضه؟`)) return;
-      const codes = [...CD.codesOf(c).filter(x => x !== CD.primary(c)), k]; await F.updateDoc(F.doc(db, 'clients', String(c.no)), { codes, year: q.y }); dropCache(); TK.actNote(tctx(), TK.STRUCT, `✏️ ${byNm()} غيّر رقم العميل ${CD.primary(c) || ''} ← ${k}`, c.name || '', `supervision.html#c/${c.no}`); toast('اتغيّر الرقم ✓'); vClient(c.no); } catch (e) { toast(F.authMsg(e), 1); } };
+  // v20.95: تعديل رقم ملف العميل ⇒ كل حاجة تتنقل معاه (التقارير وأرقامها، الحجوزات ورابط الحجز، المطالبات، المتابعة)
+  const ec = $('#edCode'); if (ec) ec.onclick = () => codeDlg(c);
   SX.clientExtras($('main.shell'), c, { me, isOwner, emp, toast, SM, delDocs: (col, ids, what) => DEL.delDocs(tctx(), col, ids, what) });
 }
 
@@ -318,6 +315,43 @@ function licBox(host, lics) { let L = (lics && lics.length ? lics : [{ no: '', d
   paint(); return () => L.map(l => ({ ...l, no: F.toEn(l.no || '').replace(/\s/g, ''), date: F.toEn(l.date || '').trim() })).filter(l => l.no); }
 const licOf = k => { const m = / \(رخصة (.+)\)$/.exec(k); return m ? m[1] : null; };
 const stName = k => String(k).replace(/ \(رخصة .+\)$/, '');
+// v20.95: تعديل رقم ملف العميل + نقل كل اللي متسجّل بالرقم القديم للرقم الجديد (دفعة واحدة)
+const CODE_COLS = [['reports', ['clientCode'], true], ['bookings', ['code']], ['bookLinks', ['code']], ['tasks', ['code']], ['accMiles', ['code'], true], ['finReqs', ['code']]];
+const CODE_LBL = { reports: '📋 تقارير استلام', bookings: '📅 حجوزات زيارة', bookLinks: '🔗 روابط حجز', tasks: '📝 طلبات متابعة', accMiles: '🏗 تذكيرات محاسبة', finReqs: '💰 مطالبات' };
+async function codeDlg(c) {
+  const old = CD.primary(c) || '', ov = document.createElement('div'); ov.className = 'xl-ov';
+  ov.innerHTML = `<div class="xl-box card" style="max-width:440px"><h3>✏️ تعديل رقم ملف العميل</h3>
+    <div class="row2"><div class="fld"><label>الرقم الحالي</label><input class="in" dir="ltr" value="${esc(old || '#' + c.no)}" disabled></div><div class="fld"><label>الرقم الجديد</label><input class="in" id="cdN" dir="ltr" placeholder="2026/55" value="${esc(old || CD.nowYear() + '/')}"></div></div>
+    <div class="hint" id="cdA" style="background:var(--paper,#f6f3ee);border-radius:12px;padding:10px 12px;line-height:1.9">⏳ بشوف اللي متسجّل بالرقم ده…</div><div id="cdW"></div>
+    <button class="btn btn-ok" id="cdGo" style="width:100%" disabled>💾 غيّر الرقم في كل حاجة</button><button class="btn btn-ghost" data-x style="width:100%">إلغاء</button><p class="err" id="cdE"></p></div>`;
+  document.body.appendChild(ov); const Q = s => ov.querySelector(s), close = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-x]')) close(); });
+  // اللي هيتغير (قراية مرة واحدة لكل مجموعة — بالعميل ده بس)
+  const H = {}; let site = null;
+  try { await Promise.all(CODE_COLS.map(async ([col]) => { try { H[col] = (await F.getDocs(F.query(F.collection(db, col), F.where('clientNo', '==', c.no)))).docs; } catch (e) { H[col] = []; } }));
+    try { const st = await F.getDoc(F.doc(db, 'sites', String(c.no))); if (st.exists()) site = st; } catch (e) { } } catch (e) { }
+  const n = col => (H[col] || []).length, rep = n('reports');
+  Q('#cdA').innerHTML = `<b>هيتغير معاه كل حاجة للعميل ده:</b><br>${CODE_COLS.map(([col]) => n(col) ? `${CODE_LBL[col]}: ${n(col)}` : '').filter(Boolean).join('<br>') || 'مفيش حاجة تانية متسجّلة بالرقم ده — هيتغير ملف العميل بس.'}${rep ? '<br><small>أرقام التقارير بتتغير كمان (مثلاً <bdi dir="ltr">' + esc(old) + '-01</bdi> ← <bdi dir="ltr">الرقم الجديد-01</bdi>)</small>' : ''}`;
+  let list = null; const chk = async () => { const q = CD.parseNo(Q('#cdN').value); Q('#cdW').innerHTML = ''; Q('#cdGo').disabled = true;
+    if (!q || !q.y || q.n == null) { Q('#cdW').innerHTML = '<p class="hint">اكتبه كده: 2026/55</p>'; return null; }
+    const k = `${q.y}/${q.n}`; if (k === old) { Q('#cdW').innerHTML = '<p class="hint">ده نفس الرقم الحالي</p>'; return null; }
+    try { list = list || await loadClients(); } catch (e) { list = []; }
+    const o = list.find(x => x.no !== c.no && CD.codesOf(x).includes(k));
+    Q('#cdW').innerHTML = o ? `<p class="hint" style="background:#fff8e6;border:1.5px solid #f0d08a;color:#7a4d00;border-radius:12px;padding:9px 12px;font-weight:700">⚠️ الرقم <bdi dir="ltr">${esc(k)}</bdi> مستخدم لـ «${esc(o.name || '')}»</p>` : `<p class="hint" style="background:#e6f6ec;border:1.5px solid #86efac;color:#15803d;border-radius:12px;padding:9px 12px;font-weight:700">✓ الرقم <bdi dir="ltr">${esc(k)}</bdi> مش مستخدم لعميل تاني</p>`;
+    Q('#cdGo').disabled = false; return { k, q, o }; };
+  Q('#cdN').oninput = () => { clearTimeout(Q('#cdN')._t); Q('#cdN')._t = setTimeout(chk, 250); }; chk();
+  Q('#cdGo').onclick = async () => { const r = await chk(); if (!r) return; const { k, q, o } = r;
+    if (o && !confirm(`الرقم ${k} مستخدم لـ «${o.name}». تكمّل برضه؟`)) return;
+    const go = Q('#cdGo'); go.disabled = true; go.textContent = '⏳ جارٍ تغيير الرقم في كل حاجة…';
+    const fix = v => { v = String(v || ''); return old && v.startsWith(old + '-') ? k + v.slice(old.length) : v; };
+    const W = [[F.doc(db, 'clients', String(c.no)), { codes: [...CD.codesOf(c).filter(x => x !== old), k], year: q.y }]];
+    CODE_COLS.forEach(([col, flds, ir]) => (H[col] || []).forEach(d => { const x = d.data(), u = {}; flds.forEach(f => { if (!x[f] || String(x[f]) === old || String(x[f]) === '#' + c.no) u[f] = k; }); if (ir && x.irNo) { const nv = fix(x.irNo); if (nv !== x.irNo) u.irNo = nv; } if (Object.keys(u).length) W.push([d.ref, u]); }));
+    if (site) { const x = site.data(), u = { code: k }; if (x.irNo) u.irNo = fix(x.irNo); W.push([site.ref, u]); }
+    try { for (let i = 0; i < W.length; i += 400) { const b = F.writeBatch(db); W.slice(i, i + 400).forEach(([ref, u]) => b.update(ref, u)); await b.commit(); }
+      dropCache(); TK.actNote(tctx(), TK.STRUCT, `✏️ ${byNm()} غيّر رقم العميل ${old} ← ${k} (${W.length - 1} سجل)`, c.name || '', `supervision.html#c/${c.no}`);
+      close(); toast(`✓ اتغيّر الرقم لـ ${k}` + (W.length > 1 ? ` في ${W.length - 1} سجل` : '')); vClient(c.no);
+    } catch (e) { go.disabled = false; go.textContent = '💾 غيّر الرقم في كل حاجة'; Q('#cdE').textContent = 'ماتغيّرش: ' + F.authMsg(e) + ' — لو جزء اتغيّر دوس تاني وهيكمّل الباقي'; } };
+}
 // تعديل بيانات العميل (الاسم · الجوال · الحي · الوصف · بيانات التقرير · الرخص)
 function editClient(c) {
   const ov = document.createElement('div'); ov.className = 'xl-ov'; ov.innerHTML = `<div class="xl-box card" style="max-width:720px"><h3>✏️ تعديل بيانات العميل — ${esc(CD.label(c))}</h3><div style="display:grid;gap:12px">

@@ -1,9 +1,9 @@
 // v16.9: صفحة حجز زيارة الإشراف للعميل — بتفتح من الرابط الخاص بيه بس (book.html?t=...)
-import * as F from './fb.js?v=20.94';
-import * as DP from './datepick.js?v=20.94';
-import * as LP from './locpick.js?v=20.94';
-import * as HS from './bk-slots.js?v=20.94';
-import { stagesFor, SLOTS, setStages, STG_DOC } from './sup-book.js?v=20.94';
+import * as F from './fb.js?v=20.95';
+import * as DP from './datepick.js?v=20.95';
+import * as LP from './locpick.js?v=20.95';
+import * as HS from './bk-slots.js?v=20.95';
+import { stagesFor, SLOTS, setStages, STG_DOC } from './sup-book.js?v=20.95';
 // v19.17: بنود الإشراف المتعدّلة من المكتب (لو مش موجودة ⇒ القايمة الأصلية)
 const loadStg = async () => { try { const s = await F.getDoc(F.doc(F.db, 'bookLinks', STG_DOC)); if (s.exists()) setStages(s.data()); } catch (e) { } };
 const $ = s => document.querySelector(s);
@@ -45,12 +45,12 @@ async function newClient() {
     <button class="go" id="go">تسجيل وحجز</button><p class="err" id="er"></p></form>${siteCard()}`);
   const G = LP.locField($('#lc'));
   DP.enhance(box); // v19.17: تقويم هجري/ميلادي لتاريخ الرخصة
-  const HG = HS.bind($('#sl'), $('#dt'));
+  const HG = HS.bind($('#sl'), $('#dt'), { rules: true });
   $('#f').onsubmit = async e => {
     e.preventDefault(); const nm = $('#nm').value.trim(), ph = F.toEn($('#ph').value).replace(/\D/g, ''), d = $('#dt').value;
     if (nm.length < 2) return $('#er').textContent = 'اكتب الاسم'; if (ph.length < 9) return $('#er').textContent = 'اكتب رقم الواتساب صح';
     if (!d || d < today()) return $('#er').textContent = 'اختار يوم من النهارده أو بعده';
-    const slot = HG.get(); if (!slot) { $('#er').textContent = HG.none() ? 'مواعيد النهارده خلصت — اختار يوم تاني' : '🕘 اختار الساعة المناسبة'; return; }
+    const slot = HG.get(); if (!slot) { $('#er').textContent = HG.why() || (HG.none() ? 'مواعيد اليوم ده خلصت — اختار يوم تاني' : '🕘 اختار الساعة المناسبة'); return; }
     if (!G.get()) { $('#er').textContent = '📍 لازم تحدد موقع المشروع على الخريطة — دوس «اختار من الخريطة» أو «الصق لينك»'; $('#lc').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     $('#go').disabled = true; $('#er').textContent = '';
     try {
@@ -87,12 +87,12 @@ async function newClient() {
     <label for="nt">ملاحظة (اختياري)</label><textarea id="nt" maxlength="300" placeholder="مثلاً: الصب يوم الخميس الصبح"></textarea>
     <button class="go" id="go">احجز الزيارة</button><p class="err" id="er"></p></form>${siteCard()}`);
   const G = LP.locField($('#lc'), { value: L.geo });
-  const HG = HS.bind($('#sl'), $('#dt'));
+  const HG = HS.bind($('#sl'), $('#dt'), { rules: true });
   $('#f').onsubmit = async e => {
     e.preventDefault(); const d = $('#dt').value, ph = F.toEn($('#ph').value).replace(/\D/g, '');
     if (!d || d < today()) return $('#er').textContent = 'اختار يوم من النهارده أو بعده';
     if (ph && ph.length < 9) return $('#er').textContent = 'رقم الجوال ناقص';
-    const slot = HG.get(); if (!slot) { $('#er').textContent = HG.none() ? 'مواعيد النهارده خلصت — اختار يوم تاني' : '🕘 اختار الساعة المناسبة'; return; }
+    const slot = HG.get(); if (!slot) { $('#er').textContent = HG.why() || (HG.none() ? 'مواعيد اليوم ده خلصت — اختار يوم تاني' : '🕘 اختار الساعة المناسبة'); return; }
     if (!G.get()) { $('#er').textContent = '📍 لازم تحدد موقع المشروع على الخريطة — دوس «اختار من الخريطة» أو «الصق لينك»'; $('#lc').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     $('#go').disabled = true; $('#er').textContent = '';
     try {
@@ -103,4 +103,16 @@ async function newClient() {
         <a class="btn2 b-ghost" href="${location.href}">احجز زيارة تانية</a></div>${siteCard()}`);
     } catch (x) { $('#go').disabled = false; $('#er').textContent = 'تعذّر الحجز: ' + F.authMsg(x); }
   };
+})();
+
+// v20.95: زرار «🏠 رجوع للبوابة» — بيظهر للموظف (أو المالك) الداخل بحسابه بس، والعميل مابيشوفوش
+(() => {
+  let hint = ''; try { hint = localStorage.getItem('sh.staff') || ''; } catch (e) { }
+  const show = () => { if (document.getElementById('bkPortal')) return; const w = document.querySelector('.w'), card = document.querySelector('.card'); if (!w || !card) return;
+    if (!document.getElementById('bkPortalCss')) { const s = document.createElement('style'); s.id = 'bkPortalCss'; s.textContent = '.bk-portal{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#16171A;color:#fff;border-radius:14px;padding:10px 12px;margin:0 0 14px}.bk-portal a{display:flex;align-items:center;gap:6px;background:#E1262B;color:#fff;text-decoration:none;font-weight:800;padding:9px 14px;border-radius:999px;font-size:14px;white-space:nowrap}.bk-portal span{font-size:12.5px;color:#cfd0d4;font-weight:700}'; document.head.appendChild(s); }
+    card.insertAdjacentHTML('beforebegin', '<div class="bk-portal" id="bkPortal"><span>👷 إنت داخل كموظف</span><a href="portal.html">🏠 رجوع للبوابة</a></div>'); };
+  try { F.onAuthStateChanged(F.auth, async u => { if (!u) return;
+    if (F.isOwnerUid(u.uid)) return show();
+    if (hint !== '1') return; // حساب عميل ⇒ مفيش قراءة زيادة
+    try { const s = await F.getDoc(F.doc(F.db, 'employees', u.uid)); if (s.exists()) show(); } catch (e) { } }); } catch (e) { }
 })();

@@ -478,6 +478,15 @@ input[type="radio"].hidden-radio{display:none;}
 #toolbar .cloud-user:empty{display:none}
 .tb-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-inline-end:8px;vertical-align:middle}
 .ro-banner{background:#fff4d6;color:#7a5600;font-weight:700;text-align:center;padding:8px;border-radius:8px;margin:0 0 12px}
+/* v20.95: تعديل رقم الطلب */
+.irE{display:inline-flex;align-items:center;gap:6px;margin:6px auto 0;font:700 12.5px inherit;font-family:inherit;color:#b91c1c;background:#fff;border:1.5px solid #f3b4b4;border-radius:999px;padding:4px 12px;cursor:pointer}
+.irE[hidden],.irEdW[hidden],.irHint[hidden],#ir-number[hidden]{display:none!important}
+.irEdW{display:flex;align-items:center;justify-content:center;gap:5px;direction:ltr;margin:6px 0;flex-wrap:nowrap}
+.irEdW .pre{font-weight:800;font-size:14px;color:#9a9ca3;white-space:nowrap}
+.irEdW input{flex:none!important;width:56px!important;min-width:56px!important;text-align:center;font-weight:800!important;font-size:20px!important;border:2px solid #E1262B!important;border-radius:10px!important;padding:4px!important;background:#fff!important}
+.irEdW button{flex:none;white-space:nowrap;font-family:inherit;font-weight:800;font-size:13px;background:#16a34a;color:#fff;border:0;border-radius:10px;padding:8px 10px;cursor:pointer}.irEdW button:disabled{opacity:.6}
+.irHint{font-size:12px;color:#6b7280;margin-top:2px}
+@media print{.irE,.irEdW,.irHint{display:none!important}}
 .fin-btn{display:flex;flex-direction:column;align-items:center;gap:2px;width:min(520px,100%);margin:12px auto 0;padding:12px 20px;border:2px solid #16171A;border-radius:16px;background:#fff;color:#16171A;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .fin-btn small{font-weight:600;font-size:12px;color:#5b5d66}.fin-btn:disabled{opacity:.5}
 body.ro-lock .page-wrap :is(input,textarea,select,[contenteditable]){pointer-events:none}
@@ -1738,10 +1747,10 @@ window.ensurePhotoSlots = ensurePhotoSlots;
 </script>
 <script type="module">
 // الأرشيف السحابي: يربط التقرير بالعميل وبحساب الموظف، ويرقّمه (رقم العميل-مسلسل)، ويحفظه في Firestore
-import * as F from '../assets/js/fb.js?v=20.94';
-import * as CD from '../assets/js/sup-codes.js?v=20.94';
-import * as LP from '../assets/js/locpick.js?v=20.94';
-import * as GR from '../assets/js/greet.js?v=20.94';
+import * as F from '../assets/js/fb.js?v=20.95';
+import * as CD from '../assets/js/sup-codes.js?v=20.95';
+import * as LP from '../assets/js/locpick.js?v=20.95';
+import * as GR from '../assets/js/greet.js?v=20.95';
 const { auth, db } = F;
 const $ = s => document.querySelector(s);
 const btn = $('#cloudBtn'), who = $('#cloud-user');
@@ -1789,7 +1798,7 @@ async function sigTrim(im) { try { const w = im.naturalWidth, h = im.naturalHeig
   const tw = r - l + 1, th = b - t + 1; if (tw > w * .97 && th > h * .97) return; const o = document.createElement('canvas'); o.width = tw; o.height = th; o.getContext('2d').drawImage(c, l, t, tw, th, 0, 0, tw, th);
   const u = o.toDataURL('image/png'), pre = new Image(); pre.src = u; if (pre.decode) await pre.decode().catch(() => { }); im._trim = { u, w: tw / 2, h: th / 2 }; } catch (e) { } }
 // v20.78: «🖨 طباعة» ⇒ نفس ترتيب الـ PDF (قياس الصفحات بتنسيق الطباعة قبل ما شاشة الطباعة تفتح) — بهامش أمان عشان المتصفح مايقطعش صفحة زيادة
-const PSP = import('../assets/js/pdfshare.js?v=20.94'); PSP.then(m => { window.__PS = m; }).catch(() => { });
+const PSP = import('../assets/js/pdfshare.js?v=20.95'); PSP.then(m => { window.__PS = m; }).catch(() => { });
 window.__fitPrint = async () => { const PS = window.__PS || await PSP.catch(() => null); if (!PS) return; window.__unfitPrint && window.__unfitPrint();
   const U = [], unsig = await sigSnaps(); U.push(unsig);
   const css = []; for (const sh of document.styleSheets) { let R; try { R = sh.cssRules; } catch (e) { continue; } for (const r of R || []) if (r.media && /print/.test(r.media.mediaText) && !/screen/.test(r.media.mediaText)) for (const x of r.cssRules) css.push(x.cssText); }
@@ -1864,7 +1873,7 @@ function fitPages(el, PS, PH, U, { gs = 0, keep = '', slack = 0 } = {}) { // sla
 }
 // v19.13: «💾 حفظ / 📤 إرسال» — PDF على طول (من غير شاشة الطباعة) بنفس شكل الطباعة، مقسوم صفحات A4 من غير ما يقطع قسم
 async function reportPdf() {
-  const PS = await import('../assets/js/pdfshare.js?v=20.94');
+  const PS = await import('../assets/js/pdfshare.js?v=20.95');
   // v20.55: سفاري/الآيفون بيسقط رسمة الـ canvas ⇒ التوقيع بيتحط صورة ثابتة مكان اللوحة وقت الرسم
   // v20.83: الشاشة ثابتة وقت التجهيز — الصفحة بتتفرد على عرض A4، فالموبايل كان بيصغّر ويتحرك يمين وشمال ⇒ الزوم بيتقفل لحد ما يخلص
   const VPm = document.querySelector('meta[name=viewport]'), VP0 = VPm ? VPm.getAttribute('content') : null;
@@ -1902,11 +1911,11 @@ async function reportPdf() {
   } finally { document.body.classList.remove('pv-hide'); window.__unsig && window.__unsig(); (window.__svU || []).splice(0).reverse().forEach(f => { try { f(); } catch (e) { } }); window.__svU = null; (window.__svG || []).forEach(([e, k]) => e.style.removeProperty(k)); window.__svG = null; unfz(); rz(); MQ.forEach(([r, t]) => { try { r.media.mediaText = t; } catch (e) { } }); PH.forEach(([e, v]) => e.setAttribute('placeholder', v)); st.remove(); window.dispatchEvent(new Event('afterprint')); scrollTo(0, prevS); if (VPm && VP0 != null) setTimeout(() => VPm.setAttribute('content', VP0), 60); }
 }
 // v20.60: «📄 عرض الصفحات» — شكل الصفحات وتحريك البنود
-let PV = null; async function pvInit() { if (PV) return; try { const [PS, M] = await Promise.all([import('../assets/js/pdfshare.js?v=20.94'), import('../assets/js/pageview.js?v=20.94')]); PV = M.initPV({ PS, save: () => window.scheduleSave && window.scheduleSave() }); } catch (e) { console.warn('pv', e); } }
+let PV = null; async function pvInit() { if (PV) return; try { const [PS, M] = await Promise.all([import('../assets/js/pdfshare.js?v=20.95'), import('../assets/js/pageview.js?v=20.95')]); PV = M.initPV({ PS, save: () => window.scheduleSave && window.scheduleSave() }); } catch (e) { console.warn('pv', e); } }
 // v20.54: قايمة المهندسين من Firestore + «➕ إضافة مهندس» بيتحفظ على طول (ويظهر في غرفة التحكم)
 async function engInit() {
   const sel = $('#sig1-name-select'); if (!sel || sel.dataset.eng) return; sel.dataset.eng = 1;
-  const EN = await import('../assets/js/engineers.js?v=20.94'); let L = await EN.listEng(F, db);
+  const EN = await import('../assets/js/engineers.js?v=20.95'); let L = await EN.listEng(F, db);
   const tIn = () => sel.closest('.sig-box-body') && sel.closest('.sig-box-body').querySelector('input[type=text]:not([id])');
   const paint = () => { const cur = sel.value; [...sel.options].forEach(o => { if (o.value === '__add') o.remove(); });
     L.forEach(e => { if (![...sel.options].some(o => o.text === e.name)) sel.add(new Option(e.name, e.name)); });
@@ -1923,8 +1932,18 @@ async function engInit() {
 const repName = () => { const ir = ($('#ir-number') && $('#ir-number').value.trim()) || ''; const code = (client && CD.primary(client)) || (meta && meta.clientCode) || ''; const nm = (client && client.name) || (meta && (meta.clientName || meta.project)) || (inp('أدخل اسم المشروع') && inp('أدخل اسم المشروع').value) || (inp('اسم المقاول') && inp('اسم المقاول').value.trim()) || ''; return `تقرير ${ir || code} ${nm}`.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() + '.pdf'; }; // v20.54: رقم الملف والسنة + اسم العميل (مش المقاول)
 window.__repName = repName; window.__reportPdf = () => reportPdf();
 const selTxt = id => { const e = $('#' + id); return e && e.selectedIndex > 0 ? e.options[e.selectedIndex].text : ''; };
-const repMsg = () => { const nm = (client && client.name) || (meta && meta.clientName) || ''; const code = (client && CD.primary(client)) || (meta && meta.clientCode) || ''; const d = ($('#site-visit-date') && $('#site-visit-date').value) || '';
-  return `السلام عليكم ورحمة الله${nm ? `\n${GR.greet(nm, client && client.salut)}` : ''}\n\nمرفق لكم تقرير الاستلام الهندسي لمشروعكم:\nرقم التقرير: *${($('#ir-number') && $('#ir-number').value.trim()) || ''}*${selTxt('inspection-type') ? `\nنوع الاستلام: *${selTxt('inspection-type')}*` : ''}${d ? `\nتاريخ الزيارة: *${d}*` : ''}${code ? `\nرقم المشروع: *${code}*` : ''}\n\nلأي استفسار يسعدنا تواصلكم.\n\n*شركة سعد الشمراني للاستشارات الهندسية*`; };
+// v20.95: رسالة الإرسال للعميل (الصيغة اللي وافق عليها المالك)
+const repMsg = () => { const nm = (client && client.name) || (meta && meta.clientName) || '';
+  const ar = t => { const p = String(t || '').split(/\s*\/\s*/).filter(Boolean); return (p.find(x => /[\u0600-\u06FF]/.test(x)) || p[0] || '').trim(); };
+  const dv = ($('#ir-date') && $('#ir-date').value) || ($('#site-visit-date') && $('#site-visit-date').value) || '', tv = ($('#ir-time') && $('#ir-time').value) || '';
+  const dd = /^\d{4}-\d{2}-\d{2}$/.test(dv) ? `${dv.slice(8, 10)}/${dv.slice(5, 7)}/${dv.slice(0, 4)}` : dv;
+  const tt = /^\d{1,2}:\d{2}/.test(tv) ? (h => `${h % 12 || 12}:${tv.slice(3, 5)} ${h < 12 ? 'ص' : 'م'}`)(+tv.slice(0, 2)) : '';
+  const nx = inp('مرجع الفحص التالي'), nxt = nx && !nx.closest('.field-excluded') ? nx.value.trim() : '';
+  const L = [`• رقم الطلب: *${($('#ir-number') && $('#ir-number').value.trim()) || ''}*`];
+  if (selTxt('inspection-type')) L.push(`• نوع الاستلام: *${ar(selTxt('inspection-type'))}*`);
+  if (dd) L.push(`• التاريخ - الوقت: *${dd}${tt ? ' - ' + tt : ''}*`);
+  if (nxt) L.push(`• الفحص التالي: *${nxt}*`);
+  return `السلام عليكم ورحمة الله${nm ? `\n${GR.greet(nm, client && client.salut)}` : ''}\n\nمرفق تقرير الاستلام الهندسي:\n${L.join('\n')}\n\nللتواصل مع م/ خضر: 0599026384\n\n*شركة سعد الشمراني للاستشارات الهندسية*`; };
 const SH_CSS = `.sh-ov{position:fixed;inset:0;z-index:99990;background:rgba(15,16,20,.55);display:grid;place-items:center;padding:14px;direction:rtl}.sh-box{background:#fff;border-radius:20px;width:min(460px,100%);max-height:92vh;overflow:auto;padding:18px;display:grid;gap:10px;box-shadow:0 30px 70px -30px rgba(0,0,0,.6)}
 .sh-box h3{margin:0;font-size:18px}.sh-box label{font-weight:800;font-size:13px}.sh-box input,.sh-box textarea{width:100%;font:inherit;padding:11px 12px;border:1.5px solid #E7E2DA;border-radius:12px;box-sizing:border-box}.sh-box textarea{min-height:170px;font-size:14px;line-height:1.7}
 .sh-b{font:inherit;font-weight:800;font-size:15px;padding:13px;border-radius:14px;border:0;cursor:pointer;color:#fff}.sh-sv{background:#16171A}.sh-wa{background:#16a34a}.sh-x{background:#f1efe9;color:#16171A}.sh-box{position:relative}.sh-cx{position:absolute;top:12px;left:12px;width:38px;height:38px;border-radius:50%;border:0;background:#f1efe9;color:#16171A;font-size:18px;font-weight:900;line-height:1;cursor:pointer;display:grid;place-items:center;z-index:2}.sh-cx:hover{background:#c8102e;color:#fff}.sh-box h3{padding-left:46px}.sh-b.rdy{animation:shRdy 1s ease-in-out infinite alternate}@keyframes shRdy{to{box-shadow:0 0 0 6px rgba(22,163,74,.3)}}.sh-b:disabled{opacity:.6}
@@ -1944,7 +1963,7 @@ async function shareUI() {
     <button type="button" class="sh-b sh-x" data-a="pr">🖨 طباعة</button><button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('#shM').value = repMsg();
   let blob = null; const get = async b => { if (blob) return blob; const t = b.textContent; b.disabled = true; b.textContent = '⏳ جارٍ تجهيز الـ PDF…'; window.pdfBusy && window.pdfBusy(true); try { blob = await reportPdf(); return blob; } finally { window.pdfBusy && window.pdfBusy(false); b.disabled = false; b.textContent = t; } };
-  const PSp = import('../assets/js/pdfshare.js?v=20.94');
+  const PSp = import('../assets/js/pdfshare.js?v=20.95');
   ov.addEventListener('click', async e => { if (e.target === ov) return ov.remove(); const wb = e.target.closest('[data-wt]'); if (wb) { grp = wb.dataset.wt === 'g'; ov.querySelectorAll('#shWt button').forEach(x => x.classList.toggle('on', x === wb)); ov.querySelector('#shPF').hidden = grp; ov.querySelector('#shGh').hidden = !grp; return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; if (a === 'x') return ov.remove(); if (a === 'pr') { ov.remove(); return window.prepareAndPrint(); }
     try { const PS = await PSp; const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent), fresh = !blob; const f = await get(b), name = repName();
@@ -1970,7 +1989,7 @@ async function andShare() {
   if (anBusy) return; anBusy = true;
   if (!$('#shCss')) { const s0 = document.createElement('style'); s0.id = 'shCss'; s0.textContent = SH_CSS; document.head.appendChild(s0); }
   if (!$('#anCss')) { const s1 = document.createElement('style'); s1.id = 'anCss'; s1.textContent = AN_CSS; document.head.appendChild(s1); }
-  const PS = await import('../assets/js/pdfshare.js?v=20.94'); const sx = scrollX, sy = scrollY, de = document.documentElement, ov0 = de.style.overflow;
+  const PS = await import('../assets/js/pdfshare.js?v=20.95'); const sx = scrollX, sy = scrollY, de = document.documentElement, ov0 = de.style.overflow;
   window.pdfBusy && window.pdfBusy(true); const pb = $('#pdfBusy'); if (pb) { pb.classList.add('solid'); const sm = pb.querySelector('small'); if (sm) sm.textContent = 'خليك على الشاشة — ثواني والملف يجهز'; }
   de.style.overflow = 'hidden'; let blob = null;
   try { await new Promise(r => requestAnimationFrame(() => setTimeout(r, 60))); blob = await reportPdf(); }
@@ -1984,7 +2003,6 @@ async function andShare() {
     <button type="button" class="sh-b sh-wa big" data-a="wa">📤 إرسال PDF للواتساب</button>
     <p class="sh-h">هتفتح شاشة المشاركة والملف متشال فيها — اختار واتساب وبعدين الشخص أو الجروب. الرسالة بتتنسخ لوحدها.</p>
     <details><summary>🗨 الرسالة اللي مع الملف (تقدر تعدّلها)</summary><textarea id="shM"></textarea></details>
-    <button type="button" class="sh-b sh-sv" data-a="save">💾 حفظ PDF على الجهاز</button>
     ${cap ? '' : '<button type="button" class="sh-b sh-x" data-a="pr">🖨 طباعة</button>'}<button type="button" class="sh-b sh-x" data-a="x">إغلاق</button></div>`;
   document.body.appendChild(ov); ov.querySelector('.sh-rdy small').textContent = name; ov.querySelector('#shM').value = repMsg();
   const send = async () => { const txt = ov.querySelector('#shM').value.trim(); const r = await PS.shareFile(blob, name, txt); if (r === 'cancel' || r === 'old') return;
@@ -2072,10 +2090,42 @@ function prefill(c, seq) {
 
 // v16.7: زرار «إرسال نهائي» — بعده التقرير يتقفل والتعديل للمالك بس
 function finUI() {
-  let f = $('#finBtn'); const show = !readOnly && !isOwner && window.CLOUD_ID && meta && meta.draft === true && meta.by === me.uid;
-  if (!show) { if (f) f.hidden = true; return; }
-  if (!f) { const w = $('#archWrap'); if (!w) return; w.insertAdjacentHTML('beforeend', '<button type="button" class="fin-btn" id="finBtn">🔒 إرسال نهائي <small>بعده محدش يعدّل التقرير غير المالك</small></button>'); f = $('#finBtn'); f.onclick = finalize; }
-  f.hidden = false;
+  // v20.95: زرار «🔒 إرسال نهائي» اتشال (طلب المالك) — كل حاجة تانية زي ما هي
+  const f = $('#finBtn'); if (f) f.remove();
+  irEditUI();
+}
+// v20.95: ✏️ تعديل رقم الطلب — بيتعدّل آخر جزء بس (رقم التقرير 06)، ورقم المشروع بيتغير من ملف العميل
+// دوسة «حفظ» واحدة ⇒ الرقم يتحفظ، والتقرير الجاي لنفس المشروع يكمّل بعده لوحده
+let irManual = null;
+const irCNo = () => (meta && meta.clientNo) || (client && client.no) || null;
+const irParts = () => { const v = ($('#ir-number').value || '').trim(), m = /^(.*)-(\d+)$/.exec(v); const code = (meta && meta.clientCode) || (client && CD.primary(client)) || (m ? m[1] : String(irCNo() || '')); return { code, n: m ? +m[2] : ((meta && meta.seq) || 1) }; };
+function irEditUI() {
+  const ir = $('#ir-number'); if (!ir) return; const row = ir.closest('.ir-row'); let b = $('#irEd');
+  const can = !readOnly && !cust && irCNo() && (isOwner || canMod('report'));
+  if (!can) { if (b) b.hidden = true; return; }
+  ir.readOnly = true;
+  if (!b) { row.insertAdjacentHTML('beforeend', '<button type="button" class="irE no-print no-pdf no-state" id="irEd">✏️ تعديل الرقم</button><div class="irEdW no-print no-pdf no-state" id="irEdW" hidden><span class="pre" id="irPre"></span><input id="irN" inputmode="numeric" maxlength="3" aria-label="رقم التقرير"><button type="button" id="irSv">💾 حفظ</button></div><div class="irHint no-print no-pdf" id="irHint" hidden>بتعدّل آخر رقم بس · دوسة واحدة وبيتحفظ</div>');
+    b = $('#irEd'); b.onclick = irOpen; $('#irSv').onclick = irSave; $('#irN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); irSave(); } if (e.key === 'Escape') irClose(); }; }
+  b.hidden = !$('#irEdW').hidden;
+}
+function irOpen() { const P = irParts(); $('#irPre').textContent = P.code + '-'; $('#irN').value = pad2(P.n); $('#ir-number').hidden = true; $('#irEd').hidden = true; $('#irEdW').hidden = false; $('#irHint').hidden = false; $('#irN').focus(); try { $('#irN').select(); } catch (e) { } }
+function irClose() { $('#ir-number').hidden = false; $('#irEdW').hidden = true; $('#irHint').hidden = true; $('#irEd').hidden = false; }
+async function irSave() {
+  const n = parseInt(F.toEn($('#irN').value).replace(/\D/g, ''), 10); if (!n || n < 1 || n > 999) { alert('اكتب رقم التقرير من 1 لـ 999'); return; }
+  const P = irParts(), no = `${P.code}-${pad2(n)}`, cNo = irCNo(), sv = $('#irSv'); sv.disabled = true;
+  try {
+    if (window.CLOUD_ID) {
+      const old = (meta && meta.seq) || 0;
+      await F.runTransaction(db, async tx => { const ref = F.doc(db, 'clients', String(cNo)), c = await tx.get(ref), cnt = (c.exists() && c.data().reportsCount) || 0;
+        tx.update(ref, { reportsCount: old >= cnt ? n : Math.max(cnt, n) }); tx.update(F.doc(db, 'reports', window.CLOUD_ID), { irNo: no, seq: n }); });
+      meta = { ...(meta || {}), irNo: no, seq: n }; window.__IRNO = no;
+      try { const st = await F.getDoc(F.doc(db, 'sites', String(cNo))); if (st.exists() && st.data().rid === window.CLOUD_ID) await F.updateDoc(st.ref, { irNo: no }); } catch (e) { }
+      if (meta.mileTxt) { try { await F.updateDoc(F.doc(db, 'accMiles', window.CLOUD_ID), { irNo: no }); } catch (e) { } }
+    } else irManual = n; // لسه ماتحفظش ⇒ الرقم ده بيتحجز أول ما تدوس «حفظ في الأرشيف»
+    const ir = $('#ir-number'); ir.value = no; ir.dispatchEvent(new Event('input', { bubbles: true })); $('#tb-ir').textContent = no; setVisit(n);
+    irClose(); say('اتحفظ ✓', true, 'done', 'رقم الطلب ' + no + (window.CLOUD_ID ? ' · التقرير الجاي ' + pad2(n + 1) : ''));
+  } catch (e) { alert('ماتحفظش الرقم: ' + F.authMsg(e)); }
+  sv.disabled = false;
 }
 async function finalize() {
   if (!confirm('تبعت التقرير نهائي؟\nبعد الإرسال مش هتقدر تعدّل فيه — التعديل للمالك بس.')) return;
@@ -2105,7 +2155,7 @@ async function save() {
     // الرقم المسلسل للعميل بيتحجز مرة واحدة أول ما التقرير يتحفظ
     let seq = meta && meta.seq;
     if (fresh && cNo) {
-      seq = await F.runTransaction(db, async tx => { const ref = F.doc(db, 'clients', String(cNo)); const c = await tx.get(ref); const n = ((c.exists() && c.data().reportsCount) || 0) + 1; tx.update(ref, { reportsCount: n, lastReport: F.serverTimestamp() }); return n; });
+      seq = await F.runTransaction(db, async tx => { const ref = F.doc(db, 'clients', String(cNo)); const c = await tx.get(ref); const n = irManual || ((c.exists() && c.data().reportsCount) || 0) + 1; tx.update(ref, { reportsCount: n, lastReport: F.serverTimestamp() }); return n; }); irManual = null;
       const ir = $('#ir-number'); ir.value = `${cCode}-${pad2(seq)}`; ir.dispatchEvent(new Event('input', { bubbles: true })); $('#tb-ir').textContent = ir.value; setVisit(seq); s.fields && window.collectState && Object.assign(s, window.collectState());
     }
     for (let i = 0; i < media.length; i++) { const src = await shrink(media[i].src); await F.setDoc(F.doc(db, 'rmedia', id + '_' + i), { rid: id, by: owner, i, kind: media[i].kind, src, cap: media[i].cap, ...(typeof media[i].slot === 'number' ? { slot: media[i].slot } : {}) }); }
@@ -2139,6 +2189,65 @@ async function save() {
   btn.disabled = false; btn.classList.remove('saving'); return false;
 }
 
+// v20.95: رد العميل على ملاحظات المهندس (معتمد بشروط أو مرفوض) — نص + صور لكل ملاحظة ⇒ «قيد المعالجة»
+// كل رد بيتحفظ في ccomments (kind: 'reply') — التعديل بيعمل نسخة جديدة والأحدث هو اللي بيظهر
+const RP_CSS = `.rp{max-width:820px;margin:18px auto 12px;padding:16px;background:#fff;border-radius:18px;border:2px solid #f0d08a;box-shadow:0 10px 30px -18px rgba(0,0,0,.3);font-family:inherit;direction:rtl;box-sizing:border-box}
+.rp.ok{border-color:#86efac}.rp h3{margin:0 0 4px;font-size:18px}.rp>p{margin:0 0 12px;color:#6b7280;font-size:13px}
+.rp .st{display:inline-flex;gap:6px;align-items:center;font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px;margin-bottom:10px}.rp .st.c{background:#fef3c7;color:#b45309}.rp .st.r{background:#fee2e2;color:#b91c1c}.rp .st.ok{background:#e6f6ec;color:#15803d}
+.rp .n{border:1px solid #e5e7eb;border-radius:14px;padding:12px;margin-bottom:10px;background:#fafaf9}.rp .q{display:flex;gap:8px;font-weight:700;font-size:14px;line-height:1.7;margin-bottom:8px}.rp .q b{flex:none;width:24px;height:24px;border-radius:50%;background:#b45309;color:#fff;display:grid;place-items:center;font-size:12px}
+.rp textarea{width:100%;box-sizing:border-box;border:1.5px solid #d1d5db;border-radius:12px;padding:10px;font:inherit;font-size:14px;min-height:62px;background:#fff}
+.rp .ph{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.rp .ph span{position:relative}.rp .ph img{width:62px;height:62px;border-radius:10px;object-fit:cover;display:block}
+.rp .ph span i{position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;background:#e02828;color:#fff;font-style:normal;font-size:12px;display:grid;place-items:center;cursor:pointer}
+.rp .ph label{width:62px;height:62px;border-radius:10px;border:2px dashed #cbd5e1;display:grid;place-items:center;color:#64748b;font-size:11px;font-weight:700;text-align:center;line-height:1.3;background:#fff;cursor:pointer}
+.rp .go{width:100%;border:0;border-radius:14px;background:#e02828;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:14px;margin-top:4px;cursor:pointer}.rp .go.sv{background:#16a34a}.rp .go:disabled{opacity:.6}
+.rp .ans{background:#fff;border-radius:10px;padding:8px 10px;font-size:14px;border:1px dashed #d1d5db;white-space:pre-wrap}.rp .ed{width:100%;border:1.5px solid #16171A;border-radius:14px;background:#fff;color:#16171A;font:inherit;font-weight:800;font-size:15px;padding:12px;margin-top:4px;cursor:pointer}
+.rp .er{color:#e02828;font-weight:700;margin:6px 0 0}
+.rp-ok{position:fixed;inset:0;z-index:99995;background:#F4F2EE;display:grid;place-items:center;direction:rtl;padding:20px;font-family:inherit}.rp-ok .cd{background:#fff;border-radius:22px;padding:26px 20px;text-align:center;width:100%;max-width:420px;box-shadow:0 18px 40px -30px rgba(0,0,0,.4);box-sizing:border-box}
+.rp-ok .ic{width:90px;height:90px;border-radius:50%;background:#e6f6ec;color:#16a34a;display:grid;place-items:center;font-size:48px;margin:0 auto 12px}.rp-ok h2{margin:0 0 6px;color:#15803d;font-size:22px}.rp-ok p{color:#5B5D66;margin:0 0 14px}
+.rp-ok .bd{display:inline-block;background:#fef3c7;color:#b45309;font-weight:800;padding:6px 16px;border-radius:999px;margin-bottom:14px}.rp-ok .sum{background:#f6f3ee;border-radius:14px;padding:12px;text-align:right;line-height:1.9;font-size:14px;margin-bottom:14px}
+.rp-ok button{display:block;width:100%;padding:13px;border-radius:14px;font:inherit;font-weight:800;margin-top:8px;cursor:pointer}.rp-ok .a1{background:#16171A;color:#fff;border:0}.rp-ok .a2{border:1px solid #E7E2DA;color:#16171A;background:#fff}
+@media print{.rp,.rp-ok{display:none!important}}`;
+function engNotes() {
+  const ta = [...document.querySelectorAll('.page-wrap textarea')].find(t => /الملاحظات أو الشروط/.test(t.placeholder || ''));
+  const L = String((ta && ta.value) || '').split(/\n+/).map(x => x.replace(/^\s*(?:[-•*]|\d+\s*[-.)ـ]|[٠-٩]+\s*[-.)ـ])\s*/, '').trim()).filter(Boolean);
+  return L.length ? L.slice(0, 12) : ['ملاحظات المهندس على التقرير'];
+}
+async function replyUI(u, after) {
+  const dec = meta && meta.decision; if (dec !== 'conditional' && dec !== 'rejected') return;
+  if (!$('#rpCss')) { const st = document.createElement('style'); st.id = 'rpCss'; st.textContent = RP_CSS; document.head.appendChild(st); }
+  const id = window.CLOUD_ID, ref = 'report:' + id, Q = engNotes(), esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ms = x => (x && x.toMillis ? x.toMillis() : (+x || 0)), decB = dec === 'rejected' ? '<span class="st r">❌ مرفوض</span>' : '<span class="st c">⚠️ معتمد بشروط</span>';
+  const sec = document.createElement('section'); sec.className = 'rp no-print no-pdf'; after.before(sec);
+  let last = {};
+  const load = async () => { let L = []; try { L = (await F.getDocs(F.query(F.collection(db, 'ccomments'), F.where('clientNo', '==', cust.clientNo)))).docs.map(d => d.data()).filter(x => x.ref === ref && x.kind === 'reply'); } catch (e) { }
+    last = {}; L.sort((a, b) => ms(a.at) - ms(b.at)).forEach(x => { last[x.qi] = x; }); };
+  const view = () => { const any = Object.keys(last).length; if (!any) return form();
+    const at = Math.max(...Object.values(last).map(x => ms(x.at))), dt = at ? new Date(at).toLocaleDateString('en-GB') : '';
+    sec.className = 'rp ok no-print no-pdf';
+    sec.innerHTML = `<span class="st ok">✅ قيد المعالجة</span><h3>📝 ردّك على ملاحظات المهندس</h3><p>اتبعت${dt ? ' يوم <bdi dir="ltr">' + dt + '</bdi>' : ''} — المهندس بيراجعه دلوقتي.</p>${Q.map((q, i) => { const r = last[i] || {}; return `<div class="n"><div class="q"><b>${i + 1}</b>${esc(q)}</div><div class="ans">${esc((r.ans != null ? r.ans : r.text) || '—')}</div>${(r.ph || []).length ? `<div class="ph">${r.ph.map(p => `<span><img src="${esc(p)}" alt=""></span>`).join('')}</div>` : ''}</div>`; }).join('')}<button type="button" class="ed">✏️ تعديل الرد</button>`;
+    sec.querySelector('.ed').onclick = () => form(true); };
+  const form = edit => { const P = Q.map((_, i) => ((last[i] && last[i].ph) || []).slice());
+    sec.className = 'rp no-print no-pdf';
+    sec.innerHTML = `${edit ? '<span class="st c">✏️ بتعدّل ردّك</span>' : decB}<h3>📝 ردّك على ملاحظات المهندس</h3><p>${edit ? 'عدّل اللي عايزه ودوس حفظ — هيرجعك لصفحة ✅ قيد المعالجة.' : 'اكتب اللي اتعمل في كل ملاحظة وارفق صور، وبعدين دوس إرسال.'}</p>${Q.map((q, i) => `<div class="n" data-i="${i}"><div class="q"><b>${i + 1}</b>${esc(q)}</div><textarea maxlength="1400" placeholder="اكتب اللي اتعمل…">${esc((edit && last[i] && (last[i].ans != null ? last[i].ans : last[i].text)) || '')}</textarea><div class="ph"></div></div>`).join('')}<button type="button" class="go${edit ? ' sv' : ''}">${edit ? '💾 حفظ التعديل' : '📤 إرسال للمراجعة'}</button><p class="er"></p>`;
+    const paintPh = i => { const h = sec.querySelector(`.n[data-i="${i}"] .ph`); h.innerHTML = P[i].map((p, k) => `<span><img src="${p}" alt=""><i data-rm="${k}" title="شيل الصورة">✕</i></span>`).join('') + (P[i].length < 4 ? `<label>📷<br>أضف صورة<input type="file" accept="image/*" multiple hidden></label>` : '');
+      const inp = h.querySelector('input'); if (inp) inp.onchange = async () => { for (const f of [...inp.files].slice(0, 4 - P[i].length)) { try { P[i].push(await F.compressImage(f, 900, 0.55)); } catch (e) { } } paintPh(i); };
+      h.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { P[i].splice(+x.dataset.rm, 1); paintPh(i); }); };
+    Q.forEach((_, i) => paintPh(i));
+    const go = sec.querySelector('.go'), er = sec.querySelector('.er');
+    go.onclick = async () => { const T = [...sec.querySelectorAll('.n textarea')].map(t => t.value.trim());
+      if (!T.some(Boolean) && !P.some(x => x.length)) { er.textContent = 'اكتب ردّك على ملاحظة واحدة على الأقل'; return; }
+      go.disabled = true; er.textContent = ''; go.textContent = '⏳ جارٍ الإرسال…';
+      try { for (let i = 0; i < Q.length; i++) { if (!T[i] && !P[i].length && !last[i]) continue;
+          await F.addDoc(F.collection(db, 'ccomments'), { clientNo: cust.clientNo, uid: u.uid, ref, refTitle: (((meta && meta.irNo) || '') + ' ' + ((meta && meta.type) || '')).trim(), from: 'c', kind: 'reply', qi: i, q: Q[i].slice(0, 300), text: (T[i] ? `✅ ${Q[i]}\n${T[i]}` : `✅ ${Q[i]}`).slice(0, 1500), ans: T[i].slice(0, 1400), ph: P[i], byName: (cust.name || '').slice(0, 60), at: F.serverTimestamp(), seen: false, ...(edit ? { ed: true } : {}) }); }
+        await load(); done(Q.filter((_, i) => T[i] || P[i].length).length, P.reduce((a, x) => a + x.length, 0));
+      } catch (x) { go.disabled = false; go.textContent = edit ? '💾 حفظ التعديل' : '📤 إرسال للمراجعة'; er.textContent = 'ماتبعتش: ' + F.authMsg(x); } }; };
+  const done = (n, np) => { const ov = document.createElement('div'); ov.className = 'rp-ok';
+    ov.innerHTML = `<div class="cd"><div class="ic">✓</div><h2>اتبعت ردّك</h2><p>سيتم المراجعة من المهندس.</p><span class="bd">✅ قيد المعالجة</span><div class="sum">📋 تقرير <bdi dir="ltr">${esc((meta && meta.irNo) || '')}</bdi>${meta && meta.type ? ' · ' + esc(meta.type) : ''}<br>📝 ردّيت على ${n} ملاحظة${np ? ' · 📷 ' + np + ' صورة' : ''}</div><button type="button" class="a1">← رجوع للتقرير</button><button type="button" class="a2">✏️ تعديل الرد</button></div>`;
+    document.body.appendChild(ov); view();
+    ov.querySelector('.a1').onclick = () => { ov.remove(); sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    ov.querySelector('.a2').onclick = () => { ov.remove(); form(true); sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); }; };
+  await load(); view();
+}
 let cust = null;
 async function clientView(u) {
   document.documentElement.classList.add('client-view');
@@ -2149,9 +2258,10 @@ async function clientView(u) {
   document.querySelectorAll('.ro-banner').forEach(b => b.textContent = 'تقرير مشروعك — عرض فقط. تقدر تطبعه أو تحفظه PDF، وتكتب تعليقك للمهندس تحت.');
   const pw = document.querySelector('.page-wrap'); if (pw) pw.inert = true;
   const id = window.CLOUD_ID, ref = 'report:' + id, ms = x => (x && x.toMillis ? x.toMillis() : (+x || 0)), esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const box = document.createElement('section'); box.className = 'cv-cm no-print'; (document.getElementById('archWrap') || pw).after(box);
+  const box = document.createElement('section'); box.className = 'cv-cm no-print'; (pw || document.getElementById('archWrap')).after(box); // v20.95: برّه الصفحة المقفولة (inert) علشان الكتابة تشتغل
+  try { replyUI(u, box); } catch (e) { console.warn('reply', e); }
   const paint = async () => {
-    let L = []; try { L = (await F.getDocs(F.query(F.collection(db, 'ccomments'), F.where('clientNo', '==', cust.clientNo)))).docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.ref === ref).sort((a, b) => ms(a.at) - ms(b.at)); } catch (e) { }
+    let L = []; try { L = (await F.getDocs(F.query(F.collection(db, 'ccomments'), F.where('clientNo', '==', cust.clientNo)))).docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.ref === ref && x.kind !== 'reply').sort((a, b) => ms(a.at) - ms(b.at)); } catch (e) { }
     box.innerHTML = `<h3>💬 تعليقك على التقرير</h3><div class="cv-l">${L.map(m => `<div class="cv-m ${m.from === 's' ? 's' : ''}"><b>${esc(m.from === 's' ? (m.byName || 'المهندس') : 'أنت')}</b><div>${esc(m.text).replace(/\n/g, '<br>')}</div></div>`).join('') || '<p style="color:#6b7280">اكتب ملاحظتك أو سؤالك والمهندس هيرد عليك هنا وفي صفحة «تابع مشروعك».</p>'}</div><form><textarea rows="3" maxlength="1500" placeholder="اكتب تعليقك…"></textarea><button>إرسال</button></form>`;
     L.filter(m => m.from === 's' && !m.seenC).forEach(m => F.updateDoc(F.doc(db, 'ccomments', m.id), { seenC: true }).catch(() => { }));
     box.querySelector('form').onsubmit = async e => { e.preventDefault(); const ta = box.querySelector('textarea'), v = ta.value.trim(); if (!v) return;
@@ -2196,14 +2306,14 @@ F.onAuthStateChanged(auth, async u => {
     return;
   }
   const nm = isOwner ? 'المالك' : (emp && emp.name) || ''; who.textContent = nm.trim().slice(0, 1); who.title = nm; who.onclick = () => alert(nm);
-  btn.hidden = !canMod('report') && !isOwner; btn.onclick = save; if (big) { big.hidden = btn.hidden; big.onclick = async () => { if (await save()) shareUI(); }; /* v19.30: بعد الحفظ ⇒ خيارات الحفظ والإرسال على طول */ }
+  btn.hidden = !canMod('report') && !isOwner; btn.onclick = save; if (big) { big.hidden = btn.hidden; big.onclick = async () => { if (await save()) (IS_AND ? andShare() : shareUI()); }; /* v20.95: الأندرويد زي الآيفون: بيجهّز ويفتح الإرسال (من غير «حفظ على الجهاز») */ /* v19.30: بعد الحفظ ⇒ خيارات الحفظ والإرسال على طول */ }
   pvInit();
   if (window.CLOUD_ID) await loadCloud(window.CLOUD_ID);
   else if (!canMod('report')) { location.replace('../supervision.html'); return; }
   else {
     if (clientNo) {
       veil(true);
-      try { const s = await F.getDoc(F.doc(db, 'clients', String(clientNo))); if (s.exists()) { client = s.data(); prefill(client, (client.reportsCount || 0) + 1); } } catch (e) { alert('تعذّر تحميل بيانات العميل: ' + F.authMsg(e)); }
+      try { const s = await F.getDoc(F.doc(db, 'clients', String(clientNo))); if (s.exists()) { client = s.data(); prefill(client, (client.reportsCount || 0) + 1); irEditUI(); } } catch (e) { alert('تعذّر تحميل بيانات العميل: ' + F.authMsg(e)); }
       veil(false);
     }
     if ($('#site-img').getAttribute('src') && !SITE_LOC) { SITE_LOC = false; locBadge(); } // v19.13: صورة متحفظة على الجهاز من غير موقع ⇒ «حاول تاني» أو «اختار من الخريطة»
@@ -2217,6 +2327,6 @@ addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's'
 </script>
 <div id="cloud-veil"><div class="cv-in"><div class="lg-mini"></div><p>جارٍ فتح التقرير من الأرشيف…</p></div></div>
 <script type="module" src="../assets/js/click.js"></script>
-<script src="../assets/js/autoupd.js?v=20.94"></script>
+<script src="../assets/js/autoupd.js?v=20.95"></script>
 </body>
 </html>

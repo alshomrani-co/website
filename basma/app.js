@@ -1,6 +1,6 @@
-import { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } from './config.js?v=20.94';
-import * as RC from '../config.js?v=20.94';
-import * as AC from '../assets/js/appcheck.js?v=20.94';
+import { firebaseConfig, OWNER_UID, EMAIL_DOMAIN } from './config.js?v=20.95';
+import * as RC from '../config.js?v=20.95';
+import * as AC from '../assets/js/appcheck.js?v=20.95';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, setPersistence, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot, collection, query, where, orderBy, limit, serverTimestamp, getDocs, writeBatch, deleteField, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -806,7 +806,7 @@ function mountProfile(root, emp, withPhotos) {
     const pb = e.target.closest('[data-p]');
     if (pb) { tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === pb)); st.p = pb.dataset.p; renderStats(); return; }
     const nb = e.target.closest('[data-nav]');
-    if (nb && !nb.disabled) { const d = new Date(st.y, st.m - (+nb.dataset.nav), 1); st.y = d.getFullYear(); st.m = d.getMonth(); renderCal(); return; }
+    if (nb && !nb.disabled) { const d = new Date(st.y, st.m - (+nb.dataset.nav), 1); st.y = d.getFullYear(); st.m = d.getMonth(); renderCal(); if (keyOf(d) < winStartKey()) loadEmpHist(emp.id).then(ok => { if (ok && root._refresh) root._refresh(); }); return; }
     const db_ = e.target.closest('[data-day]');
     if (db_) { st.sel = db_.dataset.day; root.querySelectorAll('.day.sel').forEach(x => x.classList.remove('sel')); db_.classList.add('sel'); renderDet(); }
   };
@@ -1160,7 +1160,7 @@ function setWatch(on, dept = null) {
     isWatch = true; watchDept = dept;
     const live = sn => { onLive(sn); if (view === 'vWatch') paintWatch(); };
     if (!dept) {
-      const ys = idxOfKey(today0().getFullYear() + '-01-01');
+      const ys = idxOfKey(winStartKey()); // v20.95: آخر 3 شهور (مش من أول السنة) — الشهور اللي فاتت مابتختفيش
       watchUnsubs.push(onSnapshot(collection(db, 'employees'), sn => { wEmps = sn.docs.map(empFromDoc); if (view === 'vWatch') paintWatch(); }, () => { }));
       watchUnsubs.push(onSnapshot(query(collection(db, 'days'), where('day', '>=', ys)), onDays, () => { }));
       watchUnsubs.push(onSnapshot(collection(db, 'live'), live, () => { }));
@@ -1232,46 +1232,87 @@ function paintWatch() {
   }).join('') : '<p class="muted small" style="text-align:center;margin:12px 0">مفيش موظفين هنا</p>';
   applySearch(el, 'wQ');
 }
-let repP = 'month', repLast = null;
+// v20.95: الشاشات الرئيسية بتعرض من أول الشهر اللي قبل 3 شهور (مثلاً يناير ⇒ من 1 أكتوبر)
+// شهر أقدم من اللي على الشاشة ⇒ أيام الموظف ده بس بتتقري مرة واحدة (مش كل الموظفين)
+const histDone = new Set();
+async function loadEmpHist(uid) { if (!uid || histDone.has(uid)) return false; histDone.add(uid);
+  try { const sn = await getDocs(query(collection(db, 'days'), where('uid', '==', uid))); sn.docs.forEach(d => { const x = d.data(); (recs[x.uid] = recs[x.uid] || {})[keyOfIdx(x.day)] = docToRec(x); }); return true; } catch (e) { histDone.delete(uid); return false; } }
+const winStartKey = () => { const d = today0(); const x = new Date(d.getFullYear(), d.getMonth() - 3, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-01`; };
+let repP = 'q', repLast = null; // v20.95: q = آخر 3 شهور · m:YYYY-MM = شهر لوحده · day · year · range = فترة بإيدك
+const MON_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const repMonths = () => { const t = today0(), L = []; for (let i = 3; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1); L.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`); } return L; };
+const monLbl = m => MON_AR[+m.slice(5, 7) - 1] + (m.slice(0, 4) !== todayKey().slice(0, 4) ? ' ' + m.slice(0, 4) : '');
+function repSpan(p) { const t = todayKey();
+  if (p === 'q') return [winStartKey(), t]; if (p === 'day') return [t, t]; if (p === 'year') return [t.slice(0, 4) + '-01-01', t];
+  if (p.startsWith('m:')) { const m = p.slice(2), [y, mo] = m.split('-').map(Number); return [m + '-01', m + '-' + pad(new Date(y, mo, 0).getDate())]; } return null; }
 function exportCardHTML() {
-  const t = todayKey();
+  const t = todayKey(), sp = repSpan(repP) || [winStartKey(), t];
+  const chips = [['q', 'آخر 3 شهور'], ...repMonths().map(m => ['m:' + m, monLbl(m)]), ['day', 'النهارده'], ['year', 'السنة دي']];
   return `<section class="card reveal repcard" style="margin-top:14px"><h2>${ic('chart', 18)} تقارير الحضور والغياب</h2>
-   <p class="muted small" style="margin:0 0 10px">اختار الفترة تشوف الملخص لكل موظف، ونزّله Excel منسّق فيه: الملخص، والحاضرين، والغايبين، والتفاصيل يوم بيوم.</p>
-   <div class="seg repseg">${[['day', 'يومي'], ['month', 'شهري'], ['year', 'سنوي']].map(([k, l]) => `<button type="button" data-rp="${k}" class="${repP === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+   <p class="muted small" style="margin:0 0 10px">اختار آخر 3 شهور أو أي شهر لوحده أو فترة بالتاريخ، وتشوف الملخص لكل موظف، ودوس على اسم الموظف تشوف يوم بيوم. وتقدر تنزّله Excel أو تطبعه PDF.</p>
+   <div class="rep-ch" id="xCh">${chips.map(([k, l]) => `<button type="button" data-rp="${k}" class="${repP === k ? 'on' : ''}">${l}</button>`).join('')}</div>
    <div class="ggrid" style="margin-top:10px">
-    <div class="fl" data-rpf="day" ${repP === 'day' ? '' : 'hidden'}><label for="xDay">اليوم</label><input type="date" id="xDay" value="${t}" max="${t}"></div>
-    <div class="fl" data-rpf="month" ${repP === 'month' ? '' : 'hidden'}><label for="xMonth">الشهر</label><input type="month" id="xMonth" value="${t.slice(0, 7)}" max="${t.slice(0, 7)}"></div>
-    <div class="fl" data-rpf="year" ${repP === 'year' ? '' : 'hidden'}><label for="xYear">السنة</label><input id="xYear" inputmode="numeric" value="${t.slice(0, 4)}"></div>
+    <div class="fl"><label for="xFrom">من</label><input type="date" id="xFrom" value="${sp[0]}" max="${t}"></div>
+    <div class="fl"><label for="xTo">لحد</label><input type="date" id="xTo" value="${sp[1]}" max="${t}"></div>
    </div>
-   <div class="row-btns" style="margin-top:6px"><button class="btn ghost" type="button" id="xShow">${ic('eye', 16)} اعرض التقرير</button><button class="btn primary" type="button" id="xDl">${ic('download', 16)} تنزيل Excel</button></div>
+   <div class="row-btns" style="margin-top:6px"><button class="btn primary" type="button" id="xDl">${ic('download', 16)} Excel</button><button class="btn ghost" type="button" id="xPdf">🖨 طباعة / PDF</button></div>
    <div id="repOut"></div>
-   ${NATIVE ? '<p class="muted small" style="margin:8px 0 0">لو التنزيل ما اشتغلش من تطبيق الأندرويد، افتح الموقع من المتصفح ونزّله من هناك.</p>' : ''}</section>`;
+   ${NATIVE ? '<p class="muted small" style="margin:8px 0 0">لو التنزيل أو الطباعة ما اشتغلوش من تطبيق الأندرويد، افتح الموقع من المتصفح ونزّله من هناك.</p>' : ''}</section>`;
 }
 function repRange() {
-  if (repP === 'day') { const d = $('xDay').value || todayKey(); return [d, d, 'يوم ' + d, `shamrani-attendance-${d}.xlsx`]; }
-  if (repP === 'month') { const m = $('xMonth').value || todayKey().slice(0, 7), [y, mo] = m.split('-').map(Number), last = new Date(y, mo, 0).getDate(); return [m + '-01', m + '-' + pad(last), 'شهر ' + m, `shamrani-attendance-${m}.xlsx`]; }
-  const y = parseInt(toEn($('xYear').value), 10); if (!(y > 2000 && y < 2100)) { toast('bad', 'اكتب السنة صح', 'مثلاً ' + todayKey().slice(0, 4), 'التقارير'); return null; }
-  return [y + '-01-01', y + '-12-31', 'سنة ' + y, `shamrani-attendance-${y}.xlsx`];
+  const f = $('xFrom') && $('xFrom').value, tt = $('xTo') && $('xTo').value;
+  if (!f || !tt) { toast('bad', 'اختار التاريخ', 'من ولحد', 'التقارير'); return null; }
+  const [a, b] = f <= tt ? [f, tt] : [tt, f], fmt = k => `${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(0, 4)}`;
+  const lbl = repP === 'q' ? 'آخر 3 شهور' : repP.startsWith('m:') ? 'شهر ' + monLbl(repP.slice(2)) : repP === 'day' ? 'يوم ' + fmt(a) : repP === 'year' ? 'سنة ' + a.slice(0, 4) : '';
+  return [a, b, (lbl ? lbl + ' · ' : '') + 'من ' + fmt(a) + ' لحد ' + fmt(b), `shamrani-attendance-${a}_${b}.xlsx`];
 }
 function bindExport() {
   if (!$('xDl')) return;
-  document.querySelector('.repseg').onclick = e => { const b = e.target.closest('[data-rp]'); if (!b) return; repP = b.dataset.rp; document.querySelectorAll('.repseg [data-rp]').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('[data-rpf]').forEach(x => x.hidden = x.dataset.rpf !== repP); showReport(); };
-  ['xDay', 'xMonth'].forEach(id => $(id).onchange = showReport);
-  $('xShow').onclick = showReport;
+  $('xCh').onclick = e => { const b = e.target.closest('[data-rp]'); if (!b) return; repP = b.dataset.rp; document.querySelectorAll('#xCh [data-rp]').forEach(x => x.classList.toggle('on', x === b)); const sp = repSpan(repP); if (sp) { $('xFrom').value = sp[0]; $('xTo').value = sp[1]; } showReport(); };
+  ['xFrom', 'xTo'].forEach(id => $(id).onchange = () => { repP = 'range'; document.querySelectorAll('#xCh [data-rp]').forEach(x => x.classList.remove('on')); showReport(); });
   $('xDl').onclick = () => { const R = repRange(); if (R) exportXlsx(...R); };
+  $('xPdf').onclick = () => { const R = repRange(); if (R) printReport(R); };
   showReport();
 }
+let repCur = null; // آخر تقرير اتعرض (علشان الطباعة ويوم بيوم من غير ما نقرا تاني)
+async function getRep(R) { if (repCur && repCur.k === R[0] + '|' + R[1]) return repCur.rep; const rep = await buildReport(R[0], R[1]); repCur = { k: R[0] + '|' + R[1], rep }; return rep; }
 async function showReport() {
   const R = repRange(), out = $('repOut'); if (!R || !out) return;
   out.innerHTML = '<p class="muted small" style="text-align:center;margin:12px 0">جارٍ التجهيز…</p>';
   try {
-    const rep = await buildReport(R[0], R[1]); if (!$('repOut')) return;
+    const rep = await getRep(R); if (!$('repOut')) return;
     if (!rep) { out.innerHTML = '<p class="muted small" style="text-align:center;margin:12px 0">الفترة دي لسه ماجتش</p>'; return; }
     const rows = rep.sum.slice(1), tot = i => rows.reduce((a, r) => a + (+r[i] || 0), 0);
-    out.innerHTML = `<div class="reptot"><div class="wk wk-g"><b class="num">${ar(tot(3))}</b><small>أيام حضور</small></div><div class="wk wk-r"><b class="num">${ar(tot(4))}</b><small>أيام غياب</small></div><div class="wk wk-y"><b class="num">${ar(tot(7) + tot(8))}</b><small>مرات تأخير</small></div><div class="wk wk-l"><b class="num">${ar(tot(11))}</b><small>أيام إجازة</small></div></div>
+    out.innerHTML = `<p class="muted small" style="margin:12px 0 0;text-align:center">${esc(R[2])}</p><div class="reptot"><div class="wk wk-g"><b class="num">${ar(tot(3))}</b><small>أيام حضور</small></div><div class="wk wk-r"><b class="num">${ar(tot(4))}</b><small>أيام غياب</small></div><div class="wk wk-y"><b class="num">${ar(tot(7) + tot(8))}</b><small>مرات تأخير</small></div><div class="wk wk-l"><b class="num">${ar(tot(11))}</b><small>أيام إجازة</small></div></div>
      <div class="reptbl"><div class="rr rh"><span>الموظف</span><span>حضور</span><span>غياب</span><span>تأخير</span><span>إجازة</span><span>النسبة</span></div>
-     ${rows.sort((a, b) => b[4] - a[4] || String(a[0]).localeCompare(String(b[0]), 'ar')).map(r => `<div class="rr"><span><b>${esc(r[0])}</b><small>${esc(r[1] || '')}</small></span><span class="g">${ar(r[3])}</span><span class="${r[4] ? 'r' : ''}">${ar(r[4])}</span><span class="${r[7] + r[8] ? 'y' : ''}">${ar(r[7] + r[8])}</span><span>${ar(r[11])}</span><span>${r[12] ? ar(parseInt(r[12], 10)) + '٪' : '—'}</span></div>`).join('') || '<p class="muted small">مفيش بيانات</p>'}</div>`;
+     ${rows.sort((a, b) => b[4] - a[4] || String(a[0]).localeCompare(String(b[0]), 'ar')).map(r => `<div class="rr rr-e" data-en="${esc(r[0])}" role="button" tabindex="0" title="دوس تشوف يوم بيوم"><span><b>${esc(r[0])} ›</b><small>${esc(r[1] || '')}</small></span><span class="g">${ar(r[3])}</span><span class="${r[4] ? 'r' : ''}">${ar(r[4])}</span><span class="${r[7] + r[8] ? 'y' : ''}">${ar(r[7] + r[8])}</span><span>${ar(r[11])}</span><span>${r[12] ? ar(parseInt(r[12], 10)) + '٪' : '—'}</span></div>`).join('') || '<p class="muted small">مفيش بيانات</p>'}</div>`;
+    out.querySelector('.reptbl').onclick = e => { const r = e.target.closest('.rr-e'); if (!r) return; const nx = r.nextElementSibling; if (nx && nx.classList.contains('rep-dd')) { nx.remove(); return; }
+      out.querySelectorAll('.rep-dd').forEach(x => x.remove()); r.insertAdjacentHTML('afterend', `<div class="rep-dd">${dayTable(rep, r.dataset.en)}</div>`); };
   } catch (x) { out.innerHTML = `<p class="err">${esc(errWhy(x))}</p>`; }
+}
+const ST_C = { 'في الموعد': 'g', 'بدري': 'g', 'متأخر': 'y', 'تأخير كبير': 'r', 'غائب': 'r', 'حضر في إجازة': 'b' };
+function dayTable(rep, name) {
+  const L = rep.det.slice(1).filter(d => d[2] === name).sort((x, y) => x[0] < y[0] ? 1 : -1); if (!L.length) return '<p class="muted small" style="margin:8px">مفيش أيام في الفترة دي</p>';
+  return `<table class="rep-dt"><tr><th>اليوم</th><th>حضور</th><th>انصراف</th><th>الحالة</th></tr>${L.map(d => `<tr><td>${esc(d[1])} <small dir="ltr">${d[0].slice(8, 10)}/${d[0].slice(5, 7)}</small></td><td dir="ltr">${esc(d[5] || '—')}</td><td dir="ltr">${esc(d[8] || '—')}</td><td><span class="rs ${ST_C[d[4]] || (String(d[4]).startsWith('إجازة') ? 'b' : '')}">${esc(d[4])}${d[9] ? ' ' + ar(d[9]) + ' د' : ''}</span></td></tr>`).join('')}</table>`;
+}
+// 🖨 طباعة / PDF — صفحة ملخص لكل الموظفين، وبعدها صفحة لكل موظف يوم بيوم (من غير ما نقرا تاني من Firebase)
+async function printReport(R) {
+  const b = $('xPdf'), t0 = b ? b.innerHTML : ''; if (b) { b.disabled = true; b.textContent = '⏳ جارٍ التجهيز…'; }
+  try { const rep = await getRep(R); if (!rep) { toast('bad', 'الفترة دي لسه ماجتش', '', 'التقارير'); return; }
+    const rows = rep.sum.slice(1).sort((a, c) => String(a[0]).localeCompare(String(c[0]), 'ar'));
+    const logo = new URL('logo-full.png', location.href).href, head = sub => `<div class="pr-hd"><div><h1>تقرير الحضور والغياب</h1><p>${esc(sub)}</p></div><img src="${logo}" alt=""></div>`;
+    const sumT = `<table><tr><th>الموظف</th><th>القسم</th><th>أيام العمل</th><th>حضور</th><th>غياب</th><th>تأخير</th><th>إجازة</th><th>نسبة الحضور</th></tr>${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1] || '')}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[7] + r[8]}</td><td>${r[11]}</td><td>${esc(r[12] || '—')}</td></tr>`).join('')}</table>`;
+    const pages = rows.map(r => `<section class="pr-pg">${head(r[0] + (r[1] ? ' · ' + r[1] : '') + ' — ' + R[2])}<p class="pr-k">حضور ${r[3]} · غياب ${r[4]} · تأخير ${r[7] + r[8]} · إجازة ${r[11]} · نسبة الحضور ${esc(r[12] || '—')}</p>${dayTable(rep, r[0]).replace('class="rep-dt"', '')}</section>`).join('');
+    let w = document.getElementById('prWrap'); if (w) w.remove(); w = document.createElement('div'); w.id = 'prWrap';
+    w.innerHTML = `<style>#prWrap{display:none}@media print{body>*:not(#prWrap){display:none!important}#prWrap{display:block!important;direction:rtl;color:#111;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;font-size:12px}
+      @page{size:A4;margin:12mm}.pr-pg{page-break-before:always}.pr-hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #d7262b;padding-bottom:8px;margin-bottom:12px}.pr-hd img{width:120px}
+      .pr-hd h1{font-size:19px;margin:0}.pr-hd p{margin:2px 0 0;color:#555}.pr-k{font-weight:700;margin:0 0 8px}table{width:100%;border-collapse:collapse}th{background:#1c1b1a;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:6px 5px;text-align:right}
+      td{border:1px solid #ddd;padding:5px}.rs{font-weight:700}.pr-ft{margin-top:12px;color:#666;font-size:11px}}</style>
+      <section>${head(R[2] + ' · ' + rows.length + ' موظف')}${sumT}<p class="pr-ft">شركة سعد مفرح الشمراني للاستشارات الهندسية · بعد الصفحة دي صفحة لكل موظف يوم بيوم</p></section>${pages}`;
+    document.body.appendChild(w); const im = w.querySelector('img'); if (im && !im.complete) await new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 1500); });
+    window.print();
+  } catch (x) { toast('bad', 'تعذّرت الطباعة', errWhy(x), 'التقارير'); }
+  finally { if (b) { b.disabled = false; b.innerHTML = t0; } }
 }
 async function loadXLSX() {
   if (window.XLSX && window.XLSX.__styled) return window.XLSX;
@@ -3468,13 +3509,13 @@ onAuthStateChanged(auth, u => {
 function startSession(u) {
   setTimeout(() => { paintBell(); paintPray(); nativeSchedule(); }, 0);
   // v17.2: تنبيهات الشركة (طلب محوّل · عميل جديد · طلب إشراف) — التنبيه بيطلع في نص الصفحة لو ما اتفتحش خلال دقيقتين
-  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=20.94'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
+  setTimeout(async () => { if (me !== u || isViewer) return; try { const TK = await import('../assets/js/sup-task.js?v=20.95'); let sl = document.getElementById('bellSh'); if (!sl) { sl = document.createElement('span'); sl.id = 'bellSh'; sl.hidden = true; document.body.appendChild(sl); }
     if (!document.getElementById('shNtCss')) { const l = document.createElement('link'); l.id = 'shNtCss'; l.rel = 'stylesheet'; l.href = '../assets/css/notif-pop.css?v=17.4'; document.head.appendChild(l); }
     sl.innerHTML = ''; const go = () => { if (me !== u) return; if (!isOwner && !meEmp) return setTimeout(go, 2000); TK.mountBell(sl, { F: { getDocs, query, collection, where, orderBy, limit, getDoc, doc, updateDoc }, db, me: u, emp: meEmp, isOwner }); }; go(); } catch (e) { console.warn('notif', e); } }, 4000);
   if (isViewer) $('userChip').textContent = viewerName + ' · متابعة';
   unsubs.push(onSnapshot(doc(db, 'settings', 'main'), s => { settings = s.exists() ? s.data() : {}; if (!(view === 'vUi' && uiDirty)) applyUI(settings.ui); if (view === 'vSet' && !(document.activeElement && document.activeElement.classList.contains('dname'))) paintDepts(); refresh(); }, () => { }));
   unsubs.push(onSnapshot(query(collection(db, 'chat'), orderBy('at', 'desc'), limit(300)), onChat, () => { }));
-  const yearStart = idxOfKey(today0().getFullYear() + '-01-01');
+  const yearStart = idxOfKey(winStartKey()); // v20.95: أول يوم في الشهر من 3 شهور فاتوا — مابيختفيش حاجة مع أول الشهر أو السنة
   unsubs.push(onSnapshot(doc(db, 'reads', u.uid), onReads, () => { }));
   if (canSee()) {
     renderMsg('جارٍ تحميل البيانات…', '');
